@@ -245,6 +245,45 @@ Alternativ macht ein Dokument `admins/{uid}` (UID aus *Authentication* in der Em
 
 Unter Windows statt `./gradlew` einfach `gradlew.bat` verwenden.
 
+### Release-APK signieren
+
+`./gradlew :androidApp:assembleRelease` (bzw. `installRelease`) signiert mit dem eigenen Keystore, wenn im Projekt-Root eine `keystore.properties` liegt. Fehlt sie (z. B. in der CI), wird mit dem Debug-Key von Android Studio signiert.
+
+**1. Keystore erzeugen** (einmalig; außerhalb des Repos und außerhalb von OneDrive ablegen, z. B. in `~/keys`):
+
+```bash
+keytool -genkeypair -v -keystore ~/keys/congregation-planer-release.jks -storetype PKCS12 \
+  -alias congregation-planer -keyalg RSA -keysize 4096 -validity 10000
+```
+
+`keytool` liegt in Android Studio unter `jbr/bin`. Es fragt nach dem Passwort und nach Name, Organisation und Land für das Zertifikat. Bei PKCS12 ist das Schlüsselpasswort dasselbe wie das Keystore-Passwort.
+
+**2. `keystore.properties` im Projekt-Root anlegen:**
+
+```properties
+storeFile=C:/Users/<name>/keys/congregation-planer-release.jks
+storePassword=<Keystore-Passwort>
+keyAlias=congregation-planer
+keyPassword=<Keystore-Passwort>
+```
+
+- `storeFile`: absoluter Pfad oder Pfad relativ zum Projekt-Root. Unter Windows `/` statt `\` verwenden, denn `\` ist in Properties-Dateien ein Escape-Zeichen.
+- `keyAlias`: der Wert von `-alias` aus Schritt 1. Vorhandene Aliase zeigt `keytool -list -keystore <datei>`.
+- Keine Anführungszeichen und keine Leerzeichen um `=`.
+
+**3. Prüfen:** Gradle-Sync, dann `assembleRelease`. `apksigner verify --print-certs androidApp/build/outputs/apk/release/androidApp-release.apk` (aus `Android/Sdk/build-tools/<version>`) muss den eigenen Namen statt `CN=Android Debug` zeigen.
+
+**4. Fingerabdrücke in Firebase eintragen:** Ohne diesen Schritt schlägt die Google-Anmeldung in der Release-App fehl. Die SHA-1- und SHA-256-Werte aus der `apksigner`-Ausgabe in der Firebase-Konsole unter Projekteinstellungen → Android-App → „Fingerabdruck hinzufügen“ eintragen. Den Debug-Fingerabdruck dabei behalten.
+
+| Meldung | Ursache |
+|---|---|
+| `Keystore file … not found` | Pfad in `storeFile` falsch oder mit `\` geschrieben |
+| `Keystore was tampered with, or password was incorrect` | `storePassword` falsch |
+| `No key with alias … found` | `keyAlias` passt nicht zum Keystore |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` beim Installieren | Die App auf dem Gerät ist mit einem anderen Schlüssel signiert: einmal deinstallieren |
+
+**Wichtig:** `keystore.properties`, `*.jks` und `*.keystore` sind in `.gitignore` und kommen nie ins Repo. Keystore und Passwort gemeinsam sicher aufbewahren: Ohne sie lassen sich keine Updates der installierten App mehr ausliefern.
+
 ## 🧪 Tests & Qualität
 
 ```bash
