@@ -96,4 +96,4 @@ Architekturrelevante Entscheidungen (neues Pattern, Modulgrenze, Datenfluss, nic
 
 - `.env`, `local.properties` und Firebase-Konfiguration enthalten Geheimnisse: nicht lesen, ausgeben oder committen.
 - Firebase-Skills liegen in `.agents/skills/`; bei Firebase-Aufgaben dort nachsehen.
-- Weitere Hintergründe: `PROJEKT_INFO.md`, `HoTo.md`.
+- Weitere Hintergründe: `PROJEKT_INFO.md`, `HowTo.md`.
