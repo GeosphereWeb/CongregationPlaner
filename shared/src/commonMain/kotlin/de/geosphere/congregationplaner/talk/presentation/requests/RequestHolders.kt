@@ -134,8 +134,13 @@ internal fun SpeakerRequestsUiState.withRequest(request: SpeakerRequest): Speake
 internal fun SpeakerRequestsUiState.withoutRequest(id: String): SpeakerRequestsUiState =
     copy(items = items.filterNot { it.request.id == id })
 
+/** Der Firestore-Listener kann die neue Anfrage schon vor dem Ende des Speicherns geliefert haben (Android). */
 internal fun SpeakerRequestsUiState.withNewRequest(request: SpeakerRequest): SpeakerRequestsUiState =
-    copy(items = items + OpenRequest(request, slot = null, needsFollowUp = false, datePassed = false))
+    if (items.any { it.request.id == request.id }) {
+        this
+    } else {
+        copy(items = items + OpenRequest(request, slot = null, needsFollowUp = false, datePassed = false))
+    }
 
 /** Die Anfrage liegt jetzt auf [slot]: Redner und Vortrag stehen am Termin, der Tag ist belegt. */
 internal fun SpeakerRequestsUiState.withAssigned(slot: TalkSlot): SpeakerRequestsUiState = copy(
