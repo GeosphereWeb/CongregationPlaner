@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -27,7 +25,6 @@ import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
-import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import de.geosphere.congregationplaner.talk.presentation.picker.SpeakerActions
 import de.geosphere.congregationplaner.talk.presentation.picker.SpeakerPickerDialog
 import de.geosphere.congregationplaner.talk.presentation.picker.TalkPickerDialog
@@ -48,7 +45,7 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
         is RequestDialog.Contact ->
             ContactAttemptDialog(state.isSaving, error, actions.onSaveContact, actions.onDismissDialog)
         is RequestDialog.Assign ->
-            AssignDayDialog(state.assignableSlots, error, actions.onPickDay, actions.onDismissDialog)
+            AssignDayDialog(state.assignableSlots, state.today, error, actions.onPickDay, actions.onDismissDialog)
         is RequestDialog.Decline -> DeclineDialog(dialog, actions.onConfirmDecline, actions.onDismissDialog)
         is RequestDialog.New -> NewRequestDialog(dialog, state, actions)
         null -> Unit
@@ -88,23 +85,6 @@ private fun ContactAttemptDialog(
             }
         },
         confirmButton = { TextButton(onClick = { onSave(kind, note) }, enabled = !isSaving) { Text("Eintragen") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
-    )
-}
-
-@Composable
-private fun AssignDayDialog(slots: List<TalkSlot>, error: String?, onPick: (TalkSlot) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Tag zuweisen") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (slots.isEmpty()) Text("Es gibt keinen freien Tag. Lege zuerst Termine an.")
-                slots.forEach { slot -> TextButton(onClick = { onPick(slot) }) { Text(slot.date.toDisplayText()) } }
-                error?.let { Text(it, color = NightColors.Coral) }
-            }
-        },
-        confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
 }

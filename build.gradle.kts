@@ -69,6 +69,9 @@ val sonarExclusions = listOf(
     "**/TalkPickerDialog.kt",
     // Compose-Zeile der Stichtage mit Datumswähler; Beschriftung (cutoffLabel) und Speichern sind getestet
     "**/PlanningCutoffRow.kt",
+    // Compose-Dialog „Tag zuweisen“ mit Liste und Kalender; Blättern, freie Tage und Tagessuche sind in
+    // AssignDayCalendarTest getestet
+    "**/AssignDayDialog.kt",
     // Compose-Zeilen der Auswahldialoge; Reihenfolge, Sperre und Hinweistext (Suggestion) sind getestet
     "**/SuggestionRows.kt",
     // Compose-Hinweis und Tausch-Dialog beim Umplanen; Ablauf (ReassignHolder) und Texte sind getestet
