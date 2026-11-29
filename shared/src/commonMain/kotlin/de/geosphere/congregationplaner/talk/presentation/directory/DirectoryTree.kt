@@ -3,6 +3,7 @@ package de.geosphere.congregationplaner.talk.presentation.directory
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -25,6 +26,7 @@ import de.geosphere.congregationplaner.talk.presentation.common.RecencyStripe
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import kotlinx.datetime.LocalDate
 
@@ -42,6 +44,8 @@ internal fun ExternalDirectoryTree(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
+        // Platz unter dem letzten Eintrag, damit der FAB ihn nicht verdeckt.
+        contentPadding = PaddingValues(bottom = FabClearance),
     ) {
         if (directory.circuits.isEmpty()) {
             item {
