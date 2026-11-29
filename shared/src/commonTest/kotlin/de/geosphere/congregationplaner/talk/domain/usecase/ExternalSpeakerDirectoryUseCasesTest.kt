@@ -60,12 +60,39 @@ class ExternalSpeakerDirectoryUseCasesTest {
         assertEquals(
             listOf(
                 // The talks of a speaker go along so that the picker can limit speakers and talks to each other.
-                ExternalSpeaker("s1", "Berg", "Lea", "Altdorf", talkNumbers = listOf(12)),
-                ExternalSpeaker("s2", "zorn", "Tim", "Zell"),
+                ExternalSpeaker(
+                    "s1",
+                    "Berg",
+                    "Lea",
+                    "Altdorf",
+                    talkNumbers = listOf(12),
+                    congregationId = "g1",
+                    circuitId = "c1",
+                    circuitName = "Nord",
+                ),
+                ExternalSpeaker(
+                    "s2",
+                    "zorn",
+                    "Tim",
+                    "Zell",
+                    congregationId = "g2",
+                    circuitId = "c2",
+                    circuitName = "süd",
+                ),
             ),
             speakers,
         )
         assertEquals("Berg, Lea (Altdorf)", speakers.first().displayName)
+    }
+
+    @Test
+    fun `observed external speakers carry congregation and circuit`() = runBlocking {
+        val speaker = ObserveExternalSpeakersUseCase(ObserveExternalDirectoryUseCase(repository))(admin)
+            .first().first { it.id == "s1" }
+
+        assertEquals("g1", speaker.congregationId)
+        assertEquals("c1", speaker.circuitId)
+        assertEquals("Nord", speaker.circuitName)
     }
 
     @Test

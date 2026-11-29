@@ -127,7 +127,16 @@ class TalkScheduleViewModelTest {
         ),
     )
     private val antonAlt = Chairman("m4", "Alt", "Anton")
-    private val externalSpeaker = ExternalSpeaker("e1", "Extern", "Eva", "Nord")
+    private val externalSpeaker =
+        ExternalSpeaker(
+            "e1",
+            "Extern",
+            "Eva",
+            "Nord",
+            congregationId = "g1",
+            circuitId = "c1",
+            circuitName = "Kreis Nord",
+        )
     private val maxMuster = Speaker("m1", "Muster", "Max")
 
     private val activeTalk = Talk(12, "Der Weg zum Glück")
@@ -524,7 +533,11 @@ class TalkScheduleViewModelTest {
         viewModel.picker.selectExternalSpeaker(externalSpeaker)
         val external = state.editor!!.slot
         assertNull(external.speakerMemberId)
-        assertEquals(externalSpeaker, external.externalSpeaker)
+        // The slot stores only the names; the directory IDs are for filtering the picker.
+        assertEquals(
+            externalSpeaker.copy(congregationId = "", circuitId = "", circuitName = ""),
+            external.externalSpeaker,
+        )
         assertEquals("Nord", external.speakerCongregation)
 
         viewModel.picker.selectSpeaker(maxMuster)
