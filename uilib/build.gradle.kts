@@ -57,6 +57,7 @@ kotlin {
             api(libs.compose.components.resources)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.kotlinx.coroutinesCore)
+            implementation(libs.kotlinx.datetime)
         }
 
         commonTest.dependencies {
