@@ -31,3 +31,6 @@ node_modules/
 
 # Graphify knowledge graph output (local, regenerable)
 /graphify-out/
+
+# Firebase service account keys (never commit; see firebase/emulator-copy/README.md)
+*-firebase-adminsdk-*.json

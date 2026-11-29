@@ -37,3 +37,6 @@ jobs:
 
       - name: Run the rules test against the emulators
         run: node firebase/rules-test/run.mjs
+
+      - name: Test the emulator copy helpers
+        run: node --test firebase/emulator-copy/lib.test.mjs

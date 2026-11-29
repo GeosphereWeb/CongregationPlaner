@@ -1,0 +1,13 @@
+{
+  "name": "emulator-copy",
+  "private": true,
+  "type": "module",
+  "description": "Copies the cloud Firestore data and Auth users into the local Firebase emulators",
+  "scripts": {
+    "copy": "node copy.mjs",
+    "test": "node --test lib.test.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1"
+  }
+}
