@@ -84,17 +84,3 @@ internal fun filterSummary(selectedLabels: List<String>, allLabel: String, plura
         1 -> selectedLabels.single()
         else -> "${selectedLabels.size} $pluralLabel gewählt"
     }
-
-/** The filter after (un)checking a circuit: chosen congregations that belong to none of the chosen circuits go. */
-internal fun DirectoryFilter.toggleCircuit(directory: ExternalDirectory, circuitId: String): DirectoryFilter {
-    val circuits = circuitIds.toggled(circuitId)
-    val kept = congregationIds.filter { id ->
-        circuits.isEmpty() || directory.congregations.firstOrNull { it.id == id }?.circuitId in circuits
-    }
-    return DirectoryFilter(circuits, kept.toSet())
-}
-
-internal fun DirectoryFilter.toggleCongregation(congregationId: String) =
-    copy(congregationIds = congregationIds.toggled(congregationId))
-
-private fun Set<String>.toggled(id: String): Set<String> = if (id in this) this - id else this + id

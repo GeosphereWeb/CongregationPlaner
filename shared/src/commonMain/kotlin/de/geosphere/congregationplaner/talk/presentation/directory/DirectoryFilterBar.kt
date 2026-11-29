@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.presentation.picker.label
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -42,7 +43,18 @@ internal fun DirectoryFilterBar(state: ExternalDirectoryUiState, actions: Extern
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        CircuitAndCongregationFilter(state, actions)
+        CircuitAndCongregationFilter(
+            directory = directory,
+            filter = state.filter,
+            congregationQuery = state.congregationQuery,
+            actions = DirectoryFilterActions(
+                onToggleCircuit = actions.onToggleCircuit,
+                onClearCircuits = actions.onClearCircuits,
+                onToggleCongregation = actions.onToggleCongregation,
+                onClearCongregations = actions.onClearCongregations,
+                onSearchCongregations = actions.onSearchCongregations,
+            ),
+        )
         if (state.canSortByLastVisit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppSwitch(checked = state.sortByLastVisit, onCheckedChange = actions.onSortByLastVisit)
@@ -52,29 +64,43 @@ internal fun DirectoryFilterBar(state: ExternalDirectoryUiState, actions: Extern
     }
 }
 
+/** Callbacks of [CircuitAndCongregationFilter]. */
+internal class DirectoryFilterActions(
+    val onToggleCircuit: (String) -> Unit,
+    val onClearCircuits: () -> Unit,
+    val onToggleCongregation: (String) -> Unit,
+    val onClearCongregations: () -> Unit,
+    val onSearchCongregations: (String) -> Unit,
+)
+
+/** The "Kreis" and "Versammlung" menus (several choices each), used in the speaker list and in the speaker picker. */
 @Composable
-private fun CircuitAndCongregationFilter(state: ExternalDirectoryUiState, actions: ExternalDirectoryActions) {
-    val directory = state.directory
-    val circuits = directory.circuitOptions(state.filter)
-    val congregations = directory.congregationOptions(state.filter, state.congregationQuery)
+internal fun CircuitAndCongregationFilter(
+    directory: ExternalDirectory,
+    filter: DirectoryFilter,
+    congregationQuery: String,
+    actions: DirectoryFilterActions,
+) {
+    val circuits = directory.circuitOptions(filter)
+    val congregations = directory.congregationOptions(filter, congregationQuery)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         FilterMenu(
             title = "Kreis",
-            summary = directory.circuitFilterSummary(state.filter),
+            summary = directory.circuitFilterSummary(filter),
             options = circuits,
             actions = FilterMenuActions(actions.onToggleCircuit, actions.onClearCircuits, "Alle Kreise"),
             modifier = Modifier.weight(1f),
         )
         FilterMenu(
             title = "Versammlung",
-            summary = directory.congregationFilterSummary(state.filter),
+            summary = directory.congregationFilterSummary(filter),
             options = congregations,
             actions = FilterMenuActions(
                 actions.onToggleCongregation,
                 actions.onClearCongregations,
                 "Alle Versammlungen",
             ),
-            query = state.congregationQuery,
+            query = congregationQuery,
             onQueryChange = actions.onSearchCongregations,
             modifier = Modifier.weight(1f),
         )

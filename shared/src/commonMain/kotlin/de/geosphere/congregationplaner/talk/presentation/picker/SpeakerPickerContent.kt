@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.talk.domain.model.PlanningUsage
@@ -27,6 +28,14 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyBadge
 import de.geosphere.congregationplaner.talk.presentation.common.recencyBadgeOf
+import de.geosphere.congregationplaner.talk.presentation.directory.CircuitAndCongregationFilter
+import de.geosphere.congregationplaner.talk.presentation.directory.DirectoryFilter
+import de.geosphere.congregationplaner.talk.presentation.directory.DirectoryFilterActions
+import de.geosphere.congregationplaner.talk.presentation.directory.toggleCircuit
+import de.geosphere.congregationplaner.talk.presentation.directory.toggleCongregation
+import de.geosphere.congregationplaner.talk.presentation.directory.within
+import de.geosphere.congregationplaner.talk.presentation.directory.withoutCircuits
+import de.geosphere.congregationplaner.talk.presentation.directory.withoutCongregations
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import kotlinx.datetime.LocalDate
@@ -58,8 +67,16 @@ internal fun SpeakerPickerDialog(
 ) {
     var query by remember { mutableStateOf("") }
     var showBlocked by remember { mutableStateOf(false) }
-    val matchingMembers = remember(members, query) { members.matching(query) }
-    val matchingExternal = remember(externalSpeakers, query) { externalSpeakers.matchingExternal(query) }
+    var filter by remember { mutableStateOf(DirectoryFilter()) }
+    val directory = remember(externalSpeakers) { externalSpeakers.pickerDirectory() }
+    // Places that left the offered speakers while the dialog is open stop filtering.
+    val activeFilter = remember(filter, directory) { filter.within(directory) }
+    val matchingMembers = remember(members, query, canViewMembers, activeFilter) {
+        members.pickerMembers(query, canViewMembers, activeFilter)
+    }
+    val matchingExternal = remember(externalSpeakers, query, activeFilter) {
+        externalSpeakers.pickerExternal(query, activeFilter)
+    }
     val memberSuggestions = remember(matchingMembers, usage, showBlocked) {
         matchingMembers.suggestedMembers(usage, showBlocked)
     }
@@ -83,9 +100,10 @@ internal fun SpeakerPickerDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
+                PlaceFilter(directory, activeFilter) { filter = it }
                 if (blockedCount > 0) ShowBlockedToggle(blockedCount, showBlocked) { showBlocked = it }
                 LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                    if (canViewMembers) {
+                    if (activeFilter.showsMembers(canViewMembers)) {
                         item { SectionTitle("Eigene Redner") }
                         if (memberSuggestions.isEmpty()) item { Text("Kein freies Mitglied gefunden.") }
                         items(memberSuggestions, key = { "member-${it.item.memberId}" }) { suggestion ->
@@ -104,6 +122,25 @@ internal fun SpeakerPickerDialog(
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
+}
+
+/** Kreis and Versammlung menus over the places of the offered speakers; hidden when none is known. */
+@Composable
+private fun PlaceFilter(directory: ExternalDirectory, filter: DirectoryFilter, onChange: (DirectoryFilter) -> Unit) {
+    if (directory.circuits.isEmpty()) return
+    var congregationQuery by remember { mutableStateOf("") }
+    CircuitAndCongregationFilter(
+        directory = directory,
+        filter = filter,
+        congregationQuery = congregationQuery,
+        actions = DirectoryFilterActions(
+            onToggleCircuit = { onChange(filter.toggleCircuit(directory, it)) },
+            onClearCircuits = { onChange(filter.withoutCircuits()) },
+            onToggleCongregation = { onChange(filter.toggleCongregation(it)) },
+            onClearCongregations = { onChange(filter.withoutCongregations()) },
+            onSearchCongregations = { congregationQuery = it },
+        ),
     )
 }
 
@@ -142,7 +179,7 @@ private fun SectionTitle(text: String) {
 private fun SpeakerPickerDialogPreview() = PreviewThemeWrapper {
     SpeakerPickerDialog(
         members = listOf(MemberRef("1", "Muster", "Max"), MemberRef("2", "Beispiel", "Ben")),
-        externalSpeakers = listOf(ExternalSpeaker("e1", "Beispiel", "Tim", "Nord")),
+        externalSpeakers = previewExternalSpeakers,
         canViewMembers = true,
         actions = SpeakerActions(),
         onDismiss = {},
@@ -153,5 +190,23 @@ private fun SpeakerPickerDialogPreview() = PreviewThemeWrapper {
             externalVisitCount = mapOf("e1" to 2),
         ),
         today = LocalDate(2026, 11, 25),
+    )
+}
+
+private val previewExternalSpeakers = listOf(
+    ExternalSpeaker("e1", "Beispiel", "Tim", "Nord", congregationId = "g1", circuitId = "c1", circuitName = "Kreis 1"),
+    ExternalSpeaker("e2", "Fremd", "Tom", "Süd", congregationId = "g2", circuitId = "c2", circuitName = "Kreis 2"),
+)
+
+/** Without directory places (e.g. speakers from slots only) the filter row stays hidden; no own speakers allowed. */
+@ThemePreviews
+@Composable
+private fun SpeakerPickerDialogWithoutPlacesPreview() = PreviewThemeWrapper {
+    SpeakerPickerDialog(
+        members = emptyList(),
+        externalSpeakers = listOf(ExternalSpeaker("e1", "Beispiel", "Tim", "Nord")),
+        canViewMembers = false,
+        actions = SpeakerActions(),
+        onDismiss = {},
     )
 }

@@ -141,7 +141,20 @@ class SpeakerRequestsViewModelTest {
 
         viewModel.draft.newRequest()
 
-        assertEquals(listOf(ExternalSpeaker("e1", "Extern", "Eva", "Nord")), state.externalSpeakers)
+        assertEquals(
+            listOf(
+                ExternalSpeaker(
+                    "e1",
+                    "Extern",
+                    "Eva",
+                    "Nord",
+                    congregationId = "g1",
+                    circuitId = "c1",
+                    circuitName = "Kreis Nord",
+                ),
+            ),
+            state.externalSpeakers,
+        )
         assertEquals(listOf(Talk(12, "Zwölf")), state.talks)
     }
 

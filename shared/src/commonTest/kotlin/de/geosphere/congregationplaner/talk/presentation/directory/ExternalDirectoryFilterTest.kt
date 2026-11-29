@@ -145,6 +145,14 @@ class ExternalDirectoryFilterTest {
     }
 
     @Test
+    fun `clearing circuits or congregations keeps the other choice`() {
+        val on = DirectoryFilter(circuitIds = setOf("c1"), congregationIds = setOf("g1"))
+
+        assertEquals(DirectoryFilter(congregationIds = setOf("g1")), on.withoutCircuits())
+        assertEquals(DirectoryFilter(circuitIds = setOf("c1")), on.withoutCongregations())
+    }
+
+    @Test
     fun `a blank speaker search shows everything`() {
         assertEquals(directory, directory.searched(""))
         assertEquals(directory, directory.searched("  "))
