@@ -34,3 +34,9 @@ node_modules/
 
 # Firebase service account keys (never commit; see firebase/emulator-copy/README.md)
 *-firebase-adminsdk-*.json
+
+# Release signing (never commit)
+keystore.properties
+*.jks
+*.keystore
+androidApp/release/

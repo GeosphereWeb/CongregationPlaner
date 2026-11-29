@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.androidApplication)
@@ -46,9 +47,24 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    // Release uses the own keystore from keystore.properties; without it (e.g. CI) it falls back to the debug key.
+    val keystorePropertiesFile = rootProject.file("keystore.properties")
+    val releaseSigning =
+        if (keystorePropertiesFile.exists()) {
+            val keystoreProperties = Properties().apply { keystorePropertiesFile.inputStream().use { load(it) } }
+            signingConfigs.create("release") {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        } else {
+            signingConfigs.getByName("debug")
+        }
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
+            signingConfig = releaseSigning
         }
     }
     compileOptions {
