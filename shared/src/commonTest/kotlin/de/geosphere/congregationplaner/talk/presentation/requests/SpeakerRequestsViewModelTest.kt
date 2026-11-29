@@ -227,6 +227,17 @@ class SpeakerRequestsViewModelTest {
     }
 
     @Test
+    fun `a new request already delivered by the listener is listed once`() {
+        // On Android the Firestore listener reports the local write before the save returns.
+        viewModel.onCurrentUserChanged(planner)
+
+        val next = state.withNewRequest(undated)
+
+        assertEquals(1, next.items.count { it.request.id == "u1" })
+        assertEquals(state.items, next.items)
+    }
+
+    @Test
     fun `two contacts in a row keep both while the list is not refreshed`() {
         requests.frozen = true
         schedule.frozen = true
