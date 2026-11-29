@@ -23,6 +23,9 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 
+/** Platz unter dem letzten Listeneintrag, damit der [SpeedDialFab] ihn nicht verdeckt (FAB 56 dp + 2 × 16 dp Rand). */
+val FabClearance = 88.dp
+
 /** Ein beschrifteter Knopf im Menü des [SpeedDialFab]. */
 data class SpeedDialItem(val label: String, val onClick: () -> Unit)
 
