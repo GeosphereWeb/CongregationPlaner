@@ -63,6 +63,7 @@ import de.geosphere.congregationplaner.talk.presentation.picker.SpeakerActions
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.button.SpeedDialFab
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
 import de.geosphere.congregationplaner.ui.card.DateBadge
@@ -278,7 +279,7 @@ internal fun TalkScheduleContent(
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 // Platz unter dem letzten Termin, damit der FAB ihn nicht verdeckt.
-                                contentPadding = PaddingValues(bottom = FAB_CLEARANCE),
+                                contentPadding = PaddingValues(bottom = FabClearance),
                             ) {
                                 if (state.slots.isEmpty()) {
                                     item { Text("Für ${state.year} sind noch keine Termine angelegt.") }
@@ -413,7 +414,6 @@ internal fun TalkScheduleContent(
     }
 }
 
-private val FAB_CLEARANCE = 88.dp
 private val MONTH_HEADER_HEIGHT = 40.dp
 
 /**

@@ -44,6 +44,7 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.DangerButton
+import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.button.SpeedDialFab
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
@@ -215,7 +216,7 @@ internal fun UserManagementContent(
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 // Platz unter dem letzten Mitglied, damit der FAB es nicht verdeckt.
-                                contentPadding = PaddingValues(bottom = FAB_CLEARANCE),
+                                contentPadding = PaddingValues(bottom = FabClearance),
                             ) {
                                 if (state.members.isEmpty()) {
                                     item { Text("Noch keine Mitglieder.") }
@@ -355,8 +356,6 @@ private fun CopyLinkButton(link: String) {
 }
 
 private const val COPIED_FEEDBACK_MILLIS = 2_000L
-
-private val FAB_CLEARANCE = 88.dp
 
 /** Freigabe und Rollen im Detail; beides wirkt sofort, ohne „Speichern“. */
 @Composable
