@@ -1,16 +1,18 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -22,7 +24,9 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
-import de.geosphere.congregationplaner.ui.button.PrimaryButton
+import de.geosphere.congregationplaner.ui.button.FabClearance
+import de.geosphere.congregationplaner.ui.button.SpeedDialFab
+import de.geosphere.congregationplaner.ui.button.SpeedDialItem
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -33,16 +37,28 @@ internal fun SpeakerRequestsContent(
     actions: SpeakerRequestsActions,
     modifier: Modifier = Modifier,
 ) {
+    Box(modifier.fillMaxSize()) {
+        RequestList(state, actions)
+        if (state.canEdit) {
+            SpeedDialFab(
+                items = listOf(SpeedDialItem("Anfrage ohne Tag", actions.onNew)),
+                contentDescription = "Anfrage anlegen",
+                enabled = !state.isSaving,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            )
+        }
+    }
+    RequestDialogs(state, actions)
+}
+
+@Composable
+private fun RequestList(state: SpeakerRequestsUiState, actions: SpeakerRequestsActions) {
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        modifier = Modifier.fillMaxSize(),
+        // Platz unter der letzten Anfrage, damit der FAB sie nicht verdeckt.
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FabClearance),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (state.canEdit) {
-            item {
-                PrimaryButton("Anfrage ohne Tag", actions.onNew, Modifier.fillMaxWidth(), enabled = !state.isSaving)
-            }
-        }
         state.errorMessage?.takeIf { state.dialog == null }?.let { message ->
             item {
                 Row {
@@ -58,7 +74,6 @@ internal fun SpeakerRequestsContent(
             RequestCard(open, canEdit = state.canEdit, isSaving = state.isSaving, actions = actions)
         }
     }
-    RequestDialogs(state, actions)
 }
 
 @Composable
