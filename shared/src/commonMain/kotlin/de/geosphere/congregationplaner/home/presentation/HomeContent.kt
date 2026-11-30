@@ -103,7 +103,13 @@ private fun EventsBlock(events: List<HomeEvent>, sections: List<CongregationSect
     events.forEach { event ->
         NavCardRow(
             title = event.title,
-            onClick = { homeEventTarget(event, sections)?.let(actions.onOpenCongregationSection) },
+            onClick = {
+                when (val target = homeEventTarget(event, sections)) {
+                    is HomeEventTarget.ScheduleDate -> actions.onOpenScheduleDate(target.date)
+                    is HomeEventTarget.Section -> actions.onOpenCongregationSection(target.section)
+                    null -> Unit
+                }
+            },
             supportingText = eventDatesText(event),
             titleIcon = eventTypeIcon(event.icon),
         )

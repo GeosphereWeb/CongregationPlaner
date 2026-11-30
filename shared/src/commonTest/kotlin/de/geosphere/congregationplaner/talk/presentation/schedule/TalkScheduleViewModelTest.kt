@@ -396,6 +396,26 @@ class TalkScheduleViewModelTest {
     }
 
     @Test
+    fun `showing a date switches to its year and keeps the date for the list to jump to`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.showDate(LocalDate(2027, 1, 10))
+
+        assertEquals(2027, state.year)
+        assertEquals(LocalDate(2027, 1, 10), state.focusDate)
+    }
+
+    @Test
+    fun `changing to another year drops the date to jump to`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.showDate(LocalDate(2027, 1, 10))
+
+        viewModel.changeYear(2026)
+
+        assertNull(state.focusDate)
+    }
+
+    @Test
     fun `planner sees the slots of the year and the week events`() {
         viewModel.onCurrentUserChanged(planner)
 

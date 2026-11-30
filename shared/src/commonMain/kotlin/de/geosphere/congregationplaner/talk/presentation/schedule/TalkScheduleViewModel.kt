@@ -15,6 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
@@ -98,8 +99,15 @@ class TalkScheduleViewModel(
 
     fun changeYear(year: Int) {
         if (year == store.value.year) return
-        store.update { it.copy(year = year) }
+        // Ein Sprungziel aus einem anderen Jahr gilt nicht mehr; dann zeigt die Liste wieder den nächsten Termin.
+        store.update { it.copy(year = year, focusDate = it.focusDate?.takeIf { date -> date.year == year }) }
         observeSlots()
+    }
+
+    /** Zeigt den Termin am [date]: wechselt in sein Jahr und merkt den Tag für den Sprung der Liste. */
+    fun showDate(date: LocalDate) {
+        store.update { it.copy(focusDate = date) }
+        changeYear(date.year)
     }
 
     fun dismissInfo() = store.update { it.copy(infoMessage = null) }

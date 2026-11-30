@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.LocalDate
 
 /**
  * Der Navigationszustand der angemeldeten App. [congregationSection] und [globalSection] sind `null`, solange die
@@ -22,6 +23,8 @@ data class AppNavigationUiState(
     val historyTalkNumber: Int? = null,
     /** Der externe Redner, der in der Rednerliste geöffnet wird, solange man von der Planung dorthin gewechselt ist. */
     val directorySpeakerId: String? = null,
+    /** Der Tag, zu dem die Planung am Wochenende springt, solange man von der Startseite dorthin gewechselt ist. */
+    val scheduleDate: LocalDate? = null,
 ) {
     /** Zurück führt vom Unterbereich zur Übersicht und von dort zu Home; auf Home gibt es nichts mehr. */
     val canGoBack: Boolean get() = destination != TopLevelDestination.HOME
@@ -63,6 +66,7 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
                     globalSection = null,
                     historyTalkNumber = null,
                     directorySpeakerId = null,
+                    scheduleDate = null,
                 )
             }
         }
@@ -97,6 +101,7 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
                     congregationSection = section,
                     historyTalkNumber = null,
                     directorySpeakerId = null,
+                    scheduleDate = null,
                 )
             }
         }
@@ -113,6 +118,7 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
                     congregationSection = CongregationSection.TALK_HISTORY,
                     historyTalkNumber = number,
                     directorySpeakerId = null,
+                    scheduleDate = null,
                 )
             }
         }
@@ -129,6 +135,24 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
                     congregationSection = CongregationSection.EXTERNAL_SPEAKERS,
                     historyTalkNumber = null,
                     directorySpeakerId = speakerId,
+                    scheduleDate = null,
+                )
+            }
+        }
+    }
+
+    /** Öffnet die Planung am Wochenende beim Termin am [date] (aus „Besondere Ereignisse“ der Startseite). */
+    fun openScheduleDate(date: LocalDate) {
+        mutableState.update { state ->
+            if (CongregationSection.WEEKEND_TALKS !in state.visible.congregationSections) {
+                state
+            } else {
+                state.copy(
+                    destination = TopLevelDestination.CONGREGATION,
+                    congregationSection = CongregationSection.WEEKEND_TALKS,
+                    historyTalkNumber = null,
+                    directorySpeakerId = null,
+                    scheduleDate = date,
                 )
             }
         }
@@ -144,6 +168,7 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
                     globalSection = section,
                     historyTalkNumber = null,
                     directorySpeakerId = null,
+                    scheduleDate = null,
                 )
             }
         }

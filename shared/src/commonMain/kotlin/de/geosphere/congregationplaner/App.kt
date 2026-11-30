@@ -143,6 +143,7 @@ fun App() {
                 onOpenGlobalSection = navigationViewModel::openGlobalSection,
                 onOpenTalkHistory = navigationViewModel::openTalkHistory,
                 onOpenExternalSpeaker = navigationViewModel::openExternalSpeaker,
+                onOpenScheduleDate = navigationViewModel::openScheduleDate,
                 onSignOut = signOut,
                 onBack = { navigationViewModel.back() },
             ),

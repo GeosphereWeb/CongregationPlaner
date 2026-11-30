@@ -1,5 +1,7 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
+import kotlinx.datetime.LocalDate
+
 /** Die vier Hauptbereiche der App (Leiste unten auf dem Handy, seitlich auf Tablet und Desktop). */
 enum class TopLevelDestination(val label: String) {
     HOME("Home"),
@@ -92,6 +94,7 @@ data class AppNavigationActions(
     val onOpenGlobalSection: (GlobalSection?) -> Unit = {},
     val onOpenTalkHistory: (Int) -> Unit = {},
     val onOpenExternalSpeaker: (String) -> Unit = {},
+    val onOpenScheduleDate: (LocalDate) -> Unit = {},
     val onSignOut: () -> Unit = {},
     val onBack: () -> Unit = {},
 )

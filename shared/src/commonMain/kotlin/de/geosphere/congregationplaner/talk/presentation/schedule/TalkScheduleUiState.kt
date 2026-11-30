@@ -16,6 +16,7 @@ import de.geosphere.congregationplaner.talk.domain.model.planningUsageOf
 import de.geosphere.congregationplaner.talk.domain.usecase.SlotTalkCheck
 import de.geosphere.congregationplaner.user.domain.model.DEFAULT_MESSAGE_TEMPLATES
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /**
@@ -38,6 +39,8 @@ data class ReassignState(val source: TalkSlot, val swapTarget: TalkSlot? = null)
 
 data class TalkScheduleUiState(
     val year: Int,
+    /** Der Tag, zu dem die Liste springt (von der Startseite aus); sonst springt sie zum nächsten Termin. */
+    val focusDate: LocalDate? = null,
     val slots: List<TalkSlot> = emptyList(),
     /** Gewählte Stände; leer zeigt das ganze Jahr. Bleibt beim Jahreswechsel erhalten. */
     val statusFilter: Set<SlotStatus> = emptySet(),

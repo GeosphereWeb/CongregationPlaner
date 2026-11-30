@@ -35,8 +35,8 @@ class HomeTextsTest {
         val special = HomeEvent("Dienst", LocalDate(2027, 6, 11))
         val all = CongregationSection.entries
 
-        assertEquals(CongregationSection.WEEKEND_TALKS, homeEventTarget(slot, all))
-        assertEquals(CongregationSection.SPECIAL_EVENTS, homeEventTarget(special, all))
+        assertEquals(HomeEventTarget.ScheduleDate(slot.startDate), homeEventTarget(slot, all))
+        assertEquals(HomeEventTarget.Section(CongregationSection.SPECIAL_EVENTS), homeEventTarget(special, all))
         assertNull(homeEventTarget(slot, emptyList()))
         assertNull(homeEventTarget(special, listOf(CongregationSection.WEEKEND_TALKS)))
     }
