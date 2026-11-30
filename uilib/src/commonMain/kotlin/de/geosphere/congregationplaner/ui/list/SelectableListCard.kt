@@ -62,7 +62,7 @@ enum class CardHighlight {
  * sofern [canDelete]; mit [onEdit] steht davor ein Bearbeiten-Icon (wenn ein Tipp auf den Eintrag etwas anderes
  * tut). [accent] färbt einen Streifen links, z. B. je Ebene einer Hierarchie. Die Aktionen stehen neben dem Inhalt,
  * damit die Einträge niedrig bleiben. [highlight] hebt den Eintrag farblich mit einem leichten Schein ab. Der fachliche Inhalt kommt aus
- * [content].
+ * [content]. [topAction] ist ein weiterer Knopf rechts oben; das Löschen-Icon rückt dann nach unten.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -75,6 +75,7 @@ fun SelectableListCard(
     onEdit: (() -> Unit)? = null,
     accent: Color? = null,
     highlight: CardHighlight = CardHighlight.None,
+    topAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(8.dp)
@@ -105,10 +106,24 @@ fun SelectableListCard(
                 Icon(editIcon, contentDescription = "Bearbeiten", tint = NightColors.Lavender)
             }
         }
-        if (canDelete) {
-            IconButton(onClick = onDelete, enabled = actionsEnabled, modifier = Modifier.size(40.dp)) {
-                Icon(deleteIcon, contentDescription = "Löschen", tint = NightColors.Coral)
+        val delete: @Composable () -> Unit = {
+            if (canDelete) {
+                IconButton(onClick = onDelete, enabled = actionsEnabled, modifier = Modifier.size(40.dp)) {
+                    Icon(deleteIcon, contentDescription = "Löschen", tint = NightColors.Coral)
+                }
             }
+        }
+        if (topAction != null) {
+            Column(
+                // Mehr Luft zum Kartenrand, damit die beiden Knöpfe nicht am Rand kleben.
+                Modifier.fillMaxHeight().padding(vertical = 10.dp, horizontal = 6.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                topAction()
+                delete()
+            }
+        } else {
+            delete()
         }
         Spacer(Modifier.width(4.dp))
     }
@@ -140,6 +155,23 @@ private fun SelectableListCardPreview() = PreviewThemeWrapper {
             highlight = CardHighlight.Warning,
         ) {
             Text("Nicht geplant", style = MaterialTheme.typography.titleMedium)
+        }
+        // Mit weiterem Knopf oben: das Löschen rückt nach unten.
+        SelectableListCard(
+            selected = false,
+            onSelect = {},
+            onDelete = {},
+            actionsEnabled = true,
+            canDelete = true,
+            topAction = {
+                IconButton(onClick = {}, modifier = Modifier.size(40.dp)) {
+                    Icon(editIcon, contentDescription = "Bearbeiten", tint = NightColors.Sky)
+                }
+            },
+        ) {
+            Text("Mit zwei Aktionen", style = MaterialTheme.typography.titleMedium)
+            Text("Zweite Zeile")
+            Text("Dritte Zeile")
         }
     }
 }
