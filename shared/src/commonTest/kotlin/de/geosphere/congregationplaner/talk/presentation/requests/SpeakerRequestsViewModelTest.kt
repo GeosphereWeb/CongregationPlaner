@@ -134,12 +134,8 @@ class SpeakerRequestsViewModelTest {
     }
 
     @Test
-    fun `speakers and talks are loaded only for a new request`() {
+    fun `speakers and talks are loaded once for a planner so that the contact menu has numbers`() {
         viewModel.onCurrentUserChanged(planner)
-        assertTrue(state.externalSpeakers.isEmpty())
-        assertTrue(state.talks.isEmpty())
-
-        viewModel.draft.newRequest()
 
         assertEquals(
             listOf(
@@ -162,6 +158,8 @@ class SpeakerRequestsViewModelTest {
     fun `a helper sees the requests but may not change them`() {
         viewModel.onCurrentUserChanged(helper)
 
+        assertTrue(state.externalSpeakers.isEmpty())
+
         assertEquals(2, state.items.size)
         assertFalse(state.canEdit)
         viewModel.changes.openContact(open("u1"))
@@ -179,6 +177,20 @@ class SpeakerRequestsViewModelTest {
         assertEquals(
             listOf(ContactAttempt(today, ContactKind.VOICEMAIL, "zurückrufen")),
             requests.requests.value.first { it.id == "u1" }.contactAttempts,
+        )
+    }
+
+    @Test
+    fun `launching a contact opens the attempt dialog with that kind`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.changes.contactLaunched(open("u1"), ContactKind.MESSAGE)
+
+        assertEquals(RequestDialog.Contact(open("u1").request, ContactKind.MESSAGE), state.dialog)
+        viewModel.changes.saveContact(ContactKind.MESSAGE, "")
+        assertEquals(
+            listOf(ContactKind.MESSAGE),
+            requests.requests.value.first { it.id == "u1" }.contactAttempts.map { it.kind },
         )
     }
 
@@ -295,15 +307,13 @@ class SpeakerRequestsViewModelTest {
 
     @Test
     fun `a failed load of speakers and talks shows the error and is tried again on the next open`() {
-        viewModel.onCurrentUserChanged(planner)
         catalog.observeError = IllegalStateException("offline")
-
-        viewModel.draft.newRequest()
+        viewModel.onCurrentUserChanged(planner)
         assertNotNull(state.errorMessage)
         assertTrue(state.talks.isEmpty())
 
         catalog.observeError = null
-        viewModel.dismissDialog()
+        viewModel.dismissError()
         viewModel.draft.newRequest()
 
         assertEquals(listOf(Talk(12, "Zwölf")), state.talks)

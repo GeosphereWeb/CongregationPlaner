@@ -11,6 +11,7 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 internal data class SpeakerRequestsActions(
     val onNew: () -> Unit = {},
     val onContact: (OpenRequest) -> Unit = {},
+    val onContactLaunched: (OpenRequest, ContactKind) -> Unit = { _, _ -> },
     val onSaveContact: (ContactKind, String) -> Unit = { _, _ -> },
     val onAccept: (OpenRequest) -> Unit = {},
     val onAskDecline: (OpenRequest) -> Unit = {},
