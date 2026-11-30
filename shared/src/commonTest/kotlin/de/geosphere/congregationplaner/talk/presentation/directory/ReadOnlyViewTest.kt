@@ -6,6 +6,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ReadOnlyViewTest {
     private val north = ExternalCircuit("c1", "Nord")
@@ -26,6 +27,18 @@ class ReadOnlyViewTest {
             ReadOnlyView("Versammlung", listOf("Altdorf", "Kreis: Nord")),
             readOnlyView(ExternalDirectoryEditor.Congregation(altdorf, altdorf), directory),
         )
+    }
+
+    @Test
+    fun `speaker view carries the saved contact`() {
+        val saved = VisitingSpeaker("s1", "g1", "Berg", mobilePhone = "0170 1234567", email = "lea@example.org")
+        val edited = saved.copy(email = "neu@example.org")
+
+        val view = readOnlyView(ExternalDirectoryEditor.Speaker(edited, "", saved), directory)
+
+        assertEquals("mailto:lea@example.org", view.contact?.mailUri)
+        assertEquals("tel:+491701234567", view.contact?.mobileCallUri)
+        assertNull(readOnlyView(ExternalDirectoryEditor.Circuit(north, north), directory).contact)
     }
 
     @Test
