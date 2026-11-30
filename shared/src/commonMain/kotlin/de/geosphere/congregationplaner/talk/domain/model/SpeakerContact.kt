@@ -4,9 +4,10 @@ import de.geosphere.congregationplaner.user.domain.model.internationalNumber
 
 /**
  * Wie sich ein Redner erreichen lässt: Handy und Festnetz lassen sich je einzeln anrufen, WhatsApp gibt es nur mit
- * einer Handynummer. Eine Nummer, die sich nicht wählen lässt (keine Vorwahl, zu kurz), zählt als nicht vorhanden.
+ * einer Handynummer, dazu die E-Mail. Eine Nummer, die sich nicht wählen lässt (keine Vorwahl, zu kurz), zählt als
+ * nicht vorhanden.
  */
-data class SpeakerContact(val mobilePhone: String = "", val landlinePhone: String = "") {
+data class SpeakerContact(val mobilePhone: String = "", val landlinePhone: String = "", val email: String = "") {
     /** `tel:`-Link der Handynummer; `null` ohne wählbare Handynummer. */
     val mobileCallUri: String? get() = callUri(mobilePhone)
 
@@ -16,8 +17,14 @@ data class SpeakerContact(val mobilePhone: String = "", val landlinePhone: Strin
     /** `wa.me`-Link der Handynummer; `null` ohne wählbare Handynummer. */
     val whatsAppUri: String? get() = internationalNumber(mobilePhone)?.let { "https://wa.me/${it.removePrefix("+")}" }
 
+    /** `mailto:`-Link; `null` ohne Adresse mit `@`. */
+    val mailUri: String? get() = email.trim().takeIf { '@' in it }?.let { "mailto:$it" }
+
     /** `true`, wenn sich der Redner anrufen oder per WhatsApp erreichen lässt. */
     val isReachable: Boolean get() = mobileCallUri != null || landlineCallUri != null
+
+    /** `true`, wenn es irgendeinen Weg zum Redner gibt (Telefon, WhatsApp oder E-Mail). */
+    val hasAnyChannel: Boolean get() = isReachable || mailUri != null
 
     /** `wa.me`-Link mit vorbelegtem [text]; `null` ohne wählbare Handynummer. */
     fun whatsAppUri(text: String): String? = whatsAppUri?.let { "$it?text=${percentEncode(text)}" }

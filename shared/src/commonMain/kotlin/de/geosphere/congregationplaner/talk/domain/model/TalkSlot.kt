@@ -166,6 +166,7 @@ data class ExternalSpeaker(
     val congregationId: String = "",
     val circuitId: String = "",
     val circuitName: String = "",
+    val email: String = "",
 ) {
     val displayName: String
         get() = listOf(lastName, firstName).filter(String::isNotBlank).joinToString(", ") + " ($congregationName)"

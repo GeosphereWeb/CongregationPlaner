@@ -341,6 +341,14 @@ class TalkSlotPresentationTest {
     }
 
     @Test
+    fun `an external speaker with only an email still has a contact`() {
+        val external = slot { it.copy(externalSpeakerId = "e1", speakerLastName = "Extern") }
+        val directory = listOf(ExternalSpeaker("e1", "Extern", "Eva", "Nord", email = "eva@example.org"))
+
+        assertEquals("mailto:eva@example.org", slotContact(external, emptyList(), directory)?.mailUri)
+    }
+
+    @Test
     fun `a slot without a speaker has no contact`() {
         val speakers = listOf(Speaker("m1", "Muster", "Max", mobilePhone = "0170 1234567"))
 

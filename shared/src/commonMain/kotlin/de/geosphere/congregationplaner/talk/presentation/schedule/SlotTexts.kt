@@ -41,7 +41,7 @@ internal fun slotListSpeakerLine(slot: TalkSlot): String? = slotSpeakerLine(slot
 
 /**
  * Wie sich der eingeteilte Redner erreichen lässt; `null` ohne Redner, ohne seine Nummern in [speakers] bzw.
- * [externalSpeakers] (fehlende Berechtigung) oder ohne wählbare Nummer.
+ * [externalSpeakers] (fehlende Berechtigung) oder ohne wählbare Nummer und ohne E-Mail.
  */
 internal fun slotContact(
     slot: TalkSlot,
@@ -51,13 +51,13 @@ internal fun slotContact(
     val contact = when {
         slot.externalSpeakerId != null ->
             externalSpeakers.firstOrNull { it.id == slot.externalSpeakerId }
-                ?.let { SpeakerContact(it.mobilePhone, it.landlinePhone) }
+                ?.let { SpeakerContact(it.mobilePhone, it.landlinePhone, it.email) }
         slot.speakerMemberId != null ->
             speakers.firstOrNull { it.memberId == slot.speakerMemberId }
                 ?.let { SpeakerContact(it.mobilePhone, it.landlinePhone) }
         else -> null
     }
-    return contact?.takeIf { it.isReachable }
+    return contact?.takeIf { it.hasAnyChannel }
 }
 
 /**
