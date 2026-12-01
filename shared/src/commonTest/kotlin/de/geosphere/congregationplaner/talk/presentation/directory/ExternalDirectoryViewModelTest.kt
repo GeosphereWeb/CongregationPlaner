@@ -3,6 +3,7 @@ package de.geosphere.congregationplaner.talk.presentation.directory
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerVisits
+import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
@@ -11,10 +12,12 @@ import de.geosphere.congregationplaner.talk.domain.usecase.DeleteExternalCongreg
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteVisitingSpeakerUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakerVisitsUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveExternalCircuitUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveExternalCongregationUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveVisitingSpeakerUseCase
 import de.geosphere.congregationplaner.talk.testing.FakeExternalSpeakerDirectoryRepository
+import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -74,6 +77,7 @@ class ExternalDirectoryViewModelTest {
         viewModel = ExternalDirectoryViewModel(
             ObserveExternalDirectoryUseCase(repository),
             ObserveExternalSpeakerVisitsUseCase(schedule),
+            ObserveTalkCatalogUseCase(FakeTalkCatalogRepository(listOf(Talk(12, "Der Weg zum Glück")))),
             DirectoryChangeUseCases(
                 SaveExternalCircuitUseCase(repository, policy),
                 SaveExternalCongregationUseCase(repository, policy),
@@ -102,6 +106,7 @@ class ExternalDirectoryViewModelTest {
         assertEquals(listOf(north), state.directory.circuits)
         assertEquals(listOf(altdorf), state.directory.congregations)
         assertEquals(listOf(berg), state.directory.speakers)
+        assertEquals(listOf(Talk(12, "Der Weg zum Glück")), state.talks)
     }
 
     @Test

@@ -5,7 +5,9 @@ import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerVisits
+import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
+import kotlinx.datetime.LocalDate
 
 /** Der Eintrag im Detail; `original` ist `null`, solange der Eintrag neu und noch nicht gespeichert ist. */
 sealed interface ExternalDirectoryEditor {
@@ -59,6 +61,17 @@ val ExternalDirectoryUiState.addAction: AddAction
 
 internal fun List<Int>.toText(): String = joinToString(", ")
 
+/**
+ * Zu jeder eingegebenen Vortragsnummer eine Zeile mit dem Titel, der am [date] gilt, in der Reihenfolge der Eingabe;
+ * Nummern ohne Vortrag in der Liste sind markiert, Einträge, die keine Zahl sind, fehlen.
+ */
+internal fun talkTitleLines(text: String, talks: List<Talk>, date: LocalDate): List<String> {
+    val byNumber = talks.associateBy { it.number }
+    return text.split(',', ';', ' ').mapNotNull { it.trim().toIntOrNull() }.distinct().map { number ->
+        "$number – ${byNumber[number]?.titleOn(date) ?: "nicht in der Vortragsliste"}"
+    }
+}
+
 /** Zahlen getrennt durch Komma, Semikolon oder Leerzeichen; `null`, wenn ein Eintrag keine Zahl ist. */
 internal fun parseTalkNumbers(text: String): List<Int>? {
     val numbers = text.split(',', ';', ' ').filter(String::isNotBlank).map { it.toIntOrNull() ?: return null }
@@ -77,6 +90,8 @@ data class ExternalDirectoryUiState(
     val congregationQuery: String = "",
     /** Die Suche nach Rednern (Familien-, Vorname oder Versammlung), zusätzlich zum Filter. */
     val speakerQuery: String = "",
+    /** Die Vortragsliste, damit der Editor zu den Nummern die Titel zeigt; leer, solange sie fehlt. */
+    val talks: List<Talk> = emptyList(),
     /** Besuche je Redner (CP-193); `null`, solange sie nicht geladen sind oder nicht gelesen werden dürfen. */
     val visits: Map<String, SpeakerVisits>? = null,
     /** Flache Liste nach letztem Besuch statt des Baums. */

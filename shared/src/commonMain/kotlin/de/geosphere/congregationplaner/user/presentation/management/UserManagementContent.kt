@@ -280,6 +280,7 @@ internal fun UserManagementContent(
                                     onCancel = onCancelEditing,
                                     onTalksChange = actions.onTalksChange,
                                     family = state.editorFamily,
+                                    talks = state.talks,
                                 )
                                 if (member != null && state.permissionsOf(member).canEdit) {
                                     DangerButton(

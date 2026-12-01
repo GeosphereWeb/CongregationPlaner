@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
+import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.presentation.common.rememberToday
 import de.geosphere.congregationplaner.talk.presentation.picker.label
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -26,6 +28,7 @@ import de.geosphere.congregationplaner.ui.rating.StarRating
 internal fun SpeakerFields(
     editor: ExternalDirectoryEditor.Speaker,
     directory: ExternalDirectory,
+    talks: List<Talk>,
     onChange: (ExternalDirectoryEditor.Speaker) -> Unit,
 ) {
     val speaker = editor.speaker
@@ -46,6 +49,7 @@ internal fun SpeakerFields(
         supportingText = { Text("Nummern aus der Vortragsliste, z. B. 12, 45, 101") },
         modifier = Modifier.fillMaxWidth(),
     )
+    TalkTitleLines(talkTitleLines(editor.talksText, talks, rememberToday()))
     StarRating(rankingStars(speaker.ranking)) {
         onChange(editor.copy(speaker = speaker.copy(ranking = nextRanking(speaker.ranking, it))))
     }
@@ -89,8 +93,19 @@ internal fun SpeakerCongregationPicker(directory: ExternalDirectory, selectedId:
 @Composable
 private fun SpeakerFieldsPreview() = PreviewThemeWrapper {
     Column {
-        SpeakerFields(ExternalDirectoryEditor.Speaker(previewSpeaker, "12, 45", previewSpeaker), previewDirectory) {}
+        val previewTalks = listOf(Talk(12, "Der Weg zum Glück"), Talk(45, "Gottes Wort ist lebendig"))
+        // 999 steht nicht in der Vortragsliste und ist so markiert.
+        val editor = ExternalDirectoryEditor.Speaker(previewSpeaker, "12, 45, 999", previewSpeaker)
+        SpeakerFields(editor, previewDirectory, previewTalks) {}
         val excluded = previewSpeaker.copy(excludedFromPlanning = true)
-        SpeakerFields(ExternalDirectoryEditor.Speaker(excluded, "12, 45", excluded), previewDirectory) {}
+        SpeakerFields(ExternalDirectoryEditor.Speaker(excluded, "12, 45", excluded), previewDirectory, emptyList()) {}
+    }
+}
+
+/** Die Titel zu den eingegebenen Vortragsnummern, je Zeile „Nummer – Titel“ (auch im Mitglieder-Editor). */
+@Composable
+internal fun TalkTitleLines(lines: List<String>) {
+    Column {
+        lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
 }

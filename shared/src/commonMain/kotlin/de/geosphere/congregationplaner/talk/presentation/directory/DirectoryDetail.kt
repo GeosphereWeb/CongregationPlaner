@@ -100,7 +100,7 @@ internal fun ExternalDirectoryDetail(
             },
         ) {
             editor.original?.let { SavedSpeakerContact(it) }
-            SpeakerFields(editor, directory) { actions.onEditorChange(it) }
+            SpeakerFields(editor, directory, state.talks) { actions.onEditorChange(it) }
         }
     }
 }

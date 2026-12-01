@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
+import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.presentation.directory.toText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -65,6 +66,8 @@ data class UserManagementUiState(
     val infoMessage: String? = null,
     /** Personen ohne Konto, mit denen sich ein Konto verknüpfen lässt (vom ViewModel über den UseCase abgeleitet). */
     val linkCandidates: List<AppUser> = emptyList(),
+    /** Die Vortragsliste, damit der Editor zu den Nummern eines Redners die Titel zeigt. */
+    val talks: List<Talk> = emptyList(),
 ) : ListDetailState {
     override val hasDetail: Boolean get() = editor != null
 
