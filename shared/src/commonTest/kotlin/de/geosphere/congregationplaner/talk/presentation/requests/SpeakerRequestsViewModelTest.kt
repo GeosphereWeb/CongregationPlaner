@@ -5,6 +5,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
+import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -330,5 +331,30 @@ class SpeakerRequestsViewModelTest {
         assertNotNull(state.errorMessage)
         assertNotNull(state.dialog)
         assertFalse(state.isSaving)
+    }
+
+    @Test
+    fun `a target opens the new request dialog once the references are loaded`() {
+        viewModel.openDraftFor(RequestTarget(12, externalSpeakerId = "e1"))
+        assertNull(state.dialog)
+
+        viewModel.onCurrentUserChanged(planner)
+
+        val draft = assertIs<RequestDialog.New>(state.dialog).draft
+        assertEquals("e1", draft.externalSpeakerId)
+        assertEquals(12, draft.talkNumber)
+
+        viewModel.dismissDialog()
+        viewModel.onCurrentUserChanged(planner)
+        assertNull(state.dialog)
+    }
+
+    @Test
+    fun `a target is ignored without planning rights`() {
+        viewModel.onCurrentUserChanged(helper)
+
+        viewModel.openDraftFor(RequestTarget(12, externalSpeakerId = "e1"))
+
+        assertNull(state.dialog)
     }
 }

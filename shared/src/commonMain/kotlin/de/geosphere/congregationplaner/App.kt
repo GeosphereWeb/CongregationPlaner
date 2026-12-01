@@ -144,6 +144,8 @@ fun App() {
                 onOpenTalkHistory = navigationViewModel::openTalkHistory,
                 onOpenExternalSpeaker = navigationViewModel::openExternalSpeaker,
                 onOpenScheduleDate = navigationViewModel::openScheduleDate,
+                onOpenRequestDraft = navigationViewModel::openRequestDraft,
+                onConsumeRequestTarget = navigationViewModel::consumeRequestTarget,
                 onSignOut = signOut,
                 onBack = { navigationViewModel.back() },
             ),

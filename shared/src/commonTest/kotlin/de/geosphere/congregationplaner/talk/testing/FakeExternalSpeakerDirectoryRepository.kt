@@ -7,6 +7,7 @@ import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.domain.repository.ExternalSpeakerDirectoryRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 
 /** In-Memory-[ExternalSpeakerDirectoryRepository]; neue Einträge bekommen die IDs `c-1`, `g-1` und `s-1` … */
 internal class FakeExternalSpeakerDirectoryRepository(
@@ -35,7 +36,11 @@ internal class FakeExternalSpeakerDirectoryRepository(
 
     override fun observeCongregations(congregation: CongregationRef): Flow<List<ExternalCongregation>> = congregations
 
-    override fun observeSpeakers(congregation: CongregationRef): Flow<List<VisitingSpeaker>> = speakers
+    /** Lässt [observeSpeakers] mit diesem Fehler enden. */
+    var observeSpeakersError: Throwable? = null
+
+    override fun observeSpeakers(congregation: CongregationRef): Flow<List<VisitingSpeaker>> =
+        observeSpeakersError?.let { error -> flow { throw error } } ?: speakers
 
     override suspend fun saveCircuit(congregation: CongregationRef, circuit: ExternalCircuit) = saveResult.map {
         val saved = if (circuit.id.isBlank()) circuit.copy(id = "c-${savedCircuits.size + 1}") else circuit

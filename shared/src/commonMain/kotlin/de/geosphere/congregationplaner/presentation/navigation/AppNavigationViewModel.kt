@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
 import androidx.lifecycle.ViewModel
+import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,8 @@ data class AppNavigationUiState(
     val directorySpeakerId: String? = null,
     /** Der Tag, zu dem die Planung am Wochenende springt, solange man von der Startseite dorthin gewechselt ist. */
     val scheduleDate: LocalDate? = null,
+    /** Redner und Vortrag, mit denen „Anfragen“ den Dialog „Anfrage ohne Tag“ öffnet (aus der Vortragshistorie). */
+    val requestTarget: RequestTarget? = null,
 ) {
     /** Zurück führt vom Unterbereich zur Übersicht und von dort zu Home; auf Home gibt es nichts mehr. */
     val canGoBack: Boolean get() = destination != TopLevelDestination.HOME
@@ -67,6 +70,7 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
                     historyTalkNumber = null,
                     directorySpeakerId = null,
                     scheduleDate = null,
+                    requestTarget = null,
                 )
             }
         }
@@ -102,6 +106,7 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
                     historyTalkNumber = null,
                     directorySpeakerId = null,
                     scheduleDate = null,
+                    requestTarget = null,
                 )
             }
         }
@@ -119,6 +124,7 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
                     historyTalkNumber = number,
                     directorySpeakerId = null,
                     scheduleDate = null,
+                    requestTarget = null,
                 )
             }
         }
@@ -136,6 +142,7 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
                     historyTalkNumber = null,
                     directorySpeakerId = speakerId,
                     scheduleDate = null,
+                    requestTarget = null,
                 )
             }
         }
@@ -153,9 +160,33 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
                     historyTalkNumber = null,
                     directorySpeakerId = null,
                     scheduleDate = date,
+                    requestTarget = null,
                 )
             }
         }
+    }
+
+    /** Öffnet „Anfragen“ mit einer neuen Anfrage für [target] (aus „Mögliche Redner“ der Vortragshistorie). */
+    fun openRequestDraft(target: RequestTarget) {
+        mutableState.update { state ->
+            if (CongregationSection.TALK_REQUESTS !in state.visible.congregationSections) {
+                state
+            } else {
+                state.copy(
+                    destination = TopLevelDestination.CONGREGATION,
+                    congregationSection = CongregationSection.TALK_REQUESTS,
+                    historyTalkNumber = null,
+                    directorySpeakerId = null,
+                    scheduleDate = null,
+                    requestTarget = target,
+                )
+            }
+        }
+    }
+
+    /** Das Ziel ist eingelöst; ein Neuaufbau der Anfragen (z. B. Dunkelmodus) öffnet den Dialog nicht noch einmal. */
+    fun consumeRequestTarget() {
+        mutableState.update { it.copy(requestTarget = null) }
     }
 
     fun openGlobalSection(section: GlobalSection?) {
@@ -169,6 +200,7 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
                     historyTalkNumber = null,
                     directorySpeakerId = null,
                     scheduleDate = null,
+                    requestTarget = null,
                 )
             }
         }

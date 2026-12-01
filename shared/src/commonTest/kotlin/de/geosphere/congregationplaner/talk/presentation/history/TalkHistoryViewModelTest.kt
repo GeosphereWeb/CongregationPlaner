@@ -1,16 +1,29 @@
 package de.geosphere.congregationplaner.talk.presentation.history
 
+import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
+import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildTalkHistoryOverviewUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.FindPotentialSpeakersUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveSpeakerVisitsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkHistoryUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SearchSpeakerHistoryUseCase
+import de.geosphere.congregationplaner.talk.testing.FakeExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
+import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
+import de.geosphere.congregationplaner.user.domain.usecase.ObserveMembersUseCase
+import de.geosphere.congregationplaner.user.testing.FakeUserRepository
 import de.geosphere.congregationplaner.user.testing.testCongregation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,12 +60,24 @@ class TalkHistoryViewModelTest {
     private lateinit var catalog: FakeTalkCatalogRepository
     private lateinit var schedule: FakeTalkScheduleRepository
     private lateinit var viewModel: TalkHistoryViewModel
+    private lateinit var directory: FakeExternalSpeakerDirectoryRepository
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         catalog = FakeTalkCatalogRepository(listOf(second, first))
         schedule = FakeTalkScheduleRepository(listOf(held(1, spring), held(1, autumn)))
+        directory = FakeExternalSpeakerDirectoryRepository(
+            listOf(ExternalCircuit("c1", "Nord")),
+            listOf(ExternalCongregation("g1", "c1", "Altdorf")),
+            listOf(VisitingSpeaker("e1", "g1", "Berg", "Lea", talkNumbers = listOf(1), ranking = 6)),
+        )
+        val ownSpeaker = AppUser(
+            uid = "m1",
+            approved = true,
+            congregation = testCongregation,
+            profile = MemberProfile(lastName = "Muster", firstName = "Max", isSpeaker = true, talkNumbers = listOf(1)),
+        )
         val policy = TalkSchedulePermissionPolicy()
         viewModel = TalkHistoryViewModel(
             ObserveTalkCatalogUseCase(catalog),
@@ -60,6 +85,13 @@ class TalkHistoryViewModelTest {
             policy,
             BuildTalkHistoryOverviewUseCase(),
             SearchSpeakerHistoryUseCase(),
+            TalkHistorySpeakerUseCases(
+                ObserveExternalSpeakersUseCase(ObserveExternalDirectoryUseCase(directory)),
+                ObserveTalkMembersUseCase(ObserveMembersUseCase(FakeUserRepository(members = listOf(ownSpeaker)))),
+                ObserveSpeakerVisitsUseCase(schedule),
+                FindPotentialSpeakersUseCase(),
+                UserPermissionPolicy(),
+            ),
         )
     }
 
@@ -245,5 +277,62 @@ class TalkHistoryViewModelTest {
 
         viewModel.search("mu")
         assertFalse(state.showsTiles)
+    }
+
+    @Test
+    fun `selecting a talk lists its potential speakers`() {
+        viewModel.onCurrentUserChanged(planner)
+        assertTrue(state.potentialSpeakers.isEmpty)
+
+        viewModel.selectTalk(first)
+
+        assertTrue(state.canPlan)
+        assertEquals(listOf("Berg, Lea"), state.potentialSpeakers.external.map { it.name })
+        assertEquals("Altdorf", state.potentialSpeakers.external.single().congregation)
+        assertEquals(6, state.potentialSpeakers.external.single().ranking)
+        assertEquals(listOf("Muster, Max"), state.potentialSpeakers.members.map { it.name })
+    }
+
+    @Test
+    fun `a helper sees the potential speakers but may not plan`() {
+        viewModel.onCurrentUserChanged(helper)
+        viewModel.selectTalk(first)
+
+        assertFalse(state.canPlan)
+        assertEquals(1, state.potentialSpeakers.external.size)
+    }
+
+    @Test
+    fun `failing speaker data leaves the history usable`() {
+        directory.observeSpeakersError = IllegalStateException("offline")
+
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.selectTalk(first)
+
+        assertNull(state.errorMessage)
+        assertTrue(state.potentialSpeakers.external.isEmpty())
+        assertEquals(autumn, state.rows[0].entry?.lastHeldOn)
+    }
+
+    @Test
+    fun `speakers are read once and not kept observing`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.selectTalk(first)
+
+        directory.speakers.value = listOf(VisitingSpeaker("e2", "g1", "Neu", "Nina", talkNumbers = listOf(1)))
+
+        assertEquals(listOf("Berg, Lea"), state.potentialSpeakers.external.map { it.name })
+    }
+
+    @Test
+    fun `the speaker status tells loading from failure`() {
+        assertEquals(SpeakerLoadStatus.LOADING, state.speakerStatus)
+
+        viewModel.onCurrentUserChanged(planner)
+        assertEquals(SpeakerLoadStatus.LOADED, state.speakerStatus)
+
+        directory.observeSpeakersError = IllegalStateException("offline")
+        viewModel.onCurrentUserChanged(helper)
+        assertEquals(SpeakerLoadStatus.FAILED, state.speakerStatus)
     }
 }

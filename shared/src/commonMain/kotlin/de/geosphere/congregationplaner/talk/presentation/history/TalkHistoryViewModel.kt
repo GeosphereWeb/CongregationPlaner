@@ -3,18 +3,27 @@ package de.geosphere.congregationplaner.talk.presentation.history
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
+import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
+import de.geosphere.congregationplaner.talk.domain.model.PotentialSpeakers
+import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildTalkHistoryOverviewUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.FindPotentialSpeakersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.FrequencyGroup
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveSpeakerVisitsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkHistoryUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SearchSpeakerHistoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SpeakerHistory
+import de.geosphere.congregationplaner.talk.domain.usecase.SpeakerVisitIndex
 import de.geosphere.congregationplaner.talk.domain.usecase.TalkHistoryOverview
 import de.geosphere.congregationplaner.talk.domain.usecase.TalkHistoryRow
 import de.geosphere.congregationplaner.user.domain.model.AppUser
+import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +52,14 @@ data class TalkHistoryUiState(
     val speakerResults: List<SpeakerHistory> = emptyList(),
     val isSearching: Boolean = false,
     override val errorMessage: String? = null,
+    /** Darf Redner kontaktieren und Anfragen anlegen (Vortragsplaner). */
+    val canPlan: Boolean = false,
+    val externalSpeakers: List<ExternalSpeaker> = emptyList(),
+    val members: List<Speaker> = emptyList(),
+    val visits: SpeakerVisitIndex = SpeakerVisitIndex(),
+    val speakerStatus: SpeakerLoadStatus = SpeakerLoadStatus.LOADING,
+    /** Die möglichen Redner des gewählten Vortrags (CP-213); leer ohne Auswahl. */
+    val potentialSpeakers: PotentialSpeakers = PotentialSpeakers(),
 ) : ListDetailState {
     override val hasDetail: Boolean get() = selected != null
 
@@ -67,6 +84,7 @@ class TalkHistoryViewModel(
     private val policy: TalkSchedulePermissionPolicy,
     private val buildOverview: BuildTalkHistoryOverviewUseCase,
     private val searchSpeakers: SearchSpeakerHistoryUseCase,
+    private val speakerUseCases: TalkHistorySpeakerUseCases,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(TalkHistoryUiState())
     val uiState = mutableUiState.asStateFlow()
@@ -78,22 +96,43 @@ class TalkHistoryViewModel(
             overview = buildOverview(next.talks, next.history),
             speakerResults = searchSpeakers(next.talks, next.history, next.query),
             isSearching = searchSpeakers.isActive(next.query),
+            potentialSpeakers = next.selectedNumber?.let { number ->
+                speakerUseCases.find(number, next.externalSpeakers, next.members, next.visits)
+            } ?: PotentialSpeakers(),
         )
     }
 
     private var currentUser: AppUser? = null
     private var observeJob: Job? = null
+    private val speakers = TalkHistorySpeakerLoader(viewModelScope, speakerUseCases, ::update)
 
     fun onCurrentUserChanged(user: AppUser) {
         currentUser = user
         val canView = policy.canViewTalkPlanning(user)
-        update { it.copy(canView = canView, selectedNumber = it.selectedNumber.takeIf { canView }) }
+        update {
+            it.copy(
+                canView = canView,
+                canPlan = policy.canPlanTalks(user),
+                selectedNumber = it.selectedNumber.takeIf { canView },
+            )
+        }
+        speakers.stop()
         if (canView) {
             observe(user)
+            speakers.start(user)
         } else {
             observeJob?.cancel()
             observeJob = null
-            update { it.copy(talks = emptyList(), history = emptyList(), isLoading = false) }
+            update {
+                it.copy(
+                    talks = emptyList(),
+                    history = emptyList(),
+                    isLoading = false,
+                    externalSpeakers = emptyList(),
+                    members = emptyList(),
+                    visits = SpeakerVisitIndex(),
+                )
+            }
         }
     }
 
@@ -145,3 +184,13 @@ class TalkHistoryViewModel(
         }
     }
 }
+
+/** Was „Mögliche Redner“ braucht; gebündelt, damit das ViewModel eine überschaubare Signatur behält. */
+@Inject
+class TalkHistorySpeakerUseCases(
+    val externals: ObserveExternalSpeakersUseCase,
+    val members: ObserveTalkMembersUseCase,
+    val visits: ObserveSpeakerVisitsUseCase,
+    val find: FindPotentialSpeakersUseCase,
+    val userPolicy: UserPermissionPolicy,
+)

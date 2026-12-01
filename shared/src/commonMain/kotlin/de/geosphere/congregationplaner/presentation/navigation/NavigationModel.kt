@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
+import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import kotlinx.datetime.LocalDate
 
 /** Die vier Hauptbereiche der App (Leiste unten auf dem Handy, seitlich auf Tablet und Desktop). */
@@ -95,6 +96,8 @@ data class AppNavigationActions(
     val onOpenTalkHistory: (Int) -> Unit = {},
     val onOpenExternalSpeaker: (String) -> Unit = {},
     val onOpenScheduleDate: (LocalDate) -> Unit = {},
+    val onOpenRequestDraft: (RequestTarget) -> Unit = {},
+    val onConsumeRequestTarget: () -> Unit = {},
     val onSignOut: () -> Unit = {},
     val onBack: () -> Unit = {},
 )

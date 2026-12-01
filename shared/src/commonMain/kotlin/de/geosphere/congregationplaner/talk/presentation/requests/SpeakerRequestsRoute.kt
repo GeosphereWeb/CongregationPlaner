@@ -6,13 +6,25 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
 import de.geosphere.congregationplaner.talk.di.SpeakerRequestsGraph
+import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
 
 @Composable
-internal fun SpeakerRequestsRoute(currentUser: AppUser, onOpenSpeaker: (String) -> Unit) {
+internal fun SpeakerRequestsRoute(
+    currentUser: AppUser,
+    onOpenSpeaker: (String) -> Unit,
+    initialTarget: RequestTarget? = null,
+    onTargetConsumed: () -> Unit = {},
+) {
     val viewModel = rememberScopedViewModel { createGraph<SpeakerRequestsGraph>().speakerRequestsViewModel }
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
+    LaunchedEffect(viewModel, initialTarget) {
+        initialTarget?.let {
+            viewModel.openDraftFor(it)
+            onTargetConsumed()
+        }
+    }
     val state by viewModel.uiState.collectAsState()
     SpeakerRequestsContent(
         state = state,
