@@ -11,6 +11,7 @@ import de.geosphere.congregationplaner.congregation.domain.model.encodeYearlyMee
 import de.geosphere.congregationplaner.congregation.domain.repository.CongregationMetadataRepository
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
+import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.firestoreStringArray
@@ -18,7 +19,6 @@ import de.geosphere.congregationplaner.firestore.newDocumentId
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
 import de.geosphere.congregationplaner.firestore.parseDocuments
-import de.geosphere.congregationplaner.firestore.pollingFlow
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.firestore.stringArrayField
 import de.geosphere.congregationplaner.firestore.stringField
@@ -34,10 +34,11 @@ internal class FirestoreRestCongregationMetadataRepository(
 ) : CongregationMetadataRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing congregation data.")
 
-    override fun observeAll(circuitIds: List<String>): Flow<List<CongregationMetadata>> = pollingFlow {
-        val url = client.collectionUrl(congregationCollectionPath(circuitIds))
-        parseDocuments(client.request("GET", "$url?pageSize=1000")).map { it.toCongregation() }
-    }
+    override fun observeAll(circuitIds: List<String>): Flow<List<CongregationMetadata>> =
+        cachedQuery("congregationMetadata:${circuitIds.sorted()}") {
+            val url = client.collectionUrl(congregationCollectionPath(circuitIds))
+            parseDocuments(client.request("GET", "$url?pageSize=1000")).map { it.toCongregation() }
+        }
 
     override suspend fun findNameOwner(circuitIds: List<String>, name: String): Result<String?> = runCatchingIo {
         val path = uniqueCongregationNamesCollectionPath(circuitIds)

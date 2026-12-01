@@ -7,6 +7,7 @@ import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
 import de.geosphere.congregationplaner.firestore.booleanField
+import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.encode
 import de.geosphere.congregationplaner.firestore.firestoreBoolean
 import de.geosphere.congregationplaner.firestore.firestoreFields
@@ -19,7 +20,6 @@ import de.geosphere.congregationplaner.firestore.optionalBooleanField
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
 import de.geosphere.congregationplaner.firestore.parseDocuments
-import de.geosphere.congregationplaner.firestore.pollingFlow
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.firestore.stringArrayField
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
@@ -47,13 +47,13 @@ internal class FirestoreRestUserRepository(
         }
 
     override fun observeUser(congregation: CongregationRef, uid: String): Flow<AppUser?> =
-        pollingFlow { fetchUser(congregation, uid) }
+        cachedQuery("user:$congregation:$uid") { fetchUser(congregation, uid) }
 
     override suspend fun isGlobalAdmin(uid: String): Result<Boolean> = runCatchingIo {
         client.requestOrNull("GET", client.documentUrl(ADMINS_COLLECTION_PATH, uid)) != null
     }
 
-    override fun observeGlobalAdminProfile(uid: String): Flow<MemberProfile> = pollingFlow {
+    override fun observeGlobalAdminProfile(uid: String): Flow<MemberProfile> = cachedQuery("globalAdminProfile:$uid") {
         client.requestOrNull("GET", client.documentUrl(ADMINS_COLLECTION_PATH, uid))
             ?.let { parseDocument(it).fields.toAdminProfile() }
             ?: MemberProfile()
@@ -69,10 +69,11 @@ internal class FirestoreRestUserRepository(
         )
     }
 
-    override fun observeMembers(congregation: CongregationRef): Flow<List<AppUser>> = pollingFlow {
-        parseDocuments(client.request("GET", "${client.collectionUrl(congregation.membersPath)}?pageSize=1000"))
-            .map { it.toUser(congregation) }
-    }
+    override fun observeMembers(congregation: CongregationRef): Flow<List<AppUser>> =
+        cachedQuery("members:$congregation") {
+            parseDocuments(client.request("GET", "${client.collectionUrl(congregation.membersPath)}?pageSize=1000"))
+                .map { it.toUser(congregation) }
+        }
 
     override suspend fun createMemberWithoutAccount(
         congregation: CongregationRef,

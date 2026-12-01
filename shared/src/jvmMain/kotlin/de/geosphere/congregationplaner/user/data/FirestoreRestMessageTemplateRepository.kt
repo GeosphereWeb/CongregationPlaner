@@ -4,11 +4,11 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
+import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
-import de.geosphere.congregationplaner.firestore.pollingFlow
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
@@ -25,7 +25,7 @@ internal class FirestoreRestMessageTemplateRepository(
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing user data.")
 
     override fun observeTemplates(congregation: CongregationRef, uid: String): Flow<List<MessageTemplate>> =
-        pollingFlow {
+        cachedQuery("messageTemplates:$congregation:$uid") {
             client.requestOrNull("GET", documentUrl(congregation, uid))
                 ?.let { parseDocument(it).fields.templates() }
                 .orEmpty()

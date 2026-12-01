@@ -8,6 +8,7 @@ import de.geosphere.congregationplaner.firestore.FirestoreHttpException
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
 import de.geosphere.congregationplaner.firestore.booleanField
+import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.firestoreBoolean
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreNullableInteger
@@ -17,12 +18,12 @@ import de.geosphere.congregationplaner.firestore.listAllDocuments
 import de.geosphere.congregationplaner.firestore.optionalIntField
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
-import de.geosphere.congregationplaner.firestore.pollingFlow
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import java.net.http.HttpClient
@@ -36,31 +37,36 @@ internal class FirestoreRestTalkScheduleRepository(
     // shortcut: die REST-Liste kennt hier keinen ID-Bereich, deshalb wird die ganze Collection seitenweise geladen
     // und nach Jahr gefiltert; bei sehr vielen Terminen (Jahrzehnte) auf eine StructuredQuery umstellen.
     // Ein Dokument mit ungültiger ID oder Zeit wird übersprungen, damit es nicht das ganze Jahr blockiert.
-    override fun observeYear(congregation: CongregationRef, year: Int): Flow<List<TalkSlot>> = pollingFlow {
+    override fun observeYear(congregation: CongregationRef, year: Int): Flow<List<TalkSlot>> {
         val range = yearIdRange(year)
-        client.listAllDocuments(congregation.talkSchedulePath)
-            .filter { it.id in range }
-            .sortedBy { it.id }
-            .mapNotNull { document -> runCatching { document.toSlot() }.getOrNull() }
+        return scheduleDocuments(congregation).map { documents ->
+            documents.filter { it.id in range }.mapNotNull { runCatching { it.toSlot() }.getOrNull() }
+        }
     }
 
-    override fun observeAll(congregation: CongregationRef): Flow<List<TalkSlot>> = pollingFlow {
-        client.listAllDocuments(congregation.talkSchedulePath)
-            .sortedBy { it.id }
-            .mapNotNull { document -> runCatching { document.toSlot() }.getOrNull() }
-    }
+    override fun observeAll(congregation: CongregationRef): Flow<List<TalkSlot>> =
+        scheduleDocuments(congregation).map { documents ->
+            documents.mapNotNull { runCatching { it.toSlot() }.getOrNull() }
+        }
+
+    // Jahr und Gesamtbestand lesen dieselbe Collection; der Zwischenspeicher liest sie nur einmal (CP-214).
+    private fun scheduleDocuments(congregation: CongregationRef): Flow<List<FirestoreRestDocument>> =
+        cachedQuery("talkSchedule:$congregation") {
+            client.listAllDocuments(congregation.talkSchedulePath).sortedBy { it.id }
+        }
 
     // Only this filter matches the rule that lets members without a planner role read the slots (ADR-0037).
-    override fun observeWeekEventSlots(congregation: CongregationRef): Flow<List<TalkSlot>> = pollingFlow {
-        val url = "${client.collectionUrl(congregation.documentPath)}:runQuery"
-        // Each result row holds a document, except the row that only reports the read time.
-        JsonParser.parseString(client.request("POST", url, WEEK_EVENT_SLOTS_QUERY))
-            .asJsonArray
-            .mapNotNull { row -> row.asJsonObject.getAsJsonObject("document") }
-            .map { parseDocument(it) }
-            .sortedBy { it.id }
-            .mapNotNull { document -> runCatching { document.toSlot() }.getOrNull() }
-    }
+    override fun observeWeekEventSlots(congregation: CongregationRef): Flow<List<TalkSlot>> =
+        cachedQuery("talkSchedule:$congregation:weekEvents") {
+            val url = "${client.collectionUrl(congregation.documentPath)}:runQuery"
+            // Each result row holds a document, except the row that only reports the read time.
+            JsonParser.parseString(client.request("POST", url, WEEK_EVENT_SLOTS_QUERY))
+                .asJsonArray
+                .mapNotNull { row -> row.asJsonObject.getAsJsonObject("document") }
+                .map { parseDocument(it) }
+                .sortedBy { it.id }
+                .mapNotNull { document -> runCatching { document.toSlot() }.getOrNull() }
+        }
 
     override suspend fun saveSlot(congregation: CongregationRef, slot: TalkSlot): Result<TalkSlot> = runCatchingIo {
         // PATCH ohne updateMask ersetzt das Dokument und legt es bei Bedarf an.

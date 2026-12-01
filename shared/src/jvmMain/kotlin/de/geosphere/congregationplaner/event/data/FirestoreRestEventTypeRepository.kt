@@ -7,13 +7,13 @@ import de.geosphere.congregationplaner.event.domain.repository.EventTypeReposito
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
 import de.geosphere.congregationplaner.firestore.booleanField
+import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.firestoreBoolean
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.listAllDocuments
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
-import de.geosphere.congregationplaner.firestore.pollingFlow
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import kotlinx.coroutines.flow.Flow
@@ -27,9 +27,10 @@ internal class FirestoreRestEventTypeRepository(
 ) : EventTypeRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing event types.")
 
-    override fun observeEventTypes(congregation: CongregationRef): Flow<List<EventType>> = pollingFlow {
-        client.listAllDocuments(congregation.eventTypesPath).map { it.toEventType() }
-    }
+    override fun observeEventTypes(congregation: CongregationRef): Flow<List<EventType>> =
+        cachedQuery("eventTypes:$congregation") {
+            client.listAllDocuments(congregation.eventTypesPath).map { it.toEventType() }
+        }
 
     override suspend fun save(congregation: CongregationRef, type: EventType): Result<EventType> = runCatchingIo {
         val body = firestoreFields(
