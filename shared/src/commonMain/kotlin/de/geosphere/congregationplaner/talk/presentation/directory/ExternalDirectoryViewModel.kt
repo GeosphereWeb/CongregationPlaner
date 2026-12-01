@@ -7,6 +7,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakerVisitsUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 class ExternalDirectoryViewModel(
     private val observeDirectory: ObserveExternalDirectoryUseCase,
     private val observeVisits: ObserveExternalSpeakerVisitsUseCase,
+    private val observeCatalog: ObserveTalkCatalogUseCase,
     changeUseCases: DirectoryChangeUseCases,
     private val policy: TalkSchedulePermissionPolicy,
 ) : ViewModel() {
@@ -31,6 +33,7 @@ class ExternalDirectoryViewModel(
     private var currentUser: AppUser? = null
     private var observeJob: Job? = null
     private var visitsJob: Job? = null
+    private var catalogJob: Job? = null
 
     /** Der Redner, der geöffnet wird, sobald das Verzeichnis geladen ist (Sprung aus der Planung). */
     private var pendingSpeakerId: String? = null
@@ -57,6 +60,8 @@ class ExternalDirectoryViewModel(
             observeJob = null
             visitsJob?.cancel()
             visitsJob = null
+            catalogJob?.cancel()
+            catalogJob = null
             store.update { it.copy(directory = ExternalDirectory(), visits = null, isLoading = false) }
         }
     }
@@ -92,6 +97,7 @@ class ExternalDirectoryViewModel(
 
     private fun observe(user: AppUser) {
         observeVisits(user)
+        observeCatalog(user)
         if (observeJob?.isActive == true) return
         store.update { it.copy(isLoading = true) }
         observeJob = viewModelScope.launch {
@@ -113,6 +119,16 @@ class ExternalDirectoryViewModel(
             observeVisits.invoke(user)
                 .catch { store.update { it.copy(visits = null) } }
                 .collect { visits -> store.update { it.copy(visits = visits) } }
+        }
+    }
+
+    /** Ohne Vortragsliste zeigt der Editor nur die Nummern; das ist kein Fehler. */
+    private fun observeCatalog(user: AppUser) {
+        if (catalogJob?.isActive == true) return
+        catalogJob = viewModelScope.launch {
+            observeCatalog.invoke(user)
+                .catch { store.update { it.copy(talks = emptyList()) } }
+                .collect { talks -> store.update { it.copy(talks = talks) } }
         }
     }
 }

@@ -2,13 +2,16 @@ package de.geosphere.congregationplaner.user.presentation.management
 
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
+import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.repository.ExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteVisitingSpeakerUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.MoveSlotsToMemberUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.testing.FakeExternalSpeakerDirectoryRepository
+import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.Appointment
@@ -59,6 +62,7 @@ class UserManagementViewModelTest {
     )
 
     private lateinit var repository: FakeUserRepository
+    private val catalog = FakeTalkCatalogRepository(listOf(Talk(12, "Der Weg zum Glück")))
     private lateinit var viewModel: UserManagementViewModel
 
     @BeforeTest
@@ -72,6 +76,7 @@ class UserManagementViewModelTest {
 
     private fun createViewModel() = UserManagementViewModel(
         ObserveMembersUseCase(repository),
+        ObserveTalkCatalogUseCase(catalog),
         MemberAccessUseCases(
             SetMemberApprovalUseCase(repository, policy),
             SetMemberRoleUseCase(repository, policy),
@@ -117,6 +122,24 @@ class UserManagementViewModelTest {
     }
 
     private val adminPlanner get() = admin.copy(roles = admin.roles + CongregationRole.TALK_PLANNER)
+
+    @Test
+    fun `the talk catalog of the own country is loaded for the speaker titles`() {
+        viewModel.onCurrentUserChanged(admin)
+
+        assertEquals(listOf(Talk(12, "Der Weg zum Glück")), viewModel.uiState.value.talks)
+        assertEquals(listOf(testCongregation.country), catalog.countries)
+    }
+
+    @Test
+    fun `a missing talk catalog is no error`() {
+        catalog.observeError = IllegalStateException("offline")
+
+        viewModel.onCurrentUserChanged(admin)
+
+        assertEquals(emptyList(), viewModel.uiState.value.talks)
+        assertNull(viewModel.uiState.value.errorMessage)
+    }
 
     @Test
     fun `only an admin with the planner role may transfer`() {
@@ -208,6 +231,7 @@ class UserManagementViewModelTest {
         }
         val failing = UserManagementViewModel(
             ObserveMembersUseCase(repository),
+            ObserveTalkCatalogUseCase(catalog),
             MemberAccessUseCases(
                 SetMemberApprovalUseCase(repository, policy),
                 SetMemberRoleUseCase(repository, policy),

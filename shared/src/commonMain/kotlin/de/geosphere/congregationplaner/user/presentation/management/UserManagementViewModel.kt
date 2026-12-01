@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveMembersUseCase
@@ -20,6 +21,7 @@ import kotlinx.coroutines.launch
 @Inject
 class UserManagementViewModel(
     private val observeMembers: ObserveMembersUseCase,
+    private val observeCatalog: ObserveTalkCatalogUseCase,
     accessUseCases: MemberAccessUseCases,
     editorUseCases: MemberEditorUseCases,
     transferUseCases: MemberTransferUseCases,
@@ -43,6 +45,7 @@ class UserManagementViewModel(
 
     private val inviteLinks = InviteLinkCache()
     private var observeJob: Job? = null
+    private var catalogJob: Job? = null
     private var observedCongregation: CongregationRef? = null
     private var observing = false
 
@@ -67,11 +70,18 @@ class UserManagementViewModel(
 
     private fun observe(congregation: CongregationRef?) {
         observeJob?.cancel()
+        catalogJob?.cancel()
         observedCongregation = congregation
         observing = true
         if (congregation == null) {
-            store.update { it.copy(members = emptyList(), isLoading = false) }
+            store.update { it.copy(members = emptyList(), talks = emptyList(), isLoading = false) }
             return
+        }
+        // Ohne Vortragsliste zeigt der Editor nur die Nummern; das ist kein Fehler.
+        catalogJob = viewModelScope.launch {
+            observeCatalog(congregation.country)
+                .catch { store.update { it.copy(talks = emptyList()) } }
+                .collect { talks -> store.update { it.copy(talks = talks) } }
         }
         store.update { it.copy(isLoading = true) }
         observeJob = viewModelScope.launch {

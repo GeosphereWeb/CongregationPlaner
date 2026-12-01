@@ -16,6 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.presentation.common.rememberToday
+import de.geosphere.congregationplaner.talk.presentation.directory.TalkTitleLines
+import de.geosphere.congregationplaner.talk.presentation.directory.talkTitleLines
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
@@ -37,6 +41,7 @@ internal fun MemberEditor(
     onCancel: () -> Unit,
     onTalksChange: (String) -> Unit = {},
     family: EditorFamily = EditorFamily(),
+    talks: List<Talk> = emptyList(),
 ) {
     val profile = editor.profile
     Card(colors = nightCardColors()) {
@@ -82,7 +87,7 @@ internal fun MemberEditor(
                     }
                 }
             }
-            SpeakerFields(editor, enabled = !isSaving, onChange = onChange, onTalksChange = onTalksChange)
+            SpeakerFields(editor, talks, enabled = !isSaving, onChange = onChange, onTalksChange = onTalksChange)
             MemberFamilyFields(profile, family, enabled = !isSaving, onChange = onChange)
 
             ContactFields(profile, enabled = !isSaving, onChange = onChange)
@@ -102,6 +107,7 @@ internal fun MemberEditor(
 @Composable
 private fun SpeakerFields(
     editor: MemberEditorState,
+    talks: List<Talk>,
     enabled: Boolean,
     onChange: (MemberProfile) -> Unit,
     onTalksChange: (String) -> Unit,
@@ -117,6 +123,7 @@ private fun SpeakerFields(
     }
     if (profile.isSpeaker) {
         ProfileField(editor.talksText, "Vorträge (Nummern, z. B. 12, 45)", enabled, onTalksChange)
+        TalkTitleLines(talkTitleLines(editor.talksText, talks, rememberToday()))
     }
 }
 
@@ -150,5 +157,6 @@ private fun MemberEditorPreview() = PreviewThemeWrapper {
         onChange = {},
         onSave = {},
         onCancel = {},
+        talks = listOf(Talk(12, "Der Weg zum Glück"), Talk(45, "Gottes Wort ist lebendig")),
     )
 }

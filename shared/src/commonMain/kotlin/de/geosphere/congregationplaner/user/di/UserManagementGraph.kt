@@ -1,8 +1,10 @@
 package de.geosphere.congregationplaner.user.di
 
 import de.geosphere.congregationplaner.talk.data.createExternalSpeakerDirectoryRepository
+import de.geosphere.congregationplaner.talk.data.createTalkCatalogRepository
 import de.geosphere.congregationplaner.talk.data.createTalkScheduleRepository
 import de.geosphere.congregationplaner.talk.domain.repository.ExternalSpeakerDirectoryRepository
+import de.geosphere.congregationplaner.talk.domain.repository.TalkCatalogRepository
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
 import de.geosphere.congregationplaner.user.data.createUserRepository
 import de.geosphere.congregationplaner.user.domain.repository.UserRepository
@@ -24,4 +26,8 @@ interface UserManagementGraph {
     @Provides
     fun provideExternalSpeakerDirectoryRepository(): ExternalSpeakerDirectoryRepository =
         createExternalSpeakerDirectoryRepository()
+
+    /** Für die Titel zu den Vortragsnummern im Editor (CP-210). */
+    @Provides
+    fun provideTalkCatalogRepository(): TalkCatalogRepository = createTalkCatalogRepository()
 }
