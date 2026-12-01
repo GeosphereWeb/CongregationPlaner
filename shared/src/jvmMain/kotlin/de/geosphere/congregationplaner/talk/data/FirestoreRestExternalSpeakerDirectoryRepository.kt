@@ -5,6 +5,7 @@ import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
 import de.geosphere.congregationplaner.firestore.booleanField
+import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.firestoreBoolean
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreIntegerArray
@@ -15,7 +16,6 @@ import de.geosphere.congregationplaner.firestore.listAllDocuments
 import de.geosphere.congregationplaner.firestore.optionalIntField
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
-import de.geosphere.congregationplaner.firestore.pollingFlow
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
@@ -32,25 +32,28 @@ internal class FirestoreRestExternalSpeakerDirectoryRepository(
     private val client =
         FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing external speakers.")
 
-    override fun observeCircuits(congregation: CongregationRef): Flow<List<ExternalCircuit>> = pollingFlow {
-        client.listAllDocuments(congregation.externalCircuitsPath).map {
-            ExternalCircuit(id = it.id, name = it.fields.optionalStringField("name").orEmpty())
+    override fun observeCircuits(congregation: CongregationRef): Flow<List<ExternalCircuit>> =
+        cachedQuery("externalCircuits:$congregation") {
+            client.listAllDocuments(congregation.externalCircuitsPath).map {
+                ExternalCircuit(id = it.id, name = it.fields.optionalStringField("name").orEmpty())
+            }
         }
-    }
 
-    override fun observeCongregations(congregation: CongregationRef): Flow<List<ExternalCongregation>> = pollingFlow {
-        client.listAllDocuments(congregation.externalCongregationsPath).map {
-            ExternalCongregation(
-                id = it.id,
-                circuitId = it.fields.optionalStringField("circuitId").orEmpty(),
-                name = it.fields.optionalStringField("name").orEmpty(),
-            )
+    override fun observeCongregations(congregation: CongregationRef): Flow<List<ExternalCongregation>> =
+        cachedQuery("externalCongregations:$congregation") {
+            client.listAllDocuments(congregation.externalCongregationsPath).map {
+                ExternalCongregation(
+                    id = it.id,
+                    circuitId = it.fields.optionalStringField("circuitId").orEmpty(),
+                    name = it.fields.optionalStringField("name").orEmpty(),
+                )
+            }
         }
-    }
 
-    override fun observeSpeakers(congregation: CongregationRef): Flow<List<VisitingSpeaker>> = pollingFlow {
-        client.listAllDocuments(congregation.visitingSpeakersPath).map { it.toVisitingSpeaker() }
-    }
+    override fun observeSpeakers(congregation: CongregationRef): Flow<List<VisitingSpeaker>> =
+        cachedQuery("externalSpeakers:$congregation") {
+            client.listAllDocuments(congregation.visitingSpeakersPath).map { it.toVisitingSpeaker() }
+        }
 
     override suspend fun saveCircuit(congregation: CongregationRef, circuit: ExternalCircuit) = store(
         congregation.externalCircuitsPath,

@@ -1,9 +1,11 @@
 package de.geosphere.congregationplaner.auth.data
 
+import de.geosphere.congregationplaner.firestore.cachedQuery
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -50,6 +52,35 @@ class JVMFirebaseAuthRepositoryTest {
         } finally {
             restoreSystemProperty("FIREBASE_WEB_API_KEY", previousKey)
             restoreSystemProperty("FIREBASE_AUTH_EMULATOR_HOST", previousHost)
+        }
+    }
+
+    @Test
+    fun `desktop sign out clears the firestore cache`() = runBlocking {
+        var reads = 0
+        val query = cachedQuery("signOutTest") { ++reads }
+        assertEquals(1, query.first())
+
+        FirebaseAuthPlatformService { error("no request expected") }.signOut()
+
+        assertEquals(2, query.first())
+    }
+
+    @Test
+    fun `desktop sign in clears the firestore cache`() = runBlocking {
+        val previousKey = System.getProperty("FIREBASE_WEB_API_KEY")
+        System.setProperty("FIREBASE_WEB_API_KEY", "desktop-test-key")
+        try {
+            var reads = 0
+            val query = cachedQuery("signInTest") { ++reads }
+            assertEquals(1, query.first())
+            val connection = mockConnection(200, """{"localId":"other","email":"o@example.com","idToken":"t"}""")
+
+            FirebaseAuthPlatformService { connection }.signInWithEmailAndPassword("o@example.com", "secret")
+
+            assertEquals(2, query.first())
+        } finally {
+            restoreSystemProperty("FIREBASE_WEB_API_KEY", previousKey)
         }
     }
 

@@ -5,13 +5,13 @@ import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
 import de.geosphere.congregationplaner.firestore.booleanField
+import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.firestoreBoolean
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.listAllDocuments
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
-import de.geosphere.congregationplaner.firestore.pollingFlow
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
@@ -25,7 +25,7 @@ internal class FirestoreRestWeekEventRepository(
 ) : WeekEventRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing week events.")
 
-    override fun observeWeekEvents(country: CountryRef): Flow<List<WeekEvent>> = pollingFlow {
+    override fun observeWeekEvents(country: CountryRef): Flow<List<WeekEvent>> = cachedQuery("weekEvents:$country") {
         client.listAllDocuments(country.weekEventsPath).map { it.toWeekEvent() }
     }
 

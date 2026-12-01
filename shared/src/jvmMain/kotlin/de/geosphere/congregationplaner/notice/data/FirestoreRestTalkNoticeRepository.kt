@@ -4,13 +4,13 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
+import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreNullableString
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.listAllDocuments
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
-import de.geosphere.congregationplaner.firestore.pollingFlow
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.firestore.stringField
 import de.geosphere.congregationplaner.notice.domain.model.NoticeColorSet
@@ -36,17 +36,18 @@ internal class FirestoreRestTalkNoticeRepository(
 ) : TalkNoticeRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing the talk notice.")
 
-    override fun observeSettings(congregation: CongregationRef): Flow<TalkNoticeSettings> = pollingFlow {
-        client.listAllDocuments(congregation.settingsPath)
-            .firstOrNull { it.id == TALK_NOTICE_SETTINGS_ID }
-            ?.let { document ->
-                TalkNoticeSettings(
-                    title = document.fields.optionalStringField(NOTICE_TITLE_FIELD) ?: TalkNoticeSettings().title,
-                    colorSet = NoticeColorSet.fromKey(document.fields.optionalStringField(NOTICE_COLOR_SET_FIELD)),
-                    defaultImageId = document.fields.optionalStringField(NOTICE_DEFAULT_IMAGE_FIELD),
-                )
-            } ?: TalkNoticeSettings()
-    }
+    override fun observeSettings(congregation: CongregationRef): Flow<TalkNoticeSettings> =
+        cachedQuery("noticeSettings:$congregation") {
+            client.listAllDocuments(congregation.settingsPath)
+                .firstOrNull { it.id == TALK_NOTICE_SETTINGS_ID }
+                ?.let { document ->
+                    TalkNoticeSettings(
+                        title = document.fields.optionalStringField(NOTICE_TITLE_FIELD) ?: TalkNoticeSettings().title,
+                        colorSet = NoticeColorSet.fromKey(document.fields.optionalStringField(NOTICE_COLOR_SET_FIELD)),
+                        defaultImageId = document.fields.optionalStringField(NOTICE_DEFAULT_IMAGE_FIELD),
+                    )
+                } ?: TalkNoticeSettings()
+        }
 
     override suspend fun saveSettings(
         congregation: CongregationRef,

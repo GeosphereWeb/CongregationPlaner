@@ -3,6 +3,7 @@ package de.geosphere.congregationplaner.auth.data
 import com.google.gson.JsonParser
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseAuthRepository
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
+import de.geosphere.congregationplaner.firestore.DesktopFirestoreCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -57,6 +58,8 @@ class FirebaseAuthPlatformService(
 
     override suspend fun signOut() {
         currentUser = null
+        // Keine Daten des vorherigen Nutzers im Zwischenspeicher lassen (CP-214).
+        DesktopFirestoreCache.clear()
     }
 
     override fun currentUserId(): String? = currentUser?.uid
@@ -106,6 +109,8 @@ class FirebaseAuthPlatformService(
             return null
         }
 
+        // Ein neu angemeldetes Konto sieht nichts, was mit den Rechten eines anderen gelesen wurde (CP-214).
+        DesktopFirestoreCache.clear()
         currentUser = object : FirebaseUser {
             override val uid: String = uid
             override val email: String? = emailValue
