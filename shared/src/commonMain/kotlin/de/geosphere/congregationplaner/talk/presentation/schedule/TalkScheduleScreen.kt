@@ -246,9 +246,11 @@ internal fun TalkScheduleContent(
             return@Column
         }
 
-        // Opening the list (and switching the year) puts the next upcoming slot at the top.
-        LaunchedEffect(state.year, state.slots.isEmpty()) {
-            todayIndex?.let { listState.scrollToItem(it, headerOffset) }
+        // Opening the list (and switching the year) puts the next upcoming slot at the top; a jump from the home
+        // screen puts the slot of that day there instead, once the slots of its year are loaded.
+        val startIndex = slotListIndex(visibleSlots, state.focusDate ?: today)
+        LaunchedEffect(state.year, state.slots.firstOrNull()?.date?.year, state.focusDate) {
+            startIndex?.let { listState.scrollToItem(it, headerOffset) }
         }
 
         CollapsingHeaderColumn(

@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.presentation.navigation
 
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -165,6 +166,29 @@ class AppNavigationViewModelTest {
             CongregationSection.talkPlanning.map { it.tabLabel },
         )
         assertEquals("Allgemeine Versammlungsdaten", CongregationSection.GENERAL_DATA.tabLabel)
+    }
+
+    @Test
+    fun `opening a schedule date shows the weekend talks at that date`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openTalkHistory(12)
+
+        viewModel.openScheduleDate(LocalDate(2027, 1, 10))
+
+        assertEquals(TopLevelDestination.CONGREGATION, state.destination)
+        assertEquals(CongregationSection.WEEKEND_TALKS, state.congregationSection)
+        assertEquals(LocalDate(2027, 1, 10), state.scheduleDate)
+        assertNull(state.historyTalkNumber)
+    }
+
+    @Test
+    fun `the schedule date is dropped when another section is opened`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openScheduleDate(LocalDate(2027, 1, 10))
+
+        viewModel.openCongregationSection(CongregationSection.WEEKEND_TALKS)
+
+        assertNull(state.scheduleDate)
     }
 
     @Test
