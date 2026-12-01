@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.testing
 
 import com.sun.net.httpserver.HttpServer
+import de.geosphere.congregationplaner.firestore.DesktopFirestoreCache
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -60,6 +61,9 @@ internal fun <T> withFirestoreRestConfig(server: FakeFirestoreRestServer, block:
     val previousHost = System.getProperty("FIRESTORE_EMULATOR_HOST")
     System.setProperty("FIREBASE_PROJECT_ID", FakeFirestoreRestServer.PROJECT_ID)
     System.setProperty("FIRESTORE_EMULATOR_HOST", "http://${server.host}/")
+    // Jeder Fake-Server ist ein neues Backend; der Zwischenspeicher der Desktop-App darf nichts aus einem anderen Test
+    // liefern.
+    DesktopFirestoreCache.clear()
     return try {
         block()
     } finally {

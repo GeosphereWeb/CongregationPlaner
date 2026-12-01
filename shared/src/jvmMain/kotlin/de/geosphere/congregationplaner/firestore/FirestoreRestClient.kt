@@ -47,7 +47,7 @@ internal class FirestoreRestClient(
             }.build()
         val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString())
         if (response.statusCode() !in 200..299) throw FirestoreHttpException(response.statusCode())
-        if (isWrite(method, url)) DesktopPolling.onWrite()
+        if (isWrite(method, url)) DesktopFirestoreCache.onWrite()
         return response.body()
     }
 
