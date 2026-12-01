@@ -18,6 +18,7 @@ enum class MessagePlaceholder(val key: String, val description: String) {
     LAST_NAME("{Nachname}", "Nachname des Redners"),
     WEEKDAY("{Wochentag}", "z. B. Sonntag"),
     DATE("{Datum}", "z. B. 15.11.2026"),
+    YEAR("{Jahr}", "das zu planende Jahr, z. B. 2026"),
     TIME("{Uhrzeit}", "z. B. 10:00"),
     TALK("{Vortrag}", "Nr. und Titel"),
     TALK_NUMBER("{Vortragsnummer}", "nur die Nummer"),

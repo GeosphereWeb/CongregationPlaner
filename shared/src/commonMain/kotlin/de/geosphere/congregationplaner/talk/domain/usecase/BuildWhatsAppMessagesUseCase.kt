@@ -42,6 +42,7 @@ class BuildWhatsAppMessagesUseCase {
         MessagePlaceholder.WEEKDAY to WEEKDAYS[slot.date.dayOfWeek.isoDayNumber - 1],
         MessagePlaceholder.DATE to
             "${slot.date.day.twoDigits()}.${slot.date.month.number.twoDigits()}.${slot.date.year}",
+        MessagePlaceholder.YEAR to slot.date.year.toString(),
         MessagePlaceholder.TIME to "${slot.time.hour.twoDigits()}:${slot.time.minute.twoDigits()}",
         MessagePlaceholder.TALK to slot.talkLabel().orEmpty(),
         MessagePlaceholder.TALK_NUMBER to slot.talkNumber?.toString().orEmpty(),

@@ -32,9 +32,16 @@ class BuildWhatsAppMessagesUseCaseTest {
         val text = MessagePlaceholder.entries.joinToString("|") { it.key }
 
         assertEquals(
-            "Eva|Extern|Sonntag|15.11.2026|09:05|Nr. 12 – Der Weg zum Glück|12|Der Weg zum Glück|Paul|Planer",
+            "Eva|Extern|Sonntag|15.11.2026|2026|09:05|Nr. 12 – Der Weg zum Glück|12|Der Weg zum Glück|Paul|Planer",
             build.fill(text, build.values(slot, sender)),
         )
+    }
+
+    @Test
+    fun `the year is the year of the planned slot`() {
+        val values = build.values(slot.copy(date = LocalDate(2027, 1, 3)), sender)
+
+        assertEquals("Planung für 2027", build.fill("Planung für {Jahr}", values))
     }
 
     @Test
