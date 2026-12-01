@@ -37,6 +37,16 @@ internal val contactPhoneIcon = vectorIcon(
         "s0.13,1.37 0.35,2z",
 )
 
+// Notizblatt mit Liste („summarize“) aus den Material Icons (Apache 2.0): Kontaktversuch eintragen.
+internal val summarizeIcon = vectorIcon(
+    "summarize",
+    "M15,3H5C3.9,3 3.01,3.9 3.01,5L3,19c0,1.1 0.89,2 1.99,2H19c1.1,0 2,-0.9 2,-2V9L15,3z" +
+        "M8,17c-0.55,0 -1,-0.45 -1,-1s0.45,-1 1,-1 1,0.45 1,1 -0.45,1 -1,1z" +
+        "M8,13c-0.55,0 -1,-0.45 -1,-1s0.45,-1 1,-1 1,0.45 1,1 -0.45,1 -1,1z" +
+        "M8,9c-0.55,0 -1,-0.45 -1,-1s0.45,-1 1,-1 1,0.45 1,1 -0.45,1 -1,1z" +
+        "M14,10V4.5l5.5,5.5H14z",
+)
+
 // Wähltastatur und Schließen aus den Material Icons (Apache 2.0).
 internal val dialpadIcon = vectorIcon(
     "dialpad",

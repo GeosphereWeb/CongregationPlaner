@@ -101,6 +101,8 @@ val sonarExclusions = listOf(
     "**/CongregationMetadataActions.kt",
     // Callback-Bündel der Ereignis-Pflege mit leeren Standard-Lambdas; die Aktionen sind im ViewModel getestet
     "**/SpecialEventActions.kt",
+    // Callback-Bündel der Anfragen-Übersicht mit leeren Standard-Lambdas; die Aktionen sind im ViewModel getestet
+    "**/SpeakerRequestsActions.kt",
     // Import: Swing-Dateidialog braucht ein Display, ImportGraph ist reine DI-Verdrahtung, Android hat nur den Stub
     "**/SwingImportFileSource.kt",
     "**/ImportGraph.kt",

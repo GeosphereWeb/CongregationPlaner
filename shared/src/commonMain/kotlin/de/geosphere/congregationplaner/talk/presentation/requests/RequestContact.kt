@@ -12,3 +12,10 @@ internal fun requestContact(
     speakers: List<Speaker>,
     externalSpeakers: List<ExternalSpeaker>,
 ): SpeakerContact? = slotContact(open.slot ?: open.request.asSlotFields, speakers, externalSpeakers)
+
+/**
+ * Der externe Redner der Anfrage, dessen Eintrag die Rednerliste zum Bearbeiten öffnen kann; eigene Mitglieder und frei
+ * eingetragene Redner stehen dort nicht.
+ */
+internal fun requestDirectorySpeakerId(open: OpenRequest): String? =
+    (open.slot ?: open.request.asSlotFields).externalSpeakerId

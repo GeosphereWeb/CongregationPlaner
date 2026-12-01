@@ -12,6 +12,8 @@ internal data class SpeakerRequestsActions(
     val onNew: () -> Unit = {},
     val onContact: (OpenRequest) -> Unit = {},
     val onContactLaunched: (OpenRequest, ContactKind) -> Unit = { _, _ -> },
+    /** Öffnet den externen Redner (ID) in der Rednerliste zum Bearbeiten. */
+    val onOpenSpeaker: (String) -> Unit = {},
     val onSaveContact: (ContactKind, String) -> Unit = { _, _ -> },
     val onAccept: (OpenRequest) -> Unit = {},
     val onAskDecline: (OpenRequest) -> Unit = {},
