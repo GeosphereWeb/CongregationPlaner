@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
+import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
 import de.geosphere.congregationplaner.talk.domain.usecase.TalkHistoryRow
@@ -63,10 +64,15 @@ internal data class TalkHistoryActions(
     val onShowTiles: (Boolean) -> Unit = {},
     val onClose: () -> Unit = {},
     val onDismissError: () -> Unit = {},
+    val onCreateRequest: (RequestTarget) -> Unit = {},
 )
 
 @Composable
-fun TalkHistoryScreen(viewModel: TalkHistoryViewModel, modifier: Modifier = Modifier) {
+fun TalkHistoryScreen(
+    viewModel: TalkHistoryViewModel,
+    modifier: Modifier = Modifier,
+    onCreateRequest: (RequestTarget) -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsState()
     TalkHistoryContent(
         state = state,
@@ -78,6 +84,7 @@ fun TalkHistoryScreen(viewModel: TalkHistoryViewModel, modifier: Modifier = Modi
             onShowTiles = viewModel::setShowTiles,
             onClose = viewModel::closeDetail,
             onDismissError = viewModel::dismissError,
+            onCreateRequest = onCreateRequest,
         ),
         modifier = modifier,
     )
@@ -139,7 +146,7 @@ internal fun TalkHistoryContent(
                                 PaneAdaptedValue.Hidden,
                             onBack = actions.onClose,
                         ) {
-                            TalkHistoryDetail(state.selected)
+                            TalkHistoryDetail(state, actions.onCreateRequest)
                         }
                     }
                 },
@@ -267,7 +274,8 @@ private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: Tal
 
 /** Zeigt die Tage eines Vortrags; geändert werden sie nur in der Planung am Wochenende. */
 @Composable
-private fun TalkHistoryDetail(row: TalkHistoryRow?) {
+private fun TalkHistoryDetail(state: TalkHistoryUiState, onCreateRequest: (RequestTarget) -> Unit) {
+    val row = state.selected
     if (row == null) {
         DetailPlaceholder("Wähle einen Vortrag aus, um zu sehen, wann er gehalten wurde.")
         return
@@ -282,6 +290,13 @@ private fun TalkHistoryDetail(row: TalkHistoryRow?) {
                 Text(if (speaker == null) day.toDisplayText() else "${day.toDisplayText()} – $speaker")
             }
             Text("Die Tage ändern sich nur in der Planung am Wochenende.", style = MaterialTheme.typography.bodySmall)
+            PotentialSpeakersSection(
+                state.potentialSpeakers,
+                state.speakerStatus,
+                state.canPlan,
+                rememberToday(),
+                onCreateRequest,
+            )
         }
     }
 }

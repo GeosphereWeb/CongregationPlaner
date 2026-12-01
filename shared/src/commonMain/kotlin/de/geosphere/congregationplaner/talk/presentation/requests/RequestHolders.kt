@@ -105,6 +105,12 @@ class RequestDraftHolder(
         onOpen()
     }
 
+    /** Öffnet den Dialog mit einem vorbereiteten Entwurf (Redner und Vortrag schon gewählt). */
+    fun newRequestWith(draft: TalkSlot) {
+        session.openDialog(RequestDialog.New(draft))
+        onOpen()
+    }
+
     fun selectSpeaker(speaker: MemberRef?) = update { it.withSpeaker(speaker) ?: it }
 
     fun selectExternalSpeaker(speaker: ExternalSpeaker?) = update { it.withExternalSpeaker(speaker) }

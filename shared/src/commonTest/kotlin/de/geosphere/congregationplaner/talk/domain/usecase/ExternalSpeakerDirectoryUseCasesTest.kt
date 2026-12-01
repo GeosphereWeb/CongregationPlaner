@@ -288,4 +288,14 @@ class ExternalSpeakerDirectoryUseCasesTest {
             DeleteVisitingSpeakerUseCase(repository, policy)(admin, " ").exceptionOrNull(),
         )
     }
+
+    @Test
+    fun `external speakers carry their ranking`() = runBlocking {
+        repository.speakers.value = listOf(VisitingSpeaker("s1", "g1", "Berg", "Lea", ranking = 8))
+
+        val speaker = ObserveExternalSpeakersUseCase(ObserveExternalDirectoryUseCase(repository))(admin)
+            .first().single()
+
+        assertEquals(8, speaker.ranking)
+    }
 }

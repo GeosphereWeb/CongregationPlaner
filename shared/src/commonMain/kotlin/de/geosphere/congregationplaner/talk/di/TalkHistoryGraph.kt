@@ -1,10 +1,14 @@
 package de.geosphere.congregationplaner.talk.di
 
+import de.geosphere.congregationplaner.talk.data.createExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.data.createTalkCatalogRepository
 import de.geosphere.congregationplaner.talk.data.createTalkScheduleRepository
+import de.geosphere.congregationplaner.talk.domain.repository.ExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.domain.repository.TalkCatalogRepository
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
 import de.geosphere.congregationplaner.talk.presentation.history.TalkHistoryViewModel
+import de.geosphere.congregationplaner.user.data.createUserRepository
+import de.geosphere.congregationplaner.user.domain.repository.UserRepository
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 
@@ -18,4 +22,12 @@ interface TalkHistoryGraph {
     // Die Historie wird aus den Terminen berechnet.
     @Provides
     fun provideTalkScheduleRepository(): TalkScheduleRepository = createTalkScheduleRepository()
+
+    // Mögliche Redner (CP-213): externe Redner aus der Rednerliste, eigene aus den Mitgliedern.
+    @Provides
+    fun provideExternalSpeakerDirectoryRepository(): ExternalSpeakerDirectoryRepository =
+        createExternalSpeakerDirectoryRepository()
+
+    @Provides
+    fun provideUserRepository(): UserRepository = createUserRepository()
 }

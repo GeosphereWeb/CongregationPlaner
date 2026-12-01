@@ -127,6 +127,9 @@ val sonarExclusions = listOf(
     "**/ActivityResults.kt",
     // Reine Compose-Zeile „In Kontakte übernehmen“; Sichtbarkeit und Speichern sind in ExternalDirectoryViewModelTest getestet
     "**/SaveToContactsRow.kt",
+    // Reiner Compose-Abschnitt „Mögliche Redner“; Liste, Rechte und Texte sind in FindPotentialSpeakersUseCaseTest,
+    // TalkHistoryViewModelTest und PotentialSpeakerTextsTest getestet
+    "**/PotentialSpeakersSection.kt",
     // Exclude theming and ui modules from coverage
     "theming/**",
     "ui/**"

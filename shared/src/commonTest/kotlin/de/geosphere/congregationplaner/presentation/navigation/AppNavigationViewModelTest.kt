@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
+import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import kotlinx.datetime.LocalDate
@@ -253,5 +254,50 @@ class AppNavigationViewModelTest {
 
         assertEquals(TopLevelDestination.HOME, state.destination)
         assertNull(state.directorySpeakerId)
+    }
+
+    @Test
+    fun `opening a request draft switches to the requests with the target`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openTalkHistory(12)
+        val target = RequestTarget(12, externalSpeakerId = "e1")
+
+        viewModel.openRequestDraft(target)
+
+        assertEquals(TopLevelDestination.CONGREGATION, state.destination)
+        assertEquals(CongregationSection.TALK_REQUESTS, state.congregationSection)
+        assertEquals(target, state.requestTarget)
+        assertNull(state.historyTalkNumber)
+    }
+
+    @Test
+    fun `the request target is dropped on other navigation`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openRequestDraft(RequestTarget(12, memberId = "m1"))
+
+        viewModel.openTalkHistory(12)
+
+        assertNull(state.requestTarget)
+    }
+
+    @Test
+    fun `without the requests section a request draft opens nothing`() {
+        viewModel.onUserChanged(admin)
+
+        viewModel.openRequestDraft(RequestTarget(12, memberId = "m1"))
+
+        assertNull(state.requestTarget)
+        assertEquals(TopLevelDestination.HOME, state.destination)
+    }
+
+    @Test
+    fun `a consumed request target is not opened again`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openRequestDraft(RequestTarget(12, memberId = "m1"))
+
+        viewModel.consumeRequestTarget()
+
+        assertNull(state.requestTarget)
+        assertEquals(CongregationSection.TALK_REQUESTS, state.congregationSection)
     }
 }

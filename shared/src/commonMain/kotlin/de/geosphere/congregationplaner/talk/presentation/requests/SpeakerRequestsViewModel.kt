@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
+import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
@@ -100,6 +101,9 @@ class SpeakerRequestsViewModel(
     private var referenceJob: Job? = null
     private var referenceLoaded = false
 
+    /** Redner und Vortrag aus der Vortragshistorie; der Dialog öffnet sich, sobald Redner und Vorträge geladen sind. */
+    private var pendingTarget: RequestTarget? = null
+
     fun onCurrentUserChanged(user: AppUser) {
         if (user == session.user) return
         session.user = user
@@ -119,6 +123,26 @@ class SpeakerRequestsViewModel(
         }
         // Das Kontaktmenü am Rednernamen braucht die Nummern sofort, nicht erst beim Anlegen einer Anfrage.
         loadReference()
+        openPendingDraft()
+    }
+
+    /** Öffnet „Anfrage ohne Tag“ mit Redner und Vortrag aus [target]; nur für Planer, genau einmal. */
+    fun openDraftFor(target: RequestTarget) {
+        pendingTarget = target
+        openPendingDraft()
+    }
+
+    private fun openPendingDraft() {
+        val target = pendingTarget ?: return
+        if (session.user == null) return
+        val state = session.state.value
+        if (!state.canEdit) {
+            pendingTarget = null
+            return
+        }
+        if (!referenceLoaded) return
+        pendingTarget = null
+        draft.newRequestWith(draftFor(target, state.speakers, state.externalSpeakers, state.talks, session.today))
     }
 
     /**
@@ -144,6 +168,7 @@ class SpeakerRequestsViewModel(
                         talks = talks.filter(Talk::active),
                     )
                 }
+                openPendingDraft()
             }.onFailure { error ->
                 session.state.update { it.copy(errorMessage = messageOf(error)) }
             }
