@@ -98,7 +98,15 @@ class ExternalSpeakerDirectoryUseCasesTest {
     @Test
     fun `picker speakers carry their phone numbers`() = runBlocking {
         repository.speakers.value = listOf(
-            VisitingSpeaker("s1", "g1", "Berg", "Lea", mobilePhone = "0170 1234567", landlinePhone = "089 123456"),
+            VisitingSpeaker(
+                "s1",
+                "g1",
+                "Berg",
+                "Lea",
+                mobilePhone = "0170 1234567",
+                landlinePhone = "089 123456",
+                email = "lea@example.org",
+            ),
         )
 
         val speaker = ObserveExternalSpeakersUseCase(ObserveExternalDirectoryUseCase(repository))(admin)
@@ -106,6 +114,7 @@ class ExternalSpeakerDirectoryUseCasesTest {
 
         assertEquals("0170 1234567", speaker.mobilePhone)
         assertEquals("089 123456", speaker.landlinePhone)
+        assertEquals("lea@example.org", speaker.email)
     }
 
     @Test

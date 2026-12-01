@@ -63,6 +63,10 @@ class RequestChangesHolder(
 ) {
     fun openContact(open: OpenRequest) = session.openDialog(RequestDialog.Contact(open.request))
 
+    /** Nach Anruf, WhatsApp oder E-Mail aus dem Kontaktmenü: das Protokoll mit der passenden Art vorbelegen. */
+    fun contactLaunched(open: OpenRequest, kind: ContactKind) =
+        session.openDialog(RequestDialog.Contact(open.request, kind))
+
     fun saveContact(kind: ContactKind, note: String) {
         val dialog = session.state.value.dialog as? RequestDialog.Contact ?: return
         val attempt = ContactAttempt(session.today, kind, note)

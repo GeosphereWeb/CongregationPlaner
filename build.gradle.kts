@@ -60,6 +60,9 @@ val sonarExclusions = listOf(
     "**/SelectableListCard.kt",
     // Vektor-Icons (Löschen, Bearbeiten) der Listeneinträge, wie die Navigations-Icons reine Pfaddaten
     "**/ListIcons.kt",
+    // Kontakt-Icons (reine Pfaddaten) und Compose-Kontaktmenü; die Menüeinträge sind in ContactMenuEntriesTest getestet
+    "**/ContactIcons.kt",
+    "**/SpeakerContactMenu.kt",
     "**/CongregationDetail.kt",
     "**/TalkScheduleScreen.kt",
     "**/TalkSlotEditor.kt",

@@ -12,6 +12,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.geosphere.congregationplaner.HostPlatform
+import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
+import de.geosphere.congregationplaner.talk.presentation.common.SpeakerContactMenu
+import de.geosphere.congregationplaner.talk.presentation.common.contactMenuEntries
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
@@ -95,9 +99,17 @@ internal fun ExternalDirectoryDetail(
                 }
             },
         ) {
+            editor.original?.let { SavedSpeakerContact(it) }
             SpeakerFields(editor, directory) { actions.onEditorChange(it) }
         }
     }
+}
+
+/** Der Name des gespeicherten Redners als Kontaktmenü; ohne Nummer oder E-Mail entfällt die Zeile. */
+@Composable
+private fun SavedSpeakerContact(saved: VisitingSpeaker) {
+    val entries = contactMenuEntries(saved.contact(), includeCalls = !HostPlatform.isDesktop)
+    if (entries.isNotEmpty()) SpeakerContactMenu(saved.displayName(), entries)
 }
 
 /** Nur-Lesen-Ansicht für den Helfer: dieselben Angaben wie im Editor, aber ohne Felder und Aktionen. */
@@ -106,7 +118,10 @@ internal fun ReadOnlyCard(view: ReadOnlyView) {
     Card(modifier = Modifier.fillMaxWidth(), colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(view.title, style = MaterialTheme.typography.titleMedium)
-            view.lines.forEach { Text(it) }
+            val entries = contactMenuEntries(view.contact, includeCalls = !HostPlatform.isDesktop)
+            view.lines.forEachIndexed { index, line ->
+                if (index == 0 && entries.isNotEmpty()) SpeakerContactMenu(line, entries) else Text(line)
+            }
         }
     }
 }

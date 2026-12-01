@@ -43,7 +43,13 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
     val error = state.errorMessage
     when (val dialog = state.dialog) {
         is RequestDialog.Contact ->
-            ContactAttemptDialog(state.isSaving, error, actions.onSaveContact, actions.onDismissDialog)
+            ContactAttemptDialog(
+                dialog.initialKind,
+                state.isSaving,
+                error,
+                actions.onSaveContact,
+                actions.onDismissDialog,
+            )
         is RequestDialog.Assign ->
             AssignDayDialog(state.assignableSlots, state.today, error, actions.onPickDay, actions.onDismissDialog)
         is RequestDialog.Decline -> DeclineDialog(dialog, actions.onConfirmDecline, actions.onDismissDialog)
@@ -54,12 +60,13 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
 
 @Composable
 private fun ContactAttemptDialog(
+    initialKind: ContactKind,
     isSaving: Boolean,
     error: String?,
     onSave: (ContactKind, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var kind by remember { mutableStateOf(ContactKind.CALL) }
+    var kind by remember { mutableStateOf(initialKind) }
     var note by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -166,7 +173,7 @@ private val previewState = SpeakerRequestsUiState(
 @ThemePreviews
 @Composable
 private fun ContactAttemptDialogPreview() = PreviewThemeWrapper {
-    val dialog = RequestDialog.Contact(SpeakerRequest("r1", previewState.today))
+    val dialog = RequestDialog.Contact(SpeakerRequest("r1", previewState.today), ContactKind.MESSAGE)
     RequestDialogs(previewState.copy(dialog = dialog), SpeakerRequestsActions())
 }
 

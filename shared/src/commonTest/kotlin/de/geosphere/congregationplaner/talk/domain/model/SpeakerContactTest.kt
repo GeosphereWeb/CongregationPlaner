@@ -62,4 +62,20 @@ class SpeakerContactTest {
         assertNull(contact.whatsAppUri)
         assertFalse(contact.isReachable)
     }
+
+    @Test
+    fun `email gets a mailto link`() {
+        val contact = SpeakerContact(email = " eva@example.org ")
+
+        assertEquals("mailto:eva@example.org", contact.mailUri)
+        assertTrue(contact.hasAnyChannel)
+        assertFalse(contact.isReachable)
+    }
+
+    @Test
+    fun `blank or invalid email has no mail link`() {
+        assertNull(SpeakerContact(email = "").mailUri)
+        assertNull(SpeakerContact(email = "eva").mailUri)
+        assertFalse(SpeakerContact(email = "eva").hasAnyChannel)
+    }
 }

@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
@@ -34,7 +35,7 @@ import kotlin.time.Clock
 
 /** Der offene Dialog der Übersicht; `null` im Zustand heißt: keiner. */
 sealed interface RequestDialog {
-    data class Contact(val request: SpeakerRequest) : RequestDialog
+    data class Contact(val request: SpeakerRequest, val initialKind: ContactKind = ContactKind.CALL) : RequestDialog
 
     data class Assign(val request: SpeakerRequest) : RequestDialog
 
@@ -116,11 +117,13 @@ class SpeakerRequestsViewModel(
                     emit(session.state.value.copy(isLoading = false, errorMessage = messageOf(error)))
                 }.collect { next -> session.state.value = next }
         }
+        // Das Kontaktmenü am Rednernamen braucht die Nummern sofort, nicht erst beim Anlegen einer Anfrage.
+        loadReference()
     }
 
     /**
-     * Redner und Vorträge für „Anfrage ohne Tag“, einmalig beim ersten Öffnen des Dialogs gelesen statt laufend
-     * abgefragt (CP-189); für die Auswahl reicht dieser Stand.
+     * Redner und Vorträge für das Kontaktmenü und „Anfrage ohne Tag“, einmalig gelesen statt laufend abgefragt
+     * (CP-189); für Auswahl und Kontakt reicht dieser Stand. Nach einem Fehler versucht es der Dialog erneut.
      */
     private fun loadReference() {
         val user = session.user ?: return

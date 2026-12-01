@@ -16,11 +16,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.geosphere.congregationplaner.HostPlatform
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.presentation.common.ContactMenuEntry
+import de.geosphere.congregationplaner.talk.presentation.common.SpeakerContactButton
+import de.geosphere.congregationplaner.talk.presentation.common.contactMenuEntries
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -71,13 +76,21 @@ private fun RequestList(state: SpeakerRequestsUiState, actions: SpeakerRequestsA
             item { Text("Keine offenen Anfragen.", style = MaterialTheme.typography.bodyMedium) }
         }
         items(state.items, key = { it.request.id }) { open ->
-            RequestCard(open, canEdit = state.canEdit, isSaving = state.isSaving, actions = actions)
+            val contact = requestContact(open, state.speakers, state.externalSpeakers).takeIf { state.canEdit }
+            val entries = contactMenuEntries(contact, includeCalls = !HostPlatform.isDesktop)
+            RequestCard(open, entries, canEdit = state.canEdit, isSaving = state.isSaving, actions = actions)
         }
     }
 }
 
 @Composable
-private fun RequestCard(open: OpenRequest, canEdit: Boolean, isSaving: Boolean, actions: SpeakerRequestsActions) {
+private fun RequestCard(
+    open: OpenRequest,
+    contactEntries: List<ContactMenuEntry>,
+    canEdit: Boolean,
+    isSaving: Boolean,
+    actions: SpeakerRequestsActions,
+) {
     SelectableListCard(
         selected = false,
         onSelect = {},
@@ -85,6 +98,9 @@ private fun RequestCard(open: OpenRequest, canEdit: Boolean, isSaving: Boolean, 
         actionsEnabled = !isSaving,
         canDelete = canEdit,
         highlight = requestHighlight(open),
+        topAction = contactEntries.takeIf { it.isNotEmpty() }?.let { entries ->
+            { SpeakerContactButton(entries) { actions.onContactLaunched(open, it) } }
+        },
     ) {
         Text(open.speakerDisplayName ?: "Ohne Redner", fontWeight = FontWeight.SemiBold)
         Text(requestDayText(open), style = MaterialTheme.typography.bodyMedium)
@@ -137,7 +153,14 @@ private val previewItems = listOf(
 @Composable
 private fun SpeakerRequestsPlannerPreview() = PreviewThemeWrapper {
     SpeakerRequestsContent(
-        SpeakerRequestsUiState(previewToday, previewItems, canEdit = true, isLoading = false),
+        SpeakerRequestsUiState(
+            previewToday,
+            previewItems,
+            canEdit = true,
+            isLoading = false,
+            // Mit Nummer ist der Name antippbar und öffnet das Kontaktmenü.
+            speakers = listOf(MemberRef("m1", "Muster", "Max", mobilePhone = "0170 1234567")),
+        ),
         SpeakerRequestsActions(),
     )
 }

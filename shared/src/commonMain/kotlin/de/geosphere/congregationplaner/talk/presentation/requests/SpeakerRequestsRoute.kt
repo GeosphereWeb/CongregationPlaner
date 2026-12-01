@@ -19,6 +19,7 @@ internal fun SpeakerRequestsRoute(currentUser: AppUser) {
         actions = SpeakerRequestsActions(
             onNew = viewModel.draft::newRequest,
             onContact = viewModel.changes::openContact,
+            onContactLaunched = viewModel.changes::contactLaunched,
             onSaveContact = viewModel.changes::saveContact,
             onAccept = viewModel.changes::accept,
             onAskDecline = viewModel.changes::askDecline,
