@@ -8,6 +8,7 @@ import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermis
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakerVisitsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerToPhoneContactsUseCase
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -25,6 +26,7 @@ class ExternalDirectoryViewModel(
     private val observeVisits: ObserveExternalSpeakerVisitsUseCase,
     private val observeCatalog: ObserveTalkCatalogUseCase,
     changeUseCases: DirectoryChangeUseCases,
+    private val saveToContacts: SaveSpeakerToPhoneContactsUseCase,
     private val policy: TalkSchedulePermissionPolicy,
 ) : ViewModel() {
     private val store = UiStateStore(ExternalDirectoryUiState())
@@ -40,6 +42,7 @@ class ExternalDirectoryViewModel(
 
     val filter = DirectoryFilterHolder(store)
     val editor = DirectoryEditorHolder(store)
+    val contacts = SpeakerContactsHolder(store, viewModelScope, saveToContacts)
     val changes = DirectoryChangesHolder(store, viewModelScope, changeUseCases) { currentUser }
 
     fun onCurrentUserChanged(user: AppUser) {
@@ -50,6 +53,7 @@ class ExternalDirectoryViewModel(
             it.copy(
                 canView = canView,
                 canPlan = canPlan,
+                canSaveToContacts = canView && saveToContacts.isAvailable,
                 editor = it.editor.takeIf { canView && (canPlan || it?.id != null) },
             )
         }

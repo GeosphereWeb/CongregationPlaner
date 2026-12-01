@@ -28,7 +28,7 @@ class DirectoryEditorHolder(private val store: UiStateStore<ExternalDirectoryUiS
         if (it.isSaving || it.editor == null || !it.canPlan) it else it.copy(editor = editor)
     }
 
-    fun close() = store.update { it.copy(editor = null, errorMessage = null) }
+    fun close() = store.update { it.copy(editor = null, errorMessage = null).withoutContactsState() }
 
     /** Verwirft Änderungen, lässt aber den gespeicherten Eintrag geöffnet; ein neuer Eintrag wird geschlossen. */
     fun discard() = store.update { state -> state.copy(editor = state.editor?.reverted(), errorMessage = null) }
@@ -38,9 +38,15 @@ class DirectoryEditorHolder(private val store: UiStateStore<ExternalDirectoryUiS
         // Wer nur sehen darf, öffnet vorhandene Einträge; neue (ohne ID) legt nur der Planer an.
         val allowed = if (editor.id == null) state.canPlan else state.canView
         if (state.isSaving || state.isDeleting || !allowed) return
-        store.update { it.copy(editor = editor, errorMessage = null) }
+        store.update { it.copy(editor = editor, errorMessage = null).withoutContactsState() }
     }
 }
+
+/**
+ * Ein anderer Eintrag beginnt ohne Meldung und ohne laufende Übernahme ins Telefonbuch; das gibt auch einen Knopf frei,
+ * dessen Berechtigungsdialog nie antwortet (Activity neu erzeugt, z. B. Dunkelmodus gewechselt).
+ */
+private fun ExternalDirectoryUiState.withoutContactsState() = copy(isSavingContact = false, contactsMessage = null)
 
 /** Der gespeicherte Stand des Eintrags; `null` für einen neuen Eintrag. */
 internal fun ExternalDirectoryEditor.reverted(): ExternalDirectoryEditor? = when (this) {

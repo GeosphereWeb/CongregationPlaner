@@ -68,6 +68,8 @@ internal data class ExternalDirectoryActions(
     val onSearchCongregations: (String) -> Unit = {},
     val onSearchSpeakers: (String) -> Unit = {},
     val onSortByLastVisit: (Boolean) -> Unit = {},
+    val onSaveToContacts: () -> Unit = {},
+    val onDismissContactsMessage: () -> Unit = {},
 )
 
 @Composable
@@ -84,6 +86,8 @@ fun ExternalDirectoryScreen(viewModel: ExternalDirectoryViewModel, modifier: Mod
             onSelectSpeaker = viewModel.editor::select,
             onEditorChange = viewModel.editor::update,
             onSave = viewModel.changes::save,
+            onSaveToContacts = viewModel.contacts::saveToContacts,
+            onDismissContactsMessage = viewModel.contacts::dismissMessage,
             onClose = viewModel.editor::close,
             onDiscard = viewModel.editor::discard,
             onDeleteCircuit = viewModel.changes::delete,

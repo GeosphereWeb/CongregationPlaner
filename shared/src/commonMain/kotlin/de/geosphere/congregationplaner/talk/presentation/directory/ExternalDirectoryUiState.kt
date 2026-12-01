@@ -92,6 +92,11 @@ data class ExternalDirectoryUiState(
     val speakerQuery: String = "",
     /** Die Vortragsliste, damit der Editor zu den Nummern die Titel zeigt; leer, solange sie fehlt. */
     val talks: List<Talk> = emptyList(),
+    /** Ob der Redner ins Telefonbuch übernommen werden kann (Android und Leserecht), CP-211. */
+    val canSaveToContacts: Boolean = false,
+    val isSavingContact: Boolean = false,
+    /** Ergebnis der letzten Übernahme ins Telefonbuch, z. B. „Kontakt angelegt“. */
+    val contactsMessage: String? = null,
     /** Besuche je Redner (CP-193); `null`, solange sie nicht geladen sind oder nicht gelesen werden dürfen. */
     val visits: Map<String, SpeakerVisits>? = null,
     /** Flache Liste nach letztem Besuch statt des Baums. */
@@ -99,6 +104,10 @@ data class ExternalDirectoryUiState(
     override val errorMessage: String? = null,
 ) : ListDetailState {
     override val hasDetail: Boolean get() = editor != null
+
+    /** „In Kontakte übernehmen“ gibt es nur für einen gespeicherten Redner. */
+    val showSaveToContacts: Boolean
+        get() = canSaveToContacts && (editor as? ExternalDirectoryEditor.Speaker)?.original != null
 
     /** Das Verzeichnis, wie es die Liste zeigt: auf Kreis, Versammlung und die Rednersuche eingegrenzt. */
     val visibleDirectory: ExternalDirectory get() = directory.filtered(filter).searched(speakerQuery)
