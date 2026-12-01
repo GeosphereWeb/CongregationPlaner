@@ -2,7 +2,7 @@ package de.geosphere.congregationplaner.talk.presentation.schedule
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.congregation.presentation.MeetingTimeInput
@@ -248,11 +247,18 @@ internal fun TalkSlotConfirmEditor(
     }
 }
 
-/** Wochentag, Datum und Statusmarke; ein Wochenereignis steht daneben als eigene Marke. */
+/**
+ * Statusmarke und ein Wochenereignis als eigene Marke über Wochentag und Datum; lange Marken brechen um, statt das
+ * Datum zu quetschen.
+ */
 @Composable
 private fun SlotHeader(slot: TalkSlot, chip: SlotChip) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            slot.weekEventName?.takeIf { it != chip.text }?.let { StatusChip(it, StatusTone.Sky) }
+            StatusChip(chip.text, chip.tone)
+        }
+        Column {
             Text(
                 germanWeekdayName(slot.date).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
@@ -264,8 +270,6 @@ private fun SlotHeader(slot: TalkSlot, chip: SlotChip) {
                 color = NightColors.OnBackground,
             )
         }
-        slot.weekEventName?.takeIf { it != chip.text }?.let { StatusChip(it, StatusTone.Sky) }
-        StatusChip(chip.text, chip.tone)
     }
 }
 
@@ -322,7 +326,14 @@ private fun EditorPreview(slot: TalkSlot, original: TalkSlot?, chip: SlotChip) =
 @ThemePreviews
 @Composable
 private fun TalkSlotEditorMissingSpeakerPreview() {
-    val slot = TalkSlot(LocalDate(2026, 11, 1), LocalTime(17, 30), talkNumber = 12, talkTitle = "Der Weg zum Glück")
+    // Langes Wochenereignis: die Marken brechen über dem Datum um.
+    val slot = TalkSlot(
+        LocalDate(2026, 11, 1),
+        LocalTime(17, 30),
+        talkNumber = 12,
+        talkTitle = "Der Weg zum Glück",
+        weekEventName = "Besuch des Kreisaufsehers mit Dienstzusammenkunft",
+    )
     EditorPreview(slot, slot, SlotChip("Nicht geplant", StatusTone.Coral))
 }
 
