@@ -40,4 +40,18 @@ class RequestContactTest {
 
         assertNull(requestContact(open(request), speakers, externals))
     }
+
+    @Test
+    fun `directory speaker comes from the slot or else from the request`() {
+        val slot = TalkSlot(day, LocalTime(10, 0), externalSpeakerId = "e1", requestId = "r1")
+
+        assertEquals("e1", requestDirectorySpeakerId(open(SpeakerRequest("r1", day), slot)))
+        assertEquals("e1", requestDirectorySpeakerId(open(SpeakerRequest("u1", day, externalSpeakerId = "e1"))))
+    }
+
+    @Test
+    fun `members and free-typed speakers have no directory entry`() {
+        assertNull(requestDirectorySpeakerId(open(SpeakerRequest("u1", day, speakerMemberId = "m1"))))
+        assertNull(requestDirectorySpeakerId(open(SpeakerRequest("u2", day, speakerLastName = "Huber (Nord)"))))
+    }
 }

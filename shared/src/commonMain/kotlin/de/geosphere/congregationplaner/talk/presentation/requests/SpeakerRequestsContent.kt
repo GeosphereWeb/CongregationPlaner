@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,7 +34,9 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.button.SpeedDialFab
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
+import de.geosphere.congregationplaner.ui.icon.editIcon
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
+import de.geosphere.congregationplaner.user.presentation.contact.summarizeIcon
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -78,7 +82,8 @@ private fun RequestList(state: SpeakerRequestsUiState, actions: SpeakerRequestsA
         items(state.items, key = { it.request.id }) { open ->
             val contact = requestContact(open, state.speakers, state.externalSpeakers).takeIf { state.canEdit }
             val entries = contactMenuEntries(contact, includeCalls = !HostPlatform.isDesktop)
-            RequestCard(open, entries, canEdit = state.canEdit, isSaving = state.isSaving, actions = actions)
+            val directorySpeakerId = requestDirectorySpeakerId(open).takeIf { state.canEdit }
+            RequestCard(open, entries, directorySpeakerId, state.canEdit, state.isSaving, actions)
         }
     }
 }
@@ -87,6 +92,7 @@ private fun RequestList(state: SpeakerRequestsUiState, actions: SpeakerRequestsA
 private fun RequestCard(
     open: OpenRequest,
     contactEntries: List<ContactMenuEntry>,
+    directorySpeakerId: String?,
     canEdit: Boolean,
     isSaving: Boolean,
     actions: SpeakerRequestsActions,
@@ -107,8 +113,15 @@ private fun RequestCard(
         open.talkLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         Text(requestStatusText(open.request), style = MaterialTheme.typography.bodySmall)
         if (canEdit) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = { actions.onContact(open) }, enabled = !isSaving) { Text("Kontakt") }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { actions.onContact(open) }, enabled = !isSaving) {
+                    Icon(summarizeIcon, contentDescription = "Kontaktversuch eintragen")
+                }
+                directorySpeakerId?.let { id ->
+                    IconButton(onClick = { actions.onOpenSpeaker(id) }, enabled = !isSaving) {
+                        Icon(editIcon, contentDescription = "Redner bearbeiten")
+                    }
+                }
                 if (open.slot != null) {
                     TextButton(onClick = { actions.onAccept(open) }, enabled = !isSaving) { Text("Zugesagt") }
                 } else {
@@ -142,7 +155,8 @@ private val previewItems = listOf(
         datePassed = false,
     ),
     OpenRequest(
-        SpeakerRequest("u1", LocalDate(2026, 11, 20), speakerLastName = "Huber (Nord)", speakerFirstName = ""),
+        // Externer Redner: neben dem Kontaktversuch steht der Knopf zum Bearbeiten in der Rednerliste.
+        SpeakerRequest("u1", LocalDate(2026, 11, 20), externalSpeakerId = "e1", speakerLastName = "Huber (Nord)"),
         slot = null,
         needsFollowUp = false,
         datePassed = false,

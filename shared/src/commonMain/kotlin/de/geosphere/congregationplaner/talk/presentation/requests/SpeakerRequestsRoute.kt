@@ -10,7 +10,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
 
 @Composable
-internal fun SpeakerRequestsRoute(currentUser: AppUser) {
+internal fun SpeakerRequestsRoute(currentUser: AppUser, onOpenSpeaker: (String) -> Unit) {
     val viewModel = rememberScopedViewModel { createGraph<SpeakerRequestsGraph>().speakerRequestsViewModel }
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
     val state by viewModel.uiState.collectAsState()
@@ -20,6 +20,7 @@ internal fun SpeakerRequestsRoute(currentUser: AppUser) {
             onNew = viewModel.draft::newRequest,
             onContact = viewModel.changes::openContact,
             onContactLaunched = viewModel.changes::contactLaunched,
+            onOpenSpeaker = onOpenSpeaker,
             onSaveContact = viewModel.changes::saveContact,
             onAccept = viewModel.changes::accept,
             onAskDecline = viewModel.changes::askDecline,
