@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Benachrichtigungen zur Vortragsplanung (ADR-0035); ab Android 13 fragt die App beim Start danach. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Redner in die Handy-Kontakte übernehmen (CP-211) -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
 
     <application
         android:name=".CongregationPlanerApplication"

@@ -121,6 +121,12 @@ val sonarExclusions = listOf(
     "**/AndroidNoticePdfRenderer.kt",
     "**/DesktopNoticePdfRenderer.kt",
     "**/*NoticeFileSource.kt",
+    // Android-Telefonbuch (ContentResolver) und Activity-Ergebnisse ohne Unit-Tests; die Abbildung Redner → Kontakt ist
+    // in SaveSpeakerToPhoneContactsUseCaseTest getestet
+    "**/AndroidPhoneContactsRepository.kt",
+    "**/ActivityResults.kt",
+    // Reine Compose-Zeile „In Kontakte übernehmen“; Sichtbarkeit und Speichern sind in ExternalDirectoryViewModelTest getestet
+    "**/SaveToContactsRow.kt",
     // Exclude theming and ui modules from coverage
     "theming/**",
     "ui/**"

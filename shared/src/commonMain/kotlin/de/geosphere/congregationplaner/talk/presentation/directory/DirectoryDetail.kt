@@ -37,6 +37,7 @@ internal fun ExternalDirectoryDetail(
     val editor = state.editor
     if (editor != null && !state.canPlan) {
         ReadOnlyCard(readOnlyView(editor, directory))
+        SaveToContacts(state, actions)
         return
     }
     when (editor) {
@@ -100,8 +101,21 @@ internal fun ExternalDirectoryDetail(
             },
         ) {
             editor.original?.let { SavedSpeakerContact(it) }
+            SaveToContacts(state, actions)
             SpeakerFields(editor, directory, state.talks) { actions.onEditorChange(it) }
         }
+    }
+}
+
+@Composable
+private fun SaveToContacts(state: ExternalDirectoryUiState, actions: ExternalDirectoryActions) {
+    if (state.showSaveToContacts) {
+        SaveToContactsRow(
+            state.isSavingContact,
+            state.contactsMessage,
+            actions.onSaveToContacts,
+            actions.onDismissContactsMessage,
+        )
     }
 }
 

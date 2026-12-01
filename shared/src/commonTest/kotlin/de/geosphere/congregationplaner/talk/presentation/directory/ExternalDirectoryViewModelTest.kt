@@ -2,6 +2,8 @@ package de.geosphere.congregationplaner.talk.presentation.directory
 
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
+import de.geosphere.congregationplaner.talk.domain.model.PhoneContactSaved
+import de.geosphere.congregationplaner.talk.domain.model.PhoneContactsPermissionDenied
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerVisits
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -15,13 +17,16 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeake
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveExternalCircuitUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveExternalCongregationUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerToPhoneContactsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveVisitingSpeakerUseCase
 import de.geosphere.congregationplaner.talk.testing.FakeExternalSpeakerDirectoryRepository
+import de.geosphere.congregationplaner.talk.testing.FakePhoneContactsRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.testing.testCongregation
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -58,6 +63,7 @@ class ExternalDirectoryViewModelTest {
     private lateinit var repository: FakeExternalSpeakerDirectoryRepository
     private lateinit var schedule: FakeTalkScheduleRepository
     private lateinit var viewModel: ExternalDirectoryViewModel
+    private lateinit var phoneBook: FakePhoneContactsRepository
 
     @BeforeTest
     fun setUp() {
@@ -73,8 +79,13 @@ class ExternalDirectoryViewModelTest {
                 ),
             ),
         )
+        phoneBook = FakePhoneContactsRepository()
+        viewModel = createViewModel()
+    }
+
+    private fun createViewModel(): ExternalDirectoryViewModel {
         val policy = TalkSchedulePermissionPolicy()
-        viewModel = ExternalDirectoryViewModel(
+        return ExternalDirectoryViewModel(
             ObserveExternalDirectoryUseCase(repository),
             ObserveExternalSpeakerVisitsUseCase(schedule),
             ObserveTalkCatalogUseCase(FakeTalkCatalogRepository(listOf(Talk(12, "Der Weg zum Glück")))),
@@ -86,6 +97,7 @@ class ExternalDirectoryViewModelTest {
                 DeleteExternalCongregationUseCase(repository, policy),
                 DeleteVisitingSpeakerUseCase(repository, policy),
             ),
+            SaveSpeakerToPhoneContactsUseCase(phoneBook),
             policy,
         )
     }
@@ -430,5 +442,114 @@ class ExternalDirectoryViewModelTest {
         viewModel.onCurrentUserChanged(member)
 
         assertNull(state.visits)
+    }
+
+    @Test
+    fun `saving a speaker to contacts reports created and updated`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.editor.select(berg)
+        assertTrue(state.showSaveToContacts)
+
+        viewModel.contacts.saveToContacts()
+        assertEquals("Kontakt angelegt", state.contactsMessage)
+        assertEquals("Altdorf", phoneBook.saved.single().organization)
+
+        phoneBook.result = Result.success(PhoneContactSaved.UPDATED)
+        viewModel.contacts.saveToContacts()
+        assertEquals("Kontakt aktualisiert", state.contactsMessage)
+        assertFalse(state.isSavingContact)
+
+        viewModel.contacts.dismissMessage()
+        assertNull(state.contactsMessage)
+    }
+
+    @Test
+    fun `a refused permission is reported and nothing breaks`() {
+        phoneBook.result = Result.failure(PhoneContactsPermissionDenied())
+        viewModel.onCurrentUserChanged(helper)
+        viewModel.editor.select(berg)
+
+        viewModel.contacts.saveToContacts()
+
+        assertEquals("Ohne die Berechtigung „Kontakte“ kann die App keine Kontakte anlegen.", state.contactsMessage)
+    }
+
+    @Test
+    fun `any other failure gets a general message`() {
+        phoneBook.result = Result.failure(IllegalStateException("boom"))
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.editor.select(berg)
+
+        viewModel.contacts.saveToContacts()
+
+        assertEquals("Kontakt konnte nicht gespeichert werden.", state.contactsMessage)
+    }
+
+    @Test
+    fun `a second tap while saving is ignored`() {
+        val gate = CompletableDeferred<Unit>()
+        phoneBook.gate = gate
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.editor.select(berg)
+
+        viewModel.contacts.saveToContacts()
+        assertTrue(state.isSavingContact)
+        viewModel.contacts.saveToContacts()
+        gate.complete(Unit)
+
+        assertEquals(1, phoneBook.saved.size)
+        assertFalse(state.isSavingContact)
+    }
+
+    @Test
+    fun `an unsaved speaker is not saved to contacts`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.editor.newSpeaker("g1")
+        assertFalse(state.showSaveToContacts)
+
+        viewModel.contacts.saveToContacts()
+
+        assertTrue(phoneBook.saved.isEmpty())
+    }
+
+    @Test
+    fun `contacts are offered to viewers with a phone book only`() {
+        viewModel.onCurrentUserChanged(helper)
+        assertTrue(state.canSaveToContacts)
+        viewModel.onCurrentUserChanged(member)
+        assertFalse(state.canSaveToContacts)
+
+        phoneBook = FakePhoneContactsRepository(isAvailable = false)
+        viewModel = createViewModel()
+        viewModel.onCurrentUserChanged(planner)
+        assertFalse(state.canSaveToContacts)
+    }
+
+    @Test
+    fun `opening another speaker clears the message and frees a hanging save`() {
+        val schulz = VisitingSpeaker("s2", "g1", "Schulz")
+        phoneBook.gate = CompletableDeferred()
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.editor.select(berg)
+        viewModel.contacts.saveToContacts()
+
+        viewModel.editor.select(schulz)
+
+        assertFalse(state.isSavingContact)
+        assertNull(state.contactsMessage)
+    }
+
+    @Test
+    fun `a late result is not shown at another speaker`() {
+        val gate = CompletableDeferred<Unit>()
+        phoneBook.gate = gate
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.editor.select(berg)
+        viewModel.contacts.saveToContacts()
+        viewModel.editor.select(VisitingSpeaker("s2", "g1", "Schulz"))
+
+        gate.complete(Unit)
+
+        assertNull(state.contactsMessage)
     }
 }

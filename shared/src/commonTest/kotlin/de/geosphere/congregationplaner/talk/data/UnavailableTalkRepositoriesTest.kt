@@ -3,6 +3,7 @@ package de.geosphere.congregationplaner.talk.data
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
+import de.geosphere.congregationplaner.talk.domain.model.PhoneContact
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -16,6 +17,7 @@ import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 class UnavailableTalkRepositoriesTest {
@@ -97,5 +99,14 @@ class UnavailableTalkRepositoriesTest {
             repository.save(congregation.country, Talk(1, "Titel")).exceptionOrNull(),
         )
         assertIs<UnsupportedOperationException>(repository.delete(congregation.country, 1).exceptionOrNull())
+    }
+
+    @Test
+    fun `unavailable phone contacts cannot save`(): Unit = runBlocking {
+        val repository = UnavailablePhoneContactsRepository
+        val contact = PhoneContact("s1", "Lea", "Berg", null, null, null, null)
+
+        assertFalse(repository.isAvailable)
+        assertIs<UnsupportedOperationException>(repository.save(contact).exceptionOrNull())
     }
 }

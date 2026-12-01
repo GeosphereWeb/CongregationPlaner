@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.talk.data
 
 import de.geosphere.congregationplaner.talk.domain.repository.ExternalSpeakerDirectoryRepository
+import de.geosphere.congregationplaner.talk.domain.repository.PhoneContactsRepository
 import de.geosphere.congregationplaner.talk.domain.repository.SpeakerRequestRepository
 import de.geosphere.congregationplaner.talk.domain.repository.TalkCatalogRepository
 import de.geosphere.congregationplaner.talk.domain.repository.TalkPlanningSettingsRepository
@@ -20,3 +21,5 @@ actual fun createTalkPlanningSettingsRepository(): TalkPlanningSettingsRepositor
     unavailableTalkPlanningSettingsRepository("iOS")
 
 actual fun createSpeakerRequestRepository(): SpeakerRequestRepository = unavailableSpeakerRequestRepository("iOS")
+
+actual fun createPhoneContactsRepository(): PhoneContactsRepository = UnavailablePhoneContactsRepository
