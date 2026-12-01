@@ -39,4 +39,19 @@ class SpeakerVisitsTest {
 
         assertEquals(emptyMap(), visits)
     }
+
+    @Test
+    fun `member visits count each day once and skip cancelled talks`() {
+        val visits = memberVisitsOf(
+            listOf(
+                slot(LocalDate(2024, 3, 3), member = "m1"),
+                slot(LocalDate(2026, 1, 4), member = "m1"),
+                slot(LocalDate(2026, 1, 4), member = "m1").copy(time = LocalTime(16, 0)),
+                slot(LocalDate(2026, 2, 1), member = "m1").copy(talkCancelled = true),
+                slot(LocalDate(2026, 3, 1), external = "e1"),
+            ),
+        )
+
+        assertEquals(mapOf("m1" to SpeakerVisits(LocalDate(2026, 1, 4), 2)), visits)
+    }
 }

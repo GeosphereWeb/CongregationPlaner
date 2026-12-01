@@ -30,6 +30,7 @@ class ObserveExternalSpeakersUseCase(private val observeDirectory: ObserveExtern
                     circuitId = congregation.circuitId,
                     circuitName = circuitNames[congregation.circuitId].orEmpty(),
                     email = speaker.email,
+                    ranking = speaker.ranking,
                 )
             }
         }

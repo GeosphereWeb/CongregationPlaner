@@ -6,8 +6,13 @@ import kotlinx.datetime.LocalDate
 data class SpeakerVisits(val lastVisit: LocalDate, val count: Int)
 
 /** Die Besuche je externem Redner (`externalSpeakerId`); abgesagte Vorträge zählen nicht, ein Tag zählt einmal. */
-fun speakerVisitsOf(slots: List<TalkSlot>): Map<String, SpeakerVisits> = slots
+fun speakerVisitsOf(slots: List<TalkSlot>): Map<String, SpeakerVisits> = visitsBy(slots) { it.externalSpeakerId }
+
+/** Die Besuche je eigenem Redner (`speakerMemberId`), nach denselben Regeln wie [speakerVisitsOf]. */
+fun memberVisitsOf(slots: List<TalkSlot>): Map<String, SpeakerVisits> = visitsBy(slots) { it.speakerMemberId }
+
+private fun visitsBy(slots: List<TalkSlot>, speakerOf: (TalkSlot) -> String?): Map<String, SpeakerVisits> = slots
     .filter { !it.talkCancelled }
-    .mapNotNull { slot -> slot.externalSpeakerId?.let { it to slot.date } }
+    .mapNotNull { slot -> speakerOf(slot)?.let { it to slot.date } }
     .groupBy({ it.first }, { it.second })
     .mapValues { (_, days) -> SpeakerVisits(days.max(), days.distinct().size) }
