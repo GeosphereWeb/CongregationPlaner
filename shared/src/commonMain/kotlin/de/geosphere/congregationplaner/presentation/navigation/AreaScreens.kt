@@ -257,6 +257,7 @@ private fun CongregationSectionContent(
                 actions.onOpenExternalSpeaker,
                 state.requestTarget,
                 actions.onConsumeRequestTarget,
+                actions.onOpenScheduleDate,
             )
         CongregationSection.EXTERNAL_SPEAKERS -> ExternalDirectoryRoute(currentUser, state.directorySpeakerId)
         CongregationSection.TALK_HISTORY ->

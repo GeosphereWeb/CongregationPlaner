@@ -6,6 +6,7 @@ import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import kotlinx.datetime.LocalDate
 
 /** Callbacks der Übersicht; gebündelt, damit die Composables überschaubare Signaturen behalten. */
 internal data class SpeakerRequestsActions(
@@ -14,6 +15,8 @@ internal data class SpeakerRequestsActions(
     val onContactLaunched: (OpenRequest, ContactKind) -> Unit = { _, _ -> },
     /** Öffnet den externen Redner (ID) in der Rednerliste zum Bearbeiten. */
     val onOpenSpeaker: (String) -> Unit = {},
+    /** Springt in die Planung am Wochenende zum Termin an diesem Tag. */
+    val onOpenSlot: (LocalDate) -> Unit = {},
     val onSaveContact: (ContactKind, String) -> Unit = { _, _ -> },
     val onAccept: (OpenRequest) -> Unit = {},
     val onAskDecline: (OpenRequest) -> Unit = {},
