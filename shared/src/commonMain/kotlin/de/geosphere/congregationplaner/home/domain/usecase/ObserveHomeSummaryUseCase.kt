@@ -58,7 +58,8 @@ class ObserveHomeSummaryUseCase(
 
 /**
  * Der nächste Termin und die Lücken im aktuellen Jahr und im Folgejahr. Termine in der Vergangenheit und abgesagte
- * Termine zählen nicht; ein Termin ist offen, wenn Vortrag oder Redner fehlen oder er angefragt ist.
+ * Termine zählen nicht; ein Termin ist offen, wenn Vortrag (Nummer oder freies Thema) oder Redner fehlen oder er
+ * angefragt ist.
  */
 internal fun summarizeTalks(slots: List<TalkSlot>, today: LocalDate): TalkSummary {
     val upcoming = slots.upcomingTalkSlots(today)
@@ -68,7 +69,7 @@ internal fun summarizeTalks(slots: List<TalkSlot>, today: LocalDate): TalkSummar
             TalkYearSummary(
                 year = year,
                 openDates = upcoming
-                    .filter { it.date.year == year && (it.talkNumber == null || !it.hasSpeaker || it.isRequested) }
+                    .filter { it.date.year == year && (!it.hasTalk || !it.hasSpeaker || it.isRequested) }
                     .map { it.date },
                 hasSlots = slots.any { it.date.year == year },
             )
