@@ -101,3 +101,15 @@ internal val TalkScheduleUiState.navigationState: ListDetailState
         override val isSaving: Boolean = this@navigationState.isSaving
         override val errorMessage: String? = this@navigationState.errorMessage
     }
+
+/**
+ * Übernimmt neue Termine aus der Datenbank. Ein offener Editor ohne eigene Änderungen zeigt den neuen Stand seines
+ * Termins (z. B. eine Notiz, die jemand anderes geändert hat); mit eigenen Änderungen oder während des Speicherns
+ * bleibt er, damit keine Eingabe verloren geht.
+ */
+internal fun TalkScheduleUiState.withSlots(slots: List<TalkSlot>): TalkScheduleUiState {
+    val refreshed = editor?.takeUnless { it.isDirty || isSaving }?.original
+        ?.let { open -> slots.firstOrNull { it.date == open.date } }
+        ?.let { latest -> editor.copy(slot = latest, original = latest) }
+    return copy(slots = slots, isLoading = false, editor = refreshed ?: editor)
+}

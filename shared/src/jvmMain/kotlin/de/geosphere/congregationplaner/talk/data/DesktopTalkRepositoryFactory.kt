@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.talk.data
 
+import de.geosphere.congregationplaner.firestore.DesktopLiveFirestore
 import de.geosphere.congregationplaner.talk.domain.repository.ExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.domain.repository.PhoneContactsRepository
 import de.geosphere.congregationplaner.talk.domain.repository.SpeakerRequestRepository
@@ -8,7 +9,9 @@ import de.geosphere.congregationplaner.talk.domain.repository.TalkPlanningSettin
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
 import de.geosphere.congregationplaner.talk.domain.repository.WeekEventRepository
 
-actual fun createTalkScheduleRepository(): TalkScheduleRepository = FirestoreRestTalkScheduleRepository()
+actual fun createTalkScheduleRepository(): TalkScheduleRepository = FirestoreRestTalkScheduleRepository(
+    liveCollection = DesktopLiveFirestore::collection.takeIf { DesktopLiveFirestore.enabled },
+)
 
 actual fun createWeekEventRepository(): WeekEventRepository = FirestoreRestWeekEventRepository()
 

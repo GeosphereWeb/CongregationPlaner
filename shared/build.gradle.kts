@@ -78,7 +78,7 @@ kotlin {
         }
         jvmMain.dependencies {
             implementation(libs.gson)
-            implementation("com.google.firebase:firebase-admin:9.4.3")
+            implementation(libs.firebase.java.sdk)
         }
         commonMain.dependencies {
             implementation(projects.theming)

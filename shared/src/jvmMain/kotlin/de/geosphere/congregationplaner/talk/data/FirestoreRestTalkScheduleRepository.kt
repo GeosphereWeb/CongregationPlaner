@@ -31,6 +31,9 @@ import java.net.http.HttpClient
 internal class FirestoreRestTalkScheduleRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
+    // Live-Listener statt REST mit Zwischenspeicher (CP-217): die Collection und optional ein ID-Bereich.
+    private val liveCollection: ((path: String, idRange: ClosedRange<String>?) -> Flow<List<FirestoreRestDocument>>)? =
+        null,
 ) : TalkScheduleRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing the talk schedule.")
 
@@ -39,15 +42,20 @@ internal class FirestoreRestTalkScheduleRepository(
     // Ein Dokument mit ungültiger ID oder Zeit wird übersprungen, damit es nicht das ganze Jahr blockiert.
     override fun observeYear(congregation: CongregationRef, year: Int): Flow<List<TalkSlot>> {
         val range = yearIdRange(year)
-        return scheduleDocuments(congregation).map { documents ->
+        val source = liveCollection?.invoke(congregation.talkSchedulePath, range) ?: scheduleDocuments(congregation)
+        return source.map { documents ->
             documents.filter { it.id in range }.mapNotNull { runCatching { it.toSlot() }.getOrNull() }
         }
     }
 
-    override fun observeAll(congregation: CongregationRef): Flow<List<TalkSlot>> =
-        scheduleDocuments(congregation).map { documents ->
-            documents.mapNotNull { runCatching { it.toSlot() }.getOrNull() }
-        }
+    override fun observeAll(congregation: CongregationRef): Flow<List<TalkSlot>> = (
+        liveCollection?.invoke(
+            congregation.talkSchedulePath,
+            null,
+        ) ?: scheduleDocuments(congregation)
+        ).map { documents ->
+        documents.mapNotNull { runCatching { it.toSlot() }.getOrNull() }
+    }
 
     // Jahr und Gesamtbestand lesen dieselbe Collection; der Zwischenspeicher liest sie nur einmal (CP-214).
     private fun scheduleDocuments(congregation: CongregationRef): Flow<List<FirestoreRestDocument>> =

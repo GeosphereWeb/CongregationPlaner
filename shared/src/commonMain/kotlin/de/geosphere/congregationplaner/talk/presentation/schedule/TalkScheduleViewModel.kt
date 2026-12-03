@@ -144,7 +144,7 @@ class TalkScheduleViewModel(
                     val message = exception.message ?: "Termine konnten nicht geladen werden."
                     store.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { slots ->
-                    store.update { it.copy(slots = slots, isLoading = false) }
+                    store.update { it.withSlots(slots) }
                 }
         }
     }
