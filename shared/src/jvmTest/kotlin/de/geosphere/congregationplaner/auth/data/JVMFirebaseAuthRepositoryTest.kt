@@ -31,7 +31,7 @@ class JVMFirebaseAuthRepositoryTest {
                 """{"localId":"svc-user","email":"svc@example.com","displayName":"Svc User","idToken":"svc-token"}""",
             )
 
-            val service = FirebaseAuthPlatformService { url ->
+            val service = FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {}) { url ->
                 requestUrl = url
                 connection
             }
@@ -61,7 +61,8 @@ class JVMFirebaseAuthRepositoryTest {
         val query = cachedQuery("signOutTest") { ++reads }
         assertEquals(1, query.first())
 
-        FirebaseAuthPlatformService { error("no request expected") }.signOut()
+        FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {
+        }) { error("no request expected") }.signOut()
 
         assertEquals(2, query.first())
     }
@@ -76,7 +77,8 @@ class JVMFirebaseAuthRepositoryTest {
             assertEquals(1, query.first())
             val connection = mockConnection(200, """{"localId":"other","email":"o@example.com","idToken":"t"}""")
 
-            FirebaseAuthPlatformService { connection }.signInWithEmailAndPassword("o@example.com", "secret")
+            FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {
+            }) { connection }.signInWithEmailAndPassword("o@example.com", "secret")
 
             assertEquals(2, query.first())
         } finally {
@@ -114,7 +116,7 @@ class JVMFirebaseAuthRepositoryTest {
                 """{"localId":"svc-user","email":"svc@example.com","displayName":"Svc User","idToken":"svc-token"}""",
             )
 
-            val service = FirebaseAuthPlatformService { requestUrl ->
+            val service = FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {}) { requestUrl ->
                 assertEquals(
                     "http://localhost:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=desktop-test-key",
                     requestUrl,
@@ -138,9 +140,10 @@ class JVMFirebaseAuthRepositoryTest {
         System.clearProperty("FIREBASE_WEB_API_KEY")
 
         try {
-            val service = FirebaseAuthPlatformService(apiKeyProvider = { null }) {
-                error("should not be called")
-            }
+            val service =
+                FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {}, apiKeyProvider = { null }) {
+                    error("should not be called")
+                }
             assertNull(service.signInWithEmailAndPassword("svc@example.com", "secret"))
         } finally {
             restoreSystemProperty("FIREBASE_WEB_API_KEY", previousKey)
@@ -158,7 +161,7 @@ class JVMFirebaseAuthRepositoryTest {
                 """{"error":{"message":"bad request"}}""",
             )
 
-            val service = FirebaseAuthPlatformService { _ -> connection }
+            val service = FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {}) { _ -> connection }
             assertNull(service.signInWithEmailAndPassword("svc@example.com", "secret"))
         } finally {
             restoreSystemProperty("FIREBASE_WEB_API_KEY", previousKey)
@@ -189,6 +192,8 @@ class JVMFirebaseAuthRepositoryTest {
     @Test
     fun `desktop auth rejects successful response without local user id`() = runBlocking {
         val service = FirebaseAuthPlatformService(
+            liveSignIn = noLiveSignIn,
+            liveSignOut = {},
             apiKeyProvider = { "test-key" },
             connectionFactory = { mockConnection(200, """{"email":"user@example.com"}""") },
         )
@@ -207,7 +212,8 @@ class JVMFirebaseAuthRepositoryTest {
                 """{"localId":"new-user","email":"new@example.com","displayName":"New User"}""",
             )
 
-            val service = FirebaseAuthPlatformService { _ -> signUpConnection }
+            val service =
+                FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {}) { _ -> signUpConnection }
             val user = service.createUserWithEmailAndPassword("new@example.com", "secret")
 
             assertEquals("new-user", user?.uid)
@@ -222,16 +228,18 @@ class JVMFirebaseAuthRepositoryTest {
     @Test
     fun `desktop create user stores the display name and sends the verification mail`() = runBlocking {
         val requests = mutableListOf<Pair<String, ByteArrayOutputStream>>()
-        val service = FirebaseAuthPlatformService(apiKeyProvider = { "test-key" }) { url ->
-            val body = if (url.contains("accounts:signUp")) {
-                """{"localId":"new-user","email":"new@example.com","idToken":"new-token"}"""
-            } else {
-                "{}"
+        val service =
+            FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {
+            }, apiKeyProvider = { "test-key" }) { url ->
+                val body = if (url.contains("accounts:signUp")) {
+                    """{"localId":"new-user","email":"new@example.com","idToken":"new-token"}"""
+                } else {
+                    "{}"
+                }
+                val output = ByteArrayOutputStream()
+                requests += url to output
+                mockConnection(200, body).also { every { it.outputStream } returns output }
             }
-            val output = ByteArrayOutputStream()
-            requests += url to output
-            mockConnection(200, body).also { every { it.outputStream } returns output }
-        }
 
         val user = service.createUserWithEmailAndPassword("new@example.com", "secret", " Max Muster ")
 
@@ -247,14 +255,19 @@ class JVMFirebaseAuthRepositoryTest {
 
     @Test
     fun `desktop create user keeps the account when storing the display name fails`() = runBlocking {
-        val service = FirebaseAuthPlatformService(apiKeyProvider = { "test-key" }) { url ->
-            when {
-                url.contains("accounts:signUp") ->
-                    mockConnection(200, """{"localId":"new-user","email":"new@example.com","idToken":"new-token"}""")
-                url.contains("accounts:update") -> mockConnection(400, null)
-                else -> mockConnection(200, "{}")
+        val service =
+            FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {
+            }, apiKeyProvider = { "test-key" }) { url ->
+                when {
+                    url.contains("accounts:signUp") ->
+                        mockConnection(
+                            200,
+                            """{"localId":"new-user","email":"new@example.com","idToken":"new-token"}""",
+                        )
+                    url.contains("accounts:update") -> mockConnection(400, null)
+                    else -> mockConnection(200, "{}")
+                }
             }
-        }
 
         val user = service.createUserWithEmailAndPassword("new@example.com", "secret", "Max Muster")
 
@@ -265,10 +278,12 @@ class JVMFirebaseAuthRepositoryTest {
     @Test
     fun `desktop create user without a name does not call accounts update`() = runBlocking {
         val urls = mutableListOf<String>()
-        val service = FirebaseAuthPlatformService(apiKeyProvider = { "test-key" }) { url ->
-            urls += url
-            mockConnection(200, """{"localId":"new-user","email":"new@example.com","idToken":"new-token"}""")
-        }
+        val service =
+            FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {
+            }, apiKeyProvider = { "test-key" }) { url ->
+                urls += url
+                mockConnection(200, """{"localId":"new-user","email":"new@example.com","idToken":"new-token"}""")
+            }
 
         service.createUserWithEmailAndPassword("new@example.com", "secret", "  ")
 
@@ -292,9 +307,10 @@ class JVMFirebaseAuthRepositoryTest {
     fun `desktop sign in reports the confirmed e-mail address of the token`() = runBlocking {
         val payload = java.util.Base64.getUrlEncoder().withoutPadding()
             .encodeToString("""{"email_verified":true}""".toByteArray())
-        val service = FirebaseAuthPlatformService(apiKeyProvider = { "test-key" }) {
-            mockConnection(200, """{"localId":"u","email":"a@b.de","idToken":"h.$payload.s"}""")
-        }
+        val service =
+            FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {}, apiKeyProvider = { "test-key" }) {
+                mockConnection(200, """{"localId":"u","email":"a@b.de","idToken":"h.$payload.s"}""")
+            }
 
         assertTrue(service.signInWithEmailAndPassword("a@b.de", "secret")?.emailVerified == true)
     }
@@ -302,10 +318,12 @@ class JVMFirebaseAuthRepositoryTest {
     @Test
     fun `desktop resend sends the verification mail for the signed in user`() = runBlocking {
         val urls = mutableListOf<String>()
-        val service = FirebaseAuthPlatformService(apiKeyProvider = { "test-key" }) { url ->
-            urls += url
-            mockConnection(200, """{"localId":"u","email":"a@b.de","idToken":"token"}""")
-        }
+        val service =
+            FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {
+            }, apiKeyProvider = { "test-key" }) { url ->
+                urls += url
+                mockConnection(200, """{"localId":"u","email":"a@b.de","idToken":"token"}""")
+            }
 
         assertEquals(false, service.resendVerificationEmail())
         service.signInWithEmailAndPassword("a@b.de", "secret")
@@ -325,7 +343,8 @@ class JVMFirebaseAuthRepositoryTest {
                 """{"error":{"message":"signup failed"}}""",
             )
 
-            val service = FirebaseAuthPlatformService { _ -> failedConnection }
+            val service =
+                FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {}) { _ -> failedConnection }
             assertNull(service.createUserWithEmailAndPassword("new@example.com", "secret"))
         } finally {
             restoreSystemProperty("FIREBASE_WEB_API_KEY", previousKey)
@@ -348,7 +367,7 @@ class JVMFirebaseAuthRepositoryTest {
             )
 
             var callCount = 0
-            val service = FirebaseAuthPlatformService { _ ->
+            val service = FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {}) { _ ->
                 callCount += 1
                 if (callCount == 1) signUpConnection else verifyConnection
             }
@@ -377,7 +396,7 @@ class JVMFirebaseAuthRepositoryTest {
             )
 
             var callCount = 0
-            val service = FirebaseAuthPlatformService { _ ->
+            val service = FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {}) { _ ->
                 callCount += 1
                 if (callCount == 1) signUpConnection else failedVerificationConnection
             }
@@ -412,4 +431,21 @@ class JVMFirebaseAuthRepositoryTest {
             System.setProperty(key, previousValue)
         }
     }
+
+    @Test
+    fun `sign-in and sign-out also drive the live firestore session`() = runBlocking {
+        val events = mutableListOf<String>()
+        val service = FirebaseAuthPlatformService(
+            liveSignIn = { email, password -> events += "in:$email:$password" },
+            liveSignOut = { events += "out" },
+            apiKeyProvider = { "test-key" },
+        ) { mockConnection(200, """{"localId":"u","email":"a@b.de","idToken":"token"}""") }
+
+        service.signInWithEmailAndPassword("a@b.de", "secret")
+        service.signOut()
+
+        assertEquals(listOf("in:a@b.de:secret", "out"), events)
+    }
 }
+
+private val noLiveSignIn: (String, String) -> Unit = { _, _ -> }

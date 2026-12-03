@@ -4,6 +4,7 @@ import com.google.gson.JsonParser
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseAuthRepository
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import de.geosphere.congregationplaner.firestore.DesktopFirestoreCache
+import de.geosphere.congregationplaner.firestore.DesktopLiveFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -14,6 +15,9 @@ import java.util.Base64
 actual fun createFirebaseAuthPlatformService(): FirebaseAuthRepository = FirebaseAuthPlatformService()
 
 class FirebaseAuthPlatformService(
+    // Die Live-Listener (CP-217) brauchen eine eigene Anmeldung im Firebase-SDK mit denselben Zugangsdaten.
+    private val liveSignIn: (email: String, password: String) -> Unit = DesktopLiveFirestore::signIn,
+    private val liveSignOut: () -> Unit = DesktopLiveFirestore::signOut,
     private val apiKeyProvider: () -> String? = ::resolveDesktopApiKey,
     private val connectionFactory: (String) -> HttpURLConnection = { requestUrl ->
         URL(requestUrl).openConnection() as HttpURLConnection
@@ -58,6 +62,7 @@ class FirebaseAuthPlatformService(
 
     override suspend fun signOut() {
         currentUser = null
+        liveSignOut()
         // Keine Daten des vorherigen Nutzers im Zwischenspeicher lassen (CP-214).
         DesktopFirestoreCache.clear()
     }
@@ -111,6 +116,7 @@ class FirebaseAuthPlatformService(
 
         // Ein neu angemeldetes Konto sieht nichts, was mit den Rechten eines anderen gelesen wurde (CP-214).
         DesktopFirestoreCache.clear()
+        liveSignIn(email, password)
         currentUser = object : FirebaseUser {
             override val uid: String = uid
             override val email: String? = emailValue
@@ -188,6 +194,9 @@ private fun buildDesktopAuthUrl(endpoint: String, apiKey: String): String {
     val configuredPort = DesktopEnv.getValue("FIREBASE_AUTH_EMULATOR_PORT", "firebase.authEmulatorPort")
     return buildDesktopAuthUrl(endpoint, apiKey, configuredHost, configuredPort)
 }
+
+/** Die Adresse des Auth-Emulators (z. B. `http://127.0.0.1:9099/…`), `null` für die Online-Anmeldung (CP-217). */
+internal fun desktopAuthEmulatorUrl(): String? = buildDesktopAuthUrl("", "").takeIf { isFirebaseAuthEmulatorEnabled() }
 
 private fun isFirebaseAuthEmulatorEnabled(): Boolean = authEmulatorEnabled(
     useEmulator = DesktopEnv.useEmulatorSetting(),

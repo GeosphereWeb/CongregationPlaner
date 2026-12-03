@@ -73,6 +73,9 @@ val sonarExclusions = listOf(
     // Compose-Eingabe und Auswahldialog der Vortragsnummern; Sortieren, Auswahl übernehmen und Umschalten
     // (sortedTalkText, withTalkSelection, toggled) sind in TalkTitleLinesTest getestet
     "**/TalkNumbersInput.kt",
+    // Start, Anmeldung und Listener des Firebase-SDK auf dem Desktop (CP-217); braucht einen laufenden Emulator, den
+    // die CI nicht hat. Übersetzung ins REST-Format (RestValuesTest) und Anbindung im Repository sind getestet
+    "**/DesktopLiveFirestore.kt",
     // Compose-Zeile der Stichtage mit Datumswähler; Beschriftung (cutoffLabel) und Speichern sind getestet
     "**/PlanningCutoffRow.kt",
     // Compose-Dialog „Tag zuweisen“ mit Liste und Kalender; Blättern, freie Tage und Tagessuche sind in

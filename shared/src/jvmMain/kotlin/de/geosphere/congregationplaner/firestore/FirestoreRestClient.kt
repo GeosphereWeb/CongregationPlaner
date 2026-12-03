@@ -142,7 +142,8 @@ internal fun firestoreDocumentsUrl(projectId: String, useEmulator: Boolean, emul
     return "$host/v1/projects/$projectId/databases/(default)/documents"
 }
 
-private fun firestoreEmulatorHost(): String {
+/** Host und Port des Firestore-Emulators, z. B. `127.0.0.1:8080`. */
+internal fun firestoreEmulatorHost(): String {
     val host = DesktopEnv.getValue(
         "FIRESTORE_EMULATOR_HOST",
         "FIREBASE_FIRESTORE_EMULATOR_HOST",
