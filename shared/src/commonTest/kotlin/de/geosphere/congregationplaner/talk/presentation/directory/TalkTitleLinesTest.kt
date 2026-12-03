@@ -30,4 +30,22 @@ class TalkTitleLinesTest {
     fun `empty input gives no lines`() {
         assertEquals(emptyList(), talkTitleLines("", talks, today))
     }
+
+    @Test
+    fun `sorting orders numbers ascending and keeps non-numbers at the end`() {
+        assertEquals("3, 12, 45, abc", sortedTalkText("45; 12 abc,3 12"))
+        assertEquals("", sortedTalkText(""))
+    }
+
+    @Test
+    fun `selection replaces listed numbers and keeps unlisted ones sorted`() {
+        val withInactive = talks + Talk(7, "Pausiert", active = false)
+        assertEquals("7, 45, 999", withTalkSelection("999, 12, 7, abc", setOf(45), withInactive))
+    }
+
+    @Test
+    fun `toggling adds a missing number and removes a present one`() {
+        assertEquals(setOf(1, 2), setOf(1).toggled(2))
+        assertEquals(setOf(1), setOf(1, 2).toggled(2))
+    }
 }

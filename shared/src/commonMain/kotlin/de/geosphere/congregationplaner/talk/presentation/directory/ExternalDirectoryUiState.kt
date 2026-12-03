@@ -67,10 +67,33 @@ internal fun List<Int>.toText(): String = joinToString(", ")
  */
 internal fun talkTitleLines(text: String, talks: List<Talk>, date: LocalDate): List<String> {
     val byNumber = talks.associateBy { it.number }
-    return text.split(',', ';', ' ').mapNotNull { it.trim().toIntOrNull() }.distinct().map { number ->
+    return talkNumbersIn(text).map { number ->
         "$number – ${byNumber[number]?.titleOn(date) ?: "nicht in der Vortragsliste"}"
     }
 }
+
+/** Die Nummern der Eingabe in ihrer Reihenfolge, ohne Doppelte; Einträge, die keine Zahl sind, fehlen. */
+internal fun talkNumbersIn(text: String): List<Int> =
+    text.split(',', ';', ' ').mapNotNull { it.trim().toIntOrNull() }.distinct()
+
+/** Die Eingabe aufsteigend sortiert; Einträge ohne Zahl bleiben am Ende stehen, damit nichts verloren geht. */
+internal fun sortedTalkText(text: String): String {
+    val entries = text.split(',', ';', ' ').map(String::trim).filter(String::isNotEmpty)
+    val (numbers, others) = entries.partition { it.toIntOrNull() != null }
+    return (numbers.map(String::toInt).distinct().sorted().map(Int::toString) + others.distinct()).joinToString(", ")
+}
+
+/**
+ * Übernimmt die Auswahl [selected] aus der Vortragsliste in die Eingabe [text]: Nummern, die die Auswahl nicht zeigt
+ * (nicht aktive oder unbekannte Vorträge), bleiben erhalten, Einträge ohne Zahl fallen weg; das Ergebnis ist
+ * aufsteigend sortiert.
+ */
+internal fun withTalkSelection(text: String, selected: Set<Int>, talks: List<Talk>): String {
+    val listed = talks.filter { it.active }.map { it.number }.toSet()
+    return sortedTalkText((talkNumbersIn(text).filterNot { it in listed } + selected).toText())
+}
+
+internal fun Set<Int>.toggled(number: Int): Set<Int> = if (number in this) this - number else this + number
 
 /** Zahlen getrennt durch Komma, Semikolon oder Leerzeichen; `null`, wenn ein Eintrag keine Zahl ist. */
 internal fun parseTalkNumbers(text: String): List<Int>? {
