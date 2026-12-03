@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.home.presentation
 
 import de.geosphere.congregationplaner.home.domain.model.HomeEvent
+import de.geosphere.congregationplaner.home.domain.model.TalkYearSummary
 import de.geosphere.congregationplaner.presentation.navigation.germanDayAndMonth
 import de.geosphere.congregationplaner.presentation.navigation.germanMonthName
 import de.geosphere.congregationplaner.presentation.navigation.germanWeekdayName
@@ -27,10 +28,12 @@ internal fun nextTalkBadge(slot: TalkSlot): String? = statusLabel(SlotStatus.NEX
 /** Zweite Marke: „Informiert“, sobald der Redner informiert ist. */
 internal fun nextTalkInformedBadge(slot: TalkSlot): String? = statusLabel(SlotStatus.INFORMED).takeIf { slot.confirmed }
 
-internal fun openWeekendsTitle(count: Int): String = when (count) {
-    0 -> "Alles geplant"
-    1 -> "1 Wochenende noch offen"
-    else -> "$count Wochenenden noch offen"
+/** „2026: 3 Wochenenden noch offen“, „2026: Alles geplant“ oder ohne Termine „2027: Noch keine Termine angelegt“. */
+internal fun openWeekendsTitle(year: TalkYearSummary): String = "${year.year}: " + when {
+    !year.hasSlots -> "Noch keine Termine angelegt"
+    year.openDates.isEmpty() -> "Alles geplant"
+    year.openDates.size == 1 -> "1 Wochenende noch offen"
+    else -> "${year.openDates.size} Wochenenden noch offen"
 }
 
 /** „Nächste Lücke: So, 15. November“; ohne Lücke gibt es keinen Zusatz. */

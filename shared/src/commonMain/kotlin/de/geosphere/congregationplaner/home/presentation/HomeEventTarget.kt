@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.home.presentation
 
 import de.geosphere.congregationplaner.home.domain.model.HomeEvent
+import de.geosphere.congregationplaner.home.domain.model.TalkYearSummary
 import de.geosphere.congregationplaner.presentation.navigation.CongregationSection
 import kotlinx.datetime.LocalDate
 
@@ -22,3 +23,10 @@ internal fun homeEventTarget(event: HomeEvent, sections: List<CongregationSectio
     CongregationSection.WEEKEND_TALKS in sections -> HomeEventTarget.ScheduleDate(event.startDate)
     else -> null
 }
+
+/**
+ * Wohin ein Tipp auf die Jahreskarte springt: zur ersten Lücke, sonst an den Anfang eines anderen Jahres; im
+ * aktuellen Jahr ohne Lücke `null` (dann zeigt die Planung wie gewohnt den nächsten Termin).
+ */
+internal fun TalkYearSummary.scheduleTarget(today: LocalDate): LocalDate? =
+    openDates.firstOrNull() ?: LocalDate(year, 1, 1).takeIf { year != today.year }

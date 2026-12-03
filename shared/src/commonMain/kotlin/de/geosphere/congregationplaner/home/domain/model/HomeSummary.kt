@@ -47,17 +47,18 @@ internal fun homeEvents(events: List<SpecialEvent>, slots: List<TalkSlot>, types
 
 /**
  * @param nextSlot Der erste Termin ab heute, an dem ein Vortrag stattfindet; `null`, wenn es keinen gibt.
- * @param openDates Die Termine in den nächsten [HORIZON_DAYS] Tagen, denen ein Vortrag oder ein Redner fehlt,
- *   aufsteigend nach Datum. Abgesagte Termine zählen nicht.
+ * @param years Die offenen Wochenenden im aktuellen Jahr und im Folgejahr (CP-216).
  * @param asHelper `true`, wenn der Nutzer nur als Vortragsplanungs-Helfer sieht und nicht selbst plant.
  */
 data class TalkSummary(
     val nextSlot: TalkSlot? = null,
-    val openDates: List<LocalDate> = emptyList(),
+    val years: List<TalkYearSummary> = emptyList(),
     val asHelper: Boolean = false,
-) {
-    companion object {
-        /** Vier Wochen. */
-        const val HORIZON_DAYS = 28
-    }
-}
+)
+
+/**
+ * @param openDates Die Termine des Jahres ab heute, denen ein Vortrag oder ein Redner fehlt oder die angefragt sind,
+ *   aufsteigend nach Datum. Abgesagte Termine zählen nicht.
+ * @param hasSlots `false`, solange für das Jahr noch keine Termine angelegt sind.
+ */
+data class TalkYearSummary(val year: Int, val openDates: List<LocalDate> = emptyList(), val hasSlots: Boolean = false)

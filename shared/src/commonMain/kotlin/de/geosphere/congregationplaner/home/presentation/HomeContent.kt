@@ -21,6 +21,7 @@ import de.geosphere.congregationplaner.event.presentation.eventTypeIcon
 import de.geosphere.congregationplaner.home.domain.model.HomeEvent
 import de.geosphere.congregationplaner.home.domain.model.HomeSummary
 import de.geosphere.congregationplaner.home.domain.model.TalkSummary
+import de.geosphere.congregationplaner.home.domain.model.TalkYearSummary
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
 import de.geosphere.congregationplaner.presentation.navigation.AppNavigationActions
 import de.geosphere.congregationplaner.presentation.navigation.CongregationSection
@@ -66,7 +67,7 @@ internal fun HomeContent(
                 if (summary.events.isNotEmpty()) {
                     EventsBlock(summary.events, visible.congregationSections, actions)
                 }
-                summary.talk?.let { TalkBlock(it, actions) }
+                summary.talk?.let { TalkBlock(it, actions, today) }
                 summary.pendingApprovals?.let { ApprovalsBlock(it, actions) }
                 if (CongregationSection.MIDWEEK_PLANNING in visible.congregationSections) {
                     MidweekBlock(actions)
@@ -117,7 +118,7 @@ private fun EventsBlock(events: List<HomeEvent>, sections: List<CongregationSect
 }
 
 @Composable
-private fun TalkBlock(talk: TalkSummary, actions: AppNavigationActions) {
+private fun TalkBlock(talk: TalkSummary, actions: AppNavigationActions, today: LocalDate) {
     val open = { actions.onOpenCongregationSection(CongregationSection.WEEKEND_TALKS) }
     SectionLabel(
         talkSectionLabel(talk.asHelper),
@@ -139,13 +140,21 @@ private fun TalkBlock(talk: TalkSummary, actions: AppNavigationActions) {
     } else {
         NavCardRow(NO_NEXT_TALK_TITLE, open, supportingText = NO_NEXT_TALK_DETAILS)
     }
-    val none = talk.openDates.isEmpty()
-    NavCardRow(
-        title = openWeekendsTitle(talk.openDates.size),
-        onClick = open,
-        supportingText = openWeekendsDetails(talk.openDates),
-        indicator = if (none) StatusTone.Mint else StatusTone.Coral,
-    )
+    // Die offenen Wochenenden je Jahr braucht nur der Planer, nicht der Helfer (CP-216).
+    if (!talk.asHelper) {
+        talk.years.forEach { year ->
+            NavCardRow(
+                title = openWeekendsTitle(year),
+                onClick = { year.scheduleTarget(today)?.let(actions.onOpenScheduleDate) ?: open() },
+                supportingText = openWeekendsDetails(year.openDates),
+                indicator = when {
+                    !year.hasSlots -> null
+                    year.openDates.isEmpty() -> StatusTone.Mint
+                    else -> StatusTone.Coral
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -205,7 +214,13 @@ private val previewNext = TalkSlot(
 
 private val previewState = HomeUiState(
     HomeSummary(
-        talk = TalkSummary(previewNext, listOf(LocalDate(2026, 11, 15), LocalDate(2026, 11, 22))),
+        talk = TalkSummary(
+            previewNext,
+            listOf(
+                TalkYearSummary(2026, listOf(LocalDate(2026, 11, 15), LocalDate(2026, 11, 22)), hasSlots = true),
+                TalkYearSummary(2027),
+            ),
+        ),
         pendingApprovals = 2,
         events = listOf(
             HomeEvent("Kreiskongress", LocalDate(2026, 11, 14), LocalDate(2026, 11, 15), icon = "ic_cp_arena_duo"),
@@ -224,6 +239,13 @@ private fun HomePreview(state: HomeUiState, visible: VisibleNavigation) = AppThe
 @Composable
 private fun HomeTalkPlannerAndAdminPreview() = HomePreview(
     previewState,
+    VisibleNavigation(CongregationSection.entries, emptyList()),
+)
+
+@Preview(name = "Vortragshelfer ohne Jahresübersicht", widthDp = 360, heightDp = 780)
+@Composable
+private fun HomeTalkHelperPreview() = HomePreview(
+    previewState.copy(summary = previewState.summary.copy(talk = previewState.summary.talk?.copy(asHelper = true))),
     VisibleNavigation(CongregationSection.entries, emptyList()),
 )
 
