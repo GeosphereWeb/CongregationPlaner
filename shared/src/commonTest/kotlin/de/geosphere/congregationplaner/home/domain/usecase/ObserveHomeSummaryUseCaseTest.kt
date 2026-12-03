@@ -234,6 +234,18 @@ class ObserveHomeSummaryUseCaseTest {
     }
 
     @Test
+    fun `a manually entered topic and speaker make the slot planned`() = runTest {
+        schedule.slots.value = listOf(
+            slot(daysFromToday(7)) { it.copy(talkTitle = "Freies Thema", speakerLastName = "Muster") },
+            slot(daysFromToday(14)) { it.copy(speakerLastName = "Muster") },
+        )
+
+        val talk = summary(user(CongregationRole.TALK_PLANNER)).talk
+
+        assertEquals(listOf(daysFromToday(14)), talk?.openDates(2026))
+    }
+
+    @Test
     fun `slots of the following year are counted in their own year`() = runTest {
         val december = LocalDate(2026, 12, 20)
         schedule.slots.value = listOf(slot(LocalDate(2026, 12, 27)), slot(LocalDate(2027, 1, 3)))
