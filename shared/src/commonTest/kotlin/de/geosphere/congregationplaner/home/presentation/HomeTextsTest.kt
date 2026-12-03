@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.home.presentation
 
 import de.geosphere.congregationplaner.home.domain.model.HomeEvent
+import de.geosphere.congregationplaner.home.domain.model.TalkYearSummary
 import de.geosphere.congregationplaner.presentation.navigation.CongregationSection
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
@@ -67,5 +68,26 @@ class HomeTextsTest {
             "Vortrag Nr. 73\nEin weises Herz",
             nextTalkText(slot.copy(talkNumber = 73, talkTitle = "Ein weises Herz")),
         )
+    }
+
+    @Test
+    fun `the open weekends title names the year and the state`() {
+        val date = LocalDate(2026, 11, 15)
+        assertEquals("2027: Noch keine Termine angelegt", openWeekendsTitle(TalkYearSummary(2027)))
+        assertEquals("2026: Alles geplant", openWeekendsTitle(TalkYearSummary(2026, hasSlots = true)))
+        assertEquals("2026: 1 Wochenende noch offen", openWeekendsTitle(TalkYearSummary(2026, listOf(date), true)))
+        assertEquals(
+            "2026: 2 Wochenenden noch offen",
+            openWeekendsTitle(TalkYearSummary(2026, listOf(date, date), true)),
+        )
+    }
+
+    @Test
+    fun `a year card jumps to its first gap or to the start of another year`() {
+        val today = LocalDate(2026, 12, 3)
+        val gap = LocalDate(2027, 3, 7)
+        assertEquals(gap, TalkYearSummary(2027, listOf(gap), true).scheduleTarget(today))
+        assertEquals(LocalDate(2027, 1, 1), TalkYearSummary(2027, hasSlots = true).scheduleTarget(today))
+        assertNull(TalkYearSummary(2026, hasSlots = true).scheduleTarget(today))
     }
 }

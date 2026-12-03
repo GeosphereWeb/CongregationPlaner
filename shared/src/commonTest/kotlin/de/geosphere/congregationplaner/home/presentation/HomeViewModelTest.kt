@@ -8,6 +8,7 @@ import de.geosphere.congregationplaner.event.domain.usecase.ObserveUpcomingEvent
 import de.geosphere.congregationplaner.event.testing.FakeEventTypeRepository
 import de.geosphere.congregationplaner.event.testing.FakeSpecialEventRepository
 import de.geosphere.congregationplaner.home.domain.model.TalkSummary
+import de.geosphere.congregationplaner.home.domain.model.TalkYearSummary
 import de.geosphere.congregationplaner.home.domain.usecase.ObserveHomeEventsUseCase
 import de.geosphere.congregationplaner.home.domain.usecase.ObserveHomeSummaryUseCase
 import de.geosphere.congregationplaner.home.domain.usecase.ObserveScheduleEventsUseCase
@@ -87,7 +88,7 @@ class HomeViewModelTest {
 
         viewModel.onCurrentUserChanged(planner, today)
 
-        assertEquals(TalkSummary(), state.summary.talk)
+        assertEquals(TalkSummary(years = listOf(TalkYearSummary(2026), TalkYearSummary(2027))), state.summary.talk)
         assertEquals(1, state.summary.pendingApprovals)
     }
 
@@ -98,7 +99,7 @@ class HomeViewModelTest {
         schedule.slots.value = listOf(TalkSlot(LocalDate(2026, 11, 8), LocalTime(17, 30)))
 
         assertEquals(LocalDate(2026, 11, 8), state.summary.talk?.nextSlot?.date)
-        assertEquals(listOf(LocalDate(2026, 11, 8)), state.summary.talk?.openDates)
+        assertEquals(listOf(LocalDate(2026, 11, 8)), state.summary.talk?.years?.first()?.openDates)
     }
 
     @Test

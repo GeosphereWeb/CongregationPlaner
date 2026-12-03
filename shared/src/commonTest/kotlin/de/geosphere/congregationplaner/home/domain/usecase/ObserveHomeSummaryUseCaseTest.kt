@@ -15,6 +15,7 @@ import de.geosphere.congregationplaner.event.testing.FakeSpecialEventRepository
 import de.geosphere.congregationplaner.home.domain.model.HomeEvent
 import de.geosphere.congregationplaner.home.domain.model.HomeSummary
 import de.geosphere.congregationplaner.home.domain.model.TalkSummary
+import de.geosphere.congregationplaner.home.domain.model.TalkYearSummary
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkYearUseCase
@@ -36,6 +37,7 @@ import kotlin.test.assertTrue
 
 class ObserveHomeSummaryUseCaseTest {
     private val today = LocalDate(2026, 11, 1)
+    private val emptyYears = listOf(TalkYearSummary(2026), TalkYearSummary(2027))
 
     private val schedule = FakeTalkScheduleRepository()
     private val users = FakeUserRepository()
@@ -96,7 +98,7 @@ class ObserveHomeSummaryUseCaseTest {
     fun `a talk helper gets the talk block marked as helper`() = runTest {
         val result = summary(user(CongregationRole.TALK_HELPER))
 
-        assertEquals(TalkSummary(asHelper = true), result.talk)
+        assertEquals(TalkSummary(years = emptyYears, asHelper = true), result.talk)
         assertNull(result.pendingApprovals)
     }
 
@@ -104,7 +106,7 @@ class ObserveHomeSummaryUseCaseTest {
     fun `a talk planner gets the talk block only`() = runTest {
         val result = summary(user(CongregationRole.TALK_PLANNER))
 
-        assertEquals(TalkSummary(), result.talk)
+        assertEquals(TalkSummary(years = emptyYears), result.talk)
         assertNull(result.pendingApprovals)
     }
 
@@ -158,7 +160,7 @@ class ObserveHomeSummaryUseCaseTest {
     fun `both blocks appear for both roles`() = runTest {
         val result = summary(user(CongregationRole.TALK_PLANNER, CongregationRole.CONGREGATION_ADMIN))
 
-        assertEquals(TalkSummary(), result.talk)
+        assertEquals(TalkSummary(years = emptyYears), result.talk)
         assertEquals(0, result.pendingApprovals)
     }
 
@@ -173,17 +175,22 @@ class ObserveHomeSummaryUseCaseTest {
         val talk = summary(user(CongregationRole.TALK_PLANNER)).talk
 
         assertEquals(daysFromToday(7), talk?.nextSlot?.date)
-        assertEquals(listOf(daysFromToday(14)), talk?.openDates)
+        assertEquals(listOf(daysFromToday(14)), talk?.openDates(2026))
     }
 
     @Test
-    fun `a slot beyond four weeks is not counted but can be the next one`() = runTest {
-        schedule.slots.value = listOf(slot(daysFromToday(TalkSummary.HORIZON_DAYS)))
+    fun `open dates are counted per year and a year without slots is marked`() = runTest {
+        schedule.slots.value = listOf(slot(daysFromToday(7)).planned(), slot(LocalDate(2026, 12, 27)))
 
         val talk = summary(user(CongregationRole.TALK_PLANNER)).talk
 
-        assertEquals(daysFromToday(TalkSummary.HORIZON_DAYS), talk?.nextSlot?.date)
-        assertTrue(talk?.openDates.orEmpty().isEmpty())
+        assertEquals(
+            listOf(
+                TalkYearSummary(2026, listOf(LocalDate(2026, 12, 27)), hasSlots = true),
+                TalkYearSummary(2027),
+            ),
+            talk?.years,
+        )
     }
 
     @Test
@@ -196,7 +203,7 @@ class ObserveHomeSummaryUseCaseTest {
         val talk = summary(user(CongregationRole.TALK_PLANNER)).talk
 
         assertEquals(daysFromToday(7), talk?.nextSlot?.date)
-        assertTrue(talk?.openDates.orEmpty().isEmpty())
+        assertTrue(talk?.openDates(2026).orEmpty().isEmpty())
     }
 
     @Test
@@ -209,7 +216,7 @@ class ObserveHomeSummaryUseCaseTest {
 
         val talk = summary(user(CongregationRole.TALK_PLANNER)).talk
 
-        assertEquals(listOf(daysFromToday(7)), talk?.openDates)
+        assertEquals(listOf(daysFromToday(7)), talk?.openDates(2026))
     }
 
     @Test
@@ -223,17 +230,18 @@ class ObserveHomeSummaryUseCaseTest {
 
         val talk = summary(user(CongregationRole.TALK_PLANNER)).talk
 
-        assertEquals(listOf(daysFromToday(7)), talk?.openDates)
+        assertEquals(listOf(daysFromToday(7)), talk?.openDates(2026))
     }
 
     @Test
-    fun `slots of both years are combined once at the turn of the year`() = runTest {
+    fun `slots of the following year are counted in their own year`() = runTest {
         val december = LocalDate(2026, 12, 20)
         schedule.slots.value = listOf(slot(LocalDate(2026, 12, 27)), slot(LocalDate(2027, 1, 3)))
 
         val talk = useCase(user(CongregationRole.TALK_PLANNER), december).first().talk
 
-        assertEquals(listOf(LocalDate(2026, 12, 27), LocalDate(2027, 1, 3)), talk?.openDates)
+        assertEquals(listOf(LocalDate(2026, 12, 27)), talk?.openDates(2026))
+        assertEquals(listOf(LocalDate(2027, 1, 3)), talk?.openDates(2027))
     }
 
     @Test
@@ -294,3 +302,5 @@ class ObserveHomeSummaryUseCaseTest {
         assertTrue(summary(user(approved = false)).events.isEmpty())
     }
 }
+
+private fun TalkSummary.openDates(year: Int): List<LocalDate>? = years.firstOrNull { it.year == year }?.openDates
