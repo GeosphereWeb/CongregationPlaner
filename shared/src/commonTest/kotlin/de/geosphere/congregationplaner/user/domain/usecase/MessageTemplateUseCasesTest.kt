@@ -62,7 +62,7 @@ class MessageTemplateUseCasesTest {
     fun `invalid templates and users without a member document are rejected`() = runBlocking {
         val repository = FakeMessageTemplateRepository()
         val save = SaveMessageTemplatesUseCase(repository)
-        val tooMany = (1..5).map { MessageTemplate("V$it", "T") }
+        val tooMany = (1..11).map { MessageTemplate("V$it", "T") }
 
         listOf(
             emptyList(),

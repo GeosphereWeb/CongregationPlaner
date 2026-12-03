@@ -6,7 +6,7 @@ package de.geosphere.congregationplaner.user.domain.model
  */
 data class MessageTemplate(val name: String, val text: String) {
     companion object {
-        const val MAX_TEMPLATES = 4
+        const val MAX_TEMPLATES = 10
         const val MAX_NAME_LENGTH = 40
         const val MAX_TEXT_LENGTH = 1000
     }
