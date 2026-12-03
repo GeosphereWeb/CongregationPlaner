@@ -6,6 +6,7 @@ import de.geosphere.congregationplaner.organization.domain.usecase.ListCountries
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceHolder
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceState
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
+import de.geosphere.congregationplaner.presentation.state.followLatest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
 import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataPolicy
@@ -233,7 +234,16 @@ class TalkCatalogManagementViewModel(
                     val message = exception.message ?: "Vortragsliste konnte nicht geladen werden."
                     mutableUiState.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { talks ->
-                    mutableUiState.update { it.copy(talks = talks, isLoading = false) }
+                    mutableUiState.update { state ->
+                        val editor = state.editor?.let { e ->
+                            e.latestFrom(talks, state.isSaving)
+                                ?.let { t ->
+                                    titleChanges.withFlags(TalkEditorState(t.number.toString(), t.title, t.active, t))
+                                }
+                                ?: e
+                        }
+                        state.copy(talks = talks, isLoading = false, editor = editor)
+                    }
                 }
         }
     }
@@ -251,3 +261,7 @@ class TalkCatalogManagementViewModel(
 
 private fun TalkCatalogUiState.failed(exception: Throwable, fallback: String) =
     copy(isSaving = false, errorMessage = exception.message ?: fallback)
+
+/** Der neue Stand des offenen Vortrags, wenn der Editor ihm folgen soll (CP-218); sonst `null`. */
+internal fun TalkEditorState.latestFrom(talks: List<Talk>, isSaving: Boolean): Talk? =
+    followLatest(original, talks.find { it.number == original?.number }, isDirty || isSaving)

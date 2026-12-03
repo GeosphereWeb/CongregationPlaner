@@ -4,6 +4,7 @@ import de.geosphere.congregationplaner.event.domain.model.EventAudience
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.event.domain.model.SpecialEvent
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
+import de.geosphere.congregationplaner.presentation.state.followLatest
 import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import kotlinx.datetime.LocalDate
 
@@ -58,3 +59,8 @@ fun SpecialEvent.dateRangeText(): String =
 
 /** Die Gruppen in fester Reihenfolge, z. B. „Brüder, Schwestern“. */
 fun SpecialEvent.audienceText(): String = audience.sortedBy { it.ordinal }.joinToString(", ") { it.label }
+
+/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+internal fun SpecialEventEditorState.following(events: List<SpecialEvent>, isSaving: Boolean): SpecialEventEditorState =
+    followLatest(original, events.find { it.id == original?.id }, isDirty || isSaving)
+        ?.let { SpecialEventEditorState(it, it) } ?: this

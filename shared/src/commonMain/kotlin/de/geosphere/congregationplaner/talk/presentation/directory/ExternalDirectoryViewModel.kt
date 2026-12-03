@@ -110,7 +110,13 @@ class ExternalDirectoryViewModel(
                     val message = exception.message ?: "Externe Redner konnten nicht geladen werden."
                     store.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { directory ->
-                    store.update { it.copy(directory = directory, isLoading = false) }
+                    store.update {
+                        it.copy(
+                            directory = directory,
+                            isLoading = false,
+                            editor = it.editor?.following(directory, it.isSaving || it.isDeleting),
+                        )
+                    }
                     openPendingSpeaker()
                 }
         }

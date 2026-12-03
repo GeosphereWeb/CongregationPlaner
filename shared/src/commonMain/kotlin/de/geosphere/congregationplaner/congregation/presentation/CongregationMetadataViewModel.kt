@@ -9,6 +9,7 @@ import de.geosphere.congregationplaner.congregation.domain.usecase.DeleteCongreg
 import de.geosphere.congregationplaner.congregation.domain.usecase.ObserveCongregationsUseCase
 import de.geosphere.congregationplaner.congregation.domain.usecase.SaveCongregationUseCase
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
+import de.geosphere.congregationplaner.presentation.state.followLatest
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -100,7 +101,7 @@ class CongregationMetadataViewModel(
                             congregations = visibleCongregations(allCongregations, ownCongregationOnly, currentUser),
                             isLoading = false,
                             errorMessage = null,
-                        )
+                        ).following(congregations)
                     }
                 }
         }
@@ -231,4 +232,16 @@ class CongregationMetadataViewModel(
     private companion object {
         const val MISSING_PERMISSION_MESSAGE = "Dafür fehlt dir die Berechtigung."
     }
+}
+
+/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+internal fun CongregationMetadataUiState.following(
+    congregations: List<CongregationMetadata>,
+): CongregationMetadataUiState {
+    val latest = followLatest(
+        editorOriginal,
+        congregations.find { it.id == editorOriginal?.id },
+        isEditorDirty || isBusy,
+    ) ?: return this
+    return copy(editor = latest, editorOriginal = latest)
 }

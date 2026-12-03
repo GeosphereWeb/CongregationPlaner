@@ -90,7 +90,13 @@ class UserManagementViewModel(
                     val message = exception.message ?: "Mitglieder konnten nicht geladen werden."
                     store.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { members ->
-                    store.update { it.copy(members = members, isLoading = false) }
+                    store.update {
+                        it.copy(
+                            members = members,
+                            isLoading = false,
+                            editor = it.editor?.following(members, it.isSaving),
+                        )
+                    }
                 }
         }
     }

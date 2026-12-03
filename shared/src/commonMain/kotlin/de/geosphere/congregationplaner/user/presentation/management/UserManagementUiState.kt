@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
+import de.geosphere.congregationplaner.presentation.state.followLatest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.presentation.directory.toText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -102,3 +103,8 @@ data class UserManagementUiState(
 }
 
 internal const val MISSING_PERMISSION_MESSAGE = "Dafür fehlt dir die Berechtigung."
+
+/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+internal fun MemberEditorState.following(members: List<AppUser>, isSaving: Boolean): MemberEditorState =
+    followLatest(member, members.find { it.uid == member?.uid }, isDirty || isSaving)
+        ?.let { MemberEditorState(it.profile, it) } ?: this
