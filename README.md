@@ -99,8 +99,12 @@ FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1
 FIREBASE_AUTH_EMULATOR_PORT=9099
 ```
 
-Der Schalter `FIREBASE_USE_EMULATOR` hat Vorrang vor den einzelnen Emulator-Variablen. Ohne ihn bleibt die Desktop-App
-beim Emulator (Firestore) bzw. bei den Auth-Variablen (ADR-0021).
+Der Schalter `FIREBASE_USE_EMULATOR` hat Vorrang vor den einzelnen Emulator-Variablen. Ohne ihn folgt die Anmeldung den
+Auth-Variablen, Firestore nutzt den Emulator, sobald ein Firestore-Emulator-Host gesetzt ist oder die Anmeldung den
+Emulator nutzt; ohne jede Emulator-Einstellung gehen beide online (ADR-0021, ADR-0043).
+
+**Installer (MSI):** `./gradlew :desktopApp:packageMsi` übernimmt `FIREBASE_PROJECT_ID` und `FIREBASE_WEB_API_KEY` aus
+der Umgebung oder der `.env` ins Paket; die installierte App arbeitet immer online.
 
 **Desktop gegen die Online-Datenbank** (z. B. für den Import): `FIREBASE_USE_EMULATOR=false`, dazu `FIREBASE_PROJECT_ID`
 und `FIREBASE_WEB_API_KEY` des Online-Projekts in der `.env`. Die App meldet sich dann online an, und die

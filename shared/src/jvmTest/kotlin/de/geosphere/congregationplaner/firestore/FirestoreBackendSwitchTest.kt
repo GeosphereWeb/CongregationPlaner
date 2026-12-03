@@ -51,4 +51,24 @@ class FirestoreBackendSwitchTest {
         assertFalse(authEmulatorEnabled(null, explicitEnabled = null, host = null, port = null))
         assertFalse(authEmulatorEnabled(null, explicitEnabled = null, host = " ", port = ""))
     }
+
+    @Test
+    fun `the switch decides where firestore goes`() {
+        assertTrue(firestoreEmulatorEnabled(useEmulator = true, firestoreHost = null, authEmulator = false))
+        assertFalse(
+            firestoreEmulatorEnabled(useEmulator = false, firestoreHost = "127.0.0.1:8080", authEmulator = true),
+        )
+    }
+
+    @Test
+    fun `without any emulator setting firestore uses the cloud like the sign in`() {
+        assertFalse(firestoreEmulatorEnabled(useEmulator = null, firestoreHost = null, authEmulator = false))
+        assertFalse(firestoreEmulatorEnabled(useEmulator = null, firestoreHost = " ", authEmulator = false))
+    }
+
+    @Test
+    fun `without the switch firestore follows its host or the auth emulator`() {
+        assertTrue(firestoreEmulatorEnabled(useEmulator = null, firestoreHost = "127.0.0.1:8080", authEmulator = false))
+        assertTrue(firestoreEmulatorEnabled(useEmulator = null, firestoreHost = null, authEmulator = true))
+    }
 }

@@ -2,6 +2,7 @@
 
 ## Status
 Accepted
+Teilweise ersetzt durch [ADR-0043](0043-installable-desktop-app.md) (Verhalten ohne Schalter)
 
 ## Context
 Die Desktop-App spricht Firestore über die REST-API an. Das war fest der lokale Emulator, die Anmeldung dagegen ging ohne Emulator-Variablen an die Online-Anmeldung. Der Import der Excel-Exporte (Wochenereignisse, Vortragsliste, Redner, Vortragsplanung) läuft nur auf dem Desktop und muss auch in die produktive Datenbank schreiben können. Unter Android entscheidet der Build-Typ (debuggable = Emulator, ADR-0019 und `MainActivity`); ein Desktop-Build hat keinen solchen Typ.
