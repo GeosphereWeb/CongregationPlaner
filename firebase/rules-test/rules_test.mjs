@@ -397,12 +397,12 @@ await expect('Mitglied ändert die Anmelde-E-Mail', api('PATCH', ownName(plain.u
 // ---------- Eigene WhatsApp-Vorlagen (members/{uid}/settings/messageTemplates) ----------
 const templatesPath = (uid, id = 'messageTemplates') => `${CONG}/members/${uid}/settings/${id}`;
 const putTemplates = (uid, templates, token, id) => api('PATCH', templatesPath(uid, id), fields({ templates }), token);
-const fourTemplates = [1, 2, 3, 4].map((i) => ({ name: 'V'.repeat(40), text: `Hallo {Vorname} ${i} `.padEnd(1000, 'x') }));
+const tenTemplates = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => ({ name: 'V'.repeat(40), text: `Hallo {Vorname} ${i} `.padEnd(1000, 'x') }));
 await expect('Mitglied speichert eine Vorlage', putTemplates(plain.uid, [{ name: 'Anfrage', text: 'Hallo {Vorname}' }], plain.token), true);
-await expect('Mitglied speichert vier Vorlagen in voller Länge', putTemplates(plain.uid, fourTemplates, plain.token), true);
+await expect('Mitglied speichert zehn Vorlagen in voller Länge', putTemplates(plain.uid, tenTemplates, plain.token), true);
 await expect('Mitglied liest die eigenen Vorlagen', api('GET', templatesPath(plain.uid), undefined, plain.token), true);
 await expect('Admin speichert die eigenen Vorlagen', putTemplates(adminPlanner.uid, [{ name: 'A', text: 'B' }], adminPlanner.token), true);
-await expect('Mitglied speichert fünf Vorlagen', putTemplates(plain.uid, [1, 2, 3, 4, 5].map((i) => ({ name: `V${i}`, text: 'T' })), plain.token), false);
+await expect('Mitglied speichert elf Vorlagen', putTemplates(plain.uid, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => ({ name: `V${i}`, text: 'T' })), plain.token), false);
 await expect('Mitglied speichert keine Vorlage', putTemplates(plain.uid, [], plain.token), false);
 await expect('Vorlage ohne Text', putTemplates(plain.uid, [{ name: 'Anfrage', text: '' }], plain.token), false);
 await expect('Vorlage mit zu langem Namen', putTemplates(plain.uid, [{ name: 'x'.repeat(41), text: 'T' }], plain.token), false);

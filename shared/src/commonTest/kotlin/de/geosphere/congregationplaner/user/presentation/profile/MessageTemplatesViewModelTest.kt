@@ -68,10 +68,11 @@ class MessageTemplatesViewModelTest {
 
     @Test
     fun `the flags follow the use case limits`() {
-        viewModel.edit(MessageTemplateEdit.Add)
+        repeat(7) { viewModel.edit(MessageTemplateEdit.Add) }
+        assertEquals(10, state.form.size)
         assertFalse(state.canAdd)
 
-        repeat(5) { viewModel.edit(MessageTemplateEdit.Remove(0)) }
+        repeat(10) { viewModel.edit(MessageTemplateEdit.Remove(0)) }
         assertEquals(1, state.form.size)
         assertFalse(state.canRemove)
 

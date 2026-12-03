@@ -12,12 +12,13 @@ class EditMessageTemplatesUseCaseTest {
     private val three = DEFAULT_MESSAGE_TEMPLATES
 
     @Test
-    fun `add appends a prefilled template until four`() {
-        val four = edit(three, MessageTemplateEdit.Add)
+    fun `add appends a prefilled template until ten`() {
+        val ten = (4..10).fold(three) { list, _ -> edit(list, MessageTemplateEdit.Add) }
 
-        assertEquals(MessageTemplate("Vorlage 4", "Hallo {Vorname}, "), four.last())
-        assertFalse(edit.canAdd(four))
-        assertEquals(four, edit(four, MessageTemplateEdit.Add))
+        assertEquals(10, ten.size)
+        assertEquals(MessageTemplate("Vorlage 10", "Hallo {Vorname}, "), ten.last())
+        assertFalse(edit.canAdd(ten))
+        assertEquals(ten, edit(ten, MessageTemplateEdit.Add))
     }
 
     @Test
