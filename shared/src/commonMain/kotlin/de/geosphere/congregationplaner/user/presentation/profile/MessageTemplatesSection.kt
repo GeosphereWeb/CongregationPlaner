@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.user.presentation.profile
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -24,6 +26,8 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.button.PrimaryButton
+import de.geosphere.congregationplaner.ui.icon.dragHandleIcon
+import de.geosphere.congregationplaner.ui.list.ReorderableColumn
 import de.geosphere.congregationplaner.user.di.OwnProfileGraph
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.DEFAULT_MESSAGE_TEMPLATES
@@ -36,7 +40,7 @@ import dev.zacsweers.metro.createGraph
 
 /** „WhatsApp-Vorlagen“ unter „Einstellungen“; nur für Mitglieder mit eigenem Konto in einer Versammlung. */
 @Composable
-internal fun MessageTemplatesSection(user: AppUser, modifier: Modifier = Modifier) {
+internal fun MessageTemplatesSection(user: AppUser, modifier: Modifier = Modifier, scrollState: ScrollState? = null) {
     if (!user.canKeepMessageTemplates) return
     val viewModel = rememberScopedViewModel { createGraph<OwnProfileGraph>().messageTemplatesViewModel }
     LaunchedEffect(viewModel, user) { viewModel.onUserChanged(user) }
@@ -48,18 +52,24 @@ internal fun MessageTemplatesSection(user: AppUser, modifier: Modifier = Modifie
             onAdd = { viewModel.edit(MessageTemplateEdit.Add) },
             onRemove = { viewModel.edit(MessageTemplateEdit.Remove(it)) },
             onMakeDefault = { viewModel.edit(MessageTemplateEdit.MakeDefault(it)) },
+            onMove = { from, to -> viewModel.edit(MessageTemplateEdit.Move(from, to)) },
             onSave = viewModel::save,
         ),
         modifier = modifier,
+        scrollState = scrollState,
     )
 }
 
-/** Callbacks der Vorlagen; [onChange], [onRemove] und [onMakeDefault] bekommen die Stelle in der Liste. */
+/**
+ * Callbacks der Vorlagen; [onChange], [onRemove] und [onMakeDefault] bekommen die Stelle in der Liste, [onMove] die
+ * alte und die neue Stelle.
+ */
 internal data class MessageTemplatesActions(
     val onChange: (Int, MessageTemplate) -> Unit = { _, _ -> },
     val onAdd: () -> Unit = {},
     val onRemove: (Int) -> Unit = {},
     val onMakeDefault: (Int) -> Unit = {},
+    val onMove: (Int, Int) -> Unit = { _, _ -> },
     val onSave: () -> Unit = {},
 )
 
@@ -68,6 +78,7 @@ private fun MessageTemplatesForm(
     state: MessageTemplatesUiState,
     actions: MessageTemplatesActions,
     modifier: Modifier = Modifier,
+    scrollState: ScrollState? = null,
 ) {
     val enabled = !state.isSaving
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -79,8 +90,13 @@ private fun MessageTemplatesForm(
             style = MaterialTheme.typography.bodySmall,
             color = NightColors.OnBackgroundMuted,
         )
-        state.form.forEachIndexed { index, template ->
-            TemplateCard(index, template, isDefault = index == 0, enabled, state.canRemove, actions)
+        ReorderableColumn(
+            count = state.form.size,
+            onMove = actions.onMove,
+            scrollState = scrollState,
+            enabled = enabled,
+        ) { index, handle, _ ->
+            TemplateCard(index, state.form[index], enabled, state.canRemove, actions, handle)
         }
         if (state.canAdd) TextButton(onClick = actions.onAdd) { Text("Vorlage hinzufügen") }
         state.message?.let { message ->
@@ -104,10 +120,10 @@ private fun MessageTemplatesForm(
 private fun TemplateCard(
     index: Int,
     template: MessageTemplate,
-    isDefault: Boolean,
     enabled: Boolean,
     canRemove: Boolean,
     actions: MessageTemplatesActions,
+    handle: Modifier,
 ) {
     Card(colors = nightCardColors()) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -121,7 +137,13 @@ private fun TemplateCard(
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isDefault) {
+                Icon(
+                    dragHandleIcon,
+                    contentDescription = "Verschieben",
+                    tint = NightColors.OnBackgroundMuted,
+                    modifier = handle.padding(end = 8.dp),
+                )
+                if (index == 0) {
                     Text("Standard", color = NightColors.Mint)
                 } else {
                     TextButton(onClick = { actions.onMakeDefault(index) }, enabled = enabled) { Text("Als Standard") }
@@ -151,6 +173,14 @@ private fun MessageTemplatesFormPreview() = PreviewThemeWrapper {
                 form = DEFAULT_MESSAGE_TEMPLATES.take(1),
                 saved = DEFAULT_MESSAGE_TEMPLATES.take(1),
                 message = "Gespeichert.",
+            ),
+            actions = MessageTemplatesActions(),
+        )
+        MessageTemplatesForm(
+            state = MessageTemplatesUiState(
+                form = DEFAULT_MESSAGE_TEMPLATES.take(2),
+                saved = DEFAULT_MESSAGE_TEMPLATES,
+                isSaving = true,
             ),
             actions = MessageTemplatesActions(),
         )

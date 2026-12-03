@@ -18,12 +18,21 @@ fun vectorIcon(name: String, pathData: String): ImageVector = ImageVector.Builde
     fill = SolidColor(Color.Black),
 ).build()
 
-// Die Pfade stammen aus den Material Symbols (Apache 2.0): arrow_back, delete, edit, today.
+// Die Pfade stammen aus den Material Symbols (Apache 2.0): arrow_back, delete, drag_indicator, edit, today.
 val arrowBackIcon = vectorIcon("arrow_back", "M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z")
 
 val deleteIcon = vectorIcon(
     "delete",
     "M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z",
+)
+
+/** Griff zum Verschieben per Ziehen. */
+val dragHandleIcon = vectorIcon(
+    "drag_indicator",
+    "M11,18c0,1.1 -0.9,2 -2,2s-2,-0.9 -2,-2 0.9,-2 2,-2 2,0.9 2,2zM9,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 " +
+        "-0.9,-2 -2,-2zM9,4c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM15,8c1.1,0 2,-0.9 2,-2s-0.9,-2 " +
+        "-2,-2 -2,0.9 -2,2 0.9,2 2,2zM15,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM15,16c-1.1,0 " +
+        "-2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z",
 )
 
 val editIcon = vectorIcon(

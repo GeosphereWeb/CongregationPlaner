@@ -37,6 +37,22 @@ class EditMessageTemplatesUseCaseTest {
     }
 
     @Test
+    fun `move down puts the template after its neighbours`() {
+        assertEquals(listOf(three[1], three[2], three[0]), edit(three, MessageTemplateEdit.Move(0, 2)))
+    }
+
+    @Test
+    fun `move to the top makes the template the default`() {
+        assertEquals(listOf(three[2], three[0], three[1]), edit(three, MessageTemplateEdit.Move(2, 0)))
+    }
+
+    @Test
+    fun `move with an invalid index changes nothing`() {
+        assertEquals(three, edit(three, MessageTemplateEdit.Move(-1, 1)))
+        assertEquals(three, edit(three, MessageTemplateEdit.Move(0, 3)))
+    }
+
+    @Test
     fun `changes are cut to the limits and validity follows the save rules`() {
         val changed = edit(three, MessageTemplateEdit.Change(0, MessageTemplate("x".repeat(60), "")))
 
