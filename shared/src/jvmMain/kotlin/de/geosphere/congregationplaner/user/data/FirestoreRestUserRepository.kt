@@ -4,10 +4,10 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
+import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
 import de.geosphere.congregationplaner.firestore.booleanField
-import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.encode
 import de.geosphere.congregationplaner.firestore.firestoreBoolean
 import de.geosphere.congregationplaner.firestore.firestoreFields
@@ -16,6 +16,8 @@ import de.geosphere.congregationplaner.firestore.firestoreNullableString
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.firestoreStringArray
 import de.geosphere.congregationplaner.firestore.intArrayField
+import de.geosphere.congregationplaner.firestore.observe
+import de.geosphere.congregationplaner.firestore.observeDocument
 import de.geosphere.congregationplaner.firestore.optionalBooleanField
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
@@ -38,6 +40,7 @@ import java.net.http.HttpClient
 internal class FirestoreRestUserRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
+    private val live: DesktopLiveSource? = null,
 ) : UserRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing user data.")
 
@@ -47,17 +50,16 @@ internal class FirestoreRestUserRepository(
         }
 
     override fun observeUser(congregation: CongregationRef, uid: String): Flow<AppUser?> =
-        cachedQuery("user:$congregation:$uid") { fetchUser(congregation, uid) }
+        live.observeDocument(client, congregation.membersPath, uid) { document -> document?.toUser(congregation) }
 
     override suspend fun isGlobalAdmin(uid: String): Result<Boolean> = runCatchingIo {
         client.requestOrNull("GET", client.documentUrl(ADMINS_COLLECTION_PATH, uid)) != null
     }
 
-    override fun observeGlobalAdminProfile(uid: String): Flow<MemberProfile> = cachedQuery("globalAdminProfile:$uid") {
-        client.requestOrNull("GET", client.documentUrl(ADMINS_COLLECTION_PATH, uid))
-            ?.let { parseDocument(it).fields.toAdminProfile() }
-            ?: MemberProfile()
-    }
+    override fun observeGlobalAdminProfile(uid: String): Flow<MemberProfile> =
+        live.observeDocument(client, ADMINS_COLLECTION_PATH, uid) { document ->
+            document?.fields?.toAdminProfile() ?: MemberProfile()
+        }
 
     override suspend fun updateGlobalAdminProfile(uid: String, profile: MemberProfile): Result<Unit> = runCatchingIo {
         // currentDocument.exists: das Admin-Dokument legt nur die Konsole an, ein PATCH darf es nicht neu erzeugen.
@@ -69,11 +71,13 @@ internal class FirestoreRestUserRepository(
         )
     }
 
-    override fun observeMembers(congregation: CongregationRef): Flow<List<AppUser>> =
-        cachedQuery("members:$congregation") {
+    override fun observeMembers(congregation: CongregationRef): Flow<List<AppUser>> = live.observe(
+        "members:$congregation",
+        { collection(congregation.membersPath) },
+        {
             parseDocuments(client.request("GET", "${client.collectionUrl(congregation.membersPath)}?pageSize=1000"))
-                .map { it.toUser(congregation) }
-        }
+        },
+    ) { documents -> documents.map { it.toUser(congregation) } }
 
     override suspend fun createMemberWithoutAccount(
         congregation: CongregationRef,

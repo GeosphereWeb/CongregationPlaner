@@ -2,17 +2,17 @@ package de.geosphere.congregationplaner.talk.data
 
 import com.google.gson.JsonObject
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
+import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
 import de.geosphere.congregationplaner.firestore.booleanField
-import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.firestoreBoolean
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreIntegerArray
 import de.geosphere.congregationplaner.firestore.firestoreNullableInteger
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.intArrayField
-import de.geosphere.congregationplaner.firestore.listAllDocuments
+import de.geosphere.congregationplaner.firestore.observeCollection
 import de.geosphere.congregationplaner.firestore.optionalIntField
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
@@ -28,20 +28,21 @@ import java.net.http.HttpClient
 internal class FirestoreRestExternalSpeakerDirectoryRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
+    private val live: DesktopLiveSource? = null,
 ) : ExternalSpeakerDirectoryRepository {
     private val client =
         FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing external speakers.")
 
     override fun observeCircuits(congregation: CongregationRef): Flow<List<ExternalCircuit>> =
-        cachedQuery("externalCircuits:$congregation") {
-            client.listAllDocuments(congregation.externalCircuitsPath).map {
+        live.observeCollection(client, congregation.externalCircuitsPath) { documents ->
+            documents.map {
                 ExternalCircuit(id = it.id, name = it.fields.optionalStringField("name").orEmpty())
             }
         }
 
     override fun observeCongregations(congregation: CongregationRef): Flow<List<ExternalCongregation>> =
-        cachedQuery("externalCongregations:$congregation") {
-            client.listAllDocuments(congregation.externalCongregationsPath).map {
+        live.observeCollection(client, congregation.externalCongregationsPath) { documents ->
+            documents.map {
                 ExternalCongregation(
                     id = it.id,
                     circuitId = it.fields.optionalStringField("circuitId").orEmpty(),
@@ -51,8 +52,8 @@ internal class FirestoreRestExternalSpeakerDirectoryRepository(
         }
 
     override fun observeSpeakers(congregation: CongregationRef): Flow<List<VisitingSpeaker>> =
-        cachedQuery("externalSpeakers:$congregation") {
-            client.listAllDocuments(congregation.visitingSpeakersPath).map { it.toVisitingSpeaker() }
+        live.observeCollection(client, congregation.visitingSpeakersPath) { documents ->
+            documents.map { it.toVisitingSpeaker() }
         }
 
     override suspend fun saveCircuit(congregation: CongregationRef, circuit: ExternalCircuit) = store(

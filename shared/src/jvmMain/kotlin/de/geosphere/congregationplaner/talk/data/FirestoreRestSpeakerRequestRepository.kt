@@ -3,13 +3,13 @@ package de.geosphere.congregationplaner.talk.data
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
+import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
-import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.firestoreNullableInteger
 import de.geosphere.congregationplaner.firestore.firestoreNullableString
 import de.geosphere.congregationplaner.firestore.firestoreString
-import de.geosphere.congregationplaner.firestore.listAllDocuments
+import de.geosphere.congregationplaner.firestore.observeCollection
 import de.geosphere.congregationplaner.firestore.optionalIntField
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.runCatchingIo
@@ -25,13 +25,14 @@ import java.net.http.HttpClient
 internal class FirestoreRestSpeakerRequestRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
+    private val live: DesktopLiveSource? = null,
 ) : SpeakerRequestRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing speaker requests.")
 
     // Ein ungültiges Dokument wird übersprungen, damit es nicht die ganze Übersicht blockiert.
     override fun observeRequests(congregation: CongregationRef): Flow<List<SpeakerRequest>> =
-        cachedQuery("speakerRequests:$congregation") {
-            client.listAllDocuments(congregation.talkRequestsPath).mapNotNull {
+        live.observeCollection(client, congregation.talkRequestsPath) { documents ->
+            documents.mapNotNull {
                 runCatching { it.toRequest() }.getOrNull()
             }
         }

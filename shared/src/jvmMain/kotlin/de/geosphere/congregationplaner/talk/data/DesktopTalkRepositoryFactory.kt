@@ -1,6 +1,6 @@
 package de.geosphere.congregationplaner.talk.data
 
-import de.geosphere.congregationplaner.firestore.DesktopLiveFirestore
+import de.geosphere.congregationplaner.firestore.desktopLiveSource
 import de.geosphere.congregationplaner.talk.domain.repository.ExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.domain.repository.PhoneContactsRepository
 import de.geosphere.congregationplaner.talk.domain.repository.SpeakerRequestRepository
@@ -9,20 +9,22 @@ import de.geosphere.congregationplaner.talk.domain.repository.TalkPlanningSettin
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
 import de.geosphere.congregationplaner.talk.domain.repository.WeekEventRepository
 
-actual fun createTalkScheduleRepository(): TalkScheduleRepository = FirestoreRestTalkScheduleRepository(
-    liveCollection = DesktopLiveFirestore::collection.takeIf { DesktopLiveFirestore.enabled },
-)
+actual fun createTalkScheduleRepository(): TalkScheduleRepository =
+    FirestoreRestTalkScheduleRepository(live = desktopLiveSource())
 
-actual fun createWeekEventRepository(): WeekEventRepository = FirestoreRestWeekEventRepository()
+actual fun createWeekEventRepository(): WeekEventRepository =
+    FirestoreRestWeekEventRepository(live = desktopLiveSource())
 
-actual fun createTalkCatalogRepository(): TalkCatalogRepository = FirestoreRestTalkCatalogRepository()
+actual fun createTalkCatalogRepository(): TalkCatalogRepository =
+    FirestoreRestTalkCatalogRepository(live = desktopLiveSource())
 
 actual fun createExternalSpeakerDirectoryRepository(): ExternalSpeakerDirectoryRepository =
-    FirestoreRestExternalSpeakerDirectoryRepository()
+    FirestoreRestExternalSpeakerDirectoryRepository(live = desktopLiveSource())
 
 actual fun createTalkPlanningSettingsRepository(): TalkPlanningSettingsRepository =
-    FirestoreRestTalkPlanningSettingsRepository()
+    FirestoreRestTalkPlanningSettingsRepository(live = desktopLiveSource())
 
-actual fun createSpeakerRequestRepository(): SpeakerRequestRepository = FirestoreRestSpeakerRequestRepository()
+actual fun createSpeakerRequestRepository(): SpeakerRequestRepository =
+    FirestoreRestSpeakerRequestRepository(live = desktopLiveSource())
 
 actual fun createPhoneContactsRepository(): PhoneContactsRepository = UnavailablePhoneContactsRepository

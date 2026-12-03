@@ -3,12 +3,14 @@ package de.geosphere.congregationplaner.notice.data
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
+import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
-import de.geosphere.congregationplaner.firestore.cachedQuery
+import de.geosphere.congregationplaner.firestore.desktopLiveSource
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreNullableString
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.listAllDocuments
+import de.geosphere.congregationplaner.firestore.observeCollection
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
 import de.geosphere.congregationplaner.firestore.runCatchingIo
@@ -28,17 +30,19 @@ private val COUNT_IMAGES_QUERY = """{"structuredAggregationQuery":{"structuredQu
     """{"from":[{"collectionId":"$NOTICE_IMAGES_SUBCOLLECTION"}]},""" +
     """"aggregations":[{"alias":"$COUNT_ALIAS","count":{}}]}}"""
 
-actual fun createTalkNoticeRepository(): TalkNoticeRepository = FirestoreRestTalkNoticeRepository()
+actual fun createTalkNoticeRepository(): TalkNoticeRepository =
+    FirestoreRestTalkNoticeRepository(live = desktopLiveSource())
 
 internal class FirestoreRestTalkNoticeRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
+    private val live: DesktopLiveSource? = null,
 ) : TalkNoticeRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing the talk notice.")
 
     override fun observeSettings(congregation: CongregationRef): Flow<TalkNoticeSettings> =
-        cachedQuery("noticeSettings:$congregation") {
-            client.listAllDocuments(congregation.settingsPath)
+        live.observeCollection(client, congregation.settingsPath) { documents ->
+            documents
                 .firstOrNull { it.id == TALK_NOTICE_SETTINGS_ID }
                 ?.let { document ->
                     TalkNoticeSettings(

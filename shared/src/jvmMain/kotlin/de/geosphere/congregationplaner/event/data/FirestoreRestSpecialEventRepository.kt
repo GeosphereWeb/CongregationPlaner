@@ -7,13 +7,15 @@ import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
 import de.geosphere.congregationplaner.event.domain.model.EventAudience
 import de.geosphere.congregationplaner.event.domain.model.SpecialEvent
 import de.geosphere.congregationplaner.event.domain.repository.SpecialEventRepository
+import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
-import de.geosphere.congregationplaner.firestore.cachedQuery
+import de.geosphere.congregationplaner.firestore.desktopLiveSource
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.firestoreStringArray
-import de.geosphere.congregationplaner.firestore.listAllDocuments
+import de.geosphere.congregationplaner.firestore.observe
+import de.geosphere.congregationplaner.firestore.observeCollection
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
 import de.geosphere.congregationplaner.firestore.runCatchingIo
@@ -22,28 +24,34 @@ import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import kotlinx.coroutines.flow.Flow
 import java.net.http.HttpClient
 
-actual fun createSpecialEventRepository(): SpecialEventRepository = FirestoreRestSpecialEventRepository()
+actual fun createSpecialEventRepository(): SpecialEventRepository =
+    FirestoreRestSpecialEventRepository(live = desktopLiveSource())
 
 internal class FirestoreRestSpecialEventRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
+    private val live: DesktopLiveSource? = null,
 ) : SpecialEventRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing special events.")
 
     override fun observeAll(congregation: CongregationRef): Flow<List<SpecialEvent>> =
-        cachedQuery("specialEvents:$congregation") {
-            client.listAllDocuments(congregation.eventsPath).mapNotNull { it.toSpecialEvent() }
+        live.observeCollection(client, congregation.eventsPath) { documents ->
+            documents.mapNotNull { it.toSpecialEvent() }
         }
 
     override fun observeFor(congregation: CongregationRef, groups: Set<EventAudience>): Flow<List<SpecialEvent>> =
-        cachedQuery("specialEvents:$congregation:groups=${groups.sorted()}") {
-            val url = "${client.collectionUrl(congregation.documentPath)}:runQuery"
-            // Each result row holds a document, except the row that only reports the read time.
-            JsonParser.parseString(client.request("POST", url, audienceQuery(groups)))
-                .asJsonArray
-                .mapNotNull { row -> row.asJsonObject.getAsJsonObject("document") }
-                .mapNotNull { parseDocument(it).toSpecialEvent() }
-        }
+        live.observe(
+            "specialEvents:$congregation:groups=${groups.sorted()}",
+            { arrayContainsAny(congregation.eventsPath, AUDIENCE_FIELD, groups.values()) },
+            {
+                val url = "${client.collectionUrl(congregation.documentPath)}:runQuery"
+                // Each result row holds a document, except the row that only reports the read time.
+                JsonParser.parseString(client.request("POST", url, audienceQuery(groups)))
+                    .asJsonArray
+                    .mapNotNull { row -> row.asJsonObject.getAsJsonObject("document") }
+                    .map { parseDocument(it) }
+            },
+        ) { documents -> documents.mapNotNull { it.toSpecialEvent() } }
 
     override suspend fun save(congregation: CongregationRef, event: SpecialEvent): Result<SpecialEvent> =
         runCatchingIo {

@@ -3,12 +3,13 @@ package de.geosphere.congregationplaner.talk.data
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
+import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
-import de.geosphere.congregationplaner.firestore.cachedQuery
+import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
 import de.geosphere.congregationplaner.firestore.firestoreBoolean
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreString
-import de.geosphere.congregationplaner.firestore.listAllDocuments
+import de.geosphere.congregationplaner.firestore.observeCollection
 import de.geosphere.congregationplaner.firestore.optionalBooleanField
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.runCatchingIo
@@ -22,20 +23,22 @@ import java.net.http.HttpClient
 internal class FirestoreRestTalkCatalogRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
+    private val live: DesktopLiveSource? = null,
 ) : TalkCatalogRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing the talk list.")
 
     // Ein Dokument ohne gültige Nummer als ID wird übersprungen, damit es nicht die ganze Liste blockiert.
-    override fun observeTalks(country: CountryRef): Flow<List<Talk>> = cachedQuery("talkCatalog:$country") {
-        client.listAllDocuments(country.talkCatalogPath).mapNotNull { document ->
-            document.id.toIntOrNull()?.takeIf { it >= 1 }?.let { number ->
-                Talk(
-                    number = number,
-                    title = document.fields.optionalStringField("title").orEmpty(),
-                    active = document.fields.optionalBooleanField("active") ?: true,
-                    titleChanges = document.fields.titleChanges(),
-                )
-            }
+    override fun observeTalks(country: CountryRef): Flow<List<Talk>> =
+        live.observeCollection(client, country.talkCatalogPath) { documents -> talksOf(documents) }
+
+    private fun talksOf(documents: List<FirestoreRestDocument>): List<Talk> = documents.mapNotNull { document ->
+        document.id.toIntOrNull()?.takeIf { it >= 1 }?.let { number ->
+            Talk(
+                number = number,
+                title = document.fields.optionalStringField("title").orEmpty(),
+                active = document.fields.optionalBooleanField("active") ?: true,
+                titleChanges = document.fields.titleChanges(),
+            )
         }
     }
 

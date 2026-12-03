@@ -9,11 +9,11 @@ import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
+import de.geosphere.congregationplaner.testing.FakeDesktopLiveSource
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer.FakeResponse
 import de.geosphere.congregationplaner.testing.withFirestoreRestConfig
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -59,16 +59,13 @@ class FirestoreRestTalkRepositoriesTest {
 
     @Test
     fun `with live listeners observeYear and observeAll read the live collection instead of REST`() = runBlocking {
-        val requests = mutableListOf<Pair<String, ClosedRange<String>?>>()
-        val live = FirestoreRestTalkScheduleRepository(idTokenProvider = { "token-123" }) { path, range ->
-            requests += path to range
-            flowOf(
-                listOf(
-                    FirestoreRestDocument("2026-10-25", restFields(mapOf("time" to "17:30", "talkNumber" to 12L))),
-                    FirestoreRestDocument("kaputt", restFields(mapOf("time" to "17:30"))),
-                ),
-            )
-        }
+        val source = FakeDesktopLiveSource(
+            listOf(
+                FirestoreRestDocument("2026-10-25", restFields(mapOf("time" to "17:30", "talkNumber" to 12L))),
+                FirestoreRestDocument("kaputt", restFields(mapOf("time" to "17:30"))),
+            ),
+        )
+        val live = FirestoreRestTalkScheduleRepository(idTokenProvider = { "token-123" }, live = source)
 
         val year = live.observeYear(congregation, 2026).first()
         live.observeAll(congregation).first()
@@ -76,8 +73,11 @@ class FirestoreRestTalkRepositoriesTest {
         assertEquals(listOf(LocalDate(2026, 10, 25)), year.map { it.date })
         assertEquals(12, year.single().talkNumber)
         assertEquals(
-            listOf(congregation.talkSchedulePath to yearIdRange(2026), congregation.talkSchedulePath to null),
-            requests,
+            listOf(
+                "collection ${congregation.talkSchedulePath} ${yearIdRange(2026)}",
+                "collection ${congregation.talkSchedulePath} null",
+            ),
+            source.requests,
         )
     }
 

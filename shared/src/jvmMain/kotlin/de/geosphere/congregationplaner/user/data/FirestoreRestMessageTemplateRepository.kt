@@ -3,12 +3,13 @@ package de.geosphere.congregationplaner.user.data
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
+import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
-import de.geosphere.congregationplaner.firestore.cachedQuery
+import de.geosphere.congregationplaner.firestore.desktopLiveSource
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreString
+import de.geosphere.congregationplaner.firestore.observeDocument
 import de.geosphere.congregationplaner.firestore.optionalStringField
-import de.geosphere.congregationplaner.firestore.parseDocument
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
@@ -16,19 +17,19 @@ import de.geosphere.congregationplaner.user.domain.repository.MessageTemplateRep
 import kotlinx.coroutines.flow.Flow
 import java.net.http.HttpClient
 
-actual fun createMessageTemplateRepository(): MessageTemplateRepository = FirestoreRestMessageTemplateRepository()
+actual fun createMessageTemplateRepository(): MessageTemplateRepository =
+    FirestoreRestMessageTemplateRepository(live = desktopLiveSource())
 
 internal class FirestoreRestMessageTemplateRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
+    private val live: DesktopLiveSource? = null,
 ) : MessageTemplateRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing user data.")
 
     override fun observeTemplates(congregation: CongregationRef, uid: String): Flow<List<MessageTemplate>> =
-        cachedQuery("messageTemplates:$congregation:$uid") {
-            client.requestOrNull("GET", documentUrl(congregation, uid))
-                ?.let { parseDocument(it).fields.templates() }
-                .orEmpty()
+        live.observeDocument(client, congregation.memberSettingsPath(uid), MESSAGE_TEMPLATES_DOCUMENT_ID) { document ->
+            document?.fields?.templates().orEmpty()
         }
 
     override suspend fun saveTemplates(
