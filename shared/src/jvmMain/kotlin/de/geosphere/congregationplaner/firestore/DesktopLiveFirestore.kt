@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
  * Zugangsdaten zusätzlich an, damit die Rules für die Listener gelten. Lesen über REST mit Zwischenspeicher bleibt
  * der Rückfallweg: `FIREBASE_LIVE_LISTENERS=false` schaltet die Listener ab.
  */
-internal object DesktopLiveFirestore {
+internal object DesktopLiveFirestore : DesktopLiveSource {
     val enabled: Boolean by lazy {
         DesktopEnv.getValue("FIREBASE_LIVE_LISTENERS", "firebase.liveListeners")?.trim()?.lowercase() != "false"
     }
@@ -70,14 +70,39 @@ internal object DesktopLiveFirestore {
         }
     }
 
-    /** Die Dokumente der Collection [path] live, auf Wunsch auf die IDs in [idRange] begrenzt. */
-    fun collection(path: String, idRange: ClosedRange<String>? = null): Flow<List<FirestoreRestDocument>> {
+    override fun collection(path: String, idRange: ClosedRange<String>?): Flow<List<FirestoreRestDocument>> {
         val all: Query = firestore.collection(path)
         val query = idRange?.let {
             all.whereGreaterThanOrEqualTo(FieldPath.documentId(), it.start)
                 .whereLessThanOrEqualTo(FieldPath.documentId(), it.endInclusive)
         } ?: all
         return liveDocuments(query)
+    }
+
+    override fun arrayContainsAny(
+        path: String,
+        field: String,
+        values: List<String>,
+    ): Flow<List<FirestoreRestDocument>> =
+        liveDocuments(firestore.collection(path).whereArrayContainsAny(field, values))
+
+    // whereNotEqualTo(null) ist im SDK der Filter IS_NOT_NULL, wie die REST-Abfrage und die Rules ihn erwarten.
+    override fun notNull(path: String, field: String): Flow<List<FirestoreRestDocument>> =
+        liveDocuments(firestore.collection(path).whereNotEqualTo(field, null))
+
+    override fun document(path: String, id: String): Flow<FirestoreRestDocument?> = callbackFlow {
+        val registration = firestore.collection(path).document(id).addSnapshotListener { snapshot, error ->
+            if (error != null) {
+                close(error)
+            } else if (snapshot != null) {
+                trySend(
+                    snapshot.takeIf {
+                        it.exists()
+                    }?.let { FirestoreRestDocument(it.id, restFields(it.data.orEmpty())) },
+                )
+            }
+        }
+        awaitClose { registration.remove() }
     }
 
     /** Meldet das SDK an; ein Fehler bricht die REST-Anmeldung nicht ab, die Listener melden dann „keine Rechte“. */

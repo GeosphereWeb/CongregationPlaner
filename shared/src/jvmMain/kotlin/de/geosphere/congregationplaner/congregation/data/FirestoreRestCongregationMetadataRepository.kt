@@ -9,13 +9,14 @@ import de.geosphere.congregationplaner.congregation.domain.model.NewCongregation
 import de.geosphere.congregationplaner.congregation.domain.model.decodeYearlyMeetingTimes
 import de.geosphere.congregationplaner.congregation.domain.model.encodeYearlyMeetingTimes
 import de.geosphere.congregationplaner.congregation.domain.repository.CongregationMetadataRepository
+import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
-import de.geosphere.congregationplaner.firestore.cachedQuery
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.firestoreStringArray
 import de.geosphere.congregationplaner.firestore.newDocumentId
+import de.geosphere.congregationplaner.firestore.observe
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
 import de.geosphere.congregationplaner.firestore.parseDocuments
@@ -31,13 +32,17 @@ import java.net.http.HttpClient
 internal class FirestoreRestCongregationMetadataRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
+    private val live: DesktopLiveSource? = null,
 ) : CongregationMetadataRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing congregation data.")
 
     override fun observeAll(circuitIds: List<String>): Flow<List<CongregationMetadata>> =
-        cachedQuery("congregationMetadata:${circuitIds.sorted()}") {
-            val url = client.collectionUrl(congregationCollectionPath(circuitIds))
-            parseDocuments(client.request("GET", "$url?pageSize=1000")).map { it.toCongregation() }
+        congregationCollectionPath(circuitIds).let { path ->
+            live.observe(
+                "congregationMetadata:${circuitIds.sorted()}",
+                { collection(path) },
+                { parseDocuments(client.request("GET", "${client.collectionUrl(path)}?pageSize=1000")) },
+            ) { documents -> documents.map { it.toCongregation() } }
         }
 
     override suspend fun findNameOwner(circuitIds: List<String>, name: String): Result<String?> = runCatchingIo {

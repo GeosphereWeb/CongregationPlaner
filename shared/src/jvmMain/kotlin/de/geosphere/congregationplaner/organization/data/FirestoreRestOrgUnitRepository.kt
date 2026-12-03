@@ -2,12 +2,13 @@ package de.geosphere.congregationplaner.organization.data
 
 import com.google.gson.JsonObject
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
+import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
-import de.geosphere.congregationplaner.firestore.cachedQuery
+import de.geosphere.congregationplaner.firestore.desktopLiveSource
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreString
-import de.geosphere.congregationplaner.firestore.listAllDocuments
+import de.geosphere.congregationplaner.firestore.observeCollection
 import de.geosphere.congregationplaner.firestore.parseDocument
 import de.geosphere.congregationplaner.firestore.parseDocuments
 import de.geosphere.congregationplaner.firestore.runCatchingIo
@@ -19,17 +20,18 @@ import de.geosphere.congregationplaner.organization.domain.repository.OrgUnitRep
 import kotlinx.coroutines.flow.Flow
 import java.net.http.HttpClient
 
-actual fun createOrgUnitRepository(): OrgUnitRepository = FirestoreRestOrgUnitRepository()
+actual fun createOrgUnitRepository(): OrgUnitRepository = FirestoreRestOrgUnitRepository(live = desktopLiveSource())
 
 internal class FirestoreRestOrgUnitRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
+    private val live: DesktopLiveSource? = null,
 ) : OrgUnitRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before changing the organization.")
 
     override fun observe(level: OrgLevel, parentIds: List<String>): Flow<List<OrgUnit>> =
-        cachedQuery("orgUnits:$level:${parentIds.sorted()}") {
-            client.listAllDocuments(level.collectionPath(parentIds)).map { it.toOrgUnit() }
+        live.observeCollection(client, level.collectionPath(parentIds)) { documents ->
+            documents.map { it.toOrgUnit() }
         }
 
     // POST ohne documentId lässt Firestore die ID vergeben.
