@@ -17,9 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.talk.domain.model.Talk
-import de.geosphere.congregationplaner.talk.presentation.common.rememberToday
-import de.geosphere.congregationplaner.talk.presentation.directory.TalkTitleLines
-import de.geosphere.congregationplaner.talk.presentation.directory.talkTitleLines
+import de.geosphere.congregationplaner.talk.presentation.directory.TalkNumbersInput
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
@@ -122,8 +120,7 @@ private fun SpeakerFields(
         )
     }
     if (profile.isSpeaker) {
-        ProfileField(editor.talksText, "Vorträge (Nummern, z. B. 12, 45)", enabled, onTalksChange)
-        TalkTitleLines(talkTitleLines(editor.talksText, talks, rememberToday()))
+        TalkNumbersInput(editor.talksText, talks, onTalksChange, enabled)
     }
 }
 

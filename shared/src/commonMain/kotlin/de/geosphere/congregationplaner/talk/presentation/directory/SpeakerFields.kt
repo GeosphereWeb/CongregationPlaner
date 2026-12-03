@@ -6,7 +6,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,8 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.Talk
-import de.geosphere.congregationplaner.talk.presentation.common.rememberToday
-import de.geosphere.congregationplaner.talk.presentation.picker.label
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.field.FormTextField
@@ -42,14 +39,7 @@ internal fun SpeakerFields(
         onChange(editor.copy(speaker = speaker.copy(landlinePhone = it)))
     }
     FormTextField("E-Mail", speaker.email) { onChange(editor.copy(speaker = speaker.copy(email = it))) }
-    OutlinedTextField(
-        value = editor.talksText,
-        onValueChange = { onChange(editor.copy(talksText = it)) },
-        label = { Text("Vorträge (Nummern)") },
-        supportingText = { Text("Nummern aus der Vortragsliste, z. B. 12, 45, 101") },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    TalkTitleLines(talkTitleLines(editor.talksText, talks, rememberToday()))
+    TalkNumbersInput(editor.talksText, talks, { onChange(editor.copy(talksText = it)) })
     StarRating(rankingStars(speaker.ranking)) {
         onChange(editor.copy(speaker = speaker.copy(ranking = nextRanking(speaker.ranking, it))))
     }
