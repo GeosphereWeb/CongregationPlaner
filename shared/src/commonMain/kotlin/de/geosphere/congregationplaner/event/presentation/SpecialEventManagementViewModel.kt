@@ -127,7 +127,14 @@ class SpecialEventManagementViewModel(
                     val message = exception.message ?: "Ereignisse konnten nicht geladen werden."
                     mutableUiState.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { (events, eventTypes) ->
-                    mutableUiState.update { it.copy(events = events, eventTypes = eventTypes, isLoading = false) }
+                    mutableUiState.update {
+                        it.copy(
+                            events = events,
+                            eventTypes = eventTypes,
+                            isLoading = false,
+                            editor = it.editor?.following(events, it.isSaving),
+                        )
+                    }
                 }
         }
     }

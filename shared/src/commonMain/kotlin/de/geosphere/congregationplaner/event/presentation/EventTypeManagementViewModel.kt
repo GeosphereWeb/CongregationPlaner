@@ -9,6 +9,7 @@ import de.geosphere.congregationplaner.event.domain.usecase.DeleteEventTypeUseCa
 import de.geosphere.congregationplaner.event.domain.usecase.ObserveEventTypesUseCase
 import de.geosphere.congregationplaner.event.domain.usecase.SaveEventTypeUseCase
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
+import de.geosphere.congregationplaner.presentation.state.followLatest
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -169,7 +170,9 @@ class EventTypeManagementViewModel(
                     val message = exception.message ?: "Ereignisarten konnten nicht geladen werden."
                     mutableUiState.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { types ->
-                    mutableUiState.update { it.copy(types = types, isLoading = false) }
+                    mutableUiState.update {
+                        it.copy(types = types, isLoading = false, editor = it.editor?.following(types, it.isSaving))
+                    }
                 }
         }
     }
@@ -183,3 +186,8 @@ class EventTypeManagementViewModel(
 
 private fun EventTypeUiState.failed(exception: Throwable, fallback: String) =
     copy(isSaving = false, errorMessage = exception.message ?: fallback)
+
+/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+internal fun EventTypeEditorState.following(types: List<EventType>, isSaving: Boolean): EventTypeEditorState =
+    followLatest(original, types.find { it.id == original?.id }, isDirty || isSaving)
+        ?.let { EventTypeEditorState(it, it) } ?: this

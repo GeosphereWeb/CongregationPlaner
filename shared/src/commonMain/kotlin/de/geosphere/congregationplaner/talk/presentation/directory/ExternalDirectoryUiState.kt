@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
+import de.geosphere.congregationplaner.presentation.state.followLatest
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
@@ -146,3 +147,32 @@ data class ExternalDirectoryUiState(
 
 internal fun <T> List<T>.upsert(item: T, id: (T) -> String): List<T> =
     if (any { id(it) == id(item) }) map { if (id(it) == id(item)) item else it } else this + item
+
+/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+internal fun ExternalDirectoryEditor.following(
+    directory: ExternalDirectory,
+    isSaving: Boolean,
+): ExternalDirectoryEditor {
+    val keep = isDirty || isSaving
+    return when (this) {
+        is ExternalDirectoryEditor.Circuit -> followLatest(
+            original,
+            directory.circuits.find {
+                it.id == original?.id
+            },
+            keep,
+        )
+            ?.let { ExternalDirectoryEditor.Circuit(it, it) }
+        is ExternalDirectoryEditor.Congregation ->
+            followLatest(original, directory.congregations.find { it.id == original?.id }, keep)
+                ?.let { ExternalDirectoryEditor.Congregation(it, it) }
+        is ExternalDirectoryEditor.Speaker -> followLatest(
+            original,
+            directory.speakers.find {
+                it.id == original?.id
+            },
+            keep,
+        )
+            ?.let { ExternalDirectoryEditor.Speaker(it, it.talkNumbers.toText(), it) }
+    } ?: this
+}

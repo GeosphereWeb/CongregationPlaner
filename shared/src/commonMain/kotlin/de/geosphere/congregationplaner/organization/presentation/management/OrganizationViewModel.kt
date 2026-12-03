@@ -11,6 +11,7 @@ import de.geosphere.congregationplaner.organization.domain.usecase.ObserveOrgUni
 import de.geosphere.congregationplaner.organization.domain.usecase.SaveOrgUnitUseCase
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.state.followLatest
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -154,9 +155,18 @@ class OrganizationViewModel(
                     store.update {
                         it.copy(isLoading = false, errorMessage = error.message ?: "Laden fehlgeschlagen.")
                     }
-                }.collect { units -> store.update { it.copy(units = units, isLoading = false) } }
+                }.collect { units ->
+                    store.update {
+                        it.copy(units = units, isLoading = false, editor = it.editor?.following(units, it.isSaving))
+                    }
+                }
         }
     }
 }
 
 internal fun List<OrgUnit>.sortedForList(): List<OrgUnit> = sortedBy { it.displayName.lowercase() }
+
+/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+internal fun OrgUnitEditorState.following(units: List<OrgUnit>, isSaving: Boolean): OrgUnitEditorState =
+    followLatest(original, units.find { it.id == original.id }, isDirty || isSaving)?.let { OrgUnitEditorState(it) }
+        ?: this

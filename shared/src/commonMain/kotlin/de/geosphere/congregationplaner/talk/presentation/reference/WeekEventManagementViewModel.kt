@@ -6,6 +6,7 @@ import de.geosphere.congregationplaner.organization.domain.usecase.ListCountries
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceHolder
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceState
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
+import de.geosphere.congregationplaner.presentation.state.followLatest
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteWeekEventUseCase
@@ -164,7 +165,9 @@ class WeekEventManagementViewModel(
                     val message = exception.message ?: "Wochenereignisse konnten nicht geladen werden."
                     mutableUiState.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { events ->
-                    mutableUiState.update { it.copy(events = events, isLoading = false) }
+                    mutableUiState.update {
+                        it.copy(events = events, isLoading = false, editor = it.editor?.following(events, it.isSaving))
+                    }
                 }
         }
     }
@@ -182,3 +185,8 @@ class WeekEventManagementViewModel(
 
 private fun WeekEventUiState.failed(exception: Throwable, fallback: String) =
     copy(isSaving = false, errorMessage = exception.message ?: fallback)
+
+/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+internal fun WeekEventEditorState.following(events: List<WeekEvent>, isSaving: Boolean): WeekEventEditorState =
+    followLatest(original, events.find { it.id == original?.id }, isDirty || isSaving)
+        ?.let { WeekEventEditorState(it.name, it.cancelsTalk, it) } ?: this
