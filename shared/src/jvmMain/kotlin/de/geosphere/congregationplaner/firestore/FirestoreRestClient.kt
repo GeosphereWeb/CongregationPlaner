@@ -5,6 +5,7 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import de.geosphere.congregationplaner.auth.data.DesktopEnv
+import de.geosphere.congregationplaner.auth.data.desktopAuthEmulatorUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -125,15 +126,14 @@ private const val DEFAULT_FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080"
 private const val FIRESTORE_REMOTE_HOST = "https://firestore.googleapis.com"
 
 /**
- * Die Dokument-URL der Datenbank: der Emulator, solange `FIREBASE_USE_EMULATOR` nicht `false` ist (ohne den
- * Schalter bleibt es beim Emulator), sonst die Online-Datenbank. Online gelten die Firestore-Rules mit dem
- * ID-Token des angemeldeten Nutzers.
+ * Die Dokument-URL der Datenbank: der Emulator oder die Online-Datenbank, siehe [desktopFirestoreUsesEmulator].
+ * Online gelten die Firestore-Rules mit dem ID-Token des angemeldeten Nutzers.
  */
 internal fun firestoreDocumentsUrl(): String {
     val projectId = DesktopEnv.getValue("FIREBASE_PROJECT_ID", "firebase.projectId")
         ?.takeIf(String::isNotBlank)
         ?: throw IllegalStateException("FIREBASE_PROJECT_ID is required to access Firestore.")
-    val useEmulator = DesktopEnv.useEmulatorSetting() != false
+    val useEmulator = desktopFirestoreUsesEmulator()
     return firestoreDocumentsUrl(projectId, useEmulator, if (useEmulator) firestoreEmulatorHost() else "")
 }
 
@@ -142,13 +142,26 @@ internal fun firestoreDocumentsUrl(projectId: String, useEmulator: Boolean, emul
     return "$host/v1/projects/$projectId/databases/(default)/documents"
 }
 
+/**
+ * Ob Firestore den Emulator nutzt: Der Schalter `FIREBASE_USE_EMULATOR` hat Vorrang; fehlt er, gilt der Emulator nur,
+ * wenn ein Firestore-Emulator-Host gesetzt ist oder die Anmeldung den Emulator nutzt. Ohne jede Einstellung (etwa die
+ * installierte App) geht Firestore wie die Anmeldung online, sonst passte das ID-Token nicht zur Datenbank (CP-223).
+ */
+internal fun firestoreEmulatorEnabled(useEmulator: Boolean?, firestoreHost: String?, authEmulator: Boolean): Boolean =
+    useEmulator ?: (!firestoreHost.isNullOrBlank() || authEmulator)
+
+internal fun desktopFirestoreUsesEmulator(): Boolean = firestoreEmulatorEnabled(
+    useEmulator = DesktopEnv.useEmulatorSetting(),
+    firestoreHost = configuredFirestoreEmulatorHost(),
+    authEmulator = desktopAuthEmulatorUrl() != null,
+)
+
+private fun configuredFirestoreEmulatorHost(): String? =
+    DesktopEnv.getValue("FIRESTORE_EMULATOR_HOST", "FIREBASE_FIRESTORE_EMULATOR_HOST", "firebase.firestoreEmulatorHost")
+
 /** Host und Port des Firestore-Emulators, z. B. `127.0.0.1:8080`. */
 internal fun firestoreEmulatorHost(): String {
-    val host = DesktopEnv.getValue(
-        "FIRESTORE_EMULATOR_HOST",
-        "FIREBASE_FIRESTORE_EMULATOR_HOST",
-        "firebase.firestoreEmulatorHost",
-    ) ?: DEFAULT_FIRESTORE_EMULATOR_HOST
+    val host = configuredFirestoreEmulatorHost() ?: DEFAULT_FIRESTORE_EMULATOR_HOST
     val normalizedHost = host.removePrefix("http://").removePrefix("https://").trimEnd('/')
     return if (':' in normalizedHost.substringAfterLast(']')) normalizedHost else "$normalizedHost:8080"
 }

@@ -61,7 +61,7 @@ internal object DesktopLiveFirestore : DesktopLiveSource {
         // Die Anmeldung muss vor dem ersten Listener stehen, sonst lesen die Listener ohne Token.
         auth
         FirebaseFirestore.getInstance(app).apply {
-            if (DesktopEnv.useEmulatorSetting() != false) {
+            if (desktopFirestoreUsesEmulator()) {
                 val (host, port) = firestoreEmulatorHost().split(':')
                 useEmulator(host, port.toInt())
             }

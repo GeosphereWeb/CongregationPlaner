@@ -92,3 +92,4 @@ Numbers are sequential and permanent. Never reuse or renumber an existing ADR, e
 - [ADR-0040: Bereichs-ViewModels enden mit dem Bereich, Desktop fragt sparsam ab](0040-scoped-view-models-and-desktop-polling.md) — Accepted
 - [ADR-0041: Aushang der Vorträge als PDF mit eigenem Schreiber, Grafiken in Firestore](0041-talk-notice-pdf.md) — Accepted
 - [ADR-0042: Desktop liest die Wochenendplanung über echte Listener (firebase-java-sdk)](0042-desktop-live-listeners-via-firebase-java-sdk.md) — Accepted (Testballon)
+- [ADR-0043: Installierbare Desktop-App: Laufzeitmodule, Zugangsdaten im Paket, Firestore folgt der Anmeldung](0043-installable-desktop-app.md) — Accepted

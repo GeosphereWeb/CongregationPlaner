@@ -64,14 +64,43 @@ dependencies {
 
 configurations.runtimeClasspath { attributes.attribute(savedStateStripped, true) }
 
+/**
+ * Firebase project and web API key for the installed app, which finds no `.env` next to it: read at build time from
+ * the environment or the project's `.env` and passed as JVM properties (`DesktopEnv` reads them). Never committed;
+ * emulator settings are left out on purpose, an installed app always talks to the cloud.
+ */
+fun firebaseConfigProperty(key: String, property: String): String? {
+    val value = System.getenv(key)?.takeIf { it.isNotBlank() }
+        ?: rootProject.file(".env").takeIf { it.isFile }?.readLines()
+            ?.map { it.trim() }
+            ?.firstOrNull { it.startsWith("$key=") }
+            ?.substringAfter("=")?.trim()?.removeSurrounding("\"")?.removeSurrounding("'")
+            ?.takeIf { it.isNotBlank() }
+    return value?.let { "-D$property=$it" }
+}
+
 compose.desktop {
     application {
         mainClass = "de.geosphere.congregationplaner.MainKt"
+        jvmArgs += listOfNotNull(
+            firebaseConfigProperty("FIREBASE_PROJECT_ID", "firebase.projectId"),
+            firebaseConfigProperty("FIREBASE_WEB_API_KEY", "firebase.webApiKey"),
+        )
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "de.geosphere.congregationplaner"
             packageVersion = "1.0.0"
+            // From `suggestRuntimeModules`: the REST client needs java.net.http, the Firestore cache java.sql (SQLite).
+            modules(
+                "java.compiler",
+                "java.instrument",
+                "java.naming",
+                "java.net.http",
+                "java.prefs",
+                "java.sql",
+                "jdk.unsupported",
+            )
         }
     }
 }
