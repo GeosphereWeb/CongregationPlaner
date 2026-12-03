@@ -2,9 +2,13 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,12 +32,15 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.presentation.common.ContactMenuEntry
 import de.geosphere.congregationplaner.talk.presentation.common.SpeakerContactButton
 import de.geosphere.congregationplaner.talk.presentation.common.contactMenuEntries
+import de.geosphere.congregationplaner.talk.presentation.schedule.SlotStatus
+import de.geosphere.congregationplaner.talk.presentation.schedule.slotChip
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.button.SpeedDialFab
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
+import de.geosphere.congregationplaner.ui.chip.VerticalStatusTag
 import de.geosphere.congregationplaner.ui.icon.editIcon
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.user.presentation.contact.summarizeIcon
@@ -108,28 +115,46 @@ private fun RequestCard(
             { SpeakerContactButton(entries) { actions.onContactLaunched(open, it) } }
         },
     ) {
-        Text(open.speakerDisplayName ?: "Ohne Redner", fontWeight = FontWeight.SemiBold)
-        Text(requestDayText(open), style = MaterialTheme.typography.bodyMedium)
-        open.slot?.let { slot ->
-            TextButton(onClick = { actions.onOpenSlot(slot.date) }, enabled = !isSaving) { Text("Zum Termin") }
+        // Wie in der Wochenplanung: rechts die senkrechte Marke „Angefragt“ über die ganze Kartenhöhe.
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                RequestCardBody(open, canEdit, isSaving, directorySpeakerId, actions)
+            }
+            val tag = slotChip(SlotStatus.REQUESTED)
+            VerticalStatusTag(tag.text, tag.tone, Modifier.fillMaxHeight().padding(start = 4.dp))
         }
-        open.talkLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        Text(requestStatusText(open.request), style = MaterialTheme.typography.bodySmall)
-        if (canEdit) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { actions.onContact(open) }, enabled = !isSaving) {
-                    Icon(summarizeIcon, contentDescription = "Kontaktversuch eintragen")
+    }
+}
+
+@Composable
+private fun RequestCardBody(
+    open: OpenRequest,
+    canEdit: Boolean,
+    isSaving: Boolean,
+    directorySpeakerId: String?,
+    actions: SpeakerRequestsActions,
+) {
+    Text(open.speakerDisplayName ?: "Ohne Redner", fontWeight = FontWeight.SemiBold)
+    Text(requestDayText(open), style = MaterialTheme.typography.bodyMedium)
+    open.slot?.let { slot ->
+        TextButton(onClick = { actions.onOpenSlot(slot.date) }, enabled = !isSaving) { Text("Zum Termin") }
+    }
+    open.talkLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    Text(requestStatusText(open.request), style = MaterialTheme.typography.bodySmall)
+    if (canEdit) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { actions.onContact(open) }, enabled = !isSaving) {
+                Icon(summarizeIcon, contentDescription = "Kontaktversuch eintragen")
+            }
+            directorySpeakerId?.let { id ->
+                IconButton(onClick = { actions.onOpenSpeaker(id) }, enabled = !isSaving) {
+                    Icon(editIcon, contentDescription = "Redner bearbeiten")
                 }
-                directorySpeakerId?.let { id ->
-                    IconButton(onClick = { actions.onOpenSpeaker(id) }, enabled = !isSaving) {
-                        Icon(editIcon, contentDescription = "Redner bearbeiten")
-                    }
-                }
-                if (open.slot != null) {
-                    TextButton(onClick = { actions.onAccept(open) }, enabled = !isSaving) { Text("Zugesagt") }
-                } else {
-                    TextButton(onClick = { actions.onAssign(open) }, enabled = !isSaving) { Text("Tag zuweisen") }
-                }
+            }
+            if (open.slot != null) {
+                TextButton(onClick = { actions.onAccept(open) }, enabled = !isSaving) { Text("Zugesagt") }
+            } else {
+                TextButton(onClick = { actions.onAssign(open) }, enabled = !isSaving) { Text("Tag zuweisen") }
             }
         }
     }
