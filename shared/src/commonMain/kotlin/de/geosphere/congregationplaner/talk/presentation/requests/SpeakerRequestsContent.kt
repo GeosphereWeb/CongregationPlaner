@@ -110,6 +110,9 @@ private fun RequestCard(
     ) {
         Text(open.speakerDisplayName ?: "Ohne Redner", fontWeight = FontWeight.SemiBold)
         Text(requestDayText(open), style = MaterialTheme.typography.bodyMedium)
+        open.slot?.let { slot ->
+            TextButton(onClick = { actions.onOpenSlot(slot.date) }, enabled = !isSaving) { Text("Zum Termin") }
+        }
         open.talkLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         Text(requestStatusText(open.request), style = MaterialTheme.typography.bodySmall)
         if (canEdit) {

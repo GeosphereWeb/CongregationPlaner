@@ -9,6 +9,7 @@ import de.geosphere.congregationplaner.talk.di.SpeakerRequestsGraph
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
+import kotlinx.datetime.LocalDate
 
 @Composable
 internal fun SpeakerRequestsRoute(
@@ -16,6 +17,7 @@ internal fun SpeakerRequestsRoute(
     onOpenSpeaker: (String) -> Unit,
     initialTarget: RequestTarget? = null,
     onTargetConsumed: () -> Unit = {},
+    onOpenScheduleDate: (LocalDate) -> Unit = {},
 ) {
     val viewModel = rememberScopedViewModel { createGraph<SpeakerRequestsGraph>().speakerRequestsViewModel }
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
@@ -33,6 +35,7 @@ internal fun SpeakerRequestsRoute(
             onContact = viewModel.changes::openContact,
             onContactLaunched = viewModel.changes::contactLaunched,
             onOpenSpeaker = onOpenSpeaker,
+            onOpenSlot = onOpenScheduleDate,
             onSaveContact = viewModel.changes::saveContact,
             onAccept = viewModel.changes::accept,
             onAskDecline = viewModel.changes::askDecline,
