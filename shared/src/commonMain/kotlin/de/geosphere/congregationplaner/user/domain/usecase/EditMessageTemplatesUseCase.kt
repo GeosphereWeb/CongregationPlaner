@@ -14,6 +14,9 @@ sealed interface MessageTemplateEdit {
 
     /** Die Vorlage wird Standard, indem sie an die erste Stelle rückt. */
     data class MakeDefault(val index: Int) : MessageTemplateEdit
+
+    /** Die Vorlage an [from] rückt an [to]; Stelle 0 ist Standard. */
+    data class Move(val from: Int, val to: Int) : MessageTemplateEdit
 }
 
 /**
@@ -32,6 +35,12 @@ class EditMessageTemplatesUseCase {
             is MessageTemplateEdit.MakeDefault -> templates.getOrNull(edit.index)
                 ?.let { listOf(it) + templates.filterIndexed { i, _ -> i != edit.index } }
                 ?: templates
+            is MessageTemplateEdit.Move ->
+                if (edit.from in templates.indices && edit.to in templates.indices) {
+                    templates.toMutableList().apply { add(edit.to, removeAt(edit.from)) }
+                } else {
+                    templates
+                }
         }
 
     fun canAdd(templates: List<MessageTemplate>): Boolean = templates.size < MessageTemplate.MAX_TEMPLATES

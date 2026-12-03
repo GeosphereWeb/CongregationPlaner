@@ -147,6 +147,7 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
     val tab = tabs[index]
     // Einmal für beide Profil-Reiter, damit ungespeicherte Eingaben den Reiterwechsel überstehen.
     val profileViewModel = rememberOwnProfileViewModel(currentUser)
+    val scrollState = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth()
@@ -161,7 +162,7 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
         }
         NightTabRow(tabs.map { it.label }, selectedIndex = index, onSelect = { selected = it })
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)
                 .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp),
         ) {
             val modifier = Modifier.widthIn(max = 480.dp)
@@ -170,7 +171,7 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
                     OwnProfileSection(currentUser, OwnProfilePart.CONTACT, profileViewModel, modifier)
                 SettingsTab.EMERGENCY_CONTACTS ->
                     OwnProfileSection(currentUser, OwnProfilePart.EMERGENCY_CONTACTS, profileViewModel, modifier)
-                SettingsTab.MESSAGE_TEMPLATES -> MessageTemplatesSection(currentUser, modifier)
+                SettingsTab.MESSAGE_TEMPLATES -> MessageTemplatesSection(currentUser, modifier, scrollState)
                 SettingsTab.GENERAL -> {
                     ThemeSection(modifier.padding(bottom = 32.dp))
                     ImportSection(currentUser, modifier.padding(bottom = 32.dp))
