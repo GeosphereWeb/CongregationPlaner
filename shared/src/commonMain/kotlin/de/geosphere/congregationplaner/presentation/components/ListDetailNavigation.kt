@@ -14,6 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 
 /** Zustand einer Listen-/Detailansicht, den [rememberListDetailNavigation] braucht. */
 interface ListDetailState {
@@ -42,6 +45,12 @@ internal fun rememberListDetailNavigation(
         initialDestinationHistory = listOf(ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.List)),
     )
     val singlePane = navigator.scaffoldDirective.maxHorizontalPartitions == 1
+    // Der Scaffold selbst fängt System-Zurück nicht ab; ohne das verließe Zurück den ganzen Bereich.
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = closesDetailOnBack(singlePane, hasDetail),
+        onBackCompleted = onClose,
+    )
 
     LaunchedEffect(hasDetail, singlePane) {
         if (!singlePane) return@LaunchedEffect
@@ -64,6 +73,9 @@ internal fun rememberListDetailNavigation(
     }
     return navigator
 }
+
+/** System-Zurück schließt das Detail, solange es auf kleinen Bildschirmen die Liste verdeckt. */
+internal fun closesDetailOnBack(singlePane: Boolean, hasDetail: Boolean): Boolean = singlePane && hasDetail
 
 /**
  * Ohne das würde der Scaffold bei jedem Panewechsel das neue Pane fokussieren; Compose gibt den Fokus dann an das erste
