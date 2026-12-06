@@ -228,10 +228,13 @@ private val previewVisible = VisibleNavigation(CongregationSection.entries, Glob
 
 private val previewOverview = AppNavigationUiState(
     visible = previewVisible,
-    destination = TopLevelDestination.CONGREGATION,
+    backStack = listOf(AppRoute.Home, AppRoute.Congregation()),
 )
 
-private val previewTalkTab = previewOverview.copy(congregationSection = CongregationSection.EXTERNAL_SPEAKERS)
+private fun previewAt(vararg routes: AppRoute) = previewOverview.copy(backStack = listOf(AppRoute.Home, *routes))
+
+private val previewTalkTab =
+    previewAt(AppRoute.Congregation(), AppRoute.Congregation(CongregationSection.EXTERNAL_SPEAKERS))
 
 @Composable
 private fun ScaffoldPreview(state: AppNavigationUiState) = AppTheme {
@@ -255,12 +258,12 @@ fun AppScaffoldPhoneTabsPreview() = ScaffoldPreview(previewTalkTab)
 
 @Preview(name = "Handy – Home", widthDp = 360, heightDp = 720)
 @Composable
-fun AppScaffoldPhoneHomePreview() = ScaffoldPreview(previewOverview.copy(destination = TopLevelDestination.HOME))
+fun AppScaffoldPhoneHomePreview() = ScaffoldPreview(previewAt())
 
 @Preview(name = "Handy – Einstellungen", widthDp = 360, heightDp = 720)
 @Composable
 fun AppScaffoldPhoneSettingsPreview() =
-    ScaffoldPreview(previewOverview.copy(destination = TopLevelDestination.SETTINGS))
+    ScaffoldPreview(previewAt(AppRoute.Settings))
 
 @Preview(name = "Handy – nur Vortragsplaner", widthDp = 360, heightDp = 720)
 @Composable
@@ -271,11 +274,11 @@ fun AppScaffoldPhoneTalkPlannerPreview() = ScaffoldPreview(
 @Preview(name = "Handy – Globale Verwaltung", widthDp = 360, heightDp = 720)
 @Composable
 fun AppScaffoldPhoneGlobalPreview() = ScaffoldPreview(
-    previewOverview.copy(destination = TopLevelDestination.GLOBAL_ADMIN),
+    previewAt(AppRoute.Global()),
 )
 
 @Preview(name = "Tablet – Planung am Wochenende gewählt", widthDp = 1000, heightDp = 700)
 @Composable
 fun AppScaffoldTabletPreview() = ScaffoldPreview(
-    previewOverview.copy(congregationSection = CongregationSection.WEEKEND_TALKS),
+    previewAt(AppRoute.Congregation(), AppRoute.Congregation(CongregationSection.WEEKEND_TALKS)),
 )

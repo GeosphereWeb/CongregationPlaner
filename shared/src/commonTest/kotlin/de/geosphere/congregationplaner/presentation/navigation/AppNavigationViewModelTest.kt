@@ -300,4 +300,137 @@ class AppNavigationViewModelTest {
         assertNull(state.requestTarget)
         assertEquals(CongregationSection.TALK_REQUESTS, state.congregationSection)
     }
+
+    @Test
+    fun `back after jumping from the schedule to the history returns to the schedule`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openCongregationSection(CongregationSection.WEEKEND_TALKS)
+        viewModel.openTalkHistory(12)
+
+        assertTrue(viewModel.back())
+
+        assertEquals(CongregationSection.WEEKEND_TALKS, state.congregationSection)
+        assertNull(state.historyTalkNumber)
+    }
+
+    @Test
+    fun `back after jumping from the requests to the speaker list returns to the requests`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openCongregationSection(CongregationSection.TALK_REQUESTS)
+        viewModel.openExternalSpeaker("s1")
+
+        viewModel.back()
+
+        assertEquals(CongregationSection.TALK_REQUESTS, state.congregationSection)
+    }
+
+    @Test
+    fun `jumping to a section already on the stack drops the entries above it`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openCongregationSection(CongregationSection.WEEKEND_TALKS)
+        viewModel.openTalkHistory(12)
+        viewModel.openScheduleDate(LocalDate(2026, 12, 13))
+
+        assertEquals(
+            listOf(
+                AppRoute.Home,
+                AppRoute.Congregation(),
+                AppRoute.Congregation(CongregationSection.WEEKEND_TALKS, scheduleDate = LocalDate(2026, 12, 13)),
+            ),
+            state.backStack,
+        )
+    }
+
+    @Test
+    fun `a jump from home goes back through the overview`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openScheduleDate(LocalDate(2026, 12, 13))
+
+        viewModel.back()
+
+        assertEquals(TopLevelDestination.CONGREGATION, state.destination)
+        assertNull(state.congregationSection)
+    }
+
+    @Test
+    fun `switching talk planning tabs does not grow the stack`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openCongregationSection(CongregationSection.WEEKEND_TALKS)
+        viewModel.openCongregationSection(CongregationSection.TALK_HISTORY)
+        viewModel.openCongregationSection(CongregationSection.EXTERNAL_SPEAKERS)
+
+        assertEquals(3, state.backStack.size)
+        viewModel.back()
+        assertNull(state.congregationSection)
+    }
+
+    @Test
+    fun `losing a role cuts the stack before the first hidden entry`() {
+        val both = admin.copy(roles = setOf(CongregationRole.CONGREGATION_ADMIN, CongregationRole.TALK_PLANNER))
+        viewModel.onUserChanged(both)
+        viewModel.openCongregationSection(CongregationSection.WEEKEND_TALKS)
+        viewModel.openTalkHistory(12)
+
+        viewModel.onUserChanged(admin)
+
+        assertEquals(listOf(AppRoute.Home, AppRoute.Congregation()), state.backStack)
+    }
+
+    @Test
+    fun `signing in again after a jump starts with only home on the stack`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openCongregationSection(CongregationSection.WEEKEND_TALKS)
+        viewModel.openTalkHistory(12)
+
+        viewModel.onUserChanged(null)
+        viewModel.onUserChanged(planner)
+
+        assertEquals(listOf(AppRoute.Home), state.backStack)
+    }
+
+    @Test
+    fun `a jump through the requests back to the schedule keeps one entry per section`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openCongregationSection(CongregationSection.WEEKEND_TALKS)
+        viewModel.openTalkHistory(12)
+        viewModel.openRequestDraft(RequestTarget(12, memberId = "m1"))
+        viewModel.openScheduleDate(LocalDate(2026, 12, 13))
+
+        assertEquals(
+            listOf(
+                AppRoute.Home,
+                AppRoute.Congregation(),
+                AppRoute.Congregation(CongregationSection.WEEKEND_TALKS, scheduleDate = LocalDate(2026, 12, 13)),
+            ),
+            state.backStack,
+        )
+    }
+
+    @Test
+    fun `back from the requests clears the request target`() {
+        viewModel.onUserChanged(planner)
+        viewModel.openCongregationSection(CongregationSection.TALK_HISTORY)
+        viewModel.openRequestDraft(RequestTarget(12, memberId = "m1"))
+
+        viewModel.back()
+
+        assertNull(state.requestTarget)
+        assertEquals(CongregationSection.TALK_HISTORY, state.congregationSection)
+    }
+
+    @Test
+    fun `a jump from the settings goes back through the overview`() {
+        viewModel.onUserChanged(planner)
+        viewModel.select(TopLevelDestination.SETTINGS)
+        viewModel.openScheduleDate(LocalDate(2026, 12, 13))
+
+        assertEquals(
+            listOf(
+                AppRoute.Home,
+                AppRoute.Congregation(),
+                AppRoute.Congregation(CongregationSection.WEEKEND_TALKS, scheduleDate = LocalDate(2026, 12, 13)),
+            ),
+            state.backStack,
+        )
+    }
 }
