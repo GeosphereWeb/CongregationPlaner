@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -33,7 +32,8 @@ import de.geosphere.congregationplaner.talk.presentation.schedule.slotTalkText
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
-import de.geosphere.congregationplaner.ui.dialog.ConfirmDialog
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -68,37 +68,39 @@ private fun ContactAttemptDialog(
 ) {
     var kind by remember { mutableStateOf(initialKind) }
     var note by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Kontaktversuch heute") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ContactKind.entries.forEach { option ->
-                    Row(
-                        Modifier.fillMaxWidth().selectable(selected = option == kind, onClick = { kind = option }),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = option == kind, onClick = { kind = option })
-                        Text(option.label)
-                    }
-                }
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = limitAttemptNote(it) },
-                    label = { Text("Notiz") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                error?.let { Text(it, color = NightColors.Coral) }
-            }
+    SidePage(
+        title = "Kontaktversuch heute",
+        onDismiss = onDismiss,
+        enabled = !isSaving,
+        actions = {
+            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+            TextButton(onClick = { onSave(kind, note) }, enabled = !isSaving) { Text("Eintragen") }
         },
-        confirmButton = { TextButton(onClick = { onSave(kind, note) }, enabled = !isSaving) { Text("Eintragen") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ContactKind.entries.forEach { option ->
+                Row(
+                    Modifier.fillMaxWidth().selectable(selected = option == kind, onClick = { kind = option }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = option == kind, onClick = { kind = option })
+                    Text(option.label)
+                }
+            }
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = limitAttemptNote(it) },
+                label = { Text("Notiz") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            error?.let { Text(it, color = NightColors.Coral) }
+        }
+    }
 }
 
 @Composable
 private fun DeclineDialog(dialog: RequestDialog.Decline, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    ConfirmDialog(
+    ConfirmBar(
         title = "Anfrage abgesagt?",
         message = declineQuestion(dialog.open),
         confirmText = "Löschen",
@@ -116,27 +118,29 @@ private fun NewRequestDialog(
 ) {
     var showSpeakerPicker by remember { mutableStateOf(false) }
     var showTalkPicker by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = actions.onDismissDialog,
-        title = { Text("Anfrage ohne Tag") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(slotSpeakerText(dialog.draft) ?: "Kein Redner gewählt")
-                TextButton(onClick = { showSpeakerPicker = true }) { Text("Redner wählen") }
-                Text(slotTalkText(dialog.draft) ?: "Vortrag offen")
-                TextButton(onClick = { showTalkPicker = true }) { Text("Vortrag wählen") }
-                OutlinedTextField(
-                    value = dialog.note,
-                    onValueChange = actions.onNoteChange,
-                    label = { Text("Notiz, z. B. Wunschzeitraum") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                state.errorMessage?.let { Text(it, color = NightColors.Coral) }
-            }
+    SidePage(
+        title = "Anfrage ohne Tag",
+        onDismiss = actions.onDismissDialog,
+        enabled = !state.isSaving,
+        actions = {
+            TextButton(onClick = actions.onDismissDialog) { Text("Abbrechen") }
+            TextButton(onClick = actions.onSaveNew, enabled = !state.isSaving) { Text("Speichern") }
         },
-        confirmButton = { TextButton(onClick = actions.onSaveNew, enabled = !state.isSaving) { Text("Speichern") } },
-        dismissButton = { TextButton(onClick = actions.onDismissDialog) { Text("Abbrechen") } },
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(slotSpeakerText(dialog.draft) ?: "Kein Redner gewählt")
+            TextButton(onClick = { showSpeakerPicker = true }) { Text("Redner wählen") }
+            Text(slotTalkText(dialog.draft) ?: "Vortrag offen")
+            TextButton(onClick = { showTalkPicker = true }) { Text("Vortrag wählen") }
+            OutlinedTextField(
+                value = dialog.note,
+                onValueChange = actions.onNoteChange,
+                label = { Text("Notiz, z. B. Wunschzeitraum") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            state.errorMessage?.let { Text(it, color = NightColors.Coral) }
+        }
+    }
     if (showSpeakerPicker) {
         SpeakerPickerDialog(
             members = state.speakers,

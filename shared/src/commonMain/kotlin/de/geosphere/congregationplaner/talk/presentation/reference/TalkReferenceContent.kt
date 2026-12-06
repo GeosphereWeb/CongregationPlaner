@@ -52,9 +52,9 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.appbar.NightTabRow
-import de.geosphere.congregationplaner.ui.dialog.ConfirmDialog
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import kotlinx.datetime.LocalDate
@@ -218,7 +218,7 @@ private fun TalkCatalogTab(state: TalkCatalogUiState, actions: TalkCatalogAction
     ErrorRow(state.errorMessage, actions.onDismissError)
     var talkToDelete by remember { mutableStateOf<Talk?>(null) }
     talkToDelete?.let { talk ->
-        ConfirmDialog(
+        ConfirmBar(
             title = "Vortrag löschen?",
             message = "„${talk.number} – ${talk.titleOn(state.today)}“ wird dauerhaft gelöscht.",
             confirmText = "Löschen",
@@ -351,7 +351,7 @@ private fun WeekEventTab(state: WeekEventUiState, actions: WeekEventActions) {
     ErrorRow(state.errorMessage, actions.onDismissError)
     var eventToDelete by remember { mutableStateOf<WeekEvent?>(null) }
     eventToDelete?.let { event ->
-        ConfirmDialog(
+        ConfirmBar(
             title = "Wochenereignis löschen?",
             message = "„${event.name}“ wird dauerhaft gelöscht.",
             confirmText = "Löschen",

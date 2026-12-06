@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +21,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.PrimaryButton
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import kotlinx.datetime.LocalDate
 
 /** Section "Aushang (PDF)": creating the notice and the congregation settings; planners on Android/desktop only. */
@@ -34,11 +34,12 @@ internal fun TalkNoticeContent(state: TalkNoticeUiState, actions: TalkNoticeActi
         TalkNoticeSettingsContent(state, actions)
     }
     state.errorMessage?.let { message ->
-        AlertDialog(
-            onDismissRequest = actions.onDismissError,
-            title = { Text("Fehler") },
-            text = { Text(message) },
-            confirmButton = { TextButton(onClick = actions.onDismissError) { Text("OK") } },
+        ConfirmBar(
+            title = "Fehler",
+            message = message,
+            onConfirm = actions.onDismissError,
+            onDismiss = actions.onDismissError,
+            dismissText = null,
         )
     }
 }

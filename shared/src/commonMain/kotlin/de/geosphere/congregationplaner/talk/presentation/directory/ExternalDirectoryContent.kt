@@ -39,8 +39,8 @@ import de.geosphere.congregationplaner.talk.presentation.common.rememberToday
 import de.geosphere.congregationplaner.talk.presentation.picker.label
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
-import de.geosphere.congregationplaner.ui.dialog.ConfirmDialog
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
 import kotlinx.datetime.LocalDate
@@ -210,7 +210,7 @@ internal fun ExternalDirectoryContent(
     }
 
     deleteRequest?.let { request ->
-        ConfirmDialog(
+        ConfirmBar(
             title = "Löschen?",
             message = request.text,
             confirmText = "Löschen",

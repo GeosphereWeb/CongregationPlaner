@@ -40,8 +40,8 @@ import de.geosphere.congregationplaner.talk.presentation.schedule.TalkDateInput
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
-import de.geosphere.congregationplaner.ui.dialog.ConfirmDialog
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
@@ -101,7 +101,7 @@ internal fun SpecialEventContent(
 private fun SpecialEventList(state: SpecialEventUiState, actions: SpecialEventActions) {
     var eventToDelete by remember { mutableStateOf<SpecialEvent?>(null) }
     eventToDelete?.let { event ->
-        ConfirmDialog(
+        ConfirmBar(
             title = "Ereignis löschen?",
             message = "„${event.title}“ wird dauerhaft gelöscht.",
             confirmText = "Löschen",

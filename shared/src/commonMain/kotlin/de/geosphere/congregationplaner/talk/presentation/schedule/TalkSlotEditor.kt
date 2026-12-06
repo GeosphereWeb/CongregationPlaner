@@ -38,9 +38,9 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.chip.StatusChip
 import de.geosphere.congregationplaner.ui.chip.StatusTone
-import de.geosphere.congregationplaner.ui.dialog.ConfirmDialog
 import de.geosphere.congregationplaner.ui.form.EditorActions
 import de.geosphere.congregationplaner.ui.form.SwitchRow
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -163,7 +163,7 @@ internal fun TalkSlotEditor(
     }
 
     if (showDeleteConfirm) {
-        ConfirmDialog(
+        ConfirmBar(
             title = "Termin löschen?",
             message = "Der Termin ${slotDateHeadline(slot.date)} wird endgültig gelöscht.",
             confirmText = "Löschen",

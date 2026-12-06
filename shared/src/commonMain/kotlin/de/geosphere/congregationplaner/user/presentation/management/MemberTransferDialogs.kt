@@ -4,12 +4,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -28,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.SidePage
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 
@@ -40,50 +40,71 @@ internal fun AdoptSpeakersDialog(
     onDismiss: () -> Unit,
     onFilter: (String?) -> Unit = {},
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Redner als Mitglieder übernehmen") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Die gewählten Redner werden Personen ohne Konto in deiner Versammlung; ihre geplanten Termine " +
-                        "zeigen danach auf sie, und sie verschwinden aus dem Rednerverzeichnis.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                if (dialog.congregations.size > 1) {
-                    CongregationFilter(dialog, onFilter)
-                }
-                when {
-                    dialog.isLoading -> CircularProgressIndicator()
-                    dialog.speakers.isEmpty() -> Text("Das Rednerverzeichnis ist leer.")
-                    else -> LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                        items(dialog.visibleSpeakers, key = { it.id }) { speaker ->
-                            Row(
-                                Modifier.fillMaxWidth().clickable(enabled = !dialog.isWorking) { onToggle(speaker.id) },
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Checkbox(
-                                    checked = speaker.id in dialog.selected,
-                                    onCheckedChange = { onToggle(speaker.id) },
-                                    enabled = !dialog.isWorking,
-                                )
-                                Column {
-                                    Text(speaker.name)
-                                    Text(speaker.congregation, style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
+    TransferPage(
+        title = "Redner als Mitglieder übernehmen",
+        hint = "Die gewählten Redner werden Personen ohne Konto in deiner Versammlung; ihre geplanten Termine " +
+            "zeigen danach auf sie, und sie verschwinden aus dem Rednerverzeichnis.",
+        isWorking = dialog.isWorking,
+        canConfirm = dialog.canConfirm,
+        confirmText = if (dialog.isWorking) "Übernimmt …" else "Übernehmen (${dialog.selected.size})",
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    ) {
+        if (dialog.congregations.size > 1) {
+            CongregationFilter(dialog, onFilter)
+        }
+        when {
+            dialog.isLoading -> CircularProgressIndicator()
+            dialog.speakers.isEmpty() -> Text("Das Rednerverzeichnis ist leer.")
+            else -> LazyColumn(Modifier.weight(1f)) {
+                items(dialog.visibleSpeakers, key = { it.id }) { speaker ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable(enabled = !dialog.isWorking) { onToggle(speaker.id) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            checked = speaker.id in dialog.selected,
+                            onCheckedChange = { onToggle(speaker.id) },
+                            enabled = !dialog.isWorking,
+                        )
+                        Column {
+                            Text(speaker.name)
+                            Text(speaker.congregation, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** Gemeinsame Seite der Übernahmen: Hinweis, Auswahl, „Abbrechen“ und Bestätigen; während der Arbeit gesperrt. */
+@Composable
+@Suppress("LongParameterList")
+private fun TransferPage(
+    title: String,
+    hint: String,
+    isWorking: Boolean,
+    canConfirm: Boolean,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    SidePage(
+        title = title,
+        onDismiss = onDismiss,
+        enabled = !isWorking,
+        actions = {
+            TextButton(onClick = onDismiss, enabled = !isWorking) { Text("Abbrechen") }
+            TextButton(onClick = onConfirm, enabled = canConfirm) { Text(confirmText) }
         },
-        confirmButton = {
-            TextButton(onClick = onConfirm, enabled = dialog.canConfirm) {
-                Text(if (dialog.isWorking) "Übernimmt …" else "Übernehmen (${dialog.selected.size})")
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !dialog.isWorking) { Text("Abbrechen") } },
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(hint, style = MaterialTheme.typography.bodySmall)
+            content()
+        }
+    }
 }
 
 /** Auswahl „Alle Versammlungen“ oder eine Versammlung des Verzeichnisses. */
@@ -117,40 +138,32 @@ internal fun LinkAccountDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Mit Person ohne Konto verknüpfen") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Die Angaben der gewählten Person gehen auf das Konto ${dialog.account.label} über, ihre Termine " +
-                        "zeigen danach auf das Konto, und die Person ohne Konto wird entfernt.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    items(candidates, key = { it.uid }) { person ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable(enabled = !dialog.isWorking) { onSelect(person.uid) },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(
-                                selected = person.uid == dialog.selectedPersonId,
-                                onClick = { onSelect(person.uid) },
-                                enabled = !dialog.isWorking,
-                            )
-                            Text(person.label)
-                        }
-                    }
+    TransferPage(
+        title = "Mit Person ohne Konto verknüpfen",
+        hint = "Die Angaben der gewählten Person gehen auf das Konto ${dialog.account.label} über, ihre Termine " +
+            "zeigen danach auf das Konto, und die Person ohne Konto wird entfernt.",
+        isWorking = dialog.isWorking,
+        canConfirm = dialog.canConfirm,
+        confirmText = if (dialog.isWorking) "Verknüpft …" else "Verknüpfen",
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    ) {
+        LazyColumn(Modifier.weight(1f)) {
+            items(candidates, key = { it.uid }) { person ->
+                Row(
+                    Modifier.fillMaxWidth().clickable(enabled = !dialog.isWorking) { onSelect(person.uid) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = person.uid == dialog.selectedPersonId,
+                        onClick = { onSelect(person.uid) },
+                        enabled = !dialog.isWorking,
+                    )
+                    Text(person.label)
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm, enabled = dialog.canConfirm) {
-                Text(if (dialog.isWorking) "Verknüpft …" else "Verknüpfen")
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !dialog.isWorking) { Text("Abbrechen") } },
-    )
+        }
+    }
 }
 
 @ThemePreviews

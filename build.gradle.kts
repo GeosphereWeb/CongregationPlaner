@@ -103,6 +103,12 @@ val sonarExclusions = listOf(
     // Compose-Oberfläche, deren einzige neue Zeilen die @ThemePreviews-Vorschau sind; Logik liegt in ViewModels/Modellen
     "**/ContactFields.kt",
     "**/TalkDateInput.kt",
+    // Reine Compose-Seiten (ADR-0045): Icon-, Mitglieder- und Uhrzeitauswahl sowie die Anfrage-Formulare; Suche,
+    // Auswahl und Speichern sind in den ViewModels und Suchfunktionen getestet
+    "**/EventIconPickerDialog.kt",
+    "**/MemberPickerDialog.kt",
+    "**/MeetingTimeInput.kt",
+    "**/RequestDialogs.kt",
     "**/NewCongregationScreen.kt",
     // Reiner Compose-Löschdialog und Callback-Bündel mit leeren Standard-Lambdas; Löschen ist im ViewModel getestet
     "**/DeleteCongregationDialog.kt",

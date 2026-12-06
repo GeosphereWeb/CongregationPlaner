@@ -1,9 +1,11 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,6 +22,7 @@ import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import de.geosphere.congregationplaner.talk.presentation.common.toPickerMillis
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,9 +45,11 @@ internal fun TalkDateInput(date: LocalDate, label: String = "Datum", onDateChang
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = date.toPickerMillis(),
         )
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
+        SidePage(
+            title = label,
+            onDismiss = { showDatePicker = false },
+            actions = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Abbrechen") }
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
@@ -56,9 +61,8 @@ internal fun TalkDateInput(date: LocalDate, label: String = "Datum", onDateChang
                     Text("Übernehmen")
                 }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Abbrechen") } },
         ) {
-            DatePicker(state = datePickerState)
+            Column(Modifier.verticalScroll(rememberScrollState())) { DatePicker(state = datePickerState) }
         }
     }
 }

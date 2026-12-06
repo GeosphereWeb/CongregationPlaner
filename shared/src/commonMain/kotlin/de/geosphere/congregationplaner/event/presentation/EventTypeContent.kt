@@ -37,9 +37,9 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
-import de.geosphere.congregationplaner.ui.dialog.ConfirmDialog
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
@@ -102,7 +102,7 @@ internal fun EventTypeContent(state: EventTypeUiState, actions: EventTypeActions
         )
     }
     state.pendingDelete?.let { type ->
-        ConfirmDialog(
+        ConfirmBar(
             title = "Ereignisart löschen?",
             message = deleteEventTypeHint(type),
             confirmText = "Löschen",

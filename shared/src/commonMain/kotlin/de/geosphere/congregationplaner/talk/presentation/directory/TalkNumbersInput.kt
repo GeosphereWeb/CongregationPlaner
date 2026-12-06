@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,6 +27,7 @@ import de.geosphere.congregationplaner.talk.presentation.picker.label
 import de.geosphere.congregationplaner.talk.presentation.picker.matching
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.SidePage
 
 /**
  * Die Vortragsnummern eines Redners: eintippen, aus der Vortragsliste wählen oder aufsteigend sortieren; darunter die
@@ -83,35 +82,36 @@ private fun TalkNumbersDialog(
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(initial) }
     val matches = remember(talks, query) { talks.matching(query) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Vorträge wählen") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Nummer oder Titel suchen") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-                    if (matches.isEmpty()) item { Text("Kein passender Vortrag gefunden.") }
-                    items(matches, key = { it.number }) { talk ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().clickable { selected = selected.toggled(talk.number) },
-                        ) {
-                            Checkbox(checked = talk.number in selected, onCheckedChange = null)
-                            Text(talk.label())
-                        }
+    SidePage(
+        title = "Vorträge wählen",
+        onDismiss = onDismiss,
+        actions = {
+            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+            TextButton(onClick = { onConfirm(selected) }) { Text("Übernehmen") }
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Nummer oder Titel suchen") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            LazyColumn(modifier = Modifier.weight(1f)) {
+                if (matches.isEmpty()) item { Text("Kein passender Vortrag gefunden.") }
+                items(matches, key = { it.number }) { talk ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { selected = selected.toggled(talk.number) },
+                    ) {
+                        Checkbox(checked = talk.number in selected, onCheckedChange = null)
+                        Text(talk.label())
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(selected) }) { Text("Übernehmen") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
-    )
+        }
+    }
 }
 
 private val previewTalks = listOf(Talk(12, "Der Weg zum Glück"), Talk(45, "Gottes Wort ist lebendig"))

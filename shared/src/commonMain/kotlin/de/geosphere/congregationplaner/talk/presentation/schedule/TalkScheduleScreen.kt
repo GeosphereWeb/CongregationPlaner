@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -72,6 +71,8 @@ import de.geosphere.congregationplaner.ui.chip.VerticalStatusTag
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.nav.SectionLabel
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.SidePage
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
@@ -386,33 +387,30 @@ internal fun TalkScheduleContent(
     }
 
     if (state.confirmCreateYear) {
-        AlertDialog(
-            onDismissRequest = actions.onDismissCreateYear,
-            title = { Text("Alle Termine ${state.year} anlegen?") },
-            text = {
-                Text(
-                    "Für jeden Tag am Wochenende des Jahres wird ein Termin angelegt (Wochentag und Uhrzeit aus den " +
-                        "Versammlungsdaten). Bestehende Termine bleiben unverändert.",
-                )
-            },
-            confirmButton = { TextButton(onClick = actions.onConfirmCreateYear) { Text("Anlegen") } },
-            dismissButton = { TextButton(onClick = actions.onDismissCreateYear) { Text("Abbrechen") } },
+        ConfirmBar(
+            title = "Alle Termine ${state.year} anlegen?",
+            message = "Für jeden Tag am Wochenende des Jahres wird ein Termin angelegt (Wochentag und Uhrzeit aus " +
+                "den Versammlungsdaten). Bestehende Termine bleiben unverändert.",
+            onConfirm = actions.onConfirmCreateYear,
+            onDismiss = actions.onDismissCreateYear,
+            confirmText = "Anlegen",
         )
     }
 
     state.yearTimeDialog?.let { time ->
-        AlertDialog(
-            onDismissRequest = actions.onDismissChangeYearTime,
-            title = { Text("Uhrzeit aller Termine ${state.year} ändern?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Die Uhrzeit wird bei allen Terminen des Jahres gesetzt. Alle anderen Angaben bleiben.")
-                    MeetingTimeInput("Neue Uhrzeit", time, onTimeChange = actions.onYearTimeChange)
-                }
+        SidePage(
+            title = "Uhrzeit aller Termine ${state.year} ändern",
+            onDismiss = actions.onDismissChangeYearTime,
+            actions = {
+                TextButton(onClick = actions.onDismissChangeYearTime) { Text("Abbrechen") }
+                TextButton(onClick = actions.onConfirmChangeYearTime) { Text("Ändern") }
             },
-            confirmButton = { TextButton(onClick = actions.onConfirmChangeYearTime) { Text("Ändern") } },
-            dismissButton = { TextButton(onClick = actions.onDismissChangeYearTime) { Text("Abbrechen") } },
-        )
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Die Uhrzeit wird bei allen Terminen des Jahres gesetzt. Alle anderen Angaben bleiben.")
+                MeetingTimeInput("Neue Uhrzeit", time, onTimeChange = actions.onYearTimeChange)
+            }
+        }
     }
 }
 

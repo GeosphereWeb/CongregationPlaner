@@ -6,14 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.SidePage
 import org.jetbrains.compose.resources.painterResource
 
 /** Auswahl eines Icons aus dem App-Satz mit Suche; [selected] ist markiert. */
@@ -42,34 +41,34 @@ internal fun EventIconPickerDialog(
 ) {
     var query by remember { mutableStateOf("") }
     val matches = remember(icons, query) { icons.matchingIcons(query) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Icon wählen") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Suchen, z. B. „arena“") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-                if (matches.isEmpty()) Text("Kein Icon gefunden.")
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(56.dp),
-                    modifier = Modifier.fillMaxWidth().height(320.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    items(matches, key = { it }) { name ->
-                        IconCell(name, name == selected) { onSelect(name) }
-                    }
+    SidePage(
+        title = "Icon wählen",
+        onDismiss = onDismiss,
+        actions = {
+            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Suchen, z. B. „arena“") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            if (matches.isEmpty()) Text("Kein Icon gefunden.")
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(56.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                items(matches, key = { it }) { name ->
+                    IconCell(name, name == selected) { onSelect(name) }
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
-    )
+        }
+    }
 }
 
 @Composable

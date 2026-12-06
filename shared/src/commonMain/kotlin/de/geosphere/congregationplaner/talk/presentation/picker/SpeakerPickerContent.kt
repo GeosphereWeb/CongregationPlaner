@@ -3,12 +3,10 @@ package de.geosphere.congregationplaner.talk.presentation.picker
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -38,6 +36,7 @@ import de.geosphere.congregationplaner.talk.presentation.directory.withoutCircui
 import de.geosphere.congregationplaner.talk.presentation.directory.withoutCongregations
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 
 /** Callbacks der Redner-Auswahl; gebündelt, damit die Composables überschaubare Signaturen behalten. */
@@ -88,41 +87,40 @@ internal fun SpeakerPickerDialog(
             matchingExternal.count { usage.isExternalBlocked(it.id) }
     }
     val freeName = freeEntryOf(query, TalkSlot.MAX_PERSON_NAME_LENGTH)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Redner wählen") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Name suchen") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-                PlaceFilter(directory, activeFilter) { filter = it }
-                if (blockedCount > 0) ShowBlockedToggle(blockedCount, showBlocked) { showBlocked = it }
-                LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                    if (activeFilter.showsMembers(canViewMembers)) {
-                        item { SectionTitle("Eigene Redner") }
-                        if (memberSuggestions.isEmpty()) item { Text("Kein freies Mitglied gefunden.") }
-                        items(memberSuggestions, key = { "member-${it.item.memberId}" }) { suggestion ->
-                            SuggestionRow(suggestion.item.displayName, suggestion.note, suggestion.blocked) {
-                                actions.onSelectMember(suggestion.item)
-                            }
-                        }
-                    }
-                    externalRows(externalSuggestions, usage, today, actions)
-                }
-            }
-        },
-        confirmButton = {
+    SidePage(
+        title = "Redner wählen",
+        onDismiss = onDismiss,
+        actions = {
+            TextButton(onClick = onDismiss) { Text("Abbrechen") }
             freeName?.let { name ->
                 TextButton(onClick = { actions.onFreeSpeaker(name) }) { Text("„$name“ frei eintragen") }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Name suchen") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            PlaceFilter(directory, activeFilter) { filter = it }
+            if (blockedCount > 0) ShowBlockedToggle(blockedCount, showBlocked) { showBlocked = it }
+            LazyColumn(modifier = Modifier.weight(1f)) {
+                if (activeFilter.showsMembers(canViewMembers)) {
+                    item { SectionTitle("Eigene Redner") }
+                    if (memberSuggestions.isEmpty()) item { Text("Kein freies Mitglied gefunden.") }
+                    items(memberSuggestions, key = { "member-${it.item.memberId}" }) { suggestion ->
+                        SuggestionRow(suggestion.item.displayName, suggestion.note, suggestion.blocked) {
+                            actions.onSelectMember(suggestion.item)
+                        }
+                    }
+                }
+                externalRows(externalSuggestions, usage, today, actions)
+            }
+        }
+    }
 }
 
 /** Kreis and Versammlung menus over the places of the offered speakers; hidden when none is known. */
