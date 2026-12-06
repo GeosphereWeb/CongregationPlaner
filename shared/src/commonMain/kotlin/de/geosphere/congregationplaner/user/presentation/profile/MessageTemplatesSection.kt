@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.user.presentation.profile
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
@@ -177,6 +180,9 @@ private fun TemplatePage(
     actions: MessageTemplatesActions,
     onClose: () -> Unit,
 ) {
+    // Mit Cursor, damit Platzhalter dort eingefügt werden; Änderungen von außen (Kürzen) werden übernommen.
+    var textValue by remember(index) { mutableStateOf(TextFieldValue(template.text, TextRange(template.text.length))) }
+    textValue = textValue.syncedWith(template.text)
     SidePage(
         title = "Vorlage bearbeiten",
         onDismiss = onClose,
@@ -208,16 +214,24 @@ private fun TemplatePage(
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ProfileField(template.name, "Name", enabled, { actions.onChange(index, template.copy(name = it)) })
             OutlinedTextField(
-                value = template.text,
-                onValueChange = { actions.onChange(index, template.copy(text = it)) },
+                value = textValue,
+                onValueChange = {
+                    textValue = it
+                    actions.onChange(index, template.copy(text = it.text))
+                },
                 label = { Text("Text") },
                 enabled = enabled,
                 minLines = 6,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text("Platzhalter", style = MaterialTheme.typography.titleSmall)
+            Text("Platzhalter (antippen zum Einfügen)", style = MaterialTheme.typography.titleSmall)
             MessagePlaceholder.entries.forEach { placeholder ->
-                Row {
+                Row(
+                    Modifier.fillMaxWidth().clickable(enabled = enabled) {
+                        textValue = textValue.withPlaceholder(placeholder.key)
+                        actions.onChange(index, template.copy(text = textValue.text))
+                    }.padding(vertical = 4.dp),
+                ) {
                     Text(placeholder.key, color = NightColors.Mint, modifier = Modifier.width(PLACEHOLDER_KEY_WIDTH))
                     Text(placeholder.description, color = NightColors.OnBackgroundMuted)
                 }
