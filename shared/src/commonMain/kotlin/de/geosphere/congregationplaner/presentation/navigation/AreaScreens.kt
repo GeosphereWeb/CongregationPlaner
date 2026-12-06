@@ -25,6 +25,7 @@ import de.geosphere.congregationplaner.importer.presentation.TalkImportExportRou
 import de.geosphere.congregationplaner.notification.presentation.AnnouncementRoute
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
 import de.geosphere.congregationplaner.organization.presentation.management.OrganizationRoute
+import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.presentation.directory.ExternalDirectoryRoute
 import de.geosphere.congregationplaner.talk.presentation.history.TalkHistoryRoute
 import de.geosphere.congregationplaner.talk.presentation.reference.TalkReferenceRoute
@@ -180,22 +181,24 @@ private fun AreaLayout(
 
 @Composable
 internal fun CongregationArea(
-    state: AppNavigationUiState,
+    route: AppRoute.Congregation,
+    visible: VisibleNavigation,
+    requestTarget: RequestTarget?,
     currentUser: AppUser,
     isWide: Boolean,
     congregation: SelectedCongregation?,
     pendingApprovals: Int?,
     actions: AppNavigationActions,
 ) {
-    val selected = state.congregationSection
+    val selected = route.section
     val entries = congregationEntries(
-        sections = state.visible.congregationSections,
+        sections = visible.congregationSections,
         selected = selected,
         isWide = isWide,
         pendingApprovals = pendingApprovals,
         onOpen = actions.onOpenCongregationSection,
     )
-    val talkTabs = talkPlanningTabs(state.visible.congregationSections, selected, isWide)
+    val talkTabs = talkPlanningTabs(visible.congregationSections, selected, isWide)
     AreaLayout(
         isWide = isWide,
         entries = entries,
@@ -203,25 +206,26 @@ internal fun CongregationArea(
         area = TopLevelDestination.CONGREGATION,
         subtitle = congregation?.displayName,
         selectedTitle = if (talkTabs.isActive) TALK_PLANNING_LABEL else selected?.label,
-        onBack = { actions.onOpenCongregationSection(null) },
+        onBack = actions.onBack,
         tabs = talkTabs.labels,
         onSelectTab = { index -> actions.onOpenCongregationSection(talkTabs.sections[index]) },
         content = selected?.let { section ->
-            { CongregationSectionContent(section, currentUser, state, actions) }
+            { CongregationSectionContent(section, currentUser, route, requestTarget, actions) }
         },
     )
 }
 
 @Composable
 internal fun GlobalArea(
-    state: AppNavigationUiState,
+    route: AppRoute.Global,
+    visible: VisibleNavigation,
     currentUser: AppUser,
     isWide: Boolean,
     congregation: SelectedCongregation?,
     actions: AppNavigationActions,
 ) {
-    val selected = state.globalSection
-    val entries = globalEntries(state.visible.globalSections, selected, actions.onOpenGlobalSection)
+    val selected = route.section
+    val entries = globalEntries(visible.globalSections, selected, actions.onOpenGlobalSection)
     AreaLayout(
         isWide = isWide,
         entries = entries,
@@ -229,7 +233,7 @@ internal fun GlobalArea(
         area = TopLevelDestination.GLOBAL_ADMIN,
         subtitle = congregation?.displayName,
         selectedTitle = selected?.label,
-        onBack = { actions.onOpenGlobalSection(null) },
+        onBack = actions.onBack,
         content = selected?.let { section -> { GlobalSectionContent(section, currentUser) } },
     )
 }
@@ -238,7 +242,8 @@ internal fun GlobalArea(
 private fun CongregationSectionContent(
     section: CongregationSection,
     currentUser: AppUser,
-    state: AppNavigationUiState,
+    route: AppRoute.Congregation,
+    requestTarget: RequestTarget?,
     actions: AppNavigationActions,
 ) {
     when (section) {
@@ -250,18 +255,18 @@ private fun CongregationSectionContent(
         CongregationSection.MIDWEEK_PLANNING ->
             Text("leben_und_dienst \n Schätze \n uns verbessern \n leben als christ", Modifier.padding(16.dp))
         CongregationSection.WEEKEND_TALKS ->
-            TalkScheduleRoute(currentUser, actions.onOpenTalkHistory, actions.onOpenExternalSpeaker, state.scheduleDate)
+            TalkScheduleRoute(currentUser, actions.onOpenTalkHistory, actions.onOpenExternalSpeaker, route.scheduleDate)
         CongregationSection.TALK_REQUESTS ->
             SpeakerRequestsRoute(
                 currentUser,
                 actions.onOpenExternalSpeaker,
-                state.requestTarget,
+                requestTarget,
                 actions.onConsumeRequestTarget,
                 actions.onOpenScheduleDate,
             )
-        CongregationSection.EXTERNAL_SPEAKERS -> ExternalDirectoryRoute(currentUser, state.directorySpeakerId)
+        CongregationSection.EXTERNAL_SPEAKERS -> ExternalDirectoryRoute(currentUser, route.directorySpeakerId)
         CongregationSection.TALK_HISTORY ->
-            TalkHistoryRoute(currentUser, state.historyTalkNumber, actions.onOpenRequestDraft)
+            TalkHistoryRoute(currentUser, route.historyTalkNumber, actions.onOpenRequestDraft)
         CongregationSection.TALK_IMPORT_EXPORT -> TalkImportExportRoute(currentUser)
     }
 }
