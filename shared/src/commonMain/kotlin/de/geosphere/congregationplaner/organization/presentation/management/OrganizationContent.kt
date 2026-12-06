@@ -48,8 +48,8 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
-import de.geosphere.congregationplaner.ui.dialog.ConfirmDialog
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -212,7 +212,7 @@ internal fun OrganizationContent(
     }
 
     unitToDelete?.let { unit ->
-        ConfirmDialog(
+        ConfirmBar(
             title = "${level.label} löschen?",
             message = "„${unit.displayName}“ wird dauerhaft gelöscht. Das geht nur, solange darunter keine " +
                 "${checkNotNull(level.child).pluralLabel} mehr stehen.",

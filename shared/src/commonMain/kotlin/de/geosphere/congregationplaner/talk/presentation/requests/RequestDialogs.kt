@@ -33,7 +33,7 @@ import de.geosphere.congregationplaner.talk.presentation.schedule.slotTalkText
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
-import de.geosphere.congregationplaner.ui.dialog.ConfirmDialog
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -98,7 +98,7 @@ private fun ContactAttemptDialog(
 
 @Composable
 private fun DeclineDialog(dialog: RequestDialog.Decline, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    ConfirmDialog(
+    ConfirmBar(
         title = "Anfrage abgesagt?",
         message = declineQuestion(dialog.open),
         confirmText = "Löschen",

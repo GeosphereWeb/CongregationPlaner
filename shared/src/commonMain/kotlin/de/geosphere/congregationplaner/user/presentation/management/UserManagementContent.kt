@@ -48,10 +48,10 @@ import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.button.SpeedDialFab
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
-import de.geosphere.congregationplaner.ui.dialog.ConfirmDialog
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.nav.NavCardRow
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
@@ -180,7 +180,7 @@ internal fun UserManagementContent(
             )
         }
         memberToRemove?.let { member ->
-            ConfirmDialog(
+            ConfirmBar(
                 title = "Mitglied entfernen?",
                 message = "„${member.label}“ wird aus der Versammlung entfernt.",
                 confirmText = "Entfernen",

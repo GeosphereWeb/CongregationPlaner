@@ -35,10 +35,10 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.PrimaryButton
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
-import de.geosphere.congregationplaner.ui.dialog.ConfirmDialog
 import de.geosphere.congregationplaner.ui.field.FormTextField
 import de.geosphere.congregationplaner.ui.icon.deleteIcon
 import de.geosphere.congregationplaner.ui.icon.editIcon
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /** "Einstellungen der Versammlung": title, color set and graphics of the notice. */
@@ -86,7 +86,7 @@ internal fun TalkNoticeSettingsContent(state: TalkNoticeUiState, actions: TalkNo
         )
     }
     state.pendingDeleteImage?.let { image ->
-        ConfirmDialog(
+        ConfirmBar(
             title = "Grafik löschen?",
             message = "„${image.name}“ wird dauerhaft gelöscht.",
             confirmText = "Löschen",

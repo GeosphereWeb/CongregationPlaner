@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
-import de.geosphere.congregationplaner.ui.dialog.ConfirmDialog
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 
 /** Rückfrage vor dem Löschen; während gespeichert oder gelöscht wird, ist sie gesperrt. */
 @Composable
@@ -15,7 +15,7 @@ internal fun DeleteCongregationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ConfirmDialog(
+    ConfirmBar(
         title = "Versammlung löschen?",
         message = "„${congregation.name}“ wird dauerhaft gelöscht.",
         confirmText = if (isDeleting) "Löscht …" else "Löschen",
