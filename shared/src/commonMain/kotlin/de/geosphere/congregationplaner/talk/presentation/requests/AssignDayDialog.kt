@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -22,6 +21,7 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.calendar.MonthCalendar
+import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -36,26 +36,26 @@ internal fun AssignDayDialog(
     initialView: AssignView = AssignView.LIST,
 ) {
     var view by remember { mutableStateOf(initialView) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Tag zuweisen") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                ViewSwitch(view) { view = it }
-                if (slots.isEmpty()) Text("Es gibt keinen freien Tag. Lege zuerst Termine an.")
-                when (view) {
-                    AssignView.LIST ->
-                        slots.forEach { slot ->
-                            TextButton(onClick = { onPick(slot) }) { Text(slot.date.toDisplayText()) }
-                        }
-                    AssignView.CALENDAR -> AssignCalendar(slots, today, onPick)
-                }
-                error?.let { Text(it, color = NightColors.Coral) }
-            }
+    SidePage(
+        title = "Tag zuweisen",
+        onDismiss = onDismiss,
+        actions = {
+            TextButton(onClick = onDismiss) { Text("Abbrechen") }
         },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
-    )
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            ViewSwitch(view) { view = it }
+            if (slots.isEmpty()) Text("Es gibt keinen freien Tag. Lege zuerst Termine an.")
+            when (view) {
+                AssignView.LIST ->
+                    slots.forEach { slot ->
+                        TextButton(onClick = { onPick(slot) }) { Text(slot.date.toDisplayText()) }
+                    }
+                AssignView.CALENDAR -> AssignCalendar(slots, today, onPick)
+            }
+            error?.let { Text(it, color = NightColors.Coral) }
+        }
+    }
 }
 
 @Composable
