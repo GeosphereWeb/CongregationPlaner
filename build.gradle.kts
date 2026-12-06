@@ -50,6 +50,8 @@ val sonarExclusions = listOf(
     "**/UserAccessGateScreen.kt",
     // Compose-Rahmen, Bereichsansichten und Vektor-Icons der Hauptnavigation; Auswahl und Sichtbarkeit sind in AppNavigationViewModel getestet
     "**/AppScaffold.kt",
+    // Anzeige des Backstacks (NavDisplay); das Weiterreichen des aktuellen Inhalts prüft AppScaffoldTest (Compose-UI-Test)
+    "**/AppNavDisplay.kt",
     // Routen verdrahten nur Graph, ViewModel und Screen (rememberScopedViewModel, ScopedViewModelTest); Logik ist in
     // den ViewModels getestet
     "**/*Route.kt",

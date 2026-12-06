@@ -111,6 +111,9 @@ kotlin {
         val jvmTest by getting {
             dependencies {
                 implementation(libs.mockk)
+                // Compose-UI-Tests (runComposeUiTest) brauchen die Skiko-Laufzeit des eigenen Betriebssystems
+                implementation(libs.compose.uiTest)
+                implementation(compose.desktop.currentOs)
             }
         }
         val androidHostTest by getting {
@@ -159,3 +162,10 @@ detekt {
 
 // Generated resource accessors are not ours to fix.
 tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach { exclude("**/generated/**") }
+
+// firebase-java-sdk bundles an old copy of androidx.savedstate; ahead of the real library it breaks Compose UI tests
+// (NoSuchFieldError SavedStateRegistryController.Companion). Put it last so Compose finds the current classes.
+tasks.named<Test>("jvmTest") {
+    classpath = classpath.filter { !it.name.startsWith("firebase-java-sdk") } +
+        classpath.filter { it.name.startsWith("firebase-java-sdk") }
+}
