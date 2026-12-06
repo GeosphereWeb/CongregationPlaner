@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,9 +37,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
+import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import de.geosphere.congregationplaner.home.presentation.HomeContent
 import de.geosphere.congregationplaner.home.presentation.HomeUiState
@@ -55,6 +56,7 @@ import de.geosphere.congregationplaner.user.presentation.profile.OwnProfilePart
 import de.geosphere.congregationplaner.user.presentation.profile.OwnProfileSection
 import de.geosphere.congregationplaner.user.presentation.profile.rememberOwnProfileViewModel
 import de.geosphere.congregationplaner.user.presentation.theme.ThemeSection
+import androidx.navigation3.runtime.NavEntry as Nav3Entry
 
 /**
  * Der Rahmen der angemeldeten App mit den vier Hauptbereichen. Die Leiste liegt auf schmalen Fenstern unten und auf
@@ -73,12 +75,6 @@ fun AppScaffold(
 ) {
     val isWide = currentWindowAdaptiveInfoV2().windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
-    )
-    // Unterbereich → Übersicht → Home; auf Home greift das System-Zurück.
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = state.canGoBack,
-        onBackCompleted = actions.onBack,
     )
     val itemColors = nightNavigationItemColors()
     NavigationSuiteScaffold(
@@ -102,16 +98,36 @@ fun AppScaffold(
         ),
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            when (state.destination) {
-                TopLevelDestination.HOME -> HomeContent(firebaseStatus, congregation, home, state.visible, actions)
-                TopLevelDestination.CONGREGATION -> {
-                    val pending = home.summary.pendingApprovals
-                    CongregationArea(state, currentUser, isWide, congregation, pending, actions)
-                }
+            // Jeder Eintrag rendert seine eigene Route: Während der Zurück-Geste sind zwei gleichzeitig sichtbar.
+            // Auf Home liegt nichts darunter; dort greift das System-Zurück.
+            NavDisplay(
+                backStack = state.backStack,
+                onBack = { actions.onBack() },
+                // Tabs und Spalteneinträge tauschen nur den Inhalt; nur die Zurück-Geste zeigt eine Vorschau.
+                transitionSpec = { ContentTransform(EnterTransition.None, ExitTransition.None) },
+                popTransitionSpec = { ContentTransform(EnterTransition.None, ExitTransition.None) },
+                entryProvider = { route ->
+                    Nav3Entry(route) {
+                        when (route) {
+                            AppRoute.Home -> HomeContent(firebaseStatus, congregation, home, state.visible, actions)
+                            AppRoute.Settings -> SettingsContent(currentUser, actions.onSignOut)
+                            is AppRoute.Congregation -> CongregationArea(
+                                route = route,
+                                visible = state.visible,
+                                requestTarget = state.requestTarget,
+                                currentUser = currentUser,
+                                isWide = isWide,
+                                congregation = congregation,
+                                pendingApprovals = home.summary.pendingApprovals,
+                                actions = actions,
+                            )
 
-                TopLevelDestination.GLOBAL_ADMIN -> GlobalArea(state, currentUser, isWide, congregation, actions)
-                TopLevelDestination.SETTINGS -> SettingsContent(currentUser, actions.onSignOut)
-            }
+                            is AppRoute.Global ->
+                                GlobalArea(route, state.visible, currentUser, isWide, congregation, actions)
+                        }
+                    }
+                },
+            )
         }
     }
 }
@@ -228,10 +244,13 @@ private val previewVisible = VisibleNavigation(CongregationSection.entries, Glob
 
 private val previewOverview = AppNavigationUiState(
     visible = previewVisible,
-    destination = TopLevelDestination.CONGREGATION,
+    backStack = listOf(AppRoute.Home, AppRoute.Congregation()),
 )
 
-private val previewTalkTab = previewOverview.copy(congregationSection = CongregationSection.EXTERNAL_SPEAKERS)
+private fun previewAt(vararg routes: AppRoute) = previewOverview.copy(backStack = listOf(AppRoute.Home, *routes))
+
+private val previewTalkTab =
+    previewAt(AppRoute.Congregation(), AppRoute.Congregation(CongregationSection.EXTERNAL_SPEAKERS))
 
 @Composable
 private fun ScaffoldPreview(state: AppNavigationUiState) = AppTheme {
@@ -255,12 +274,11 @@ fun AppScaffoldPhoneTabsPreview() = ScaffoldPreview(previewTalkTab)
 
 @Preview(name = "Handy – Home", widthDp = 360, heightDp = 720)
 @Composable
-fun AppScaffoldPhoneHomePreview() = ScaffoldPreview(previewOverview.copy(destination = TopLevelDestination.HOME))
+fun AppScaffoldPhoneHomePreview() = ScaffoldPreview(previewAt())
 
 @Preview(name = "Handy – Einstellungen", widthDp = 360, heightDp = 720)
 @Composable
-fun AppScaffoldPhoneSettingsPreview() =
-    ScaffoldPreview(previewOverview.copy(destination = TopLevelDestination.SETTINGS))
+fun AppScaffoldPhoneSettingsPreview() = ScaffoldPreview(previewAt(AppRoute.Settings))
 
 @Preview(name = "Handy – nur Vortragsplaner", widthDp = 360, heightDp = 720)
 @Composable
@@ -271,11 +289,11 @@ fun AppScaffoldPhoneTalkPlannerPreview() = ScaffoldPreview(
 @Preview(name = "Handy – Globale Verwaltung", widthDp = 360, heightDp = 720)
 @Composable
 fun AppScaffoldPhoneGlobalPreview() = ScaffoldPreview(
-    previewOverview.copy(destination = TopLevelDestination.GLOBAL_ADMIN),
+    previewAt(AppRoute.Global()),
 )
 
 @Preview(name = "Tablet – Planung am Wochenende gewählt", widthDp = 1000, heightDp = 700)
 @Composable
 fun AppScaffoldTabletPreview() = ScaffoldPreview(
-    previewOverview.copy(congregationSection = CongregationSection.WEEKEND_TALKS),
+    previewAt(AppRoute.Congregation(), AppRoute.Congregation(CongregationSection.WEEKEND_TALKS)),
 )

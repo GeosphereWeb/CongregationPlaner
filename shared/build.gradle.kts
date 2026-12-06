@@ -92,6 +92,7 @@ kotlin {
             implementation(libs.compose.material3.adaptiveNavigationSuite)
             implementation(libs.compose.ui)
             implementation(libs.navigationevent.compose)
+            implementation(libs.navigation3.ui)
             implementation(libs.compose.components.resources)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.kotlinx.datetime)
