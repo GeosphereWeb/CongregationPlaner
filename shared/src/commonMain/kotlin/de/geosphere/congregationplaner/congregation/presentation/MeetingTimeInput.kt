@@ -1,13 +1,16 @@
 package de.geosphere.congregationplaner.congregation.presentation
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerLayoutType
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalTime
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,11 +48,13 @@ internal fun MeetingTimeInput(label: String, time: LocalTime, onTimeChange: (Loc
             initialMinute = time.minute,
             is24Hour = true,
         )
-        AlertDialog(
-            onDismissRequest = { showTimePicker = false },
-            title = { Text(label) },
-            text = { TimePicker(state = timePickerState) },
-            confirmButton = {
+        SidePage(
+            title = label,
+            onDismiss = { showTimePicker = false },
+            actions = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text("Abbrechen")
+                }
                 TextButton(
                     onClick = {
                         onTimeChange(LocalTime(timePickerState.hour, timePickerState.minute))
@@ -58,12 +64,12 @@ internal fun MeetingTimeInput(label: String, time: LocalTime, onTimeChange: (Loc
                     Text("Übernehmen")
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
-                    Text("Abbrechen")
-                }
-            },
-        )
+        ) {
+            // Senkrecht, damit das Zifferblatt auch in der schmalen Spalte rechts ganz zu sehen ist.
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                TimePicker(state = timePickerState, layoutType = TimePickerLayoutType.Vertical)
+            }
+        }
     }
 }
 

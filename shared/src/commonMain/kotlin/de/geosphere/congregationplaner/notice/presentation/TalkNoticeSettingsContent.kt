@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +38,7 @@ import de.geosphere.congregationplaner.ui.field.FormTextField
 import de.geosphere.congregationplaner.ui.icon.deleteIcon
 import de.geosphere.congregationplaner.ui.icon.editIcon
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.SidePage
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /** "Einstellungen der Versammlung": title, color set and graphics of the notice. */
@@ -159,13 +159,16 @@ internal fun RenameImageDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Grafik umbenennen") },
-        text = { FormTextField("Name", name, onValueChange = onNameChange) },
-        confirmButton = { TextButton(onClick = onConfirm, enabled = canConfirm) { Text("Speichern") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
-    )
+    SidePage(
+        title = "Grafik umbenennen",
+        onDismiss = onDismiss,
+        actions = {
+            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+            TextButton(onClick = onConfirm, enabled = canConfirm) { Text("Speichern") }
+        },
+    ) {
+        FormTextField("Name", name, onValueChange = onNameChange)
+    }
 }
 
 @ThemePreviews
