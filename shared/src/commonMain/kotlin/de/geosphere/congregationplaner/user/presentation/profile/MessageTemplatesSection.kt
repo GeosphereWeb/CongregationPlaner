@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,8 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
 import de.geosphere.congregationplaner.theming.NightColors
@@ -28,6 +35,7 @@ import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.button.PrimaryButton
 import de.geosphere.congregationplaner.ui.icon.dragHandleIcon
 import de.geosphere.congregationplaner.ui.list.ReorderableColumn
+import de.geosphere.congregationplaner.ui.overlay.SidePage
 import de.geosphere.congregationplaner.user.di.OwnProfileGraph
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.DEFAULT_MESSAGE_TEMPLATES
@@ -81,6 +89,8 @@ private fun MessageTemplatesForm(
     scrollState: ScrollState? = null,
 ) {
     val enabled = !state.isSaving
+    // Stelle der Vorlage, deren Seite offen ist; verschwindet die Stelle, ist die Seite zu.
+    var openIndex by remember { mutableStateOf<Int?>(null) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("WhatsApp-Vorlagen", style = MaterialTheme.typography.titleMedium)
         Text(
@@ -96,7 +106,7 @@ private fun MessageTemplatesForm(
             scrollState = scrollState,
             enabled = enabled,
         ) { index, handle, _ ->
-            TemplateCard(index, state.form[index], enabled, state.canRemove, actions, handle)
+            TemplateRow(index, state.form[index], enabled, handle, onOpen = { openIndex = index })
         }
         if (state.canAdd) TextButton(onClick = actions.onAdd) { Text("Vorlage hinzufügen") }
         state.message?.let { message ->
@@ -113,48 +123,116 @@ private fun MessageTemplatesForm(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+    openIndex?.let { index ->
+        state.form.getOrNull(index)?.let { template ->
+            TemplatePage(index, template, enabled, state.canRemove, actions, onClose = { openIndex = null })
+        }
+    }
 }
 
+/** Eine Vorlage als kompakte Zeile, damit beim Ziehen viele zu sehen sind; Antippen öffnet [TemplatePage]. */
+@Composable
+private fun TemplateRow(index: Int, template: MessageTemplate, enabled: Boolean, handle: Modifier, onOpen: () -> Unit) {
+    Card(onClick = onOpen, enabled = enabled, colors = nightCardColors()) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                dragHandleIcon,
+                contentDescription = "Verschieben",
+                tint = NightColors.OnBackgroundMuted,
+                modifier = handle.padding(end = 12.dp),
+            )
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        template.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (index == 0) {
+                        Text("Standard", color = NightColors.Mint, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+                Text(
+                    template.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NightColors.OnBackgroundMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** Eine Vorlage bearbeiten; „Als Standard“ und „Entfernen“ schließen die Seite, weil sich die Stelle ändert. */
 @Composable
 @Suppress("LongParameterList")
-private fun TemplateCard(
+private fun TemplatePage(
     index: Int,
     template: MessageTemplate,
     enabled: Boolean,
     canRemove: Boolean,
     actions: MessageTemplatesActions,
-    handle: Modifier,
+    onClose: () -> Unit,
 ) {
-    Card(colors = nightCardColors()) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    SidePage(
+        title = "Vorlage bearbeiten",
+        onDismiss = onClose,
+        enabled = enabled,
+        actions = {
+            if (canRemove) {
+                TextButton(
+                    onClick = {
+                        actions.onRemove(index)
+                        onClose()
+                    },
+                    enabled = enabled,
+                ) { Text("Entfernen") }
+            }
+            Spacer(Modifier.weight(1f))
+            if (index == 0) {
+                Text("Standard", color = NightColors.Mint)
+            } else {
+                TextButton(
+                    onClick = {
+                        actions.onMakeDefault(index)
+                        onClose()
+                    },
+                    enabled = enabled,
+                ) { Text("Als Standard") }
+            }
+        },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ProfileField(template.name, "Name", enabled, { actions.onChange(index, template.copy(name = it)) })
             OutlinedTextField(
                 value = template.text,
                 onValueChange = { actions.onChange(index, template.copy(text = it)) },
                 label = { Text("Text") },
                 enabled = enabled,
-                minLines = 3,
+                minLines = 6,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    dragHandleIcon,
-                    contentDescription = "Verschieben",
-                    tint = NightColors.OnBackgroundMuted,
-                    modifier = handle.padding(end = 8.dp),
-                )
-                if (index == 0) {
-                    Text("Standard", color = NightColors.Mint)
-                } else {
-                    TextButton(onClick = { actions.onMakeDefault(index) }, enabled = enabled) { Text("Als Standard") }
-                }
-                Spacer(Modifier.weight(1f))
-                if (canRemove) {
-                    TextButton(onClick = { actions.onRemove(index) }) { Text("Entfernen") }
+            Text("Platzhalter", style = MaterialTheme.typography.titleSmall)
+            MessagePlaceholder.entries.forEach { placeholder ->
+                Row {
+                    Text(placeholder.key, color = NightColors.Mint, modifier = Modifier.width(PLACEHOLDER_KEY_WIDTH))
+                    Text(placeholder.description, color = NightColors.OnBackgroundMuted)
                 }
             }
         }
     }
+}
+
+/** Breite der Platzhalter-Spalte, damit die Erklärungen bündig untereinander stehen. */
+private val PLACEHOLDER_KEY_WIDTH = 150.dp
+
+@ThemePreviews
+@Composable
+private fun TemplatePagePreview() = PreviewThemeWrapper {
+    TemplatePage(1, DEFAULT_MESSAGE_TEMPLATES[0], true, true, MessageTemplatesActions(), onClose = {})
 }
 
 @ThemePreviews
