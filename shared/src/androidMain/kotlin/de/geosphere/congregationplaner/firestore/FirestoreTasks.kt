@@ -5,12 +5,15 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeout
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.time.Duration.Companion.seconds
 
 private const val FIRESTORE_LOG_TAG = "FirebaseFirestore"
 
@@ -18,7 +21,20 @@ internal fun logFirestoreFailure(operation: String, exception: Throwable) {
     Log.e(FIRESTORE_LOG_TAG, "Failed to $operation.", exception)
 }
 
-internal suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->
+/** The server did not answer in time; offline writes stay queued and Firestore sends them once online again. */
+internal class FirestoreUnavailableException(cause: Throwable) :
+    Exception("Keine Verbindung zum Server. Änderungen werden übertragen, sobald du wieder online bist.", cause)
+
+// Offline, Firestore completes a write task only once the server confirms it, which can take forever.
+private val SERVER_ANSWER_TIMEOUT = 5.seconds
+
+internal suspend fun <T> Task<T>.awaitResult(): T = try {
+    withTimeout(SERVER_ANSWER_TIMEOUT) { awaitTask() }
+} catch (exception: TimeoutCancellationException) {
+    throw FirestoreUnavailableException(exception)
+}
+
+private suspend fun <T> Task<T>.awaitTask(): T = suspendCancellableCoroutine { continuation ->
     addOnSuccessListener { value ->
         if (continuation.isActive) continuation.resume(value)
     }
