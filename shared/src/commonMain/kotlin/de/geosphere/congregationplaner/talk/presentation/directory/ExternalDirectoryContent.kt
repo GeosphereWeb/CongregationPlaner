@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
@@ -39,6 +37,7 @@ import de.geosphere.congregationplaner.talk.presentation.common.rememberToday
 import de.geosphere.congregationplaner.talk.presentation.picker.label
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.button.AddFab
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
@@ -201,11 +200,12 @@ internal fun ExternalDirectoryContent(
         // On a phone the detail covers the list, so the FAB only stays there for the add action of a saved entry.
         val coveredByDetail = singlePane && state.hasDetail && addAction.target == AddTarget.CIRCUIT
         if (state.canPlan && !coveredByDetail) {
-            FloatingActionButton(
-                onClick = { if (!state.isLoading && !isBusy) actions.add(addAction) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-                    .semantics { contentDescription = addAction.target.label },
-            ) { Text("+", style = MaterialTheme.typography.headlineMedium) }
+            AddFab(
+                onClick = { actions.add(addAction) },
+                contentDescription = addAction.target.label,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                enabled = !state.isLoading && !isBusy,
+            )
         }
     }
 

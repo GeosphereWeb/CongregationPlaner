@@ -78,6 +78,19 @@ fun SpeedDialFab(
     }
 }
 
+/** Plain „+“ FAB without a menu, in the same lavender as the [SpeedDialFab]; ignores taps while [enabled] is `false`. */
+@Composable
+fun AddFab(onClick: () -> Unit, contentDescription: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    FloatingActionButton(
+        onClick = { if (enabled) onClick() },
+        modifier = modifier,
+        containerColor = NightColors.Lavender,
+        contentColor = NightColors.HeaderTop,
+    ) {
+        Icon(addIcon, contentDescription = contentDescription)
+    }
+}
+
 private const val OPEN_ROTATION = 45f
 
 // Das Plus aus den Material Symbols (Apache 2.0).
@@ -95,8 +108,11 @@ private val addIcon = ImageVector.Builder(
 @ThemePreviews
 @Composable
 private fun SpeedDialFabPreview() = NightPreviewWrapper {
-    SpeedDialFab(
-        items = listOf(SpeedDialItem("Alle Termine 2026 anlegen") {}, SpeedDialItem("Termin anlegen") {}),
-        contentDescription = "Termine anlegen",
-    )
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SpeedDialFab(
+            items = listOf(SpeedDialItem("Alle Termine 2026 anlegen") {}, SpeedDialItem("Termin anlegen") {}),
+            contentDescription = "Termine anlegen",
+        )
+        AddFab(onClick = {}, contentDescription = "Redner hinzufügen")
+    }
 }

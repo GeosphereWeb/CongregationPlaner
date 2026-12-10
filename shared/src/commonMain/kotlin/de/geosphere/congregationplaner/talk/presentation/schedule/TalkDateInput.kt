@@ -35,7 +35,6 @@ internal fun TalkDateInput(date: LocalDate, label: String = "Datum", onDateChang
         label = { Text(label) },
         modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true },
         readOnly = true,
-        supportingText = { Text("Tippen, um ein Datum auszuwählen.") },
         trailingIcon = { TextButton(onClick = { showDatePicker = true }) { Text("Wählen") } },
         singleLine = true,
     )

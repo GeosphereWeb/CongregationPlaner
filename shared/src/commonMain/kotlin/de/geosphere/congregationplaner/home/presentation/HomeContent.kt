@@ -83,12 +83,14 @@ internal fun HomeContent(
                     )
                 }
                 state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Text(
-                    firebaseStatus,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NightColors.OnBackgroundMuted,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
+                if (firebaseStatus.isNotEmpty()) {
+                    Text(
+                        firebaseStatus,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NightColors.OnBackgroundMuted,
+                        modifier = Modifier.padding(top = 16.dp),
+                    )
+                }
             }
         }
     }

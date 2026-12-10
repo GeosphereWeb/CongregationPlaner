@@ -4,10 +4,11 @@ import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import kotlinx.datetime.LocalDate
 
 /** Die vier Hauptbereiche der App (Leiste unten auf dem Handy, seitlich auf Tablet und Desktop). */
-enum class TopLevelDestination(val label: String) {
+/** [navLabel] is the short label of the bottom bar, which has room for one line only. */
+enum class TopLevelDestination(val label: String, val navLabel: String = label) {
     HOME("Home"),
     CONGREGATION("Versammlung"),
-    GLOBAL_ADMIN("Globale Verwaltung"),
+    GLOBAL_ADMIN("Globale Verwaltung", navLabel = "Global"),
     SETTINGS("Einstellungen"),
 }
 

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -23,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
@@ -31,6 +29,7 @@ import de.geosphere.congregationplaner.presentation.components.rememberListDetai
 import de.geosphere.congregationplaner.theming.AppTheme
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.button.AddFab
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
 
@@ -104,11 +103,12 @@ internal fun CongregationMetadataContent(
         }
         // On a phone the editor covers the list; the FAB would overlay it there.
         if (state.permissions.canCreate && (!singlePane || state.editor == null)) {
-            FloatingActionButton(
-                onClick = { if (!state.isLoading && !isBusy) actions.onCreate() },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-                    .semantics { contentDescription = "Versammlung hinzufügen" },
-            ) { Text("+", style = MaterialTheme.typography.headlineMedium) }
+            AddFab(
+                onClick = actions.onCreate,
+                contentDescription = "Versammlung hinzufügen",
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                enabled = !state.isLoading && !isBusy,
+            )
         }
     }
 

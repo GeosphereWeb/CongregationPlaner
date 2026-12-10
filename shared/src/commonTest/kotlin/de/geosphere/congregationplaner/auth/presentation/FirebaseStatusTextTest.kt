@@ -9,6 +9,6 @@ class FirebaseStatusTextTest {
         assertEquals("Firebase wird initialisiert...", firebaseStatusText(ready = null, online = false))
         assertEquals("Firebase nicht konfiguriert", firebaseStatusText(ready = false, online = true))
         assertEquals("Keine Internetverbindung", firebaseStatusText(ready = true, online = false))
-        assertEquals("Firebase verfügbar", firebaseStatusText(ready = true, online = true))
+        assertEquals("", firebaseStatusText(ready = true, online = true))
     }
 }

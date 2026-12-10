@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -48,6 +46,7 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
+import de.geosphere.congregationplaner.ui.button.AddFab
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
@@ -203,11 +202,12 @@ internal fun OrganizationContent(
         }
         // Auf dem Handy verdeckt der Editor die Liste; dort würde der FAB ihn überlagern.
         if (state.canManage && (!singlePane || state.editor == null)) {
-            FloatingActionButton(
-                onClick = { if (!state.isLoading && !isBusy) actions.onCreate() },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-                    .semantics { contentDescription = "${level.label} hinzufügen" },
-            ) { Text("+", style = MaterialTheme.typography.headlineMedium) }
+            AddFab(
+                onClick = actions.onCreate,
+                contentDescription = "${level.label} hinzufügen",
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                enabled = !state.isLoading && !isBusy,
+            )
         }
     }
 
