@@ -126,7 +126,7 @@ class TableExportsTest {
     fun `talk list export goes back into the import unchanged`() {
         val table = exportTalkCatalog(talks.reversed())
 
-        assertAllSkipped(planTalkCatalog(table, talks))
+        assertAllSkipped(planTalkCatalog(table, talks, LocalDate(2026, 12, 10)))
         assertEquals(listOf("Nummer", "Titel", "Gültig ab", "Gültig bis"), table.headers)
         assertEquals(listOf("12", "13", "13"), table.rows.map { it.text("Nummer") })
         assertEquals(listOf("Zwölf", "Dreizehn", "Neu"), table.rows.map { it.text("Titel") })

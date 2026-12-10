@@ -29,7 +29,11 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 
 /**
  * The four source files of the old planning tool. Week events and talks belong to a country (ADR-0034): a global admin
@@ -83,6 +87,7 @@ class PrepareImportUseCase(
         source: ImportSource,
         table: ImportTable,
         country: CountryRef? = null,
+        today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     ): Result<PreparedImport> = try {
         Result.success(
             when (source) {
@@ -92,7 +97,7 @@ class PrepareImportUseCase(
                     country ?: throw MissingImportCountryException(),
                 )
                 ImportSource.TALK_CATALOG ->
-                    prepareTalkCatalog(user, table, country ?: throw MissingImportCountryException())
+                    prepareTalkCatalog(user, table, country ?: throw MissingImportCountryException(), today)
                 ImportSource.SPEAKERS -> prepareSpeakers(user, table)
                 ImportSource.SCHEDULE -> prepareSchedule(user, table)
             },
@@ -110,8 +115,13 @@ class PrepareImportUseCase(
         }
     }
 
-    private suspend fun prepareTalkCatalog(user: AppUser, table: ImportTable, country: CountryRef): PreparedImport {
-        val plan = planTalkCatalog(table, catalog.observeTalks(country).first())
+    private suspend fun prepareTalkCatalog(
+        user: AppUser,
+        table: ImportTable,
+        country: CountryRef,
+        today: LocalDate,
+    ): PreparedImport {
+        val plan = planTalkCatalog(table, catalog.observeTalks(country).first(), today)
         return PreparedImport(listOf(plan.summary("Vorträge")), plan.errors, emptyList()) {
             importReference(user, country, ImportPlan(emptyList(), emptyList()), plan)
         }
