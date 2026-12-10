@@ -11,6 +11,7 @@ import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ReferenceDataImportTest {
     private fun table(vararg rows: Map<String, String>) =
@@ -58,7 +59,12 @@ class ReferenceDataImportTest {
     @Test
     fun talksAreCreatedUpdatedAndSkipped() {
         val existing = listOf(Talk(2, "Zwei"), Talk(3, "Drei alt"))
-        val plan = planTalkCatalog(table(talk("1", "Eins"), talk("2", "Zwei"), talk("3", "Drei")), existing)
+        val plan =
+            planTalkCatalog(
+                table(talk("1", "Eins"), talk("2", "Zwei"), talk("3", "Drei")),
+                existing,
+                LocalDate(2026, 12, 10),
+            )
         assertEquals(
             listOf(
                 PlanEntry(Talk(1, "Eins"), ImportKind.CREATE),
@@ -74,6 +80,7 @@ class ReferenceDataImportTest {
         val plan = planTalkCatalog(
             table(talk("12", "Neu", from = "01.03.2027"), talk("12", "Alt", to = "46446")),
             emptyList(),
+            LocalDate(2026, 12, 10),
         )
 
         val expected = Talk(
@@ -88,8 +95,8 @@ class ReferenceDataImportTest {
 
     @Test
     fun textAndSerialDatesAreTheSameDay() {
-        val text = planTalkCatalog(table(talk("1", "T", from = "01.03.2027")), emptyList())
-        val serial = planTalkCatalog(table(talk("1", "T", from = "46447")), emptyList())
+        val text = planTalkCatalog(table(talk("1", "T", from = "01.03.2027")), emptyList(), LocalDate(2026, 12, 10))
+        val serial = planTalkCatalog(table(talk("1", "T", from = "46447")), emptyList(), LocalDate(2026, 12, 10))
 
         assertEquals(LocalDate(2027, 3, 1), text.entries.single().item.versions.single().validFrom)
         assertEquals(text.entries, serial.entries)
@@ -100,6 +107,7 @@ class ReferenceDataImportTest {
         val plan = planTalkCatalog(
             table(talk("12", "A"), talk("13", "Gut"), talk("12", "A")),
             emptyList(),
+            LocalDate(2026, 12, 10),
         )
 
         assertEquals(listOf(ImportError(2, "Die Zeiträume von Vortrag 12 überschneiden sich")), plan.errors)
@@ -126,6 +134,7 @@ class ReferenceDataImportTest {
                 talk("7", "Ok"),
             ),
             emptyList(),
+            LocalDate(2026, 12, 10),
         )
 
         assertEquals(listOf(2, 3, 4, 5, 6, 7), plan.errors.map { it.row })
@@ -134,8 +143,36 @@ class ReferenceDataImportTest {
 
     @Test
     fun talksMissingFromTheFileAreKept() {
-        val plan = planTalkCatalog(table(talk("1", "Eins")), listOf(Talk(14, "Vierzehn")))
+        val plan = planTalkCatalog(table(talk("1", "Eins")), listOf(Talk(14, "Vierzehn")), LocalDate(2026, 12, 10))
 
         assertEquals(listOf(1), plan.entries.map { it.item.number })
+    }
+
+    @Test
+    fun anInactiveTalkOfTheOldFileEndsTheDayBeforeTheImport() {
+        val importDay = LocalDate(2026, 12, 10)
+        val rows = listOf("false", "FALSE", "0", "falsch").mapIndexed { i, active ->
+            talk("${i + 1}", "T") + ("Aktiv" to active)
+        } + listOf(
+            talk("5", "Aktiv") + ("Aktiv" to "true"),
+            talk("6", "Eigenes Ende", to = "31.01.2027") + ("Aktiv" to "false"),
+        )
+
+        val plan = planTalkCatalog(table(*rows.toTypedArray()), emptyList(), importDay)
+
+        val ends = plan.entries.associate { it.item.number to it.item.versions.single().validTo }
+        val dayBefore = LocalDate(2026, 12, 9)
+        assertEquals(
+            mapOf(
+                1 to dayBefore,
+                2 to dayBefore,
+                3 to dayBefore,
+                4 to dayBefore,
+                5 to null,
+                6 to LocalDate(2027, 1, 31),
+            ),
+            ends,
+        )
+        assertTrue(plan.errors.isEmpty())
     }
 }

@@ -13,7 +13,9 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkVersionProblem
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.talk.domain.model.sortedByStart
 import de.geosphere.congregationplaner.talk.domain.model.validateTalkVersions
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 
 private const val EVENT_ID_COLUMN = "ID_Wochenereignis"
 private const val EVENT_NAME_COLUMN = "Ereignis"
@@ -21,6 +23,10 @@ private const val TALK_NUMBER_COLUMN = "Nummer"
 private const val TALK_TITLE_COLUMN = "Titel"
 private const val TALK_VALID_FROM_COLUMN = "Gültig ab"
 private const val TALK_VALID_TO_COLUMN = "Gültig bis"
+
+// Column of the old Access export; "false" there withdraws the talk from the import day on.
+private const val TALK_ACTIVE_COLUMN = "Aktiv"
+private val INACTIVE_VALUES = setOf("false", "0", "falsch")
 
 // Source events after which the talk is dropped (decided in the import plan); all others keep it.
 internal val EVENTS_CANCELLING_TALK = setOf(
@@ -69,15 +75,16 @@ fun planWeekEvents(table: ImportTable, existing: List<WeekEvent>): WeekEventImpo
 /**
  * Maps `Export_tblVortaege` (`Nummer`, `Titel`, `Gültig ab`, `Gültig bis`) to the global talk list. Rows of one number
  * are the versions of that talk; the file is authoritative for every talk it contains, talks missing from it stay.
- * A faulty row or a faulty set of versions fails its whole talk only.
+ * A faulty row or a faulty set of versions fails its whole talk only. A row of an old file with `Aktiv` = false and no
+ * `Gültig bis` ends the day before [importDay].
  */
-fun planTalkCatalog(table: ImportTable, existing: List<Talk>): ImportPlan<Talk> {
+fun planTalkCatalog(table: ImportTable, existing: List<Talk>, importDay: LocalDate): ImportPlan<Talk> {
     val errors = mutableListOf<ImportError>()
     val failed = mutableSetOf<Int>()
     val rowsByNumber = linkedMapOf<Int, MutableList<Pair<Int, TalkVersion>>>()
     for (row in table.rows) {
         val number = row.text(TALK_NUMBER_COLUMN)?.toDoubleOrNull()?.toInt()?.takeIf { it in 1..Talk.MAX_NUMBER }
-        val version = runCatching { versionOf(row) }
+        val version = runCatching { versionOf(row, importDay) }
         when {
             number == null -> errors += ImportError(row.number, "Ungültige Vortragsnummer")
             version.isFailure -> {
@@ -106,10 +113,13 @@ fun planTalkCatalog(table: ImportTable, existing: List<Talk>): ImportPlan<Talk> 
     return ImportPlan(entries, errors.sortedBy { it.row })
 }
 
-private fun versionOf(row: ImportRow): TalkVersion {
+private fun versionOf(row: ImportRow, importDay: LocalDate): TalkVersion {
     val title = row.text(TALK_TITLE_COLUMN)?.trim()
     require(!title.isNullOrEmpty() && title.length <= TalkSlot.MAX_TALK_TITLE_LENGTH) { "Ungültiger Titel" }
-    return TalkVersion(title, importDate(row.text(TALK_VALID_FROM_COLUMN)), importDate(row.text(TALK_VALID_TO_COLUMN)))
+    val inactive = row.text(TALK_ACTIVE_COLUMN)?.trim()?.lowercase() in INACTIVE_VALUES
+    val validTo = importDate(row.text(TALK_VALID_TO_COLUMN))
+        ?: importDay.minus(1, DateTimeUnit.DAY).takeIf { inactive }
+    return TalkVersion(title, importDate(row.text(TALK_VALID_FROM_COLUMN)), validTo)
 }
 
 private val GERMAN_DATE = Regex("""(\d{1,2})\.(\d{1,2})\.(\d{4})""")
