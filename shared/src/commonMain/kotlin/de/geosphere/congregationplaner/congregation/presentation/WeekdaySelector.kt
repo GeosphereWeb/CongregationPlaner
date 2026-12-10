@@ -1,41 +1,21 @@
 package de.geosphere.congregationplaner.congregation.presentation
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.field.DropdownField
 
 @Composable
 internal fun WeekdaySelector(label: String, weekday: Int, onWeekdayChange: (Int) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium)
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(weekdayName(weekday))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            WEEKDAYS.forEach { (number, name) ->
-                DropdownMenuItem(
-                    text = { Text(name) },
-                    onClick = {
-                        onWeekdayChange(number)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
+    DropdownField(
+        label = label,
+        value = weekdayName(weekday),
+        options = WEEKDAYS,
+        optionText = { it.second },
+        onSelect = { onWeekdayChange(it.first) },
+    )
 }
 
 internal fun weekdayName(weekday: Int): String = WEEKDAYS.firstOrNull { it.first == weekday }?.second ?: "Ungültig"

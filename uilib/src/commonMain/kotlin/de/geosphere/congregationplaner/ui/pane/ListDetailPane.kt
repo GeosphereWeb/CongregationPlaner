@@ -1,5 +1,7 @@
 package de.geosphere.congregationplaner.ui.pane
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -125,20 +127,21 @@ fun ListPaneHeader(
     onToday: (() -> Unit)? = null,
     pageLabel: String? = null,
 ) {
-    // Filled buttons, so arrows and "today" are recognisable as something to press.
-    Row(
-        modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall, color = NightColors.OnBackground)
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = NightColors.OnBackgroundMuted)
-            }
+    // Filled buttons, so arrows and "today" are recognisable as something to press. They sit in their own row below
+    // the title, so a long title stays on one line on a phone.
+    val hasControls = onPrevious != null || onNext != null || onToday != null || pageLabel != null
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = NightColors.OnBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (subtitle != null) {
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = NightColors.OnBackgroundMuted)
         }
-        // The arrows sit on the line of the page (e.g. the year), "today" centred below it.
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (hasControls) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onPrevious != null) {
                     FilledTonalIconButton(onClick = onPrevious, modifier = Modifier.size(44.dp)) {
@@ -154,10 +157,11 @@ fun ListPaneHeader(
                         Icon(arrowBackIcon, nextDescription, Modifier.scale(scaleX = -1f, scaleY = 1f))
                     }
                 }
-            }
-            if (onToday != null) {
-                FilledTonalIconButton(onClick = onToday, modifier = Modifier.padding(top = 4.dp).size(40.dp)) {
-                    Icon(todayIcon, contentDescription = "Heute")
+                if (onToday != null) {
+                    Spacer(Modifier.weight(1f))
+                    FilledTonalIconButton(onClick = onToday, modifier = Modifier.size(44.dp)) {
+                        Icon(todayIcon, contentDescription = "Heute")
+                    }
                 }
             }
         }
