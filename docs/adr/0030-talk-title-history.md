@@ -1,7 +1,7 @@
 # ADR-0030: Titelhistorie der Vortragsliste
 
 ## Status
-Accepted
+Superseded by [ADR-0046](0046-talk-title-versions-with-validity.md)
 
 ## Context
 Die Titel der Vorträge in der globalen Vortragsliste (ADR-0003) ändern sich gelegentlich zu einem bestimmten Stichtag. Termine speichern Nummer und Titel als Momentaufnahme (ADR-0002); gehaltene Vorträge sollen ihren damaligen Titel behalten, geplante Termine ab dem Stichtag aber den neuen. Bisher gab es nur einen Titel; eine Änderung wirkte erst bei der nächsten Auswahl und nur, wenn der Planer neu auswählte.

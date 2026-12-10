@@ -3,8 +3,10 @@ package de.geosphere.congregationplaner.importer.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.geosphere.congregationplaner.importer.data.ImportFileSource
+import de.geosphere.congregationplaner.importer.domain.export.ExportFile
 import de.geosphere.congregationplaner.importer.domain.export.ExportKind
 import de.geosphere.congregationplaner.importer.domain.export.ExportTableUseCase
+import de.geosphere.congregationplaner.importer.domain.export.ExportTalkCatalogUseCase
 import de.geosphere.congregationplaner.importer.domain.model.ImportReport
 import de.geosphere.congregationplaner.importer.domain.usecase.ImportSource
 import de.geosphere.congregationplaner.importer.domain.usecase.MissingImportCountryException
@@ -17,6 +19,7 @@ import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataP
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -61,6 +64,8 @@ data class ImportUiState(
     val exportKinds: List<ExportKind> = emptyList(),
     /** The years offered for the schedule export: the current and the next one. */
     val exportYears: List<Int> = emptyList(),
+    /** Whether the global admin may export the talk list of the chosen country here. */
+    val canExportTalkCatalog: Boolean = false,
     /** The file name of the last saved export, to confirm it. */
     val savedFile: String? = null,
 ) {
@@ -81,6 +86,10 @@ data class ImportUiState(
     val needsCountry: Boolean get() = allowedSources.any { it.needsGlobalAdmin }
 }
 
+/** The exports the import page offers: the planner's tables and the global admin's talk list. */
+@Inject
+class ImportExports(val table: ExportTableUseCase, val talkCatalog: ExportTalkCatalogUseCase)
+
 /** Drives the import: choose a file, preview what will happen, confirm, show the report. */
 @Inject
 class ImportViewModel(
@@ -89,7 +98,7 @@ class ImportViewModel(
     private val referencePolicy: TalkReferenceDataPolicy,
     private val schedulePolicy: TalkSchedulePermissionPolicy,
     listCountries: ListCountriesUseCase,
-    private val exportTable: ExportTableUseCase,
+    private val exports: ImportExports,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(ImportUiState())
     val uiState = mutableUiState.asStateFlow()
@@ -110,12 +119,20 @@ class ImportViewModel(
     ) {
         currentUser = user
         val available = fileSource.isAvailable
-        val allowed = if (available) ImportSource.entries.filter { canImport(user, it, area) } else emptyList()
+        val allowed = if (available) {
+            ImportSource.entries.filter {
+                it.allowedFor(user, area, referencePolicy, schedulePolicy)
+            }
+        } else {
+            emptyList()
+        }
         val exports = available && area == ImportArea.TALK_PLANNING && schedulePolicy.canPlanTalks(user)
+        val catalogExport = available && area == ImportArea.SETTINGS && referencePolicy.canManage(user)
         mutableUiState.update { state ->
             state.copy(
                 allowedSources = allowed,
                 exportKinds = if (exports) ExportKind.entries else emptyList(),
+                canExportTalkCatalog = catalogExport,
                 exportYears = listOf(today.year, today.year + 1),
                 step = state.step.takeUnless { it is ImportStep.Preview && it.pending.source !in allowed }
                     ?: ImportStep.Idle,
@@ -124,28 +141,19 @@ class ImportViewModel(
         if (mutableUiState.value.needsCountry) countries.load(user.congregation)
     }
 
-    private fun canImport(user: AppUser, source: ImportSource, area: ImportArea) = when (area) {
-        ImportArea.SETTINGS -> source.needsGlobalAdmin && referencePolicy.canManage(user)
-        ImportArea.TALK_PLANNING -> !source.needsGlobalAdmin && schedulePolicy.canPlanTalks(user)
-    }
-
     /** Saves [kind] (for the schedule: the slots of [year]) as an `.xlsx` file the user picks. */
     fun export(kind: ExportKind, year: Int) {
         val user = currentUser
-        if (user == null || mutableUiState.value.isBusy || kind !in mutableUiState.value.exportKinds) return
-        mutableUiState.update { it.copy(isBusy = true, errorMessage = null, savedFile = null) }
-        viewModelScope.launch {
-            val file = exportTable(user, kind, year).getOrElse {
-                return@launch fail("Der Export konnte nicht erstellt werden: ${it.message}")
-            }
-            fileSource.saveTable(file.fileName, file.table, file.dateHeaders)
-                .onSuccess { saved ->
-                    mutableUiState.update {
-                        it.copy(isBusy = false, savedFile = file.fileName.takeIf { saved })
-                    }
-                }
-                .onFailure { fail("Die Datei konnte nicht gespeichert werden: ${it.message}") }
-        }
+        if (user == null || kind !in mutableUiState.value.exportKinds) return
+        mutableUiState.saveExport(viewModelScope, fileSource) { exports.table(user, kind, year) }
+    }
+
+    /** Saves the talk list of the chosen country with its title versions (global admin, settings). */
+    fun exportTalkCatalog() {
+        val user = currentUser
+        val country = mutableUiState.value.country.selected
+        if (user == null || country == null || !mutableUiState.value.canExportTalkCatalog) return
+        mutableUiState.saveExport(viewModelScope, fileSource) { exports.talkCatalog(user, country) }
     }
 
     fun dismissSaved() = mutableUiState.update { it.copy(savedFile = null) }
@@ -195,4 +203,32 @@ class ImportViewModel(
     fun dismissError() = mutableUiState.update { it.copy(errorMessage = null) }
 
     private fun fail(message: String) = mutableUiState.update { it.copy(isBusy = false, errorMessage = message) }
+}
+
+/** Imports into a country belong to the global admin in the settings, the others to the talk planner's tab. */
+private fun ImportSource.allowedFor(
+    user: AppUser,
+    area: ImportArea,
+    reference: TalkReferenceDataPolicy,
+    schedule: TalkSchedulePermissionPolicy,
+) = when (area) {
+    ImportArea.SETTINGS -> needsGlobalAdmin && reference.canManage(user)
+    ImportArea.TALK_PLANNING -> !needsGlobalAdmin && schedule.canPlanTalks(user)
+}
+
+/** Creates an export and saves it as an `.xlsx` file the user picks; the state shows busy, success or the error. */
+private fun MutableStateFlow<ImportUiState>.saveExport(
+    scope: CoroutineScope,
+    fileSource: ImportFileSource,
+    create: suspend () -> Result<ExportFile>,
+) {
+    if (value.isBusy) return
+    update { it.copy(isBusy = true, errorMessage = null, savedFile = null) }
+    scope.launch {
+        val failed = { message: String -> update { it.copy(isBusy = false, errorMessage = message) } }
+        val file = create().getOrElse { return@launch failed("Der Export konnte nicht erstellt werden: ${it.message}") }
+        fileSource.saveTable(file.fileName, file.table, file.dateHeaders)
+            .onSuccess { saved -> update { it.copy(isBusy = false, savedFile = file.fileName.takeIf { saved }) } }
+            .onFailure { failed("Die Datei konnte nicht gespeichert werden: ${it.message}") }
+    }
 }

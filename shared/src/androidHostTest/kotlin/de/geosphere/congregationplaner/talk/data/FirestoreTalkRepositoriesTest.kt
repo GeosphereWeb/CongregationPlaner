@@ -16,7 +16,7 @@ import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.testing.assertFailure
 import de.geosphere.congregationplaner.testing.failedTask
@@ -312,25 +312,30 @@ class FirestoreTalkRepositoriesTest {
 
     @Test
     fun `talk catalog maps documents and skips ids that are not a talk number`(): Unit = withMockedLog {
-        val changes = listOf(
-            mapOf("validFrom" to "2027-01-01", "title" to "Neuer Titel"),
-            mapOf("validFrom" to "kein Datum", "title" to "Übersprungen"),
+        val versions = listOf(
+            mapOf("title" to "Der Weg zum Glück", "validTo" to "2026-12-31"),
+            mapOf("title" to "Neuer Titel", "validFrom" to "2027-01-01"),
+            mapOf("validFrom" to "2027-01-01"),
             "kein Eintrag",
         )
-        val active = catalogDocument("12", "Der Weg zum Glück", true, changes)
-        val paused = catalogDocument("7", "Pausiert", false)
-        val defaults = catalogDocument("9", null, null)
-        val notANumber = catalogDocument("abc", "Ungültig", true)
-        val zero = catalogDocument("0", "Null", true)
-        emitSnapshot(collection, querySnapshot(active, paused, defaults, notANumber, zero), null)
+        val valid = catalogDocument("12", versions)
+        val empty = catalogDocument("7", emptyList<Any>())
+        val missing = catalogDocument("9", null)
+        val notANumber = catalogDocument("abc", versions)
+        val zero = catalogDocument("0", versions)
+        emitSnapshot(collection, querySnapshot(valid, empty, missing, notANumber, zero), null)
 
         val talks = runBlocking { FirestoreTalkCatalogRepository(firestore).observeTalks(congregation.country).first() }
 
         assertEquals(
             listOf(
-                Talk(12, "Der Weg zum Glück", true, listOf(TalkTitleChange(LocalDate(2027, 1, 1), "Neuer Titel"))),
-                Talk(7, "Pausiert", false),
-                Talk(9, "", true),
+                Talk(
+                    12,
+                    listOf(
+                        TalkVersion("Der Weg zum Glück", validTo = LocalDate(2026, 12, 31)),
+                        TalkVersion("Neuer Titel", validFrom = LocalDate(2027, 1, 1)),
+                    ),
+                ),
             ),
             talks,
         )
@@ -361,16 +366,9 @@ class FirestoreTalkRepositoriesTest {
         }
     }
 
-    private fun catalogDocument(
-        id: String,
-        title: String?,
-        active: Boolean?,
-        titleChanges: Any? = null,
-    ): DocumentSnapshot = mockk {
+    private fun catalogDocument(id: String, versions: Any?): DocumentSnapshot = mockk {
         every { this@mockk.id } returns id
-        every { getString("title") } returns title
-        every { getBoolean("active") } returns active
-        every { this@mockk.get("titleChanges") } returns titleChanges
+        every { this@mockk.get("versions") } returns versions
     }
 
     private fun querySnapshot(vararg documents: DocumentSnapshot): QuerySnapshot = mockk {

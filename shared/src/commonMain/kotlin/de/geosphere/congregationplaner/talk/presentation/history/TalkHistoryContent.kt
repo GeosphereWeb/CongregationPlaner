@@ -36,6 +36,7 @@ import de.geosphere.congregationplaner.presentation.components.rememberListDetai
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.usecase.TalkHistoryRow
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyChip
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyStripe
@@ -145,7 +146,7 @@ internal fun TalkHistoryContent(
                                 PaneAdaptedValue.Hidden,
                             onBack = actions.onClose,
                         ) {
-                            TalkHistoryDetail(state, actions.onCreateRequest)
+                            TalkHistoryDetail(state, actions.onCreateRequest, today)
                         }
                     }
                 },
@@ -193,7 +194,7 @@ private fun TalkHistoryList(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.isSearching) {
-            speakerResults(state, actions)
+            speakerResults(state, actions, today)
             return@LazyColumn
         }
         if (state.rows.isEmpty()) item { EmptyState("Noch keine Vorträge in der Liste.") }
@@ -228,13 +229,13 @@ private fun TalkRowCard(row: TalkHistoryRow, state: TalkHistoryUiState, actions:
     ) {
         val badge = row.badge(today)
         Row(
-            modifier = Modifier.height(IntrinsicSize.Min).alpha(historyRowAlpha(row.talk)),
+            modifier = Modifier.height(IntrinsicSize.Min).alpha(historyRowAlpha(row.talk, today)),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RecencyStripe(badge.level)
             Column(Modifier.weight(1f)) {
-                Text("${row.talk.number} – ${row.talk.title}", style = MaterialTheme.typography.titleMedium)
+                Text("${row.talk.number} – ${row.talk.titleOn(today)}", style = MaterialTheme.typography.titleMedium)
                 val last = row.entry?.lastHeldOn
                 Text(if (last == null) "noch nie gehalten" else "zuletzt ${last.toDisplayText()}")
             }
@@ -244,7 +245,7 @@ private fun TalkRowCard(row: TalkHistoryRow, state: TalkHistoryUiState, actions:
 }
 
 /** Je gefundenem Redner seine Vorträge mit den Tagen; ein Tipp öffnet den Vortrag. */
-private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: TalkHistoryActions) {
+private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: TalkHistoryActions, today: LocalDate) {
     val results = state.speakerResults
     if (results.isEmpty()) item { Text("Kein Redner gefunden.") }
     results.forEach { speaker ->
@@ -259,9 +260,9 @@ private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: Tal
                 actionsEnabled = true,
                 canDelete = false,
             ) {
-                Column(Modifier.alpha(historyRowAlpha(held.talk))) {
+                Column(Modifier.alpha(historyRowAlpha(held.talk, today))) {
                     Text(
-                        "${held.talkNumber} – ${held.talk?.title.orEmpty()}",
+                        "${held.talkNumber} – ${held.talk?.titleOn(today).orEmpty()}",
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(held.daysText())
@@ -273,7 +274,7 @@ private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: Tal
 
 /** Zeigt die Tage eines Vortrags; geändert werden sie nur in der Planung am Wochenende. */
 @Composable
-private fun TalkHistoryDetail(state: TalkHistoryUiState, onCreateRequest: (RequestTarget) -> Unit) {
+private fun TalkHistoryDetail(state: TalkHistoryUiState, onCreateRequest: (RequestTarget) -> Unit, today: LocalDate) {
     val row = state.selected
     if (row == null) {
         DetailPlaceholder("Wähle einen Vortrag aus, um zu sehen, wann er gehalten wurde.")
@@ -281,7 +282,7 @@ private fun TalkHistoryDetail(state: TalkHistoryUiState, onCreateRequest: (Reque
     }
     Card(modifier = Modifier.fillMaxWidth(), colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("${row.talk.number} – ${row.talk.title}", style = MaterialTheme.typography.titleMedium)
+            Text("${row.talk.number} – ${row.talk.titleOn(today)}", style = MaterialTheme.typography.titleMedium)
             val days = row.entry?.heldOn.orEmpty()
             if (days.isEmpty()) Text("Noch nie gehalten.")
             days.reversed().forEach { day ->
@@ -303,7 +304,12 @@ private fun TalkHistoryDetail(state: TalkHistoryUiState, onCreateRequest: (Reque
 @ThemePreviews
 @Composable
 private fun TalkHistoryContentPreview() = PreviewThemeWrapper {
-    val talks = listOf(Talk(1, "Beispielvortrag"), Talk(2, "Noch nie gehalten"), Talk(3, "Pausiert", active = false))
+    val talks =
+        listOf(
+            Talk(1, "Beispielvortrag"),
+            Talk(2, "Noch nie gehalten"),
+            Talk(3, listOf(TalkVersion("Pausiert", validTo = LocalDate(2000, 1, 1)))),
+        )
     TalkHistoryContent(
         state = previewState(
             talks = talks,
@@ -328,7 +334,7 @@ private fun TalkHistoryContentPreview() = PreviewThemeWrapper {
 private fun TalkHistorySearchPreview() = PreviewThemeWrapper {
     val talks = listOf(
         Talk(1, "Beispielvortrag"),
-        Talk(2, "Zweiter Vortrag", active = false),
+        Talk(2, listOf(TalkVersion("Zweiter Vortrag", validTo = LocalDate(2000, 1, 1)))),
         Talk(3, "Noch nie gehalten"),
     )
     TalkHistoryContent(

@@ -25,10 +25,12 @@ internal class FirestoreTalkCatalogRepository(private val firestore: FirebaseFir
         firestore.collection(country.talkCatalogPath).document(talk.number.toString())
             .set(
                 mapOf(
-                    "title" to talk.title,
-                    "active" to talk.active,
-                    "titleChanges" to talk.titleChanges.map {
-                        mapOf("validFrom" to it.validFrom.toString(), "title" to it.title)
+                    "versions" to talk.versions.map { version ->
+                        buildMap {
+                            put("title", version.title)
+                            version.validFrom?.let { put("validFrom", it.toString()) }
+                            version.validTo?.let { put("validTo", it.toString()) }
+                        }
                     },
                 ),
             )
@@ -48,12 +50,10 @@ private fun toTalkOrNull(document: DocumentSnapshot): Talk? {
         logFirestoreFailure("parse talk ${document.id}", IllegalArgumentException("Talk id must be a number."))
         return null
     }
-    return Talk(
-        number = number,
-        title = document.getString("title").orEmpty(),
-        active = document.getBoolean("active") ?: true,
-        titleChanges = (document.get("titleChanges") as? List<*>).orEmpty().mapNotNull { change ->
-            (change as? Map<*, *>)?.let { titleChangeOrNull(it["validFrom"] as? String, it["title"] as? String) }
-        },
-    )
+    val versions = (document.get("versions") as? List<*>).orEmpty().mapNotNull { version ->
+        (version as? Map<*, *>)?.let {
+            talkVersionOrNull(it["title"] as? String, it["validFrom"] as? String, it["validTo"] as? String)
+        }
+    }
+    return versions.takeIf { it.isNotEmpty() }?.let { Talk(number, it) }
 }

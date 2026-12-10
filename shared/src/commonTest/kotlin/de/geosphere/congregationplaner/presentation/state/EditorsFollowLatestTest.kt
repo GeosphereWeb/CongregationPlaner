@@ -14,6 +14,7 @@ import de.geosphere.congregationplaner.organization.presentation.management.foll
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.talk.presentation.directory.ExternalDirectoryEditor
@@ -68,10 +69,10 @@ class EditorsFollowLatestTest {
     @Test
     fun `talk editor`() {
         val old = Talk(7, "Alt")
-        val new = old.copy(title = "Neu")
-        val clean = TalkEditorState("7", "Alt", true, old)
+        val new = Talk(7, "Neu")
+        val clean = TalkEditorState("7", old)
         assertEquals(new, clean.latestFrom(listOf(new), isSaving = false))
-        assertNull(clean.copy(title = "Meins").latestFrom(listOf(new), isSaving = false))
+        assertNull(clean.copy(versions = listOf(TalkVersion("Meins"))).latestFrom(listOf(new), isSaving = false))
         assertNull(clean.latestFrom(listOf(new), isSaving = true))
     }
 

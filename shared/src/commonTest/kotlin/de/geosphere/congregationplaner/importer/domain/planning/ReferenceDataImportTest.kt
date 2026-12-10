@@ -1,11 +1,12 @@
 package de.geosphere.congregationplaner.importer.domain.planning
 
+import de.geosphere.congregationplaner.importer.domain.model.ImportError
 import de.geosphere.congregationplaner.importer.domain.model.ImportKind
 import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.importer.domain.model.PlanEntry
 import de.geosphere.congregationplaner.talk.domain.model.Talk
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -17,8 +18,10 @@ class ReferenceDataImportTest {
 
     private fun event(id: String, name: String) = mapOf("ID_Wochenereignis" to id, "Ereignis" to name)
 
-    private fun talk(number: String, title: String, active: String = "1") =
-        mapOf("Nummer" to number, "Titel" to title, "Aktiv" to active)
+    private fun talk(number: String, title: String, from: String = "", to: String = "") =
+        mapOf("Nummer" to number, "Titel" to title, "Gültig ab" to from, "Gültig bis" to to).filterValues {
+            it.isNotEmpty()
+        }
 
     @Test
     fun nameLessEventIsSkippedAndCancellingFlagFollowsTheName() {
@@ -53,12 +56,12 @@ class ReferenceDataImportTest {
     }
 
     @Test
-    fun talksAreCreatedUpdatedSkippedWithActiveFlag() {
+    fun talksAreCreatedUpdatedAndSkipped() {
         val existing = listOf(Talk(2, "Zwei"), Talk(3, "Drei alt"))
-        val plan = planTalkCatalog(table(talk("1", "Eins", "0"), talk("2", "Zwei"), talk("3", "Drei")), existing)
+        val plan = planTalkCatalog(table(talk("1", "Eins"), talk("2", "Zwei"), talk("3", "Drei")), existing)
         assertEquals(
             listOf(
-                PlanEntry(Talk(1, "Eins", false), ImportKind.CREATE),
+                PlanEntry(Talk(1, "Eins"), ImportKind.CREATE),
                 PlanEntry(Talk(2, "Zwei"), ImportKind.SKIP),
                 PlanEntry(Talk(3, "Drei"), ImportKind.UPDATE),
             ),
@@ -67,20 +70,72 @@ class ReferenceDataImportTest {
     }
 
     @Test
-    fun importKeepsTheTitleChangesOfAnExistingTalk() {
-        val changes = listOf(TalkTitleChange(LocalDate(2027, 1, 1), "Zwei neu"))
-        val plan = planTalkCatalog(table(talk("2", "Zwei")), listOf(Talk(2, "Zwei", titleChanges = changes)))
+    fun rowsOfOneNumberBecomeSortedVersions() {
+        val plan = planTalkCatalog(
+            table(talk("12", "Neu", from = "01.03.2027"), talk("12", "Alt", to = "46446")),
+            emptyList(),
+        )
 
-        assertEquals(PlanEntry(Talk(2, "Zwei", titleChanges = changes), ImportKind.SKIP), plan.entries.single())
+        val expected = Talk(
+            12,
+            listOf(
+                TalkVersion("Alt", validTo = LocalDate(2027, 2, 28)),
+                TalkVersion("Neu", validFrom = LocalDate(2027, 3, 1)),
+            ),
+        )
+        assertEquals(listOf(PlanEntry(expected, ImportKind.CREATE)), plan.entries)
     }
 
     @Test
-    fun invalidTalkRowsAreErrorsWithRowNumber() {
+    fun textAndSerialDatesAreTheSameDay() {
+        val text = planTalkCatalog(table(talk("1", "T", from = "01.03.2027")), emptyList())
+        val serial = planTalkCatalog(table(talk("1", "T", from = "46447")), emptyList())
+
+        assertEquals(LocalDate(2027, 3, 1), text.entries.single().item.versions.single().validFrom)
+        assertEquals(text.entries, serial.entries)
+    }
+
+    @Test
+    fun overlappingRowsFailTheirTalkOnly() {
         val plan = planTalkCatalog(
-            table(talk("0", "Null"), talk("abc", "x"), talk("5", ""), talk("6", "Ok"), talk("6", "Doppelt")),
+            table(talk("12", "A"), talk("13", "Gut"), talk("12", "A")),
             emptyList(),
         )
-        assertEquals(listOf(2, 3, 4, 6), plan.errors.map { it.row })
-        assertEquals(1, plan.count(ImportKind.CREATE))
+
+        assertEquals(listOf(ImportError(2, "Die Zeiträume von Vortrag 12 überschneiden sich")), plan.errors)
+        assertEquals(listOf(Talk(13, "Gut")), plan.entries.map { it.item })
+    }
+
+    @Test
+    fun eachInvalidTalkIsAnError() {
+        val plan = planTalkCatalog(
+            table(
+                talk("1", "T", from = "01.03.2027", to = "01.02.2027"),
+                talk("2", "T", from = "31.02.2027"),
+                talk("0", "Null"),
+                talk("abc", "x"),
+                talk("5", ""),
+                *Array(11) {
+                    talk(
+                        "6",
+                        "T$it",
+                        from = "${it + 1}.01.2027".padStart(10, '0'),
+                        to = "${it + 1}.01.2027".padStart(10, '0'),
+                    )
+                },
+                talk("7", "Ok"),
+            ),
+            emptyList(),
+        )
+
+        assertEquals(listOf(2, 3, 4, 5, 6, 7), plan.errors.map { it.row })
+        assertEquals(listOf(Talk(7, "Ok")), plan.entries.map { it.item })
+    }
+
+    @Test
+    fun talksMissingFromTheFileAreKept() {
+        val plan = planTalkCatalog(table(talk("1", "Eins")), listOf(Talk(14, "Vierzehn")))
+
+        assertEquals(listOf(1), plan.entries.map { it.item.number })
     }
 }

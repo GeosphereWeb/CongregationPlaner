@@ -1,7 +1,7 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
 import de.geosphere.congregationplaner.talk.domain.model.Talk
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,7 +10,13 @@ class TalkTitleLinesTest {
     private val today = LocalDate(2026, 12, 1)
     private val talks = listOf(
         Talk(12, "Der Weg zum Glück"),
-        Talk(45, "Alter Titel", titleChanges = listOf(TalkTitleChange(LocalDate(2026, 1, 1), "Neuer Titel"))),
+        Talk(
+            45,
+            listOf(
+                TalkVersion("Alter Titel", validTo = LocalDate(2025, 12, 31)),
+                TalkVersion("Neuer Titel", validFrom = LocalDate(2026, 1, 1)),
+            ),
+        ),
     )
 
     @Test
@@ -39,8 +45,11 @@ class TalkTitleLinesTest {
 
     @Test
     fun `selection replaces listed numbers and keeps unlisted ones sorted`() {
-        val withInactive = talks + Talk(7, "Pausiert", active = false)
-        assertEquals("7, 45, 999", withTalkSelection("999, 12, 7, abc", setOf(45), withInactive))
+        val withInactive = talks + Talk(7, listOf(TalkVersion("Pausiert", validTo = LocalDate(2000, 1, 1))))
+        assertEquals(
+            "7, 45, 999",
+            withTalkSelection("999, 12, 7, abc", setOf(45), withInactive, LocalDate(2026, 12, 6)),
+        )
     }
 
     @Test

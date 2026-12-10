@@ -8,6 +8,7 @@ import de.geosphere.congregationplaner.event.testing.FakeEventTypeRepository
 import de.geosphere.congregationplaner.importer.data.ImportFileSource
 import de.geosphere.congregationplaner.importer.domain.export.ExportKind
 import de.geosphere.congregationplaner.importer.domain.export.ExportTableUseCase
+import de.geosphere.congregationplaner.importer.domain.export.ExportTalkCatalogUseCase
 import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.importer.domain.usecase.ImportReferenceDataUseCase
@@ -79,7 +80,7 @@ class ImportViewModelTest {
     private val planning = TalkSchedulePermissionPolicy()
     private val talkTable = ImportTable(
         emptyList(),
-        listOf(ImportRow(2, mapOf("Nummer" to "1", "Titel" to "Eins", "Aktiv" to "1"))),
+        listOf(ImportRow(2, mapOf("Nummer" to "1", "Titel" to "Eins"))),
     )
 
     @BeforeTest
@@ -114,8 +115,15 @@ class ImportViewModelTest {
             ),
             ImportTalkScheduleUseCase(SaveTalkSlotUseCase(schedule, planning)),
         )
-        val export = ExportTableUseCase(planning, schedule, ObserveExternalDirectoryUseCase(directory), catalog)
-        return ImportViewModel(source, prepare, reference, planning, listCountries(*countries.toTypedArray()), export)
+        val export = ExportTableUseCase(planning, schedule, ObserveExternalDirectoryUseCase(directory))
+        return ImportViewModel(
+            source,
+            prepare,
+            reference,
+            planning,
+            listCountries(*countries.toTypedArray()),
+            ImportExports(export, ExportTalkCatalogUseCase(reference, catalog)),
+        )
     }
 
     @Test
@@ -130,10 +138,14 @@ class ImportViewModelTest {
 
         assertEquals(listOf(ImportSource.WEEK_EVENTS, ImportSource.TALK_CATALOG), admin.uiState.value.allowedSources)
         assertTrue(admin.uiState.value.exportKinds.isEmpty())
+        assertTrue(admin.uiState.value.canExportTalkCatalog)
+        assertTrue(
+            !plannerTab.uiState.value.canExportTalkCatalog && !plannerSettings.uiState.value.canExportTalkCatalog,
+        )
         // The planner's imports moved from the settings to the talk planning tab.
         assertTrue(plannerSettings.uiState.value.allowedSources.isEmpty())
         assertEquals(listOf(ImportSource.SPEAKERS, ImportSource.SCHEDULE), plannerTab.uiState.value.allowedSources)
-        assertEquals(ExportKind.entries, plannerTab.uiState.value.exportKinds)
+        assertEquals(listOf(ExportKind.SCHEDULE, ExportKind.SPEAKERS), plannerTab.uiState.value.exportKinds)
         assertTrue(adminTab.uiState.value.allowedSources.isEmpty() && adminTab.uiState.value.exportKinds.isEmpty())
         assertTrue(plain.uiState.value.allowedSources.isEmpty() && plain.uiState.value.exportKinds.isEmpty())
     }
@@ -240,7 +252,7 @@ class ImportViewModelTest {
         val model = viewModel(source).apply { onCurrentUserChanged(planner, ImportArea.TALK_PLANNING, today) }
 
         assertEquals(
-            listOf("Wochenplan 2026", "Wochenplan 2027", "Rednerliste", "Vortragsliste"),
+            listOf("Wochenplan 2026", "Wochenplan 2027", "Rednerliste"),
             model.uiState.value.exportOptions.map { it.label },
         )
         model.export(ExportKind.SCHEDULE, 2027)
@@ -256,7 +268,7 @@ class ImportViewModelTest {
         val source = FakeFileSource(Result.success(null)).apply { saveResult = Result.success(false) }
         val model = viewModel(source).apply { onCurrentUserChanged(planner, ImportArea.TALK_PLANNING, today) }
 
-        model.export(ExportKind.TALK_CATALOG, 2026)
+        model.export(ExportKind.SPEAKERS, 2026)
         assertNull(model.uiState.value.savedFile)
         assertNull(model.uiState.value.errorMessage)
 
@@ -272,6 +284,29 @@ class ImportViewModelTest {
         val model = viewModel(source).apply { onCurrentUserChanged(planner) }
 
         model.export(ExportKind.SCHEDULE, 2026)
+
+        assertTrue(source.saved.isEmpty())
+    }
+
+    @Test
+    fun `the global admin exports the talk list of the chosen country`() {
+        val source = FakeFileSource(Result.success(null))
+        catalog.talks.value = listOf(Talk(1, "Eins"))
+        val model = viewModel(source).apply { onCurrentUserChanged(globalAdmin) }
+
+        model.exportTalkCatalog()
+
+        assertEquals(listOf("Export_tblVortaege.xlsx" to setOf("Gültig ab", "Gültig bis")), source.saved)
+        assertEquals(listOf(testCountry.ref), catalog.countries.takeLast(1))
+        assertEquals("Export_tblVortaege.xlsx", model.uiState.value.savedFile)
+    }
+
+    @Test
+    fun `a talk planner cannot export the talk list`() {
+        val source = FakeFileSource(Result.success(null))
+        val model = viewModel(source).apply { onCurrentUserChanged(planner, ImportArea.TALK_PLANNING, today) }
+
+        model.exportTalkCatalog()
 
         assertTrue(source.saved.isEmpty())
     }

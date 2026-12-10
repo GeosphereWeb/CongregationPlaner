@@ -8,15 +8,18 @@ import de.geosphere.congregationplaner.organization.presentation.country.Country
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.state.followLatest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersionProblem
+import de.geosphere.congregationplaner.talk.domain.model.validateTalkVersions
 import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.CheckNewTalkNumberUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.CleanTalkNumberInputUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteTalkUseCase
-import de.geosphere.congregationplaner.talk.domain.usecase.EditTalkTitleChangesUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.EditTalkVersionsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveTalkUseCase
-import de.geosphere.congregationplaner.talk.domain.usecase.TalkTitleChangeEdit
+import de.geosphere.congregationplaner.talk.domain.usecase.TalkVersionEdit
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -36,37 +39,50 @@ import kotlin.time.Clock
  */
 data class TalkEditorState(
     val numberText: String,
-    val title: String,
-    val active: Boolean,
     val original: Talk? = null,
-    /** Spätere Titel mit dem Tag, ab dem sie gelten; [title] ist der ursprüngliche Titel. */
-    val titleChanges: List<TalkTitleChange> = original?.titleChanges.orEmpty(),
-    /** Ob sich noch eine Änderung hinzufügen lässt; entscheidet der [EditTalkTitleChangesUseCase]. */
-    val canAddTitleChange: Boolean = false,
+    /** Die Titelvarianten mit Gültigkeit; anfangs die des [original] oder eine leere. */
+    val versions: List<TalkVersion> = original?.versions ?: listOf(TalkVersion("")),
+    /** Ob sich eine Variante hinzufügen oder entfernen lässt; entscheidet der [EditTalkVersionsUseCase]. */
+    val canAddVersion: Boolean = false,
+    val canRemoveVersion: Boolean = false,
+    /** Warum die Varianten so nicht gespeichert werden können; `null` heißt gültig. */
+    val problem: TalkVersionProblem? = null,
 ) {
     val isNew: Boolean get() = original == null
-    val talk: Talk? get() = numberText.toIntOrNull()?.let { Talk(it, title, active, titleChanges) }
+    val talk: Talk? get() = numberText.toIntOrNull()?.let { Talk(it, versions) }
     val isDirty: Boolean get() = isNew || talk != original
 }
 
-/** Ändert die Titelhistorie des offenen Vortrags über den [EditTalkTitleChangesUseCase] (ADR-0025). */
-class TalkTitleChangesHolder(
+/** Der Hinweis im Editor, warum die Varianten so nicht gespeichert werden können. */
+internal fun talkVersionProblemText(problem: TalkVersionProblem): String = when (problem) {
+    TalkVersionProblem.NO_VERSIONS -> "Ein Vortrag braucht mindestens einen Titel."
+    TalkVersionProblem.TOO_MANY -> "Höchstens ${Talk.MAX_VERSIONS} Titelvarianten."
+    TalkVersionProblem.INVALID_TITLE ->
+        "Jeder Titel braucht 1 bis ${TalkSlot.MAX_TALK_TITLE_LENGTH} Zeichen."
+    TalkVersionProblem.END_BEFORE_START -> "„Gültig bis“ liegt vor „Gültig ab“."
+    TalkVersionProblem.OVERLAP -> "Die Zeiträume der Titel überschneiden sich."
+}
+
+/** Ändert die Varianten des offenen Vortrags über den [EditTalkVersionsUseCase] (ADR-0025). */
+class TalkVersionsHolder(
     private val state: MutableStateFlow<TalkCatalogUiState>,
-    private val editTitleChanges: EditTalkTitleChangesUseCase,
+    private val editVersions: EditTalkVersionsUseCase,
 ) {
-    fun edit(edit: TalkTitleChangeEdit) = state.update { current ->
+    fun edit(edit: TalkVersionEdit) = state.update { current ->
         val editor = current.editor
         if (current.isSaving || editor == null) {
             current
         } else {
-            val changes = editTitleChanges(Talk(0, editor.title, editor.active, editor.titleChanges), edit)
-            current.copy(editor = withFlags(editor.copy(titleChanges = changes)))
+            current.copy(editor = withFlags(editor.copy(versions = editVersions(editor.versions, edit))))
         }
     }
 
-    /** Der Editor mit den Angaben, die der UseCase über ihn entscheidet. */
-    fun withFlags(editor: TalkEditorState): TalkEditorState =
-        editor.copy(canAddTitleChange = editTitleChanges.canAdd(editor.titleChanges))
+    /** Der Editor mit den Angaben, die UseCase und Prüfung über ihn entscheiden. */
+    fun withFlags(editor: TalkEditorState): TalkEditorState = editor.copy(
+        canAddVersion = editVersions.canAdd(editor.versions),
+        canRemoveVersion = editVersions.canRemove(editor.versions),
+        problem = validateTalkVersions(editor.versions),
+    )
 }
 
 data class TalkCatalogUiState(
@@ -89,7 +105,7 @@ data class TalkCatalogUiState(
 class TalkInputUseCases(
     val cleanNumber: CleanTalkNumberInputUseCase,
     val checkNewNumber: CheckNewTalkNumberUseCase,
-    val editTitleChanges: EditTalkTitleChangesUseCase,
+    val editVersions: EditTalkVersionsUseCase,
 )
 
 /** Pflege der Vortragsliste eines Landes durch globale Administratoren; das Land wird zuerst gewählt. */
@@ -105,7 +121,7 @@ class TalkCatalogManagementViewModel(
     private val mutableUiState = MutableStateFlow(TalkCatalogUiState())
     val uiState = mutableUiState.asStateFlow()
 
-    val titleChanges = TalkTitleChangesHolder(mutableUiState, input.editTitleChanges)
+    val versions = TalkVersionsHolder(mutableUiState, input.editVersions)
 
     val countries = CountryChoiceHolder(
         viewModelScope,
@@ -141,13 +157,13 @@ class TalkCatalogManagementViewModel(
     fun newTalk() {
         val state = mutableUiState.value
         if (state.isSaving || !checkAllowed() || state.country.selected == null) return
-        val editor = titleChanges.withFlags(TalkEditorState("", "", active = true))
+        val editor = versions.withFlags(TalkEditorState(""))
         mutableUiState.update { it.copy(editor = editor, errorMessage = null) }
     }
 
     fun editTalk(talk: Talk) {
         if (mutableUiState.value.isSaving || !checkAllowed()) return
-        val editor = titleChanges.withFlags(TalkEditorState(talk.number.toString(), talk.title, talk.active, talk))
+        val editor = versions.withFlags(TalkEditorState(talk.number.toString(), talk))
         mutableUiState.update { it.copy(editor = editor, errorMessage = null) }
     }
 
@@ -157,7 +173,7 @@ class TalkCatalogManagementViewModel(
             if (state.isSaving) return@update state
             val number = if (editor.isNew) input.cleanNumber(editor.numberText) else null
             val next = editor.copy(numberText = number ?: editor.original?.number.toString())
-            state.copy(editor = titleChanges.withFlags(next))
+            state.copy(editor = versions.withFlags(next))
         }
     }
 
@@ -182,9 +198,7 @@ class TalkCatalogManagementViewModel(
         viewModelScope.launch {
             saveTalk(user, country, talk)
                 .onSuccess { saved ->
-                    val next = titleChanges.withFlags(
-                        TalkEditorState(saved.number.toString(), saved.title, saved.active, saved),
-                    )
+                    val next = versions.withFlags(TalkEditorState(saved.number.toString(), saved))
                     // Show the result at once; the snapshot flow can lag behind, especially on desktop.
                     mutableUiState.update {
                         val talks = (it.talks.filterNot { t -> t.number == saved.number } + saved)
@@ -237,9 +251,7 @@ class TalkCatalogManagementViewModel(
                     mutableUiState.update { state ->
                         val editor = state.editor?.let { e ->
                             e.latestFrom(talks, state.isSaving)
-                                ?.let { t ->
-                                    titleChanges.withFlags(TalkEditorState(t.number.toString(), t.title, t.active, t))
-                                }
+                                ?.let { t -> versions.withFlags(TalkEditorState(t.number.toString(), t)) }
                                 ?: e
                         }
                         state.copy(talks = talks, isLoading = false, editor = editor)

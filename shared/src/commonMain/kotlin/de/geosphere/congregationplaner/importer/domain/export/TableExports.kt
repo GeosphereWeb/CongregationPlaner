@@ -6,6 +6,7 @@ import de.geosphere.congregationplaner.importer.domain.planning.dateToExcelSeria
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.sortedByStart
 
 // The column names are the ones the import reads (see the planning files); the round-trip tests keep them in step.
 internal const val SCHEDULE_DATE = "Datum"
@@ -49,7 +50,9 @@ private val DIRECTORY_HEADERS = listOf(
     "Nummer",
 )
 
-private val CATALOG_HEADERS = listOf("Nummer", "Titel", "Aktiv")
+internal const val CATALOG_VALID_FROM = "Gültig ab"
+internal const val CATALOG_VALID_TO = "Gültig bis"
+private val CATALOG_HEADERS = listOf("Nummer", "Titel", CATALOG_VALID_FROM, CATALOG_VALID_TO)
 
 /** Rows numbered as in the file: the header is row 1. */
 private fun table(headers: List<String>, rows: List<Map<String, String?>>) = ImportTable(
@@ -118,10 +121,22 @@ fun exportSpeakerDirectory(directory: ExternalDirectory): ImportTable {
 /** A rating in half stars (7) as stars in the file ("3.5"); whole stars without a fraction ("3"). */
 private fun starsText(halves: Int): String = if (halves % 2 == 0) "${halves / 2}" else "${halves / 2}.5"
 
-/** The talk list in the columns of `Export_tblVortaege`, sorted by number; the title history is not part of it. */
+/**
+ * The talk list in the columns of `Export_tblVortaege`: one row per title version, sorted by number and start; the
+ * dates as Excel serials, open bounds empty.
+ */
 fun exportTalkCatalog(talks: List<Talk>): ImportTable = table(
     CATALOG_HEADERS,
-    talks.sortedBy { it.number }.map { talk ->
-        CATALOG_HEADERS.zip(listOf(talk.number.toString(), talk.title, flag(talk.active))).toMap()
+    talks.sortedBy { it.number }.flatMap { talk ->
+        talk.versions.sortedByStart().map { version ->
+            CATALOG_HEADERS.zip(
+                listOf(
+                    talk.number.toString(),
+                    version.title,
+                    version.validFrom?.let { dateToExcelSerial(it).toString() },
+                    version.validTo?.let { dateToExcelSerial(it).toString() },
+                ),
+            ).toMap()
+        }
     },
 )

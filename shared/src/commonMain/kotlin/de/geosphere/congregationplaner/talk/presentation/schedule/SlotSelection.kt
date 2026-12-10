@@ -14,9 +14,17 @@ internal fun TalkSlot.withWeekEvent(event: EventType?): TalkSlot = if (event == 
     copy(weekEventId = event.id, weekEventName = event.name, talkCancelled = event.cancelsTalk)
 }
 
-/** Nummer und Titel des Vortrags als Momentaufnahme; `null` entfernt ihn, ein inaktiver Vortrag ändert nichts. */
-internal fun TalkSlot.withTalk(talk: Talk?): TalkSlot =
-    if (talk != null && !talk.active) this else copy(talkNumber = talk?.number, talkTitle = talk?.title)
+/**
+ * Nummer und Titel des Vortrags am Termintag als Momentaufnahme; `null` entfernt ihn, ein an diesem Tag nicht
+ * verfügbarer Vortrag ändert nichts.
+ */
+internal fun TalkSlot.withTalk(talk: Talk?): TalkSlot = if (talk != null &&
+    !talk.isAvailableOn(date)
+) {
+    this
+} else {
+    copy(talkNumber = talk?.number, talkTitle = talk?.titleOn(date))
+}
 
 /** Ein frei eingetragener Vortrag, der nicht in der Liste steht: nur der Titel, ohne Nummer. */
 internal fun TalkSlot.withFreeTalk(title: String): TalkSlot = copy(talkNumber = null, talkTitle = title)

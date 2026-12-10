@@ -5,7 +5,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.Talk
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.testing.assertFailure
 import de.geosphere.congregationplaner.testing.failedTask
@@ -41,17 +41,19 @@ class FirestoreReferenceDataRepositoriesTest {
         every { reference.set(capture(fields)) } returns successTask<Void?>(null)
         val talk = Talk(
             12,
-            "Der Weg zum Glück",
-            active = false,
-            titleChanges = listOf(TalkTitleChange(LocalDate(2027, 1, 1), "Neuer Titel")),
+            listOf(
+                TalkVersion("Der Weg zum Glück", validTo = LocalDate(2026, 12, 31)),
+                TalkVersion("Neuer Titel", validFrom = LocalDate(2027, 1, 1)),
+            ),
         )
 
         assertEquals(talk, talkCatalog.save(country, talk).getOrThrow())
         assertEquals(
             mapOf(
-                "title" to "Der Weg zum Glück",
-                "active" to false,
-                "titleChanges" to listOf(mapOf("validFrom" to "2027-01-01", "title" to "Neuer Titel")),
+                "versions" to listOf(
+                    mapOf("title" to "Der Weg zum Glück", "validTo" to "2026-12-31"),
+                    mapOf("title" to "Neuer Titel", "validFrom" to "2027-01-01"),
+                ),
             ),
             fields.captured,
         )

@@ -6,6 +6,7 @@ import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.testing.FakeSpeakerRequestRepository
@@ -345,12 +346,19 @@ class TalkScheduleUseCasesTest {
 
     @Test
     fun `talk catalog is sorted by number and keeps inactive talks`() = runBlocking {
-        val catalog = FakeTalkCatalogRepository(listOf(Talk(30, "C"), Talk(2, "B", active = false), Talk(10, "A")))
+        val catalog =
+            FakeTalkCatalogRepository(
+                listOf(
+                    Talk(30, "C"),
+                    Talk(2, listOf(TalkVersion("B", validTo = LocalDate(2000, 1, 1)))),
+                    Talk(10, "A"),
+                ),
+            )
 
         val talks = ObserveTalkCatalogUseCase(catalog)(admin).first()
 
         assertEquals(listOf(2, 10, 30), talks.map { it.number })
-        assertEquals(false, talks.first().active)
+        assertEquals(false, talks.first().isAvailableOn(LocalDate(2026, 1, 1)))
         assertEquals(listOf(admin.congregation?.country), catalog.countries)
     }
 

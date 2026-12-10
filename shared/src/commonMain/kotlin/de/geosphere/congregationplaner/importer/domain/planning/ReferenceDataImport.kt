@@ -3,17 +3,24 @@ package de.geosphere.congregationplaner.importer.domain.planning
 import de.geosphere.congregationplaner.importer.domain.model.ImportError
 import de.geosphere.congregationplaner.importer.domain.model.ImportKind
 import de.geosphere.congregationplaner.importer.domain.model.ImportPlan
+import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.importer.domain.model.PlanEntry
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersionProblem
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
+import de.geosphere.congregationplaner.talk.domain.model.sortedByStart
+import de.geosphere.congregationplaner.talk.domain.model.validateTalkVersions
+import kotlinx.datetime.LocalDate
 
 private const val EVENT_ID_COLUMN = "ID_Wochenereignis"
 private const val EVENT_NAME_COLUMN = "Ereignis"
 private const val TALK_NUMBER_COLUMN = "Nummer"
 private const val TALK_TITLE_COLUMN = "Titel"
-private const val TALK_ACTIVE_COLUMN = "Aktiv"
+private const val TALK_VALID_FROM_COLUMN = "Gültig ab"
+private const val TALK_VALID_TO_COLUMN = "Gültig bis"
 
 // Source events after which the talk is dropped (decided in the import plan); all others keep it.
 internal val EVENTS_CANCELLING_TALK = setOf(
@@ -59,38 +66,71 @@ fun planWeekEvents(table: ImportTable, existing: List<WeekEvent>): WeekEventImpo
     return WeekEventImport(ImportPlan(entries, errors), idBySourceId)
 }
 
-/** Maps `Export_tblVortaege` (`Nummer`, `Titel`, `Aktiv`) to the global talk list. */
+/**
+ * Maps `Export_tblVortaege` (`Nummer`, `Titel`, `Gültig ab`, `Gültig bis`) to the global talk list. Rows of one number
+ * are the versions of that talk; the file is authoritative for every talk it contains, talks missing from it stay.
+ * A faulty row or a faulty set of versions fails its whole talk only.
+ */
 fun planTalkCatalog(table: ImportTable, existing: List<Talk>): ImportPlan<Talk> {
-    val entries = mutableListOf<PlanEntry<Talk>>()
     val errors = mutableListOf<ImportError>()
-    val seen = mutableSetOf<Int>()
+    val failed = mutableSetOf<Int>()
+    val rowsByNumber = linkedMapOf<Int, MutableList<Pair<Int, TalkVersion>>>()
     for (row in table.rows) {
-        val number = row.text(TALK_NUMBER_COLUMN)?.toDoubleOrNull()?.toInt()
-        val title = row.text(TALK_TITLE_COLUMN)
-        val error = when {
-            number == null || number !in 1..Talk.MAX_NUMBER -> "Ungültige Vortragsnummer"
-            title == null || title.length > TalkSlot.MAX_TALK_TITLE_LENGTH -> "Ungültiger Titel"
-            !seen.add(number) -> "Vortragsnummer $number kommt doppelt vor"
-            else -> null
+        val number = row.text(TALK_NUMBER_COLUMN)?.toDoubleOrNull()?.toInt()?.takeIf { it in 1..Talk.MAX_NUMBER }
+        val version = runCatching { versionOf(row) }
+        when {
+            number == null -> errors += ImportError(row.number, "Ungültige Vortragsnummer")
+            version.isFailure -> {
+                errors += ImportError(row.number, version.exceptionOrNull()?.message ?: "Ungültige Zeile")
+                failed += number
+            }
+            else -> rowsByNumber.getOrPut(number) { mutableListOf() } += row.number to version.getOrThrow()
         }
-        if (error != null || number == null || title == null) {
-            errors += ImportError(row.number, error ?: "Ungültige Zeile")
-            continue
+    }
+    val entries = rowsByNumber.filterKeys { it !in failed }.mapNotNull { (number, rows) ->
+        val versions = rows.map { it.second }.sortedByStart()
+        val problem = validateTalkVersions(versions)
+        if (problem != null) {
+            errors += ImportError(rows.first().first, problem.importText(number))
+            return@mapNotNull null
         }
+        val wanted = Talk(number, versions)
         val current = existing.firstOrNull { it.number == number }
-        // The source has no title history; changes kept in the app survive a new import.
-        val wanted = Talk(
-            number,
-            title,
-            row.text(TALK_ACTIVE_COLUMN)?.toDoubleOrNull() != 0.0,
-            current?.titleChanges.orEmpty(),
-        )
         val kind = when {
             current == null -> ImportKind.CREATE
-            current == wanted -> ImportKind.SKIP
+            current.copy(versions = current.versions.sortedByStart()) == wanted -> ImportKind.SKIP
             else -> ImportKind.UPDATE
         }
-        entries += PlanEntry(wanted, kind)
+        PlanEntry(wanted, kind)
     }
-    return ImportPlan(entries, errors)
+    return ImportPlan(entries, errors.sortedBy { it.row })
+}
+
+private fun versionOf(row: ImportRow): TalkVersion {
+    val title = row.text(TALK_TITLE_COLUMN)?.trim()
+    require(!title.isNullOrEmpty() && title.length <= TalkSlot.MAX_TALK_TITLE_LENGTH) { "Ungültiger Titel" }
+    return TalkVersion(title, importDate(row.text(TALK_VALID_FROM_COLUMN)), importDate(row.text(TALK_VALID_TO_COLUMN)))
+}
+
+private val GERMAN_DATE = Regex("""(\d{1,2})\.(\d{1,2})\.(\d{4})""")
+
+/** A date cell: an Excel serial or text `dd.MM.yyyy`; empty is an open bound. */
+private fun importDate(text: String?): LocalDate? {
+    val value = text?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    value.toDoubleOrNull()?.let { serial ->
+        return runCatching { excelSerialToDate(serial) }.getOrNull()
+            ?: invalidDate(value)
+    }
+    val (day, month, year) = GERMAN_DATE.matchEntire(value)?.destructured ?: invalidDate(value)
+    return runCatching { LocalDate(year.toInt(), month.toInt(), day.toInt()) }.getOrNull() ?: invalidDate(value)
+}
+
+private fun invalidDate(value: String): Nothing = throw IllegalArgumentException("Ungültiges Datum: $value")
+
+private fun TalkVersionProblem.importText(number: Int): String = when (this) {
+    TalkVersionProblem.NO_VERSIONS -> "Vortrag $number hat keinen Titel"
+    TalkVersionProblem.TOO_MANY -> "Vortrag $number hat mehr als ${Talk.MAX_VERSIONS} Titel"
+    TalkVersionProblem.INVALID_TITLE -> "Ungültiger Titel bei Vortrag $number"
+    TalkVersionProblem.END_BEFORE_START -> "Bei Vortrag $number liegt „Gültig bis“ vor „Gültig ab“"
+    TalkVersionProblem.OVERLAP -> "Die Zeiträume von Vortrag $number überschneiden sich"
 }

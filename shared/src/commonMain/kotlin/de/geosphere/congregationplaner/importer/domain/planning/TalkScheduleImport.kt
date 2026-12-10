@@ -112,7 +112,7 @@ private fun buildSlot(row: ImportRow, date: LocalDate, run: ScheduleRun): TalkSl
         val talk = context.catalog.firstOrNull { it.number == number }
         val title = row.text(TALK_TITLE)?.take(TalkSlot.MAX_TALK_TITLE_LENGTH)
         when {
-            talk != null -> slot = slot.copy(talkNumber = talk.number, talkTitle = talk.title)
+            talk != null -> slot = slot.copy(talkNumber = talk.number, talkTitle = talk.titleOn(slot.date))
             title != null -> {
                 slot = slot.copy(talkTitle = title)
                 run.warnings += ImportError(row.number, "Vortrag $number ist nicht in der Vortragsliste; nur der Titel")

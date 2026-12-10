@@ -20,6 +20,7 @@ import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
@@ -140,7 +141,7 @@ class TalkScheduleViewModelTest {
     private val maxMuster = Speaker("m1", "Muster", "Max")
 
     private val activeTalk = Talk(12, "Der Weg zum Glück")
-    private val pausedTalk = Talk(40, "Pausierter Vortrag", active = false)
+    private val pausedTalk = Talk(40, listOf(TalkVersion("Pausierter Vortrag", validTo = LocalDate(2000, 1, 1))))
 
     private lateinit var repository: FakeTalkScheduleRepository
     private lateinit var requests: FakeSpeakerRequestRepository
@@ -229,8 +230,8 @@ class TalkScheduleViewModelTest {
         assertEquals(40, check.inactiveNumber)
         assertEquals(listOf(12, 40), check.talksOnDate.map { it.number })
         assertEquals(
-            "Nr. 40 ist in der Vortragsliste nicht mehr aktiv; bitte prüfen, ob er noch gehalten wird.",
-            inactiveTalkHint(40),
+            "Nr. 40 ist am Termintag nicht verfügbar; bitte prüfen, ob er gehalten werden kann.",
+            unavailableTalkHint(40),
         )
     }
 

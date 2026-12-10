@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.testing.FakeDesktopLiveSource
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer
@@ -300,13 +300,13 @@ class FirestoreRestTalkRepositoriesTest {
         FakeResponse(
             200,
             """{"documents":[
-                {"name":"x/talkCatalog/12","fields":{"title":{"stringValue":"Der Weg zum Glück"},
-                    "titleChanges":{"arrayValue":{"values":[
-                        {"mapValue":{"fields":{"validFrom":{"stringValue":"2027-01-01"},
-                            "title":{"stringValue":"Neuer Titel"}}}},
-                        {"mapValue":{"fields":{"validFrom":{"stringValue":"kaputt"},
-                            "title":{"stringValue":"Übersprungen"}}}}]}}}},
-                {"name":"x/talkCatalog/7","fields":{"title":{"stringValue":"Pausiert"},"active":{"booleanValue":false}}},
+                {"name":"x/talkCatalog/12","fields":{"versions":{"arrayValue":{"values":[
+                    {"mapValue":{"fields":{"title":{"stringValue":"Der Weg zum Glück"},
+                        "validTo":{"stringValue":"2026-12-31"}}}},
+                    {"mapValue":{"fields":{"validFrom":{"stringValue":"2027-01-01"},
+                        "title":{"stringValue":"Neuer Titel"}}}},
+                    {"mapValue":{"fields":{"validFrom":{"stringValue":"2027-01-01"}}}}]}}}},
+                {"name":"x/talkCatalog/7","fields":{"versions":{"arrayValue":{"values":[]}}}},
                 {"name":"x/talkCatalog/abc","fields":{"title":{"stringValue":"Ungültig"}}},
                 {"name":"x/talkCatalog/0","fields":{"title":{"stringValue":"Null"}}}]}""",
         )
@@ -317,8 +317,13 @@ class FirestoreRestTalkRepositoriesTest {
 
         assertEquals(
             listOf(
-                Talk(12, "Der Weg zum Glück", true, listOf(TalkTitleChange(LocalDate(2027, 1, 1), "Neuer Titel"))),
-                Talk(7, "Pausiert", false),
+                Talk(
+                    12,
+                    listOf(
+                        TalkVersion("Der Weg zum Glück", validTo = LocalDate(2026, 12, 31)),
+                        TalkVersion("Neuer Titel", validFrom = LocalDate(2027, 1, 1)),
+                    ),
+                ),
             ),
             talks,
         )

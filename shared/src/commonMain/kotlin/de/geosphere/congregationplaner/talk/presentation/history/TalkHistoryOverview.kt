@@ -17,11 +17,12 @@ internal fun SpeakerTalkDays.daysText(): String = days.joinToString(", ") { it.t
 
 private const val INACTIVE_TALK_ALPHA = 0.5f
 
-/** Ein nicht aktiver Vortrag wird nicht mehr geplant und steht deshalb gedimmt in der Historie. */
-internal fun historyRowAlpha(talk: Talk?): Float = if (isInactive(talk)) INACTIVE_TALK_ALPHA else 1f
+/** Ein heute nicht verfügbarer Vortrag wird nicht geplant und steht deshalb gedimmt in der Historie. */
+internal fun historyRowAlpha(talk: Talk?, today: LocalDate): Float =
+    if (isInactive(talk, today)) INACTIVE_TALK_ALPHA else 1f
 
-/** True, wenn [talk] in der Vortragsliste steht, aber nicht mehr aktiv ist. */
-internal fun isInactive(talk: Talk?): Boolean = talk?.active == false
+/** True, wenn [talk] in der Vortragsliste steht, aber am [today] nicht verfügbar ist. */
+internal fun isInactive(talk: Talk?, today: LocalDate): Boolean = talk?.isAvailableOn(today) == false
 
 /** Der Chip „wie lange her“ zur Zeile: letzter Tag und Zahl aller Tage aus der Historie (CP-191). */
 internal fun TalkHistoryRow.badge(today: LocalDate): RecencyBadge =

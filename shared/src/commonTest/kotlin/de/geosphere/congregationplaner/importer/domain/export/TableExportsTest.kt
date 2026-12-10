@@ -15,7 +15,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -29,7 +29,13 @@ class TableExportsTest {
     private val kongress = EventType("k1", "Kreiskongress", cancelsTalk = true)
     private val talks = listOf(
         Talk(12, "Zwölf"),
-        Talk(13, "Dreizehn", active = false, titleChanges = listOf(TalkTitleChange(LocalDate(2026, 1, 1), "Neu"))),
+        Talk(
+            13,
+            listOf(
+                TalkVersion("Neu", validFrom = LocalDate(2026, 1, 1)),
+                TalkVersion("Dreizehn", validTo = LocalDate(2025, 12, 31)),
+            ),
+        ),
     )
     private val directory = ExternalDirectory(
         circuits = listOf(ExternalCircuit("c1", "Kreis Süd"), ExternalCircuit("c2", "Leerer Kreis")),
@@ -121,8 +127,11 @@ class TableExportsTest {
         val table = exportTalkCatalog(talks.reversed())
 
         assertAllSkipped(planTalkCatalog(table, talks))
-        assertEquals(listOf("12", "13"), table.rows.map { it.text("Nummer") })
-        assertEquals("0", table.rows[1].text("Aktiv"))
+        assertEquals(listOf("Nummer", "Titel", "Gültig ab", "Gültig bis"), table.headers)
+        assertEquals(listOf("12", "13", "13"), table.rows.map { it.text("Nummer") })
+        assertEquals(listOf("Zwölf", "Dreizehn", "Neu"), table.rows.map { it.text("Titel") })
+        assertEquals(listOf(null, null, "46023"), table.rows.map { it.text("Gültig ab") })
+        assertEquals(listOf(null, "46022", null), table.rows.map { it.text("Gültig bis") })
     }
 
     @Test
