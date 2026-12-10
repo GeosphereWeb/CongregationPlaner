@@ -4,7 +4,7 @@ import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkReferenceException
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataPolicy
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
@@ -36,9 +36,9 @@ class TalkReferenceUseCasesTest {
 
     @Test
     fun `global admin saves a talk with a trimmed title`() = runBlocking {
-        val saved = saveTalk(admin, country, Talk(12, "  Der Weg zum Glück  ", active = false)).getOrThrow()
+        val saved = saveTalk(admin, country, Talk(12, "  Der Weg zum Glück  ")).getOrThrow()
 
-        assertEquals(Talk(12, "Der Weg zum Glück", active = false), saved)
+        assertEquals(Talk(12, "Der Weg zum Glück"), saved)
         assertEquals(listOf(saved), catalog.savedTalks)
         assertEquals(listOf(country), catalog.countries)
     }
@@ -61,19 +61,20 @@ class TalkReferenceUseCasesTest {
     }
 
     @Test
-    fun `title changes are trimmed and sorted and must be valid`() = runBlocking {
-        val later = TalkTitleChange(LocalDate(2028, 1, 1), " Dritter ")
-        val earlier = TalkTitleChange(LocalDate(2027, 1, 1), "Zweiter")
+    fun `versions are trimmed and sorted and must be valid`() = runBlocking {
+        val later = TalkVersion(" Neu ", validFrom = LocalDate(2027, 1, 1))
+        val earlier = TalkVersion("Alt", validTo = LocalDate(2026, 12, 31))
 
-        val saved = saveTalk(admin, country, Talk(12, "Erster", titleChanges = listOf(later, earlier))).getOrThrow()
+        val saved = saveTalk(admin, country, Talk(12, listOf(later, earlier))).getOrThrow()
 
-        assertEquals(listOf(earlier, later.copy(title = "Dritter")), saved.titleChanges)
-        val sameDay = listOf(earlier, earlier.copy(title = "Anders"))
-        val tooMany = (1..Talk.MAX_TITLE_CHANGES + 1).map { TalkTitleChange(LocalDate(2027, 1, it), "T$it") }
-        listOf(sameDay, tooMany, listOf(earlier.copy(title = " "))).forEach { changes ->
-            assertIs<TalkReferenceException.InvalidTalk>(
-                saveTalk(admin, country, Talk(12, "Erster", titleChanges = changes)).exceptionOrNull(),
-            )
+        assertEquals(listOf(earlier, later.copy(title = "Neu")), saved.versions)
+        val overlap = listOf(earlier.copy(validTo = LocalDate(2027, 1, 1)), later)
+        val endBeforeStart = listOf(TalkVersion("T", LocalDate(2027, 2, 1), LocalDate(2027, 1, 1)))
+        val tooMany = (1..Talk.MAX_VERSIONS + 1).map {
+            TalkVersion("T$it", LocalDate(2027, 1, it), LocalDate(2027, 1, it))
+        }
+        listOf(overlap, endBeforeStart, tooMany, emptyList()).forEach { versions ->
+            assertIs<TalkReferenceException.InvalidTalk>(saveTalk(admin, country, Talk(12, versions)).exceptionOrNull())
         }
     }
 

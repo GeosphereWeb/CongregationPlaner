@@ -46,7 +46,7 @@ class TalkHistoryOverviewUseCasesTest {
         val max = result.single().talks
         assertEquals(listOf(1, 2, 4), max.map { it.talkNumber })
         assertEquals(listOf(d3, d1), max[1].days)
-        assertEquals("Zwei", max[1].talk?.title)
+        assertEquals("Zwei", max[1].talk?.versions?.single()?.title)
     }
 
     @Test

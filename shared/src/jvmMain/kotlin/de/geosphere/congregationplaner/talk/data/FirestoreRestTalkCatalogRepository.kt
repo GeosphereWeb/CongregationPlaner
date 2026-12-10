@@ -6,16 +6,14 @@ import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
 import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
-import de.geosphere.congregationplaner.firestore.firestoreBoolean
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.observeCollection
-import de.geosphere.congregationplaner.firestore.optionalBooleanField
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.Talk
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.repository.TalkCatalogRepository
 import kotlinx.coroutines.flow.Flow
 import java.net.http.HttpClient
@@ -33,33 +31,27 @@ internal class FirestoreRestTalkCatalogRepository(
 
     private fun talksOf(documents: List<FirestoreRestDocument>): List<Talk> = documents.mapNotNull { document ->
         document.id.toIntOrNull()?.takeIf { it >= 1 }?.let { number ->
-            Talk(
-                number = number,
-                title = document.fields.optionalStringField("title").orEmpty(),
-                active = document.fields.optionalBooleanField("active") ?: true,
-                titleChanges = document.fields.titleChanges(),
-            )
+            document.fields.versions().takeIf { it.isNotEmpty() }?.let { Talk(number, it) }
         }
     }
 
     override suspend fun save(country: CountryRef, talk: Talk): Result<Talk> = runCatchingIo {
-        val changes = JsonArray().apply {
-            talk.titleChanges.forEach { change ->
+        val versions = JsonArray().apply {
+            talk.versions.forEach { version ->
                 val fields = JsonObject().apply {
-                    add("validFrom", firestoreString(change.validFrom.toString()))
-                    add("title", firestoreString(change.title))
+                    add("title", firestoreString(version.title))
+                    version.validFrom?.let { add("validFrom", firestoreString(it.toString())) }
+                    version.validTo?.let { add("validTo", firestoreString(it.toString())) }
                 }
                 add(JsonObject().apply { add("mapValue", JsonObject().apply { add("fields", fields) }) })
             }
         }
         val body = firestoreFields(
             JsonObject().apply {
-                add("title", firestoreString(talk.title))
-                add("active", firestoreBoolean(talk.active))
                 add(
-                    "titleChanges",
+                    "versions",
                     JsonObject().apply {
-                        add("arrayValue", JsonObject().apply { add("values", changes) })
+                        add("arrayValue", JsonObject().apply { add("values", versions) })
                     },
                 )
             },
@@ -73,13 +65,17 @@ internal class FirestoreRestTalkCatalogRepository(
     }.map {}
 }
 
-private fun JsonObject.titleChanges(): List<TalkTitleChange> = get("titleChanges")?.takeIf { it.isJsonObject }
+private fun JsonObject.versions(): List<TalkVersion> = get("versions")?.takeIf { it.isJsonObject }
     ?.asJsonObject
     ?.getAsJsonObject("arrayValue")
     ?.getAsJsonArray("values")
     ?.mapNotNull { value ->
         value.asJsonObject.getAsJsonObject("mapValue")?.getAsJsonObject("fields")?.let { fields ->
-            titleChangeOrNull(fields.optionalStringField("validFrom"), fields.optionalStringField("title"))
+            talkVersionOrNull(
+                fields.optionalStringField("title"),
+                fields.optionalStringField("validFrom"),
+                fields.optionalStringField("validTo"),
+            )
         }
     }
     .orEmpty()

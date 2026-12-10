@@ -49,6 +49,7 @@ class ExportTableUseCase(
                 ExportKind.TALK_CATALOG -> ExportFile(
                     "Export_tblVortaege.xlsx",
                     exportTalkCatalog(catalog.observeTalks(congregation.country).first()),
+                    setOf(CATALOG_VALID_FROM, CATALOG_VALID_TO),
                 )
             },
         )

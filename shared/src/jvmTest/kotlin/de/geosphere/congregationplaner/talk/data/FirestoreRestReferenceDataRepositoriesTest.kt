@@ -2,7 +2,7 @@ package de.geosphere.congregationplaner.talk.data
 
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.Talk
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer.FakeResponse
@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FirestoreRestReferenceDataRepositoriesTest {
@@ -20,14 +21,15 @@ class FirestoreRestReferenceDataRepositoriesTest {
     private val countryPath = "region/EMEA/subregion/europe/branch/central-europe/country/de"
 
     @Test
-    fun `saveTalk patches the document of the number with title and active flag`() = runWithServer({
+    fun `saveTalk patches the document of the number with its versions`() = runWithServer({
         FakeResponse(200, "{}")
     }) { server ->
         val talk = Talk(
             12,
-            "Der Weg zum Glück",
-            active = false,
-            titleChanges = listOf(TalkTitleChange(LocalDate(2027, 1, 1), "Neuer Titel")),
+            listOf(
+                TalkVersion("Der Weg zum Glück", validTo = LocalDate(2026, 12, 31)),
+                TalkVersion("Neuer Titel", validFrom = LocalDate(2027, 1, 1)),
+            ),
         )
 
         assertEquals(
@@ -41,8 +43,9 @@ class FirestoreRestReferenceDataRepositoriesTest {
         assertEquals("PATCH", request.method)
         assertEquals("$documents/$countryPath/talkCatalog/12", request.path)
         assertTrue(request.body.contains(""""title":{"stringValue":"Der Weg zum Glück"}"""))
-        assertTrue(request.body.contains(""""active":{"booleanValue":false}"""))
+        assertTrue(request.body.contains(""""validTo":{"stringValue":"2026-12-31"}"""))
         assertTrue(request.body.contains(""""validFrom":{"stringValue":"2027-01-01"}"""))
+        assertFalse(request.body.contains("active"))
         assertTrue(request.body.contains(""""title":{"stringValue":"Neuer Titel"}"""))
     }
 

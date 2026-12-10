@@ -95,7 +95,7 @@ internal fun TalkCard(
             if (slot.talkCancelled) {
                 "Der Vortrag entfällt, eine Auswahl ist nicht nötig."
             } else {
-                inactiveNumber?.let(::inactiveTalkHint)
+                inactiveNumber?.let(::unavailableTalkHint)
             },
             historyTalk?.let { TALK_LINK_HINT },
         ),

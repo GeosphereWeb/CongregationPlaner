@@ -169,6 +169,7 @@ private fun NewRequestDialog(
     if (showTalkPicker) {
         TalkPickerDialog(
             talks = state.talks,
+            date = state.today,
             onSelect = { actions.onSelectTalk(it).also { showTalkPicker = false } },
             onDismiss = { showTalkPicker = false },
             onFreeEntry = { actions.onFreeTalk(it).also { showTalkPicker = false } },

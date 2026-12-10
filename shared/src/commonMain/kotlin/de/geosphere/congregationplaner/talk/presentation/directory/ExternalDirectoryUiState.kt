@@ -86,11 +86,11 @@ internal fun sortedTalkText(text: String): String {
 
 /**
  * Übernimmt die Auswahl [selected] aus der Vortragsliste in die Eingabe [text]: Nummern, die die Auswahl nicht zeigt
- * (nicht aktive oder unbekannte Vorträge), bleiben erhalten, Einträge ohne Zahl fallen weg; das Ergebnis ist
+ * (nicht verfügbare oder unbekannte Vorträge), bleiben erhalten, Einträge ohne Zahl fallen weg; das Ergebnis ist
  * aufsteigend sortiert.
  */
-internal fun withTalkSelection(text: String, selected: Set<Int>, talks: List<Talk>): String {
-    val listed = talks.filter { it.active }.map { it.number }.toSet()
+internal fun withTalkSelection(text: String, selected: Set<Int>, talks: List<Talk>, today: LocalDate): String {
+    val listed = talks.filter { it.isAvailableOn(today) }.map { it.number }.toSet()
     return sortedTalkText((talkNumbersIn(text).filterNot { it in listed } + selected).toText())
 }
 

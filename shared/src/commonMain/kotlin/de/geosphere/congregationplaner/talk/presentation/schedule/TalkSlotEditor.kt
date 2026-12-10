@@ -196,6 +196,7 @@ internal fun TalkSlotEditor(
         TalkPickerDialog(
             // Die Auswahl zeigt und übernimmt den Titel, der am Termintag gilt.
             talks = talkCheck.talksOnDate.offeredBy(slot.selectedSpeakerTalks(speakers, externalSpeakers)),
+            date = slot.date,
             onSelect = {
                 onSelectTalk(it)
                 showTalkPicker = false

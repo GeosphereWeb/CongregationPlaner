@@ -126,13 +126,13 @@ class DesktopLiveRepositoriesTest {
 
     @Test
     fun `talk reference data and requests`() = runBlocking {
-        val talks = source("12", "title" to "Gottes Wort")
+        val talks = source("12", "versions" to listOf(mapOf("title" to "Gottes Wort")))
         assertEquals(
             "Gottes Wort",
             FirestoreRestTalkCatalogRepository(
                 idTokenProvider = token,
                 live = talks,
-            ).observeTalks(country).first().single().title,
+            ).observeTalks(country).first().single().versions.single().title,
         )
         val weekEvents = source("w1", "name" to "Kongress")
         assertEquals(

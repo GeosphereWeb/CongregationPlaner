@@ -1,5 +1,5 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
-/** Hinweis am Termin, wenn sein Vortrag in der Vortragsliste nicht mehr aktiv ist. */
-internal fun inactiveTalkHint(number: Int): String =
-    "Nr. $number ist in der Vortragsliste nicht mehr aktiv; bitte prüfen, ob er noch gehalten wird."
+/** Hinweis am Termin, wenn sein Vortrag am Tag des Termins keine gültige Titelvariante hat (ADR-0046). */
+internal fun unavailableTalkHint(number: Int): String =
+    "Nr. $number ist am Termintag nicht verfügbar; bitte prüfen, ob er gehalten werden kann."

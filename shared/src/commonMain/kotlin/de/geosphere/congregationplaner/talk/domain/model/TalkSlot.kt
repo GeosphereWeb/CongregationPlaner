@@ -103,31 +103,44 @@ fun TalkSlot.talkLabel(): String? {
 }
 
 /**
- * Ein Vortrag aus der Vortragsliste des Landes (`…/country/{id}/talkCatalog/{Nummer}`).
- * Die Nummer bleibt stabil, und ein Vortrag kann zeitweise nicht [active] sein. Der Titel kann sich ändern:
- * [title] ist der ursprüngliche Titel, [titleChanges] sind die späteren Titel mit dem Tag, ab dem sie gelten.
+ * Ein Vortrag aus der Vortragsliste des Landes (`…/country/{id}/talkCatalog/{Nummer}`). Die Nummer bleibt stabil; der
+ * Vortrag besteht aus 1 bis [MAX_VERSIONS] Titelvarianten mit Gültigkeitszeitraum (ADR-0046). An einem Tag ohne
+ * gültige Variante ist er nicht verfügbar.
  */
-data class Talk(
-    val number: Int,
-    val title: String,
-    val active: Boolean = true,
-    val titleChanges: List<TalkTitleChange> = emptyList(),
-) {
-    /** Der Titel, der am [date] gilt: die letzte Änderung bis dahin, sonst der ursprüngliche [title]. */
-    fun titleOn(date: LocalDate): String =
-        titleChanges.filter { it.validFrom <= date }.maxByOrNull { it.validFrom }?.title ?: title
+data class Talk(val number: Int, val versions: List<TalkVersion>) {
+    /** Ein Vortrag mit einem unbefristeten Titel. */
+    constructor(number: Int, title: String) : this(number, listOf(TalkVersion(title)))
 
-    /** Der Vortrag mit dem Titel, der am [date] gilt, z. B. für die Auswahl an einem Termin. */
-    fun asOf(date: LocalDate): Talk = copy(title = titleOn(date))
+    /**
+     * Die Variante für den [date]: die, die den Tag abdeckt; sonst die zuletzt davor begonnene (z. B. nach einem
+     * Rückzug), sonst die früheste.
+     */
+    fun versionOn(date: LocalDate): TalkVersion {
+        val sorted = versions.sortedByStart()
+        return sorted.firstOrNull { it.covers(date) }
+            ?: sorted.lastOrNull { it.validFrom == null || it.validFrom <= date }
+            ?: sorted.first()
+    }
+
+    fun titleOn(date: LocalDate): String = versionOn(date).title
+
+    /** Ob eine Variante den [date] abdeckt. */
+    fun isAvailableOn(date: LocalDate): Boolean = versions.any { it.covers(date) }
+
+    /** Der Vortrag nur mit seiner Variante am [date], z. B. für die Auswahl an einem Termin. */
+    fun asOf(date: LocalDate): Talk = copy(versions = listOf(versionOn(date)))
 
     companion object {
         const val MAX_NUMBER = 9999
-        const val MAX_TITLE_CHANGES = 10
+        const val MAX_VERSIONS = 10
     }
 }
 
-/** Ein neuer Titel eines Vortrags, der ab [validFrom] gilt. */
-data class TalkTitleChange(val validFrom: LocalDate, val title: String)
+/** Ein Titel eines Vortrags, gültig von [validFrom] bis [validTo] einschließlich; `null` heißt offen. */
+data class TalkVersion(val title: String, val validFrom: LocalDate? = null, val validTo: LocalDate? = null) {
+    fun covers(date: LocalDate): Boolean =
+        (validFrom == null || validFrom <= date) && (validTo == null || date <= validTo)
+}
 
 /** Die Vorträge mit dem Titel, der am [date] gilt. */
 fun List<Talk>.asOf(date: LocalDate): List<Talk> = map { it.asOf(date) }

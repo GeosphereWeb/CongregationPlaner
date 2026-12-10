@@ -1,15 +1,16 @@
 package de.geosphere.congregationplaner.talk.presentation.picker
 
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import kotlinx.datetime.LocalDate
 
-internal fun Talk.label(): String = "$number – $title"
+internal fun Talk.label(date: LocalDate): String = "$number – ${titleOn(date)}"
 
-/** Nur aktive Vorträge; die Eingabe passt auf den Anfang der Nummer oder irgendwo im Titel. */
-internal fun List<Talk>.matching(query: String): List<Talk> {
+/** Nur Vorträge, die am [date] verfügbar sind; die Eingabe passt auf den Anfang der Nummer oder in den Titel. */
+internal fun List<Talk>.matching(query: String, date: LocalDate): List<Talk> {
     val text = query.trim().lowercase()
     return filter { talk ->
-        talk.active &&
-            (text.isEmpty() || talk.number.toString().startsWith(text) || talk.title.lowercase().contains(text))
+        talk.isAvailableOn(date) &&
+            (text.isEmpty() || talk.number.toString().startsWith(text) || talk.titleOn(date).lowercase().contains(text))
     }
 }
 

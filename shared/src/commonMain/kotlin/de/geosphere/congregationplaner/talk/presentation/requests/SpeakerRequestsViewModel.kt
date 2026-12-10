@@ -165,7 +165,7 @@ class SpeakerRequestsViewModel(
                     it.copy(
                         speakers = members.speakers,
                         externalSpeakers = externals,
-                        talks = talks.filter(Talk::active),
+                        talks = talks,
                     )
                 }
                 openPendingDraft()

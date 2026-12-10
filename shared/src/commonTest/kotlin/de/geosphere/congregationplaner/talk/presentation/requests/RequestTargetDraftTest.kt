@@ -5,6 +5,7 @@ import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
@@ -12,7 +13,8 @@ import kotlin.test.assertEquals
 
 class RequestTargetDraftTest {
     private val today = LocalDate(2026, 12, 1)
-    private val talks = listOf(Talk(12, "Der Weg zum Glück"), Talk(7, "Alt", active = false))
+    private val talks =
+        listOf(Talk(12, "Der Weg zum Glück"), Talk(7, listOf(TalkVersion("Alt", validTo = LocalDate(2000, 1, 1)))))
     private val externals = listOf(ExternalSpeaker("e1", "Berg", "Lea", "Nord"))
     private val members = listOf(MemberRef("m1", "Muster", "Max"))
 

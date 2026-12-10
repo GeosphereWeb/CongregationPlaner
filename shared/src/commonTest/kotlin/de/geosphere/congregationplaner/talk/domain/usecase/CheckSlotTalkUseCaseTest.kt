@@ -2,7 +2,7 @@ package de.geosphere.congregationplaner.talk.domain.usecase
 
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
@@ -12,8 +12,14 @@ import kotlin.test.assertNull
 class CheckSlotTalkUseCaseTest {
     private val check = CheckSlotTalkUseCase()
     private val talks = listOf(
-        Talk(12, "Alt", titleChanges = listOf(TalkTitleChange(LocalDate(2027, 1, 1), "Neu"))),
-        Talk(40, "Pausiert", active = false),
+        Talk(
+            12,
+            listOf(
+                TalkVersion("Alt", validTo = LocalDate(2026, 12, 31)),
+                TalkVersion("Neu", validFrom = LocalDate(2027, 1, 1)),
+            ),
+        ),
+        Talk(40, listOf(TalkVersion("Pausiert", validTo = LocalDate(2000, 1, 1)))),
     )
 
     private fun slot(date: LocalDate, number: Int?, title: String?) =
@@ -37,7 +43,7 @@ class CheckSlotTalkUseCaseTest {
         val result = check(slot(LocalDate(2027, 2, 7), 40, "Pausiert"), talks)
 
         assertEquals(40, result.inactiveNumber)
-        assertEquals(listOf("Neu", "Pausiert"), result.talksOnDate.map { it.title })
+        assertEquals(listOf("Neu", "Pausiert"), result.talksOnDate.map { it.titleOn(LocalDate(2027, 2, 7)) })
         assertNull(check(slot(LocalDate(2027, 2, 7), 12, "Neu"), talks).inactiveNumber)
     }
 }

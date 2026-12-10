@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.presentation.history
 
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildTalkHistoryOverviewUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.FrequencyGroup
 import de.geosphere.congregationplaner.talk.domain.usecase.SpeakerTalkDays
@@ -38,9 +39,15 @@ class TalkHistoryTextsTest {
 
     @Test
     fun `an inactive talk is dimmed in the history`() {
-        assertEquals(1f, historyRowAlpha(Talk(1, "Eins")))
-        assertEquals(1f, historyRowAlpha(null))
-        assertEquals(0.5f, historyRowAlpha(Talk(2, "Zwei", active = false)))
+        assertEquals(1f, historyRowAlpha(Talk(1, "Eins"), LocalDate(2026, 12, 6)))
+        assertEquals(1f, historyRowAlpha(null, LocalDate(2026, 12, 6)))
+        assertEquals(
+            0.5f,
+            historyRowAlpha(
+                Talk(2, listOf(TalkVersion("Zwei", validTo = LocalDate(2000, 1, 1)))),
+                LocalDate(2026, 12, 6),
+            ),
+        )
     }
 
     @Test
@@ -55,8 +62,10 @@ class TalkHistoryTextsTest {
 
     @Test
     fun `only an inactive talk counts as inactive`() {
-        assertTrue(isInactive(Talk(2, "Zwei", active = false)))
-        assertFalse(isInactive(Talk(1, "Eins")))
-        assertFalse(isInactive(null))
+        assertTrue(
+            isInactive(Talk(2, listOf(TalkVersion("Zwei", validTo = LocalDate(2000, 1, 1)))), LocalDate(2026, 12, 6)),
+        )
+        assertFalse(isInactive(Talk(1, "Eins"), LocalDate(2026, 12, 6)))
+        assertFalse(isInactive(null, LocalDate(2026, 12, 6)))
     }
 }

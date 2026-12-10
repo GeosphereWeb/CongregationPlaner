@@ -18,6 +18,7 @@ import de.geosphere.congregationplaner.talk.domain.model.PlanningUsage
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyBadge
 import de.geosphere.congregationplaner.talk.presentation.common.recencyBadgeOf
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
@@ -37,6 +38,7 @@ import kotlinx.datetime.LocalDate
 @Composable
 internal fun TalkPickerDialog(
     talks: List<Talk>,
+    date: LocalDate,
     onSelect: (Talk) -> Unit,
     onDismiss: () -> Unit,
     onFreeEntry: (String) -> Unit = {},
@@ -45,7 +47,7 @@ internal fun TalkPickerDialog(
 ) {
     var query by remember { mutableStateOf("") }
     var showBlocked by remember { mutableStateOf(false) }
-    val matches = remember(talks, query) { talks.matching(query) }
+    val matches = remember(talks, query, date) { talks.matching(query, date) }
     val suggestions = remember(matches, usage, showBlocked) { matches.suggested(usage, showBlocked) }
     val blockedCount = remember(matches, usage) { matches.count { usage.isTalkBlocked(it.number) } }
     val freeTitle = freeEntryOf(query, TalkSlot.MAX_TALK_TITLE_LENGTH)
@@ -70,7 +72,7 @@ internal fun TalkPickerDialog(
                 if (suggestions.isEmpty()) item { Text("Kein passender freier Vortrag gefunden.") }
                 items(suggestions, key = { it.item.number }) { suggestion ->
                     SuggestionRow(
-                        label = suggestion.item.label(),
+                        label = suggestion.item.label(date),
                         note = suggestion.note,
                         blocked = suggestion.blocked,
                         badge = today?.let { usage.talkBadge(suggestion.item.number, it) },
@@ -90,7 +92,12 @@ internal fun PlanningUsage.talkBadge(number: Int, today: LocalDate): RecencyBadg
 @Composable
 private fun TalkPickerDialogPreview() = PreviewThemeWrapper {
     TalkPickerDialog(
-        talks = listOf(Talk(1, "Beispielvortrag"), Talk(2, "Weiterer Vortrag"), Talk(3, "Pausiert", active = false)),
+        talks = listOf(
+            Talk(1, "Beispielvortrag"),
+            Talk(2, "Weiterer Vortrag"),
+            Talk(3, listOf(TalkVersion("Zurückgezogen", validTo = LocalDate(2000, 1, 1)))),
+        ),
+        date = LocalDate(2026, 12, 6),
         onSelect = {},
         onDismiss = {},
         usage = PlanningUsage(

@@ -9,7 +9,7 @@ import dev.zacsweers.metro.Inject
  * Wie der Vortrag eines Termins zur Vortragsliste passt.
  *
  * @param outdatedTitle Der Titel, der am Tag des Termins gilt, wenn er vom gespeicherten abweicht; sonst `null`.
- * @param inactiveNumber Die Nummer, wenn der Vortrag in der Liste nicht mehr aktiv ist; sonst `null`.
+ * @param inactiveNumber Die Nummer, wenn der Vortrag am Tag des Termins nicht verfügbar ist; sonst `null`.
  * @param talksOnDate Die Vortragsliste mit den Titeln, die am Tag des Termins gelten (für die Auswahl).
  */
 data class SlotTalkCheck(
@@ -19,7 +19,7 @@ data class SlotTalkCheck(
 )
 
 /**
- * Prüft den Vortrag eines Termins gegen die Vortragsliste (ADR-0030). Frei eingetragene Vorträge und Nummern, die nicht
+ * Prüft den Vortrag eines Termins gegen die Vortragsliste (ADR-0046). Frei eingetragene Vorträge und Nummern, die nicht
  * mehr in der Liste stehen, gelten nie als veraltet.
  */
 @Inject
@@ -28,7 +28,7 @@ class CheckSlotTalkUseCase {
         val talk = talks.firstOrNull { it.number == slot.talkNumber }
         return SlotTalkCheck(
             outdatedTitle = talk?.titleOn(slot.date)?.takeIf { it != slot.talkTitle },
-            inactiveNumber = talk?.takeIf { !it.active }?.number,
+            inactiveNumber = talk?.takeIf { !it.isAvailableOn(slot.date) }?.number,
             talksOnDate = talks.asOf(slot.date),
         )
     }

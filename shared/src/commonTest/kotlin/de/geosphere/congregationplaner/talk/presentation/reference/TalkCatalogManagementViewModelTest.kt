@@ -5,15 +5,16 @@ import de.geosphere.congregationplaner.organization.testing.FakeCountryRepositor
 import de.geosphere.congregationplaner.organization.testing.listCountries
 import de.geosphere.congregationplaner.organization.testing.testCountry
 import de.geosphere.congregationplaner.talk.domain.model.Talk
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersionProblem
 import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.CheckNewTalkNumberUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.CleanTalkNumberInputUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteTalkUseCase
-import de.geosphere.congregationplaner.talk.domain.usecase.EditTalkTitleChangesUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.EditTalkVersionsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveTalkUseCase
-import de.geosphere.congregationplaner.talk.domain.usecase.TalkTitleChangeEdit
+import de.geosphere.congregationplaner.talk.domain.usecase.TalkVersionEdit
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -38,7 +39,7 @@ class TalkCatalogManagementViewModelTest {
     private val congregationAdmin =
         AppUser(uid = "ca", approved = true, roles = setOf(CongregationRole.CONGREGATION_ADMIN))
     private val first = Talk(1, "Erster Vortrag")
-    private val second = Talk(2, "Zweiter Vortrag", active = false)
+    private val second = Talk(2, listOf(TalkVersion("Zweiter Vortrag", validTo = LocalDate(2000, 1, 1))))
 
     private val austria = CountryOption(testCountry.ref.copy(countryId = "at"), "Österreich")
     private lateinit var countries: FakeCountryRepository
@@ -59,7 +60,7 @@ class TalkCatalogManagementViewModelTest {
             TalkInputUseCases(
                 CleanTalkNumberInputUseCase(),
                 CheckNewTalkNumberUseCase(),
-                EditTalkTitleChangesUseCase(),
+                EditTalkVersionsUseCase(),
             ),
             listCountries(countries),
         )
@@ -104,7 +105,7 @@ class TalkCatalogManagementViewModelTest {
         assertNull(state.editor) // the open talk belonged to the other country
         assertEquals(listOf(austria.ref, testCountry.ref), catalog.countries)
         viewModel.newTalk()
-        viewModel.updateEditor(state.editor!!.copy(numberText = "5", title = "Neu"))
+        viewModel.updateEditor(state.editor!!.copy(numberText = "5", versions = listOf(TalkVersion("Neu"))))
         viewModel.save()
         assertEquals(testCountry.ref, catalog.countries.last())
     }
@@ -145,7 +146,7 @@ class TalkCatalogManagementViewModelTest {
             TalkInputUseCases(
                 CleanTalkNumberInputUseCase(),
                 CheckNewTalkNumberUseCase(),
-                EditTalkTitleChangesUseCase(),
+                EditTalkVersionsUseCase(),
             ),
             listCountries(countries),
         )
@@ -169,7 +170,9 @@ class TalkCatalogManagementViewModelTest {
         viewModel.newTalk()
         assertTrue(state.editor!!.isNew)
 
-        viewModel.updateEditor(state.editor!!.copy(numberText = "1a2b3456789", title = "  Neu  "))
+        viewModel.updateEditor(
+            state.editor!!.copy(numberText = "1a2b3456789", versions = listOf(TalkVersion("  Neu  "))),
+        )
         assertEquals("1234", state.editor!!.numberText)
 
         viewModel.save()
@@ -186,55 +189,75 @@ class TalkCatalogManagementViewModelTest {
         viewModel.onCurrentUserChanged(admin)
         viewModel.editTalk(first)
 
-        viewModel.updateEditor(state.editor!!.copy(numberText = "99", title = "Anders", active = false))
+        viewModel.updateEditor(
+            state.editor!!.copy(
+                numberText = "99",
+                versions = listOf(TalkVersion("Anders", validTo = LocalDate(2000, 1, 1))),
+            ),
+        )
 
         assertEquals("1", state.editor!!.numberText)
-        assertEquals(Talk(1, "Anders", active = false), state.editor!!.talk)
+        assertEquals(Talk(1, listOf(TalkVersion("Anders", validTo = LocalDate(2000, 1, 1)))), state.editor!!.talk)
         assertTrue(state.editor!!.isDirty)
 
         viewModel.save()
-        assertEquals(listOf(Talk(1, "Anders", active = false)), catalog.savedTalks)
+        assertEquals(
+            listOf(Talk(1, listOf(TalkVersion("Anders", validTo = LocalDate(2000, 1, 1))))),
+            catalog.savedTalks,
+        )
     }
 
     @Test
-    fun `title changes are added edited removed and saved`() {
+    fun `versions are added edited removed and saved`() {
         viewModel.onCurrentUserChanged(admin)
         viewModel.editTalk(first)
 
-        assertTrue(state.editor!!.canAddTitleChange)
-        viewModel.titleChanges.edit(TalkTitleChangeEdit.Add(state.today))
-        val added = state.editor!!.titleChanges.single()
-        assertEquals(state.today, added.validFrom)
-        assertEquals(first.title, added.title)
+        assertTrue(state.editor!!.canAddVersion)
+        assertFalse(state.editor!!.canRemoveVersion)
+        viewModel.versions.edit(TalkVersionEdit.Add(LocalDate(2027, 1, 1)))
+        val added = state.editor!!.versions[1]
+        assertEquals(TalkVersion(first.versions.single().title, validFrom = LocalDate(2027, 1, 1)), added)
+        assertEquals(TalkVersionProblem.OVERLAP, state.editor!!.problem)
 
-        viewModel.titleChanges.edit(TalkTitleChangeEdit.Change(0, TalkTitleChange(LocalDate(2027, 1, 1), "Neu")))
-        viewModel.titleChanges.edit(TalkTitleChangeEdit.Add(LocalDate(2028, 1, 1)))
-        assertEquals("Neu", state.editor!!.titleChanges[1].title)
-        viewModel.titleChanges.edit(TalkTitleChangeEdit.Remove(1))
+        val old = state.editor!!.versions[0]
+        viewModel.versions.edit(TalkVersionEdit.Change(0, old.copy(validTo = LocalDate(2026, 12, 31))))
+        viewModel.versions.edit(TalkVersionEdit.Change(1, added.copy(title = "Neu")))
+        assertNull(state.editor!!.problem)
+        viewModel.versions.edit(TalkVersionEdit.Add(LocalDate(2028, 1, 1)))
+        viewModel.versions.edit(TalkVersionEdit.Remove(2))
         viewModel.save()
 
         val saved = catalog.savedTalks.single()
-        assertEquals(listOf(TalkTitleChange(LocalDate(2027, 1, 1), "Neu")), saved.titleChanges)
+        assertEquals(
+            listOf(old.copy(validTo = LocalDate(2026, 12, 31)), TalkVersion("Neu", validFrom = LocalDate(2027, 1, 1))),
+            saved.versions,
+        )
         assertEquals("Neu", saved.titleOn(LocalDate(2027, 6, 1)))
     }
 
     @Test
-    fun `no more title changes than allowed`() {
+    fun `no more versions than allowed`() {
         viewModel.onCurrentUserChanged(admin)
         viewModel.editTalk(first)
-        repeat(Talk.MAX_TITLE_CHANGES + 2) { day ->
-            viewModel.titleChanges.edit(TalkTitleChangeEdit.Add(LocalDate(2027, 1, day + 1)))
+        repeat(Talk.MAX_VERSIONS + 2) { day ->
+            viewModel.versions.edit(TalkVersionEdit.Add(LocalDate(2027, 1, day + 1)))
         }
 
-        assertEquals(Talk.MAX_TITLE_CHANGES, state.editor!!.titleChanges.size)
-        assertFalse(state.editor!!.canAddTitleChange)
+        assertEquals(Talk.MAX_VERSIONS, state.editor!!.versions.size)
+        assertFalse(state.editor!!.canAddVersion)
+    }
+
+    @Test
+    fun `each version problem has a hint`() {
+        TalkVersionProblem.entries.forEach { assertTrue(talkVersionProblemText(it).isNotBlank()) }
+        assertEquals("Die Zeiträume der Titel überschneiden sich.", talkVersionProblemText(TalkVersionProblem.OVERLAP))
     }
 
     @Test
     fun `a missing or already used number is refused`() {
         viewModel.onCurrentUserChanged(admin)
         viewModel.newTalk()
-        viewModel.updateEditor(state.editor!!.copy(numberText = "", title = "Titel"))
+        viewModel.updateEditor(state.editor!!.copy(numberText = "", versions = listOf(TalkVersion("Titel"))))
 
         viewModel.save()
         assertEquals("Bitte gib eine Vortragsnummer ein.", state.errorMessage)
@@ -250,14 +273,14 @@ class TalkCatalogManagementViewModelTest {
     fun `invalid input and repository failures show a message and keep the editor`() {
         viewModel.onCurrentUserChanged(admin)
         viewModel.newTalk()
-        viewModel.updateEditor(state.editor!!.copy(numberText = "5", title = " "))
+        viewModel.updateEditor(state.editor!!.copy(numberText = "5", versions = listOf(TalkVersion(" "))))
 
         viewModel.save()
         assertNotNull(state.errorMessage)
         assertFalse(state.isSaving)
 
         viewModel.dismissError()
-        viewModel.updateEditor(state.editor!!.copy(title = "Titel"))
+        viewModel.updateEditor(state.editor!!.copy(versions = listOf(TalkVersion("Titel"))))
         catalog.saveResult = Result.failure(IllegalStateException("offline"))
         viewModel.save()
         assertEquals("offline", state.errorMessage)
@@ -305,7 +328,7 @@ class TalkCatalogManagementViewModelTest {
         catalog.publishesChanges = false
         viewModel.onCurrentUserChanged(admin)
         viewModel.newTalk()
-        viewModel.updateEditor(state.editor!!.copy(numberText = "3", title = "Dritter"))
+        viewModel.updateEditor(state.editor!!.copy(numberText = "3", versions = listOf(TalkVersion("Dritter"))))
 
         viewModel.save()
         assertEquals(listOf(first, second, Talk(3, "Dritter")), state.talks)

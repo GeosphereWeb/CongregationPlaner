@@ -29,6 +29,7 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
+import kotlinx.datetime.LocalDate
 
 /**
  * Die Vortragsnummern eines Redners: eintippen, aus der Vortragsliste wählen oder aufsteigend sortieren; darunter die
@@ -58,13 +59,15 @@ internal fun TalkNumbersInput(
             Text("Aufsteigend sortieren")
         }
     }
-    TalkTitleLines(talkTitleLines(text, talks, rememberToday()))
+    val today = rememberToday()
+    TalkTitleLines(talkTitleLines(text, talks, today))
     if (picking) {
         TalkNumbersDialog(
             talks = talks,
+            today = today,
             initial = talkNumbersIn(text).toSet(),
             onConfirm = {
-                onTextChange(withTalkSelection(text, it, talks))
+                onTextChange(withTalkSelection(text, it, talks, today))
                 picking = false
             },
             onDismiss = { picking = false },
@@ -72,17 +75,18 @@ internal fun TalkNumbersInput(
     }
 }
 
-/** Mehrfachauswahl aus den aktiven Vorträgen mit Suche nach Nummer oder Titel. */
+/** Mehrfachauswahl aus den heute verfügbaren Vorträgen mit Suche nach Nummer oder Titel. */
 @Composable
 private fun TalkNumbersDialog(
     talks: List<Talk>,
+    today: LocalDate,
     initial: Set<Int>,
     onConfirm: (Set<Int>) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(initial) }
-    val matches = remember(talks, query) { talks.matching(query) }
+    val matches = remember(talks, query, today) { talks.matching(query, today) }
     SidePage(
         title = "Vorträge wählen",
         onDismiss = onDismiss,
@@ -107,7 +111,7 @@ private fun TalkNumbersDialog(
                         modifier = Modifier.fillMaxWidth().clickable { selected = selected.toggled(talk.number) },
                     ) {
                         Checkbox(checked = talk.number in selected, onCheckedChange = null)
-                        Text(talk.label())
+                        Text(talk.label(today))
                     }
                 }
             }
@@ -130,5 +134,5 @@ private fun TalkNumbersInputPreview() = PreviewThemeWrapper {
 @ThemePreviews
 @Composable
 private fun TalkNumbersDialogPreview() = PreviewThemeWrapper {
-    TalkNumbersDialog(previewTalks, setOf(12), {}, {})
+    TalkNumbersDialog(previewTalks, LocalDate(2026, 12, 6), setOf(12), {}, {})
 }

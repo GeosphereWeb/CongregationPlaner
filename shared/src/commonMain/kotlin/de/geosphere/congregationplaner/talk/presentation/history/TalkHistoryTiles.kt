@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyLegend
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyTile
 import de.geosphere.congregationplaner.talk.presentation.common.tileDescription
@@ -46,7 +47,7 @@ internal fun TalkHistoryTiles(
                 number = row.talk.number,
                 level = badge.level,
                 description = badge.tileDescription(row.talk.number),
-                dimmed = isInactive(row.talk),
+                dimmed = isInactive(row.talk, today),
                 selected = state.selectedNumber == row.talk.number,
                 onClick = { actions.onSelect(row.talk) },
             )
@@ -57,7 +58,15 @@ internal fun TalkHistoryTiles(
 @ThemePreviews
 @Composable
 private fun TalkHistoryTilesPreview() = PreviewThemeWrapper {
-    val talks = (1..12).map { Talk(it, "Vortrag $it", active = it != 7) }
+    val talks = (1..12).map {
+        if (it ==
+            7
+        ) {
+            Talk(it, listOf(TalkVersion("Vortrag $it", validTo = LocalDate(2000, 1, 1))))
+        } else {
+            Talk(it, "Vortrag $it")
+        }
+    }
     val days = listOf(
         LocalDate(2026, 12, 6),
         LocalDate(2025, 3, 2),

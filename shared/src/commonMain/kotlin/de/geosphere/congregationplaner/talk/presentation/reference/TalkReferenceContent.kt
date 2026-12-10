@@ -14,7 +14,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
@@ -40,10 +39,9 @@ import de.geosphere.congregationplaner.organization.presentation.country.Country
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
 import de.geosphere.congregationplaner.talk.domain.model.Talk
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
-import de.geosphere.congregationplaner.talk.domain.usecase.TalkTitleChangeEdit
-import de.geosphere.congregationplaner.talk.presentation.schedule.TalkDateInput
+import de.geosphere.congregationplaner.talk.domain.usecase.TalkVersionEdit
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
@@ -70,7 +68,7 @@ internal data class TalkCatalogActions(
     val onDelete: (Talk) -> Unit = {},
     val onCancel: () -> Unit = {},
     val onDismissError: () -> Unit = {},
-    val onTitleChangeEdit: (TalkTitleChangeEdit) -> Unit = {},
+    val onVersionEdit: (TalkVersionEdit) -> Unit = {},
     /** Wählt das Land für Vortragsliste und Wochenereignisse zugleich. */
     val onSelectCountry: (CountryRef) -> Unit = {},
     val onRetryCountries: () -> Unit = {},
@@ -104,7 +102,7 @@ fun TalkReferenceScreen(
             onDelete = catalogViewModel::delete,
             onCancel = catalogViewModel::cancelEditing,
             onDismissError = catalogViewModel::dismissError,
-            onTitleChangeEdit = catalogViewModel.titleChanges::edit,
+            onVersionEdit = catalogViewModel.versions::edit,
             onSelectCountry = { country ->
                 catalogViewModel.countries.select(country)
                 eventViewModel.countries.select(country)
@@ -260,7 +258,8 @@ private fun TalkCatalogTab(state: TalkCatalogUiState, actions: TalkCatalogAction
                             "${talk.number} – ${talk.titleOn(state.today)}",
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        if (!talk.active) Text("nicht aktiv", color = MaterialTheme.colorScheme.error)
+                        val error = MaterialTheme.colorScheme.error
+                        if (!talk.isAvailableOn(state.today)) Text("nicht verfügbar", color = error)
                     }
                 }
             }
@@ -291,60 +290,7 @@ private fun TalkEditorCard(editor: TalkEditorState, isSaving: Boolean, today: Lo
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 supportingText = { if (!editor.isNew) Text("Die Nummer ist die ID und bleibt unverändert.") },
             )
-            OutlinedTextField(
-                value = editor.title,
-                onValueChange = { actions.onEditorChange(editor.copy(title = it)) },
-                label = { Text(if (editor.titleChanges.isEmpty()) "Titel" else "Ursprünglicher Titel") },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Aktiv", modifier = Modifier.weight(1f))
-                AppSwitch(checked = editor.active, onCheckedChange = {
-                    actions.onEditorChange(editor.copy(active = it))
-                })
-            }
-            TitleChanges(editor, isSaving, today, actions.onTitleChangeEdit)
-        }
-    }
-}
-
-/** Die Titelhistorie: je Änderung ab welchem Tag welcher Titel gilt; geplante Termine nehmen den gültigen Titel. */
-@Composable
-private fun TitleChanges(
-    editor: TalkEditorState,
-    isSaving: Boolean,
-    today: LocalDate,
-    onEdit: (TalkTitleChangeEdit) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Titeländerungen", style = MaterialTheme.typography.titleSmall)
-        Text(
-            "Ab dem Datum gilt der neue Titel. Termine an früheren Tagen behalten den Titel, der damals galt.",
-            style = MaterialTheme.typography.bodySmall,
-        )
-        editor.titleChanges.forEachIndexed { index, change ->
-            Card(colors = nightCardColors()) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TalkDateInput(change.validFrom, label = "Gilt ab") {
-                        onEdit(TalkTitleChangeEdit.Change(index, change.copy(validFrom = it)))
-                    }
-                    OutlinedTextField(
-                        value = change.title,
-                        onValueChange = { onEdit(TalkTitleChangeEdit.Change(index, change.copy(title = it))) },
-                        label = { Text("Neuer Titel") },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !isSaving,
-                    )
-                    TextButton(onClick = { onEdit(TalkTitleChangeEdit.Remove(index)) }, enabled = !isSaving) {
-                        Text("Änderung entfernen")
-                    }
-                }
-            }
-        }
-        if (editor.canAddTitleChange) {
-            TextButton(onClick = { onEdit(TalkTitleChangeEdit.Add(today)) }, enabled = !isSaving) {
-                Text("Titeländerung hinzufügen")
-            }
+            TalkVersions(editor, isSaving, today, actions.onVersionEdit)
         }
     }
 }
@@ -437,15 +383,21 @@ private val previewCountry = CountryOption(CountryRef("EMEA", "europe", "central
 private fun TalkReferenceContentPreview() = PreviewThemeWrapper {
     TalkReferenceContent(
         catalogState = TalkCatalogUiState(
-            talks = listOf(Talk(1, "Beispielvortrag"), Talk(2, "Pausierter Vortrag", active = false)),
+            talks = listOf(
+                Talk(1, "Beispielvortrag"),
+                Talk(2, listOf(TalkVersion("Zurückgezogener Vortrag", validTo = LocalDate(2000, 1, 1)))),
+            ),
             isLoading = false,
             canManage = true,
             country = CountryChoiceState(listOf(previewCountry), previewCountry.ref),
             editor = TalkEditorState(
                 "3",
-                "Alter Titel",
-                active = true,
-                titleChanges = listOf(TalkTitleChange(LocalDate(2027, 1, 1), "Neuer Titel")),
+                versions = listOf(
+                    TalkVersion("Alter Titel", validTo = LocalDate(2026, 12, 31)),
+                    TalkVersion("Neuer Titel", validFrom = LocalDate(2027, 1, 1)),
+                ),
+                canAddVersion = true,
+                canRemoveVersion = true,
             ),
         ),
         catalogActions = TalkCatalogActions(),

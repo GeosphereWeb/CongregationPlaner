@@ -8,7 +8,7 @@ import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
-import de.geosphere.congregationplaner.talk.domain.model.TalkTitleChange
+import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.talk.domain.repository.ExternalSpeakerDirectoryRepository
@@ -195,11 +195,9 @@ fun unavailableTalkPlanningSettingsRepository(platform: String): TalkPlanningSet
 internal fun parseSettingsDate(value: String?): LocalDate? =
     value?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
-/** Eine gespeicherte Titeländerung; ohne gültiges Datum oder ohne Titel wird sie übersprungen. */
-internal fun titleChangeOrNull(validFrom: String?, title: String?): TalkTitleChange? {
-    val date = parseSettingsDate(validFrom)
-    return if (date != null && title != null) TalkTitleChange(date, title) else null
-}
+/** Eine gespeicherte Titelvariante; ohne Titel wird sie übersprungen, ungültige Daten gelten als offen. */
+internal fun talkVersionOrNull(title: String?, validFrom: String?, validTo: String?): TalkVersion? =
+    title?.let { TalkVersion(it, parseSettingsDate(validFrom), parseSettingsDate(validTo)) }
 
 fun unavailableSpeakerRequestRepository(platform: String): SpeakerRequestRepository =
     object : SpeakerRequestRepository {
