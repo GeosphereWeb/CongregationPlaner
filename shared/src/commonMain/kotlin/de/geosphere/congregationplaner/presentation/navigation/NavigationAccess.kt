@@ -46,13 +46,14 @@ class NavigationAccess(
         CongregationSection.MIDWEEK_PLANNING -> midweekPolicy.canPlanMidweek(user)
 
         CongregationSection.WEEKEND_TALKS,
-        CongregationSection.TALK_REQUESTS,
         CongregationSection.EXTERNAL_SPEAKERS,
         CongregationSection.TALK_HISTORY,
         -> talkSchedulePolicy.canViewTalkPlanning(user)
 
-        // Import and export change or copy the whole planning; helpers only view it.
-        CongregationSection.TALK_IMPORT_EXPORT -> talkSchedulePolicy.canPlanTalks(user)
+        // Speaker requests and import/export are planner work; helpers only view the planning.
+        CongregationSection.TALK_REQUESTS,
+        CongregationSection.TALK_IMPORT_EXPORT,
+        -> talkSchedulePolicy.canPlanTalks(user)
     }
 
     private fun canSee(user: AppUser, section: GlobalSection): Boolean = when (section) {
