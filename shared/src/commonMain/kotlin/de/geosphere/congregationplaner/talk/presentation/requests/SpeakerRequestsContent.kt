@@ -34,13 +34,14 @@ import de.geosphere.congregationplaner.talk.presentation.common.SpeakerContactBu
 import de.geosphere.congregationplaner.talk.presentation.common.contactMenuEntries
 import de.geosphere.congregationplaner.talk.presentation.schedule.SlotStatus
 import de.geosphere.congregationplaner.talk.presentation.schedule.slotChip
-import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.button.SpeedDialFab
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
 import de.geosphere.congregationplaner.ui.chip.VerticalStatusTag
+import de.geosphere.congregationplaner.ui.common.EmptyState
+import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.icon.editIcon
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.user.presentation.contact.summarizeIcon
@@ -77,14 +78,17 @@ private fun RequestList(state: SpeakerRequestsUiState, actions: SpeakerRequestsA
     ) {
         state.errorMessage?.takeIf { state.dialog == null }?.let { message ->
             item {
-                Row {
-                    Text(message, color = NightColors.Coral, modifier = Modifier.weight(1f))
-                    TextButton(onClick = actions.onDismissError) { Text("OK") }
-                }
+                ErrorBanner(message, actions.onDismissError)
             }
         }
         if (!state.isLoading && state.items.isEmpty()) {
-            item { Text("Keine offenen Anfragen.", style = MaterialTheme.typography.bodyMedium) }
+            item {
+                EmptyState(
+                    "Keine offenen Anfragen.",
+                    actionLabel = "Anfrage anlegen".takeIf { state.canEdit },
+                    onAction = actions.onNew,
+                )
+            }
         }
         items(state.items, key = { it.request.id }) { open ->
             val contact = requestContact(open, state.speakers, state.externalSpeakers).takeIf { state.canEdit }

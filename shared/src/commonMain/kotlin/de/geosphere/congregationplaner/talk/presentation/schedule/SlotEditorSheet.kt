@@ -18,8 +18,20 @@ import de.geosphere.congregationplaner.ui.overlay.SidePage
  * Speicherns lässt sie sich nicht schließen.
  */
 @Composable
-internal fun SlotEditorSheet(isSaving: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    SidePage(title = "Termin bearbeiten", onDismiss = onDismiss, enabled = !isSaving) {
+internal fun SlotEditorSheet(
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    errorMessage: String? = null,
+    onDismissError: () -> Unit = {},
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    SidePage(
+        title = "Termin bearbeiten",
+        onDismiss = onDismiss,
+        enabled = !isSaving,
+        errorMessage = errorMessage,
+        onDismissError = onDismissError,
+    ) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),

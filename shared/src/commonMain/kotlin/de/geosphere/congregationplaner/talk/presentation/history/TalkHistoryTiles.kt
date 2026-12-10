@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -18,6 +17,7 @@ import de.geosphere.congregationplaner.talk.presentation.common.RecencyTile
 import de.geosphere.congregationplaner.talk.presentation.common.tileDescription
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.common.EmptyState
 import kotlinx.datetime.LocalDate
 
 /** Heatmap: alle Vorträge als Kacheln in der Farbe „wie lange her“; ein Tipp öffnet den Vortrag (CP-191). */
@@ -29,7 +29,7 @@ internal fun TalkHistoryTiles(
     today: LocalDate,
 ) {
     if (state.rows.isEmpty()) {
-        Text("Noch keine Vorträge in der Liste.")
+        EmptyState("Noch keine Vorträge in der Liste.")
         return
     }
     LazyVerticalGrid(

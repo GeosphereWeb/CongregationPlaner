@@ -27,6 +27,7 @@ import de.geosphere.congregationplaner.talk.presentation.reference.ErrorRow
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
+import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import dev.zacsweers.metro.createGraph
@@ -57,7 +58,7 @@ internal fun AnnouncementContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (!state.canSend) {
-            Text("Dafür fehlt dir die Berechtigung.")
+            NoPermissionState()
             return@Column
         }
         ErrorRow(state.errorMessage, onDismissError)

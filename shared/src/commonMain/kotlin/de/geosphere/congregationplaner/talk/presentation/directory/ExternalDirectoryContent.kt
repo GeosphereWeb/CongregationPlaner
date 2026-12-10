@@ -3,16 +3,11 @@ package de.geosphere.congregationplaner.talk.presentation.directory
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
@@ -38,6 +33,9 @@ import de.geosphere.congregationplaner.talk.presentation.picker.label
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.AddFab
+import de.geosphere.congregationplaner.ui.common.ErrorBanner
+import de.geosphere.congregationplaner.ui.common.LoadingState
+import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
@@ -155,17 +153,14 @@ internal fun ExternalDirectoryContent(
         ) {
             ListPaneHeader("Externe Redner")
             if (!state.canView) {
-                Text("Dafür fehlt dir die Berechtigung.")
+                NoPermissionState()
                 return@Column
             }
             state.errorMessage?.let { message ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                    TextButton(onClick = actions.onDismissError) { Text("OK") }
-                }
+                ErrorBanner(message, actions.onDismissError)
             }
             if (state.isLoading) {
-                CircularProgressIndicator()
+                LoadingState()
                 return@Column
             }
             ListDetailPaneScaffold(

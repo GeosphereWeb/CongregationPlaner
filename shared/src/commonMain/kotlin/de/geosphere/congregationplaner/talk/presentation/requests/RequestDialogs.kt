@@ -29,7 +29,6 @@ import de.geosphere.congregationplaner.talk.presentation.picker.SpeakerPickerDia
 import de.geosphere.congregationplaner.talk.presentation.picker.TalkPickerDialog
 import de.geosphere.congregationplaner.talk.presentation.schedule.slotSpeakerText
 import de.geosphere.congregationplaner.talk.presentation.schedule.slotTalkText
-import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
@@ -47,11 +46,19 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
                 dialog.initialKind,
                 state.isSaving,
                 error,
+                actions.onDismissError,
                 actions.onSaveContact,
                 actions.onDismissDialog,
             )
         is RequestDialog.Assign ->
-            AssignDayDialog(state.assignableSlots, state.today, error, actions.onPickDay, actions.onDismissDialog)
+            AssignDayDialog(
+                state.assignableSlots,
+                state.today,
+                error,
+                actions.onPickDay,
+                actions.onDismissDialog,
+                onDismissError = actions.onDismissError,
+            )
         is RequestDialog.Decline -> DeclineDialog(dialog, actions.onConfirmDecline, actions.onDismissDialog)
         is RequestDialog.New -> NewRequestDialog(dialog, state, actions)
         null -> Unit
@@ -63,6 +70,7 @@ private fun ContactAttemptDialog(
     initialKind: ContactKind,
     isSaving: Boolean,
     error: String?,
+    onDismissError: () -> Unit,
     onSave: (ContactKind, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -72,6 +80,8 @@ private fun ContactAttemptDialog(
         title = "Kontaktversuch heute",
         onDismiss = onDismiss,
         enabled = !isSaving,
+        errorMessage = error,
+        onDismissError = onDismissError,
         actions = {
             TextButton(onClick = onDismiss) { Text("Abbrechen") }
             TextButton(onClick = { onSave(kind, note) }, enabled = !isSaving) { Text("Eintragen") }
@@ -93,7 +103,6 @@ private fun ContactAttemptDialog(
                 label = { Text("Notiz") },
                 modifier = Modifier.fillMaxWidth(),
             )
-            error?.let { Text(it, color = NightColors.Coral) }
         }
     }
 }
@@ -122,6 +131,8 @@ private fun NewRequestDialog(
         title = "Anfrage ohne Tag",
         onDismiss = actions.onDismissDialog,
         enabled = !state.isSaving,
+        errorMessage = state.errorMessage,
+        onDismissError = actions.onDismissError,
         actions = {
             TextButton(onClick = actions.onDismissDialog) { Text("Abbrechen") }
             TextButton(onClick = actions.onSaveNew, enabled = !state.isSaving) { Text("Speichern") }
@@ -138,7 +149,6 @@ private fun NewRequestDialog(
                 label = { Text("Notiz, z. B. Wunschzeitraum") },
                 modifier = Modifier.fillMaxWidth(),
             )
-            state.errorMessage?.let { Text(it, color = NightColors.Coral) }
         }
     }
     if (showSpeakerPicker) {

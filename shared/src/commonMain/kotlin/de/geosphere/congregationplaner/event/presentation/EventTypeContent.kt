@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -37,6 +36,9 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
+import de.geosphere.congregationplaner.ui.common.EmptyState
+import de.geosphere.congregationplaner.ui.common.LoadingState
+import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
@@ -72,7 +74,7 @@ internal fun EventTypeRoute(currentUser: AppUser) {
 internal fun EventTypeContent(state: EventTypeUiState, actions: EventTypeActions, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!state.canManage) {
-            Text("Dafür fehlt dir die Berechtigung.")
+            NoPermissionState()
             return@Column
         }
         ErrorRow(state.errorMessage, actions.onDismissError)
@@ -83,7 +85,7 @@ internal fun EventTypeContent(state: EventTypeUiState, actions: EventTypeActions
             }
         }
         if (state.isLoading) {
-            CircularProgressIndicator()
+            LoadingState()
             return@Column
         }
         OutlinedButton(onClick = actions.onAdoptBlueprint, enabled = !state.isSaving) {
@@ -117,7 +119,7 @@ internal fun EventTypeContent(state: EventTypeUiState, actions: EventTypeActions
 private fun EventTypeList(state: EventTypeUiState, actions: EventTypeActions) {
     LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.types.isEmpty()) {
-            item { Text("Noch keine Ereignisarten. Übernimm die Vorlage des Landes oder lege eine an.") }
+            item { EmptyState("Noch keine Ereignisarten. Übernimm die Vorlage des Landes oder lege eine an.") }
         }
         items(state.types, key = { it.id }) { type ->
             SelectableListCard(

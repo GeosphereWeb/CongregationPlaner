@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +39,9 @@ import de.geosphere.congregationplaner.talk.presentation.schedule.TalkDateInput
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
+import de.geosphere.congregationplaner.ui.common.EmptyState
+import de.geosphere.congregationplaner.ui.common.LoadingState
+import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
@@ -75,12 +77,12 @@ internal fun SpecialEventContent(
 ) {
     Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!state.canManage) {
-            Text("Dafür fehlt dir die Berechtigung.")
+            NoPermissionState()
             return@Column
         }
         ErrorRow(state.errorMessage, actions.onDismissError)
         if (state.isLoading) {
-            CircularProgressIndicator()
+            LoadingState()
             return@Column
         }
         ReferenceListDetail(
@@ -115,7 +117,15 @@ private fun SpecialEventList(state: SpecialEventUiState, actions: SpecialEventAc
         )
     }
     LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (state.events.isEmpty()) item { Text("Noch keine besonderen Ereignisse.") }
+        if (state.events.isEmpty()) {
+            item {
+                EmptyState(
+                    "Noch keine besonderen Ereignisse.",
+                    actionLabel = "Ereignis anlegen",
+                    onAction = actions.onNew,
+                )
+            }
+        }
         items(state.events, key = { it.id }) { event ->
             SelectableListCard(
                 selected = state.editor?.original?.id == event.id,

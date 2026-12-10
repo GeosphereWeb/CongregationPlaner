@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -51,6 +50,10 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.appbar.NightTabRow
 import de.geosphere.congregationplaner.ui.button.AddFab
+import de.geosphere.congregationplaner.ui.common.EmptyState
+import de.geosphere.congregationplaner.ui.common.ErrorBanner
+import de.geosphere.congregationplaner.ui.common.LoadingState
+import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
@@ -137,7 +140,7 @@ internal fun TalkReferenceContent(
     Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Den Titel zeigt schon der Bereichskopf der Globalen Verwaltung.
         if (!catalogState.canManage) {
-            Text("Dafür fehlt dir die Berechtigung.")
+            NoPermissionState()
             return@Column
         }
         CountryPicker(
@@ -164,10 +167,7 @@ internal fun TalkReferenceContent(
 @Composable
 internal fun ErrorRow(message: String?, onDismiss: () -> Unit) {
     message?.let {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-            TextButton(onClick = onDismiss) { Text("OK") }
-        }
+        ErrorBanner(it, onDismiss)
     }
 }
 
@@ -233,7 +233,7 @@ private fun TalkCatalogTab(state: TalkCatalogUiState, actions: TalkCatalogAction
         )
     }
     if (state.isLoading) {
-        CircularProgressIndicator()
+        LoadingState()
         return
     }
     ReferenceListDetail(
@@ -243,7 +243,7 @@ private fun TalkCatalogTab(state: TalkCatalogUiState, actions: TalkCatalogAction
         onCreate = actions.onNew,
         list = {
             LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (state.talks.isEmpty()) item { Text("Noch keine Vorträge in der Liste.") }
+                if (state.talks.isEmpty()) item { EmptyState("Noch keine Vorträge in der Liste.") }
                 items(state.talks, key = { it.number }) { talk ->
                     SelectableListCard(
                         selected = state.editor?.original?.number == talk.number,
@@ -366,7 +366,7 @@ private fun WeekEventTab(state: WeekEventUiState, actions: WeekEventActions) {
         )
     }
     if (state.isLoading) {
-        CircularProgressIndicator()
+        LoadingState()
         return
     }
     ReferenceListDetail(
@@ -376,7 +376,7 @@ private fun WeekEventTab(state: WeekEventUiState, actions: WeekEventActions) {
         onCreate = actions.onNew,
         list = {
             LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (state.events.isEmpty()) item { Text("Noch keine Wochenereignisse.") }
+                if (state.events.isEmpty()) item { EmptyState("Noch keine Wochenereignisse.") }
                 items(state.events, key = { it.id }) { event ->
                     SelectableListCard(
                         selected = state.editor?.original?.id == event.id,

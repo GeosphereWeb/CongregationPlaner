@@ -21,12 +21,14 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.appbar.NightTopBar
+import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.icon.arrowBackIcon
 
 /**
  * Seite, die von rechts hereinfährt und beim Schließen nach rechts hinausfährt; ersetzt Dialoge. Der Pfeil oben,
  * System-Zurück und Esc rufen [onDismiss] auf, solange [enabled] gilt. [content] scrollt selbst; [actions] stehen
- * unten in einer Zeile über der Tastatur.
+ * unten in einer Zeile über der Tastatur. [errorMessage] steht als Banner unter der Kopfzeile, weil die Seite die
+ * Fehlermeldung des Bildschirms darunter verdeckt.
  */
 @Composable
 fun SidePage(
@@ -34,11 +36,13 @@ fun SidePage(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    errorMessage: String? = null,
+    onDismissError: () -> Unit = {},
     actions: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Overlay(OverlayKind.PAGE, onDismiss, enabled) {
-        SidePageBody(title, onDismiss, modifier, enabled, actions, content)
+        SidePageBody(title, onDismiss, modifier, enabled, errorMessage, onDismissError, actions, content)
     }
 }
 
@@ -48,6 +52,8 @@ private fun SidePageBody(
     onDismiss: () -> Unit,
     modifier: Modifier,
     enabled: Boolean,
+    errorMessage: String?,
+    onDismissError: () -> Unit,
     actions: (@Composable RowScope.() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -60,6 +66,7 @@ private fun SidePageBody(
                 backDescription = "Schließen",
                 onBack = { if (enabled) onDismiss() },
             )
+            errorMessage?.let { ErrorBanner(it, onDismissError, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp)) }
             Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), content = content)
             if (actions != null) {
                 Row(
@@ -93,5 +100,13 @@ private fun SidePagePreview() = NightPreviewWrapper {
 private fun SidePageLockedPreview() = NightPreviewWrapper {
     SidePage(title = "Grafik umbenennen", onDismiss = {}, enabled = false) {
         Text("Wird gespeichert …")
+    }
+}
+
+@ThemePreviews
+@Composable
+private fun SidePageErrorPreview() = NightPreviewWrapper {
+    SidePage(title = "Termin bearbeiten", onDismiss = {}, errorMessage = "Keine Verbindung zum Server.") {
+        Text("Termin am So, 08.11.2026")
     }
 }
