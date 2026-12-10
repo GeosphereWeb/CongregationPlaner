@@ -18,7 +18,6 @@ internal fun SlotDetailContent(
     editor: TalkSlotEditorState,
     nextDate: LocalDate?,
     actions: TalkScheduleActions,
-    onCancelEditing: () -> Unit,
 ) {
     if (!state.canPlan) {
         TalkSlotConfirmEditor(
@@ -26,8 +25,6 @@ internal fun SlotDetailContent(
             chip = slotChip(slotStatus(editor.slot, nextDate)),
             isSaving = state.isSaving,
             onInformedChange = actions.onInformedChange,
-            onSave = actions.onSave,
-            onCancel = onCancelEditing,
         )
     } else {
         if (state.canStartReassign) {
@@ -54,8 +51,6 @@ internal fun SlotDetailContent(
             onSelectChairman = actions.onSelectChairman,
             onOpenHistory = actions.onOpenHistory,
             onOpenSpeaker = actions.onOpenSpeaker,
-            onSave = actions.onSave,
-            onCancel = onCancelEditing,
             onDelete = { editor.original?.let(actions.onDelete) },
         )
     }
@@ -76,6 +71,6 @@ private fun SlotDetailContentPreview() = PreviewThemeWrapper {
     val state =
         TalkScheduleUiState(year = 2026, slots = listOf(slot), isLoading = false, canView = true, canPlan = true)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SlotDetailContent(state, TalkSlotEditorState(slot, slot), null, TalkScheduleActions(), onCancelEditing = {})
+        SlotDetailContent(state, TalkSlotEditorState(slot, slot), null, TalkScheduleActions())
     }
 }

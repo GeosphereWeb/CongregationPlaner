@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.ui.pane
 
+import de.geosphere.congregationplaner.ui.appbar.NightTopBar
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
@@ -63,36 +64,46 @@ private fun Modifier.bleed(end: Dp, bottom: Dp): Modifier = layout { measurable,
 
 /**
  * Detailbereich einer Listen-/Detailansicht. Auf großen Fenstern (Liste sichtbar) liegt er auf `SurfaceDetail` mit
- * 28 × 32 dp Innenabstand und ragt rechts und unten über den Seitenrand bis an den Fensterrand; auf dem Handy
- * ([showBack]) erscheint oben „Zurück zur Liste“, weil die Liste verdeckt ist.
+ * 28 × 32 dp Innenabstand und ragt rechts und unten über den Seitenrand bis an den Fensterrand. Auf dem Handy
+ * ([showBack]) verdeckt er die Liste und erscheint wie eine Seite: oben [title] mit Zurück-Pfeil. [bottomBar] (z. B.
+ * Speichern) steht fest unten im Daumenbereich, der Inhalt darüber scrollt.
  */
 @Composable
+@Suppress("LongParameterList")
 fun DetailPane(
     showBack: Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     backEnabled: Boolean = true,
+    title: String = "",
+    bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = modifier
             .then(if (showBack) Modifier else Modifier.bleed(end = PAGE_PADDING, bottom = PAGE_PADDING))
             .fillMaxSize()
-            .then(if (showBack) Modifier else Modifier.background(NightColors.SurfaceDetail))
-            .verticalScroll(rememberScrollState())
-            .padding(if (showBack) PaddingValues(0.dp) else WIDE_PADDING),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .then(if (showBack) Modifier else Modifier.background(NightColors.SurfaceDetail)),
     ) {
         if (showBack) {
-            SecondaryButton(
-                text = "Zurück zur Liste",
-                onClick = onBack,
-                enabled = backEnabled,
-                outlined = false,
-                leading = { Icon(arrowBackIcon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            NightTopBar(
+                title = title,
+                backIcon = arrowBackIcon,
+                backDescription = "Zurück zur Liste",
+                onBack = { if (backEnabled) onBack() },
             )
         }
-        content()
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(if (showBack) PaddingValues(top = 12.dp) else WIDE_PADDING),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+        if (bottomBar != null) {
+            Box(Modifier.fillMaxWidth().padding(if (showBack) PaddingValues(top = 8.dp) else WIDE_PADDING)) {
+                bottomBar()
+            }
+        }
     }
 }
 
@@ -171,7 +182,7 @@ fun ListPaneHeader(
 @Preview(name = "Handy", widthDp = 360, heightDp = 400)
 @Composable
 private fun DetailPanePhonePreview() = AppTheme {
-    DetailPane(showBack = true, onBack = {}) { DetailPlaceholder("Wähle einen Termin zum Bearbeiten aus.") }
+    DetailPane(showBack = true, onBack = {}, title = "Termin") { DetailPlaceholder("Wähle einen Termin zum Bearbeiten aus.") }
 }
 
 @Preview(name = "Tablet", widthDp = 700, heightDp = 400)

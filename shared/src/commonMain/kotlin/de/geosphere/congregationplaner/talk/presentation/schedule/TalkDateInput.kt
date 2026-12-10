@@ -22,6 +22,8 @@ import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import de.geosphere.congregationplaner.talk.presentation.common.toPickerMillis
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
+import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 
@@ -48,17 +50,11 @@ internal fun TalkDateInput(date: LocalDate, label: String = "Datum", onDateChang
             title = label,
             onDismiss = { showDatePicker = false },
             actions = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Abbrechen") }
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { millis ->
-                            onDateChange(dateFromPickerMillis(millis))
-                        }
-                        showDatePicker = false
-                    },
-                ) {
-                    Text("Übernehmen")
-                }
+                PageCancelButton(onClick = { showDatePicker = false })
+                PageConfirmButton("Übernehmen", onClick = {
+                    datePickerState.selectedDateMillis?.let { millis -> onDateChange(dateFromPickerMillis(millis)) }
+                    showDatePicker = false
+                })
             },
         ) {
             Column(Modifier.verticalScroll(rememberScrollState())) { DatePicker(state = datePickerState) }

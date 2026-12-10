@@ -43,53 +43,35 @@ fun FieldActions(changeLabel: String, enabled: Boolean, onChange: () -> Unit, on
     }
 }
 
+/** Löschen eines gespeicherten Eintrags im Inhalt der Detailseite: rot, volle Breite (Speichern steht unten fest). */
+@Composable
+fun DeleteEntryButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    DangerButton(text, onClick, Modifier.fillMaxWidth(), enabled, BUTTON_HEIGHT)
+}
+
 /**
- * Speichern, Verwerfen und (mit [onDelete]) Löschen eines Eintrags in der Detailansicht: auf dem Handy volle Breite
- * untereinander, sonst nebeneinander rechts; „Löschen“ steht als roter Knopf in derselben Breite darunter.
+ * Feste Knopfleiste unten in einer Detailseite: [discardText] und Speichern nebeneinander in halber Breite, damit beide
+ * im Daumenbereich liegen. Löschen gehört nicht hierher, sondern bleibt im Inhalt.
  */
 @Composable
 @Suppress("LongParameterList")
-fun EditorActions(
-    saveText: String,
+fun EditorBottomBar(
+    isSaving: Boolean,
     saveEnabled: Boolean,
-    discardEnabled: Boolean,
     onSave: () -> Unit,
     onDiscard: () -> Unit,
-    onDelete: (() -> Unit)? = null,
-    deleteText: String = "Löschen",
-    deleteEnabled: Boolean = true,
+    discardText: String = "Verwerfen",
+    discardEnabled: Boolean = !isSaving,
 ) {
-    val delete: @Composable () -> Unit = {
-        if (onDelete != null) {
-            DangerButton(deleteText, onDelete, Modifier.fillMaxWidth(), deleteEnabled, BUTTON_HEIGHT)
-        }
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < COMPACT_WIDTH) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PrimaryButton(saveText, onSave, Modifier.fillMaxWidth(), saveEnabled, BUTTON_HEIGHT)
-                SecondaryButton(
-                    "Verwerfen",
-                    onDiscard,
-                    Modifier.fillMaxWidth(),
-                    discardEnabled,
-                    height = BUTTON_HEIGHT,
-                )
-                delete()
-            }
-        } else {
-            // Löschen so breit wie Verwerfen und Speichern zusammen.
-            Column(
-                modifier = Modifier.align(Alignment.TopEnd).width(IntrinsicSize.Max),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton("Verwerfen", onDiscard, enabled = discardEnabled, height = BUTTON_HEIGHT)
-                    PrimaryButton(saveText, onSave, enabled = saveEnabled, height = BUTTON_HEIGHT)
-                }
-                delete()
-            }
-        }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SecondaryButton(discardText, onDiscard, Modifier.weight(1f), discardEnabled, height = BUTTON_HEIGHT)
+        PrimaryButton(
+            if (isSaving) "Speichert …" else "Speichern",
+            onSave,
+            Modifier.weight(1f),
+            saveEnabled && !isSaving,
+            BUTTON_HEIGHT,
+        )
     }
 }
 
@@ -100,7 +82,7 @@ private fun EditorControlsPreview() = PreviewThemeWrapper {
         SwitchRow(label = "Informiert", checked = true) {}
         SwitchRow(label = "Vortrag entfällt", checked = false, enabled = false) {}
         FieldActions(changeLabel = "Ändern", enabled = true, onChange = {}, onRemove = {})
-        EditorActions(saveText = "Speichern", saveEnabled = true, discardEnabled = true, onSave = {
-        }, onDiscard = {}, onDelete = {})
+        DeleteEntryButton("Löschen", onClick = {})
+        EditorBottomBar(isSaving = false, saveEnabled = true, onSave = {}, onDiscard = {})
     }
 }

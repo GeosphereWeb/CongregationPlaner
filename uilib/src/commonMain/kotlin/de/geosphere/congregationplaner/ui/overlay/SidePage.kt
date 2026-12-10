@@ -72,6 +72,7 @@ private fun SidePageBody(
                 Row(
                     Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
                     content = actions,
                 )
             }
@@ -86,8 +87,8 @@ private fun SidePagePreview() = NightPreviewWrapper {
         title = "Redner wählen",
         onDismiss = {},
         actions = {
-            TextButton(onClick = {}) { Text("Abbrechen") }
-            TextButton(onClick = {}) { Text("Übernehmen") }
+            PageCancelButton(onClick = {})
+            PageConfirmButton("Übernehmen", onClick = {})
         },
     ) {
         Text("Muster, Max")

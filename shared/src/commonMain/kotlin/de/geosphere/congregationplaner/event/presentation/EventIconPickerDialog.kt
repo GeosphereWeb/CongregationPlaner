@@ -16,7 +16,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import org.jetbrains.compose.resources.painterResource
 
@@ -45,7 +45,7 @@ internal fun EventIconPickerDialog(
         title = "Icon wählen",
         onDismiss = onDismiss,
         actions = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+            PageCancelButton(onClick = onDismiss)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

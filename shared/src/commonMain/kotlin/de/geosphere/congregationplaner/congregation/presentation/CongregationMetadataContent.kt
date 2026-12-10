@@ -30,6 +30,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.AddFab
 import de.geosphere.congregationplaner.ui.common.LoadingState
+import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
 
@@ -83,17 +84,25 @@ internal fun CongregationMetadataContent(
                                     PaneAdaptedValue.Hidden,
                                 onBack = actions.onCancel,
                                 backEnabled = !isBusy,
+                                title = "Versammlung",
+                                bottomBar = state.editor?.takeIf { state.permissions.canEditSelection }?.let {
+                                    {
+                                        EditorBottomBar(
+                                            isSaving = state.isSaving,
+                                            saveEnabled = !isBusy && state.isEditorDirty,
+                                            onSave = actions.onSave,
+                                            onDiscard = onCancelEditing,
+                                            discardText = "Abbrechen",
+                                            discardEnabled = !isBusy,
+                                        )
+                                    }
+                                },
                             ) {
                                 CongregationDetail(
                                     congregation = state.editor,
                                     canEdit = state.permissions.canEditSelection,
                                     canEditMeetingTimes = state.permissions.canEditMeetingTimes,
-                                    isSaving = state.isSaving,
-                                    isBusy = isBusy,
-                                    isDirty = state.isEditorDirty,
                                     onChange = actions.onUpdate,
-                                    onSave = actions.onSave,
-                                    onCancel = onCancelEditing,
                                 )
                             }
                         }

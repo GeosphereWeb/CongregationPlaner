@@ -20,6 +20,7 @@ import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.calendar.MonthCalendar
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -42,7 +43,7 @@ internal fun AssignDayDialog(
         errorMessage = error,
         onDismissError = onDismissError,
         actions = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+            PageCancelButton(onClick = onDismiss)
         },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {

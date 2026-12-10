@@ -36,6 +36,7 @@ import de.geosphere.congregationplaner.ui.button.AddFab
 import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.common.NoPermissionState
+import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
@@ -177,6 +178,8 @@ internal fun ExternalDirectoryContent(
                                 PaneAdaptedValue.Hidden,
                             onBack = actions.onClose,
                             backEnabled = !isBusy,
+                            title = "Rednerliste",
+                            bottomBar = directoryBottomBar(state, actions, isBusy, singlePane),
                         ) {
                             ExternalDirectoryDetail(
                                 state = state,
@@ -248,6 +251,25 @@ private fun ExternalDirectoryFilteredPreview() = PreviewThemeWrapper {
                 canPlan = true,
             ),
             actions = ExternalDirectoryActions(),
+        )
+    }
+}
+
+/** Speichern und Verwerfen unten auf der Detailseite; nur für Planer mit geöffnetem Eintrag. */
+private fun directoryBottomBar(
+    state: ExternalDirectoryUiState,
+    actions: ExternalDirectoryActions,
+    isBusy: Boolean,
+    singlePane: Boolean,
+): (@Composable () -> Unit)? {
+    val editor = state.editor?.takeIf { state.canPlan } ?: return null
+    return {
+        EditorBottomBar(
+            isSaving = state.isSaving,
+            saveEnabled = !isBusy && editor.isDirty,
+            onSave = actions.onSave,
+            onDiscard = if (singlePane) actions.onClose else actions.onDiscard,
+            discardEnabled = !isBusy,
         )
     }
 }

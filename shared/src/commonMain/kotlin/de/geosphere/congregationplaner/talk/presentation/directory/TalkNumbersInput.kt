@@ -12,7 +12,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +26,8 @@ import de.geosphere.congregationplaner.talk.presentation.picker.label
 import de.geosphere.congregationplaner.talk.presentation.picker.matching
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
+import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 
 /**
@@ -86,8 +87,8 @@ private fun TalkNumbersDialog(
         title = "Vorträge wählen",
         onDismiss = onDismiss,
         actions = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
-            TextButton(onClick = { onConfirm(selected) }) { Text("Übernehmen") }
+            PageCancelButton(onClick = onDismiss)
+            PageConfirmButton("Übernehmen", onClick = { onConfirm(selected) })
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -38,6 +38,8 @@ import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.button.PrimaryButton
 import de.geosphere.congregationplaner.ui.icon.dragHandleIcon
 import de.geosphere.congregationplaner.ui.list.ReorderableColumn
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
+import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import de.geosphere.congregationplaner.user.di.OwnProfileGraph
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -200,25 +202,19 @@ private fun TemplatePage(
         enabled = enabled,
         actions = {
             if (canRemove) {
-                TextButton(
-                    onClick = {
-                        actions.onRemove(index)
-                        onClose()
-                    },
-                    enabled = enabled,
-                ) { Text("Entfernen") }
+                PageCancelButton(text = "Entfernen", enabled = enabled, onClick = {
+                    actions.onRemove(index)
+                    onClose()
+                })
             }
             Spacer(Modifier.weight(1f))
             if (index == 0) {
                 Text("Standard", color = NightColors.Mint)
             } else {
-                TextButton(
-                    onClick = {
-                        actions.onMakeDefault(index)
-                        onClose()
-                    },
-                    enabled = enabled,
-                ) { Text("Als Standard") }
+                PageConfirmButton("Als Standard", enabled = enabled, onClick = {
+                    actions.onMakeDefault(index)
+                    onClose()
+                })
             }
         },
     ) {

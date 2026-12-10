@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -55,6 +54,7 @@ import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.field.AppSwitch
+import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
@@ -181,6 +181,8 @@ internal fun ReferenceListDetail(
     onCreate: () -> Unit,
     list: @Composable () -> Unit,
     detail: @Composable () -> Unit,
+    detailTitle: String = "",
+    bottomBar: (@Composable () -> Unit)? = null,
 ) {
     val navigator = rememberListDetailNavigation(state, onClose = onClose)
     val singlePane = navigator.scaffoldDirective.maxHorizontalPartitions == 1
@@ -196,6 +198,8 @@ internal fun ReferenceListDetail(
                         showBack = navigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Hidden,
                         onBack = onClose,
                         backEnabled = !state.isSaving,
+                        title = detailTitle,
+                        bottomBar = bottomBar,
                     ) {
                         detail()
                     }
@@ -265,6 +269,10 @@ private fun TalkCatalogTab(state: TalkCatalogUiState, actions: TalkCatalogAction
             state.editor?.let { TalkEditorCard(it, state.isSaving, state.today, actions) }
                 ?: DetailPlaceholder("Wähle einen Vortrag aus oder lege einen neuen an.")
         },
+        detailTitle = "Vortrag",
+        bottomBar = state.editor?.let { editor ->
+            { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, actions.onCancel, "Schließen") }
+        },
     )
 }
 
@@ -296,12 +304,6 @@ private fun TalkEditorCard(editor: TalkEditorState, isSaving: Boolean, today: Lo
                 })
             }
             TitleChanges(editor, isSaving, today, actions.onTitleChangeEdit)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = actions.onSave, enabled = !isSaving && editor.isDirty) {
-                    Text(if (isSaving) "Speichert …" else "Speichern")
-                }
-                TextButton(onClick = actions.onCancel, enabled = !isSaving) { Text("Schließen") }
-            }
         }
     }
 }
@@ -392,14 +394,18 @@ private fun WeekEventTab(state: WeekEventUiState, actions: WeekEventActions) {
             }
         },
         detail = {
-            state.editor?.let { WeekEventEditorCard(it, state.isSaving, actions) }
+            state.editor?.let { WeekEventEditorCard(it, actions) }
                 ?: DetailPlaceholder("Wähle ein Ereignis aus oder lege ein neues an.")
+        },
+        detailTitle = "Wochenereignis",
+        bottomBar = state.editor?.let { editor ->
+            { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, actions.onCancel, "Schließen") }
         },
     )
 }
 
 @Composable
-private fun WeekEventEditorCard(editor: WeekEventEditorState, isSaving: Boolean, actions: WeekEventActions) {
+private fun WeekEventEditorCard(editor: WeekEventEditorState, actions: WeekEventActions) {
     Card(colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -419,12 +425,6 @@ private fun WeekEventEditorCard(editor: WeekEventEditorState, isSaving: Boolean,
                     checked = editor.cancelsTalk,
                     onCheckedChange = { actions.onEditorChange(editor.copy(cancelsTalk = it)) },
                 )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = actions.onSave, enabled = !isSaving && editor.isDirty) {
-                    Text(if (isSaving) "Speichert …" else "Speichern")
-                }
-                TextButton(onClick = actions.onCancel, enabled = !isSaving) { Text("Schließen") }
             }
         }
     }
