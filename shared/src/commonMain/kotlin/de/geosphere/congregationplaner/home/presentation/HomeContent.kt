@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import congregationplaner.uilib.generated.resources.Res
 import congregationplaner.uilib.generated.resources.ic_cp_assembly_hall_duo
 import congregationplaner.uilib.generated.resources.ic_cp_calendar_check_duo
@@ -37,7 +36,7 @@ import de.geosphere.congregationplaner.ui.chip.StatusTone
 import de.geosphere.congregationplaner.ui.header.NightPanel
 import de.geosphere.congregationplaner.ui.header.TeleprompterHeader
 import de.geosphere.congregationplaner.ui.nav.NavCardRow
-import de.geosphere.congregationplaner.ui.nav.SectionLabel
+import de.geosphere.congregationplaner.ui.nav.SectionHeading
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -97,16 +96,9 @@ internal fun HomeContent(
 }
 
 /** Die kommenden Ereignisse und Termine mit Wochenereignis; ein Tipp öffnet ihre Pflege, wo der Nutzer sie sieht. */
-/** Heading of a home block, larger than the shared [SectionLabel] (Figma design CP-230). */
 @Composable
-private fun HomeHeading(text: String, tone: StatusTone, icon: DrawableResource) = SectionLabel(
-    text,
-    Modifier.padding(top = 8.dp),
-    tone,
-    MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
-    icon,
-    iconSize = 20.dp,
-)
+private fun HomeHeading(text: String, tone: StatusTone, icon: DrawableResource) =
+    SectionHeading(text, icon, Modifier.padding(top = 8.dp), tone)
 
 @Composable
 private fun EventsBlock(events: List<HomeEvent>, sections: List<CongregationSection>, actions: AppNavigationActions) {

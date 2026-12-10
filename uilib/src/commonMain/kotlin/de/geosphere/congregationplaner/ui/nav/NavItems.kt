@@ -2,6 +2,7 @@
 
 package de.geosphere.congregationplaner.ui.nav
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -76,6 +77,18 @@ fun SectionLabel(
         Text(text = text.uppercase(), style = style, color = color)
     }
 }
+
+/** Größere Überschrift eines Abschnitts mit Icon, für Home und die Gruppen der Versammlung (Figma-Entwurf CP-230). */
+@Composable
+fun SectionHeading(text: String, icon: DrawableResource, modifier: Modifier = Modifier, tone: StatusTone? = null) =
+    SectionLabel(
+        text,
+        modifier,
+        tone,
+        MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
+        icon,
+        iconSize = 20.dp,
+    )
 
 /**
  * Karte der Übersicht auf dem Handy. [nested] rückt sie ein und setzt links eine Kante in [accent]; [badge] ist eine
@@ -228,6 +241,7 @@ private fun NavCardRowPreview() = NightPreviewWrapper {
         )
         SectionLabel("Planung", icon = Res.drawable.ic_cp_speaker_audience_duo)
         SectionLabel("Ohne Icon")
+        SectionHeading("Größere Überschrift", Res.drawable.ic_cp_assembly_hall_duo, tone = StatusTone.Gold)
         NavCardRow("Kreiskongress", {}, supportingText = "Sa, 14. März", titleIcon = Res.drawable.ic_cp_arena_duo)
         NavCardRow("Planung unter der Woche", {}, supportingText = "Aufgabenplaner", supportingTone = StatusTone.Sky)
         NavCardRow(

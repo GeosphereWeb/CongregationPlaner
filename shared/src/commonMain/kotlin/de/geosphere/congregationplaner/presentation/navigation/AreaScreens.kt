@@ -39,7 +39,7 @@ import de.geosphere.congregationplaner.ui.header.TeleprompterHeader
 import de.geosphere.congregationplaner.ui.icon.arrowBackIcon
 import de.geosphere.congregationplaner.ui.nav.NavCardRow
 import de.geosphere.congregationplaner.ui.nav.NavColumnItem
-import de.geosphere.congregationplaner.ui.nav.SectionLabel
+import de.geosphere.congregationplaner.ui.nav.SectionHeading
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.presentation.management.UserManagementRoute
 private val secondColumnWidth = 280.dp
@@ -60,11 +60,11 @@ internal fun EntryList(entries: List<NavEntry>, isWide: Boolean, header: AreaHea
         var lastGroup: CongregationGroup? = null
         entries.forEach { entry ->
             if (entry.group != null && entry.group != lastGroup) {
-                SectionLabel(
+                SectionHeading(
                     entry.group.label,
-                    tone = entry.group.tone,
-                    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
-                    icon = entry.group.icon,
+                    entry.group.icon,
+                    Modifier.padding(top = 20.dp, bottom = 8.dp),
+                    entry.group.tone,
                 )
             }
             lastGroup = entry.group
