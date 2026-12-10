@@ -4,13 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -48,6 +46,7 @@ import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.button.AddFab
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.common.LoadingState
+import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
@@ -180,6 +179,19 @@ internal fun OrganizationContent(
                                     PaneAdaptedValue.Hidden,
                                 onBack = actions.onCancel,
                                 backEnabled = !isBusy,
+                                title = level.label,
+                                bottomBar = state.editor?.let { editor ->
+                                    {
+                                        EditorBottomBar(
+                                            isSaving = state.isSaving,
+                                            saveEnabled = !isBusy && editor.isDirty,
+                                            onSave = actions.onSave,
+                                            onDiscard = onCancelEditing,
+                                            discardText = "Abbrechen",
+                                            discardEnabled = !isBusy,
+                                        )
+                                    }
+                                },
                             ) {
                                 val editor = state.editor
                                 if (editor == null) {
@@ -190,7 +202,6 @@ internal fun OrganizationContent(
                                     OrgUnitEditor(
                                         level = level,
                                         editor = editor,
-                                        isSaving = state.isSaving,
                                         isBusy = isBusy,
                                         actions = actions.copy(onCancel = onCancelEditing),
                                     )
@@ -266,13 +277,7 @@ private fun OrgUnitList(
 }
 
 @Composable
-private fun OrgUnitEditor(
-    level: OrgLevel,
-    editor: OrgUnitEditorState,
-    isSaving: Boolean,
-    isBusy: Boolean,
-    actions: OrganizationActions,
-) {
+private fun OrgUnitEditor(level: OrgLevel, editor: OrgUnitEditorState, isBusy: Boolean, actions: OrganizationActions) {
     val unit = editor.unit
     Card(colors = nightCardColors()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -297,12 +302,6 @@ private fun OrgUnitEditor(
                     enabled = !isBusy,
                     modifier = Modifier.fillMaxWidth(),
                 )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = actions.onSave, enabled = !isBusy && editor.isDirty) {
-                    Text(if (isSaving) "Speichert …" else "Speichern")
-                }
-                TextButton(onClick = actions.onCancel, enabled = !isBusy) { Text("Abbrechen") }
             }
         }
     }

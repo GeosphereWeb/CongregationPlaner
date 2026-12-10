@@ -23,6 +23,7 @@ internal fun SlotEditorSheet(
     onDismiss: () -> Unit,
     errorMessage: String? = null,
     onDismissError: () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SidePage(
@@ -31,6 +32,7 @@ internal fun SlotEditorSheet(
         enabled = !isSaving,
         errorMessage = errorMessage,
         onDismissError = onDismissError,
+        actions = { bottomBar() },
     ) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()),

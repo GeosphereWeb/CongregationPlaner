@@ -71,10 +71,13 @@ import de.geosphere.congregationplaner.ui.chip.VerticalStatusTag
 import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.common.NoPermissionState
+import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.nav.SectionLabel
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
+import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
@@ -357,9 +360,13 @@ internal fun TalkScheduleContent(
                                 PaneAdaptedValue.Hidden,
                             onBack = actions.onCancelEditing,
                             backEnabled = !state.isSaving,
+                            title = "Termin",
+                            bottomBar = editor?.let {
+                                { EditorBottomBar(state.isSaving, it.isDirty, actions.onSave, onCancelEditing) }
+                            },
                         ) {
                             if (editor != null) {
-                                SlotDetailContent(state, editor, nextDate, actions, onCancelEditing)
+                                SlotDetailContent(state, editor, nextDate, actions)
                             } else {
                                 DetailPlaceholder("Wähle einen Termin zum Bearbeiten aus.")
                             }
@@ -376,8 +383,9 @@ internal fun TalkScheduleContent(
             onDismiss = actions.onCancelEditing,
             errorMessage = state.errorMessage,
             onDismissError = actions.onDismissError,
+            bottomBar = { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, onCancelEditing) },
         ) {
-            SlotDetailContent(state, editor, nextDate, actions, onCancelEditing)
+            SlotDetailContent(state, editor, nextDate, actions)
         }
     }
 
@@ -409,8 +417,8 @@ internal fun TalkScheduleContent(
             errorMessage = state.errorMessage,
             onDismissError = actions.onDismissError,
             actions = {
-                TextButton(onClick = actions.onDismissChangeYearTime) { Text("Abbrechen") }
-                TextButton(onClick = actions.onConfirmChangeYearTime) { Text("Ändern") }
+                PageCancelButton(onClick = actions.onDismissChangeYearTime)
+                PageConfirmButton("Ändern", onClick = actions.onConfirmChangeYearTime)
             },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

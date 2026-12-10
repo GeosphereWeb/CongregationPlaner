@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
+import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalTime
 
@@ -51,17 +53,11 @@ internal fun MeetingTimeInput(label: String, time: LocalTime, onTimeChange: (Loc
             title = label,
             onDismiss = { showTimePicker = false },
             actions = {
-                TextButton(onClick = { showTimePicker = false }) {
-                    Text("Abbrechen")
-                }
-                TextButton(
-                    onClick = {
-                        onTimeChange(LocalTime(timePickerState.hour, timePickerState.minute))
-                        showTimePicker = false
-                    },
-                ) {
-                    Text("Übernehmen")
-                }
+                PageCancelButton(onClick = { showTimePicker = false })
+                PageConfirmButton("Übernehmen", onClick = {
+                    onTimeChange(LocalTime(timePickerState.hour, timePickerState.minute))
+                    showTimePicker = false
+                })
             },
         ) {
             // Senkrecht, damit das Zifferblatt auch in der schmalen Spalte rechts ganz zu sehen ist.

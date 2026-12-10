@@ -38,6 +38,8 @@ import de.geosphere.congregationplaner.ui.field.FormTextField
 import de.geosphere.congregationplaner.ui.icon.deleteIcon
 import de.geosphere.congregationplaner.ui.icon.editIcon
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
+import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
@@ -163,8 +165,8 @@ internal fun RenameImageDialog(
         title = "Grafik umbenennen",
         onDismiss = onDismiss,
         actions = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
-            TextButton(onClick = onConfirm, enabled = canConfirm) { Text("Speichern") }
+            PageCancelButton(onClick = onDismiss)
+            PageConfirmButton("Speichern", onClick = onConfirm, enabled = canConfirm)
         },
     ) {
         FormTextField("Name", name, onValueChange = onNameChange)

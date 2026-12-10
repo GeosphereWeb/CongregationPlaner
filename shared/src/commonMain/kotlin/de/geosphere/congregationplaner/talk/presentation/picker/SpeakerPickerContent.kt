@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +35,8 @@ import de.geosphere.congregationplaner.talk.presentation.directory.withoutCircui
 import de.geosphere.congregationplaner.talk.presentation.directory.withoutCongregations
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
+import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 
@@ -91,9 +92,9 @@ internal fun SpeakerPickerDialog(
         title = "Redner wählen",
         onDismiss = onDismiss,
         actions = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+            PageCancelButton(onClick = onDismiss)
             freeName?.let { name ->
-                TextButton(onClick = { actions.onFreeSpeaker(name) }) { Text("„$name“ frei eintragen") }
+                PageConfirmButton("„$name“ frei eintragen", onClick = { actions.onFreeSpeaker(name) })
             }
         },
     ) {

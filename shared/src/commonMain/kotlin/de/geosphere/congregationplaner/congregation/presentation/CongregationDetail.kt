@@ -22,12 +22,7 @@ internal fun CongregationDetail(
     congregation: CongregationMetadata?,
     canEdit: Boolean,
     canEditMeetingTimes: Boolean,
-    isSaving: Boolean,
-    isBusy: Boolean,
-    isDirty: Boolean,
     onChange: (CongregationMetadata) -> Unit,
-    onSave: () -> Unit,
-    onCancel: () -> Unit,
 ) {
     if (congregation == null) {
         DetailPlaceholder("Wähle links eine Versammlung aus oder lege eine neue an.")
@@ -37,12 +32,7 @@ internal fun CongregationDetail(
         CongregationEditor(
             congregation = congregation,
             canEditMeetingTimes = canEditMeetingTimes,
-            isSaving = isSaving,
-            isBusy = isBusy,
-            isDirty = isDirty,
             onChange = onChange,
-            onSave = onSave,
-            onCancel = onCancel,
         )
     }
 }
@@ -75,12 +65,7 @@ private fun CongregationDetailReadOnlyPreview() = PreviewThemeWrapper {
         congregation = previewCongregations.first(),
         canEdit = false,
         canEditMeetingTimes = false,
-        isSaving = false,
-        isBusy = false,
-        isDirty = false,
         onChange = {},
-        onSave = {},
-        onCancel = {},
     )
 }
 
@@ -91,11 +76,6 @@ private fun CongregationDetailPreview() = PreviewThemeWrapper {
         congregation = previewCongregations.first(),
         canEdit = true,
         canEditMeetingTimes = true,
-        isSaving = false,
-        isBusy = false,
-        isDirty = false,
         onChange = {},
-        onSave = {},
-        onCancel = {},
     )
 }

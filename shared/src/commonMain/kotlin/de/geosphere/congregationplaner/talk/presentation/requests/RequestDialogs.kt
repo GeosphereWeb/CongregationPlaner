@@ -32,6 +32,8 @@ import de.geosphere.congregationplaner.talk.presentation.schedule.slotTalkText
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
+import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -83,8 +85,8 @@ private fun ContactAttemptDialog(
         errorMessage = error,
         onDismissError = onDismissError,
         actions = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
-            TextButton(onClick = { onSave(kind, note) }, enabled = !isSaving) { Text("Eintragen") }
+            PageCancelButton(onClick = onDismiss)
+            PageConfirmButton("Eintragen", onClick = { onSave(kind, note) }, enabled = !isSaving)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -134,8 +136,8 @@ private fun NewRequestDialog(
         errorMessage = state.errorMessage,
         onDismissError = actions.onDismissError,
         actions = {
-            TextButton(onClick = actions.onDismissDialog) { Text("Abbrechen") }
-            TextButton(onClick = actions.onSaveNew, enabled = !state.isSaving) { Text("Speichern") }
+            PageCancelButton(onClick = actions.onDismissDialog)
+            PageConfirmButton("Speichern", onClick = actions.onSaveNew, enabled = !state.isSaving)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

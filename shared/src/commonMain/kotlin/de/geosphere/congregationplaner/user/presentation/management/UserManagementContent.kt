@@ -52,6 +52,7 @@ import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.field.AppSwitch
+import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.nav.NavCardRow
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
@@ -257,6 +258,18 @@ internal fun UserManagementContent(
                                 PaneAdaptedValue.Hidden,
                             onBack = actions.onCancelEditing,
                             backEnabled = !state.isSaving,
+                            title = "Mitglied",
+                            bottomBar = editor?.let {
+                                {
+                                    EditorBottomBar(
+                                        isSaving = state.isSaving,
+                                        saveEnabled = it.isDirty,
+                                        onSave = actions.onSaveProfile,
+                                        onDiscard = onCancelEditing,
+                                        discardText = "Abbrechen",
+                                    )
+                                }
+                            },
                         ) {
                             if (editor != null) {
                                 val member = state.selectedMember
@@ -274,10 +287,7 @@ internal fun UserManagementContent(
                                 MemberEditor(
                                     editor = editor,
                                     isSaving = state.isSaving,
-                                    isDirty = editor.isDirty,
                                     onChange = actions.onEditorChange,
-                                    onSave = actions.onSaveProfile,
-                                    onCancel = onCancelEditing,
                                     onTalksChange = actions.onTalksChange,
                                     family = state.editorFamily,
                                     talks = state.talks,

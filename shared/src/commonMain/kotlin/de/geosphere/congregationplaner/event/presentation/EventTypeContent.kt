@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +39,7 @@ import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.field.AppSwitch
+import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
@@ -100,6 +100,10 @@ internal fun EventTypeContent(state: EventTypeUiState, actions: EventTypeActions
             detail = {
                 state.editor?.let { EventTypeEditorCard(it, state.isSaving, actions) }
                     ?: DetailPlaceholder("Wähle eine Ereignisart aus oder lege eine neue an.")
+            },
+            detailTitle = "Ereignisart",
+            bottomBar = state.editor?.let { editor ->
+                { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, actions.onCancel, "Schließen") }
             },
         )
     }
@@ -170,12 +174,6 @@ private fun EventTypeEditorCard(editor: EventTypeEditorState, isSaving: Boolean,
                 Icon(painterResource(eventTypeIcon(type.icon)), contentDescription = null, Modifier.size(32.dp))
                 Text(iconLabel(type.icon), modifier = Modifier.weight(1f))
                 OutlinedButton(onClick = { picking = true }, enabled = !isSaving) { Text("Icon wählen") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = actions.onSave, enabled = !isSaving && editor.isDirty) {
-                    Text(if (isSaving) "Speichert …" else "Speichern")
-                }
-                TextButton(onClick = actions.onCancel, enabled = !isSaving) { Text("Schließen") }
             }
         }
     }

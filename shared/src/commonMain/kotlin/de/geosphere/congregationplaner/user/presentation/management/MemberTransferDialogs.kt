@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
+import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
@@ -96,8 +98,8 @@ private fun TransferPage(
         onDismiss = onDismiss,
         enabled = !isWorking,
         actions = {
-            TextButton(onClick = onDismiss, enabled = !isWorking) { Text("Abbrechen") }
-            TextButton(onClick = onConfirm, enabled = canConfirm) { Text(confirmText) }
+            PageCancelButton(onClick = onDismiss, enabled = !isWorking)
+            PageConfirmButton(confirmText, onClick = onConfirm, enabled = canConfirm)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

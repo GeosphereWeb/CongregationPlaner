@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +22,8 @@ import de.geosphere.congregationplaner.talk.presentation.common.RecencyBadge
 import de.geosphere.congregationplaner.talk.presentation.common.recencyBadgeOf
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
+import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 
@@ -52,8 +53,8 @@ internal fun TalkPickerDialog(
         title = "Vortrag wählen",
         onDismiss = onDismiss,
         actions = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
-            freeTitle?.let { title -> TextButton(onClick = { onFreeEntry(title) }) { Text("„$title“ frei eintragen") } }
+            PageCancelButton(onClick = onDismiss)
+            freeTitle?.let { title -> PageConfirmButton("„$title“ frei eintragen", onClick = { onFreeEntry(title) }) }
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

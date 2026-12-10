@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,10 +31,7 @@ import de.geosphere.congregationplaner.user.presentation.contact.ProfileField
 internal fun MemberEditor(
     editor: MemberEditorState,
     isSaving: Boolean,
-    isDirty: Boolean,
     onChange: (MemberProfile) -> Unit,
-    onSave: () -> Unit,
-    onCancel: () -> Unit,
     onTalksChange: (String) -> Unit = {},
     family: EditorFamily = EditorFamily(),
     talks: List<Talk> = emptyList(),
@@ -89,14 +84,6 @@ internal fun MemberEditor(
             MemberFamilyFields(profile, family, enabled = !isSaving, onChange = onChange)
 
             ContactFields(profile, enabled = !isSaving, onChange = onChange)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onSave, enabled = !isSaving && isDirty) {
-                    Text(if (isSaving) "Speichert …" else "Speichern")
-                }
-                TextButton(onClick = onCancel, enabled = !isSaving) {
-                    Text("Abbrechen")
-                }
-            }
         }
     }
 }
@@ -150,10 +137,7 @@ private fun MemberEditorPreview() = PreviewThemeWrapper {
             member = AppUser(uid = "1", email = "max@example.com"),
         ),
         isSaving = false,
-        isDirty = true,
         onChange = {},
-        onSave = {},
-        onCancel = {},
         talks = listOf(Talk(12, "Der Weg zum Glück"), Talk(45, "Gottes Wort ist lebendig")),
     )
 }

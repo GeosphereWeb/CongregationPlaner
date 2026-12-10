@@ -9,7 +9,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +23,8 @@ import de.geosphere.congregationplaner.talk.presentation.common.dateFromPickerMi
 import de.geosphere.congregationplaner.talk.presentation.common.toPickerMillis
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
+import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 
@@ -59,18 +60,14 @@ private fun CutoffChip(label: String, date: LocalDate?, onChange: (LocalDate?) -
             title = label,
             onDismiss = { showPicker = false },
             actions = {
-                TextButton(
-                    onClick = {
-                        onChange(null)
-                        showPicker = false
-                    },
-                ) { Text("Kein Stichtag") }
-                TextButton(
-                    onClick = {
-                        state.selectedDateMillis?.let { onChange(dateFromPickerMillis(it)) }
-                        showPicker = false
-                    },
-                ) { Text("Übernehmen") }
+                PageCancelButton(text = "Kein Stichtag", onClick = {
+                    onChange(null)
+                    showPicker = false
+                })
+                PageConfirmButton("Übernehmen", onClick = {
+                    state.selectedDateMillis?.let { onChange(dateFromPickerMillis(it)) }
+                    showPicker = false
+                })
             },
         ) {
             Column(Modifier.verticalScroll(rememberScrollState())) { DatePicker(state = state) }

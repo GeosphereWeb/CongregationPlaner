@@ -38,7 +38,7 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.chip.StatusChip
 import de.geosphere.congregationplaner.ui.chip.StatusTone
-import de.geosphere.congregationplaner.ui.form.EditorActions
+import de.geosphere.congregationplaner.ui.form.DeleteEntryButton
 import de.geosphere.congregationplaner.ui.form.SwitchRow
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import kotlinx.datetime.LocalDate
@@ -63,8 +63,6 @@ internal fun TalkSlotEditor(
     onSelectChairman: (Chairman?) -> Unit,
     onOpenHistory: (Int) -> Unit,
     onOpenSpeaker: (String) -> Unit,
-    onSave: () -> Unit,
-    onCancel: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val slot = editor.slot
@@ -149,17 +147,10 @@ internal fun TalkSlotEditor(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        EditorActions(
-            saveText = if (isSaving) "Speichert …" else "Speichern",
-            saveEnabled = !isSaving && editor.isDirty,
-            discardEnabled = !isSaving,
-            onSave = onSave,
-            onDiscard = onCancel,
-            // Nur ein gespeicherter Termin lässt sich löschen; ein neuer ist noch nicht angelegt.
-            onDelete = if (editor.original != null) ({ showDeleteConfirm = true }) else null,
-            deleteText = "Termin löschen",
-            deleteEnabled = !isSaving,
-        )
+        // Nur ein gespeicherter Termin lässt sich löschen; ein neuer ist noch nicht angelegt.
+        if (editor.original != null) {
+            DeleteEntryButton("Termin löschen", onClick = { showDeleteConfirm = true }, enabled = !isSaving)
+        }
     }
 
     if (showDeleteConfirm) {
@@ -229,21 +220,12 @@ internal fun TalkSlotConfirmEditor(
     chip: SlotChip,
     isSaving: Boolean,
     onInformedChange: (Boolean) -> Unit,
-    onSave: () -> Unit,
-    onCancel: () -> Unit,
 ) {
     val slot = editor.slot
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SlotHeader(slot, chip)
         slotReadOnlyLines(slot).forEach { Text(it) }
         SwitchRow("Informiert", slot.confirmed, enabled = slot.canBeInformed && !isSaving, onInformedChange)
-        EditorActions(
-            saveText = if (isSaving) "Speichert …" else "Speichern",
-            saveEnabled = !isSaving && editor.isDirty,
-            discardEnabled = !isSaving,
-            onSave = onSave,
-            onDiscard = onCancel,
-        )
     }
 }
 
@@ -317,8 +299,6 @@ private fun EditorPreview(slot: TalkSlot, original: TalkSlot?, chip: SlotChip) =
         onSelectChairman = {},
         onOpenHistory = {},
         onOpenSpeaker = {},
-        onSave = {},
-        onCancel = {},
         onDelete = {},
     )
 }
@@ -352,13 +332,11 @@ private fun TalkSlotConfirmEditorPreview() = PreviewThemeWrapper {
     )
     val chip = SlotChip("Geplant", StatusTone.Gold)
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        TalkSlotConfirmEditor(TalkSlotEditorState(slot, slot), chip, false, {}, {}, {})
+        TalkSlotConfirmEditor(TalkSlotEditorState(slot, slot), chip, false, {})
         TalkSlotConfirmEditor(
             TalkSlotEditorState(slot.copy(confirmed = true), slot),
             SlotChip("Informiert", StatusTone.Mint),
             false,
-            {},
-            {},
             {},
         )
     }

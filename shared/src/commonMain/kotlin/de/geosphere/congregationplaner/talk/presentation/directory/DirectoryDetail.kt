@@ -20,7 +20,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.field.FormTextField
-import de.geosphere.congregationplaner.ui.form.EditorActions
+import de.geosphere.congregationplaner.ui.form.DeleteEntryButton
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 
 /** Was nach der Rückfrage gelöscht wird. */
@@ -45,9 +45,6 @@ internal fun ExternalDirectoryDetail(
 
         is ExternalDirectoryEditor.Circuit -> EditorCard(
             title = if (editor.original == null) "Neuer Kreis" else "Kreis bearbeiten",
-            editor = editor,
-            state = state,
-            actions = actions,
             isBusy = isBusy,
             onDelete = editor.original?.let { circuit ->
                 {
@@ -64,9 +61,6 @@ internal fun ExternalDirectoryDetail(
 
         is ExternalDirectoryEditor.Congregation -> EditorCard(
             title = if (editor.original == null) "Neue Versammlung" else "Versammlung bearbeiten",
-            editor = editor,
-            state = state,
-            actions = actions,
             isBusy = isBusy,
             onDelete = editor.original?.let { congregation ->
                 {
@@ -86,9 +80,6 @@ internal fun ExternalDirectoryDetail(
 
         is ExternalDirectoryEditor.Speaker -> EditorCard(
             title = if (editor.original == null) "Neuer Redner" else "Redner bearbeiten",
-            editor = editor,
-            state = state,
-            actions = actions,
             isBusy = isBusy,
             onDelete = editor.original?.let { speaker ->
                 {
@@ -141,30 +132,13 @@ internal fun ReadOnlyCard(view: ReadOnlyView) {
 }
 
 @Composable
-@Suppress("LongParameterList")
-internal fun EditorCard(
-    title: String,
-    editor: ExternalDirectoryEditor,
-    state: ExternalDirectoryUiState,
-    actions: ExternalDirectoryActions,
-    isBusy: Boolean,
-    onDelete: (() -> Unit)?,
-    fields: @Composable () -> Unit,
-) {
+internal fun EditorCard(title: String, isBusy: Boolean, onDelete: (() -> Unit)?, fields: @Composable () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth(), colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             fields()
-            EditorActions(
-                saveText = if (state.isSaving) "Speichert …" else "Speichern",
-                saveEnabled = !isBusy && editor.isDirty,
-                discardEnabled = !isBusy,
-                onSave = actions.onSave,
-                onDiscard = actions.onDiscard,
-                // Nur ein gespeicherter Eintrag lässt sich löschen; ein neuer ist noch nicht angelegt.
-                onDelete = onDelete,
-                deleteEnabled = !isBusy,
-            )
+            // Nur ein gespeicherter Eintrag lässt sich löschen; ein neuer ist noch nicht angelegt.
+            onDelete?.let { DeleteEntryButton("Löschen", it, enabled = !isBusy) }
         }
     }
 }
