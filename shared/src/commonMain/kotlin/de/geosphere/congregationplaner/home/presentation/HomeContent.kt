@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import congregationplaner.uilib.generated.resources.Res
 import congregationplaner.uilib.generated.resources.ic_cp_assembly_hall_duo
 import congregationplaner.uilib.generated.resources.ic_cp_calendar_check_duo
@@ -41,6 +42,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.DrawableResource
 import kotlin.time.Clock
 
 /**
@@ -93,14 +95,20 @@ internal fun HomeContent(
 }
 
 /** Die kommenden Ereignisse und Termine mit Wochenereignis; ein Tipp öffnet ihre Pflege, wo der Nutzer sie sieht. */
+/** Heading of a home block, larger than the shared [SectionLabel] (Figma design CP-230). */
+@Composable
+private fun HomeHeading(text: String, tone: StatusTone, icon: DrawableResource) = SectionLabel(
+    text,
+    Modifier.padding(top = 8.dp),
+    tone,
+    MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
+    icon,
+    iconSize = 20.dp,
+)
+
 @Composable
 private fun EventsBlock(events: List<HomeEvent>, sections: List<CongregationSection>, actions: AppNavigationActions) {
-    SectionLabel(
-        "Besondere Ereignisse",
-        Modifier.padding(top = 8.dp),
-        StatusTone.Sky,
-        icon = Res.drawable.ic_cp_calendar_check_duo,
-    )
+    HomeHeading("Besondere Ereignisse", StatusTone.Sky, Res.drawable.ic_cp_calendar_check_duo)
     events.forEach { event ->
         NavCardRow(
             title = event.title,
@@ -120,12 +128,7 @@ private fun EventsBlock(events: List<HomeEvent>, sections: List<CongregationSect
 @Composable
 private fun TalkBlock(talk: TalkSummary, actions: AppNavigationActions, today: LocalDate) {
     val open = { actions.onOpenCongregationSection(CongregationSection.WEEKEND_TALKS) }
-    SectionLabel(
-        talkSectionLabel(talk.asHelper),
-        Modifier.padding(top = 8.dp),
-        StatusTone.Mint,
-        icon = Res.drawable.ic_cp_speaker_duo,
-    )
+    HomeHeading(talkSectionLabel(talk.asHelper), StatusTone.Mint, Res.drawable.ic_cp_speaker_duo)
     val next = talk.nextSlot
     if (next != null) {
         NavCardRow(
@@ -159,12 +162,7 @@ private fun TalkBlock(talk: TalkSummary, actions: AppNavigationActions, today: L
 
 @Composable
 private fun ApprovalsBlock(pending: Int, actions: AppNavigationActions) {
-    SectionLabel(
-        "Als Versammlungsadmin",
-        Modifier.padding(top = 8.dp),
-        StatusTone.Gold,
-        icon = Res.drawable.ic_cp_assembly_hall_duo,
-    )
+    HomeHeading("Als Versammlungsadmin", StatusTone.Gold, Res.drawable.ic_cp_assembly_hall_duo)
     NavCardRow(
         title = approvalsTitle(pending),
         onClick = { actions.onOpenCongregationSection(CongregationSection.USER_MANAGEMENT) },
@@ -174,12 +172,7 @@ private fun ApprovalsBlock(pending: Int, actions: AppNavigationActions) {
 
 @Composable
 private fun MidweekBlock(actions: AppNavigationActions) {
-    SectionLabel(
-        "Als Aufgabenplaner",
-        Modifier.padding(top = 8.dp),
-        StatusTone.Sky,
-        icon = Res.drawable.ic_cp_speaker_audience_duo,
-    )
+    HomeHeading("Als Aufgabenplaner", StatusTone.Sky, Res.drawable.ic_cp_speaker_audience_duo)
     NavCardRow(
         title = CongregationSection.MIDWEEK_PLANNING.label,
         onClick = { actions.onOpenCongregationSection(CongregationSection.MIDWEEK_PLANNING) },
@@ -188,12 +181,7 @@ private fun MidweekBlock(actions: AppNavigationActions) {
 
 @Composable
 private fun GlobalBlock(sections: List<GlobalSection>, actions: AppNavigationActions) {
-    SectionLabel(
-        "Globale Verwaltung",
-        Modifier.padding(top = 8.dp),
-        StatusTone.Gold,
-        icon = Res.drawable.ic_cp_globe_lands_fill,
-    )
+    HomeHeading("Globale Verwaltung", StatusTone.Gold, Res.drawable.ic_cp_globe_lands_fill)
     sections.forEach { section ->
         NavCardRow(title = section.label, onClick = { actions.onOpenGlobalSection(section) })
     }
