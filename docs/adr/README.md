@@ -80,7 +80,7 @@ Numbers are sequential and permanent. Never reuse or renumber an existing ADR, e
 - [ADR-0027: Vortragshistorie aus den Terminen berechnen](0027-talk-history-derived-from-schedule.md) — Accepted
 - [ADR-0028: Stichtage des Planungsassistenten pro Versammlung](0028-talk-planning-settings-per-congregation.md) — Accepted
 - [ADR-0029: WhatsApp-Vorlagen in einem eigenen Einstellungs-Dokument des Mitglieds](0029-message-templates-in-member-settings-document.md) — Accepted
-- [ADR-0030: Titelhistorie der Vortragsliste](0030-talk-title-history.md) — Accepted
+- [ADR-0030: Titelhistorie der Vortragsliste](0030-talk-title-history.md) — Superseded by ADR-0046
 - [ADR-0031: Geschlecht statt Gruppe im Mitgliedsprofil](0031-gender-instead-of-member-category.md) — Accepted
 - [ADR-0032: Familie als Felder im Mitgliedsdokument](0032-family-as-fields-in-member-document.md) — Accepted
 - [ADR-0033: Besondere Ereignisse mit Sichtbarkeit je Gruppe](0033-special-events-visible-by-group.md) — Accepted
@@ -93,3 +93,4 @@ Numbers are sequential and permanent. Never reuse or renumber an existing ADR, e
 - [ADR-0041: Aushang der Vorträge als PDF mit eigenem Schreiber, Grafiken in Firestore](0041-talk-notice-pdf.md) — Accepted
 - [ADR-0042: Desktop liest die Wochenendplanung über echte Listener (firebase-java-sdk)](0042-desktop-live-listeners-via-firebase-java-sdk.md) — Accepted (Testballon)
 - [ADR-0043: Installierbare Desktop-App: Laufzeitmodule, Zugangsdaten im Paket, Firestore folgt der Anmeldung](0043-installable-desktop-app.md) — Accepted
+- [ADR-0046: Titelvarianten mit Gültigkeit statt Schalter „Aktiv“](0046-talk-title-versions-with-validity.md) — Accepted
