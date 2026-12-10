@@ -46,11 +46,12 @@ class NavigationAccessTest {
     }
 
     @Test
-    fun `a talk helper sees the talk planning without import and export`() {
+    fun `a talk helper sees the talk planning without requests and import and export`() {
         val visible = access.visibleFor(member(CongregationRole.TALK_HELPER))
 
         assertEquals(
-            CongregationSection.talkPlanning - CongregationSection.TALK_IMPORT_EXPORT,
+            CongregationSection.talkPlanning -
+                setOf(CongregationSection.TALK_REQUESTS, CongregationSection.TALK_IMPORT_EXPORT),
             visible.congregationSections,
         )
     }
