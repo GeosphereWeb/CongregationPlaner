@@ -3,23 +3,27 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.HostPlatform
@@ -140,27 +144,31 @@ private fun RequestCardBody(
 ) {
     Text(open.speakerDisplayName ?: "Ohne Redner", fontWeight = FontWeight.SemiBold)
     Text(requestDayText(open), style = MaterialTheme.typography.bodyMedium)
-    open.slot?.let { slot ->
-        TextButton(onClick = { actions.onOpenSlot(slot.date) }, enabled = !isSaving) { Text("Zum Termin") }
-    }
     open.talkLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     Text(requestStatusText(open.request), style = MaterialTheme.typography.bodySmall)
-    if (canEdit) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { actions.onContact(open) }, enabled = !isSaving) {
-                Icon(summarizeIcon, contentDescription = "Kontaktversuch eintragen")
-            }
-            directorySpeakerId?.let { id ->
-                IconButton(onClick = { actions.onOpenSpeaker(id) }, enabled = !isSaving) {
-                    Icon(editIcon, contentDescription = "Redner bearbeiten")
-                }
-            }
+    // Every action carries a label; on a narrow card the row wraps.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        open.slot?.let { slot ->
+            TextButton(onClick = { actions.onOpenSlot(slot.date) }, enabled = !isSaving) { Text("Zum Termin") }
+        }
+        if (canEdit) {
+            CardAction("Kontakt", summarizeIcon, !isSaving) { actions.onContact(open) }
+            directorySpeakerId?.let { id -> CardAction("Redner", editIcon, !isSaving) { actions.onOpenSpeaker(id) } }
             if (open.slot != null) {
                 TextButton(onClick = { actions.onAccept(open) }, enabled = !isSaving) { Text("Zugesagt") }
             } else {
                 TextButton(onClick = { actions.onAssign(open) }, enabled = !isSaving) { Text("Tag zuweisen") }
             }
         }
+    }
+}
+
+@Composable
+private fun CardAction(label: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
+    TextButton(onClick = onClick, enabled = enabled) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label)
     }
 }
 

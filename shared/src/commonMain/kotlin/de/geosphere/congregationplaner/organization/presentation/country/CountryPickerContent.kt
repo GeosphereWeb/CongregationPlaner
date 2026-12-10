@@ -6,16 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +19,7 @@ import de.geosphere.congregationplaner.organization.domain.model.CountryOption
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.field.DropdownField
 
 /** Auswahl eines bestehenden Landes; zeigt Laden und Ladefehler mit „Erneut versuchen“. */
 @Composable
@@ -34,27 +30,18 @@ internal fun CountryPicker(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    var expanded by remember { mutableStateOf(false) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Land", style = MaterialTheme.typography.labelMedium)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(
-                onClick = { expanded = true },
-                enabled = enabled && state.countries.isNotEmpty(),
+            DropdownField(
+                label = "Land",
+                value = state.selectedOption?.displayName ?: "Land wählen",
+                options = state.countries,
+                optionText = { it.displayName },
+                onSelect = { onSelect(it.ref) },
                 modifier = Modifier.weight(1f),
-            ) { Text(state.selectedOption?.displayName ?: "Land wählen") }
+                enabled = enabled && state.countries.isNotEmpty(),
+            )
             if (state.isLoading) CircularProgressIndicator(Modifier.padding(start = 8.dp))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            state.countries.forEach { country ->
-                DropdownMenuItem(
-                    text = { Text(country.displayName) },
-                    onClick = {
-                        onSelect(country.ref)
-                        expanded = false
-                    },
-                )
-            }
         }
         state.errorMessage?.let { message ->
             Row(verticalAlignment = Alignment.CenterVertically) {

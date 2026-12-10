@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.user.presentation.profile
 
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import de.geosphere.congregationplaner.user.domain.model.MessagePlaceholder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -49,5 +50,16 @@ class PlaceholderInsertionTest {
 
         assertEquals("Hallo", result.text)
         assertEquals(TextRange(5), result.selection)
+    }
+
+    @Test
+    fun helpTextListsEveryPlaceholderOnItsOwnLine() {
+        val lines = placeholderHelpText().lines()
+
+        assertEquals(MessagePlaceholder.entries.size, lines.size)
+        assertEquals(
+            "${MessagePlaceholder.entries.first().key} – ${MessagePlaceholder.entries.first().description}",
+            lines.first(),
+        )
     }
 }

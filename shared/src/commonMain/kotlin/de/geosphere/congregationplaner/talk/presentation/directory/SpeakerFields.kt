@@ -1,22 +1,16 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.field.DropdownField
 import de.geosphere.congregationplaner.ui.field.FormTextField
 import de.geosphere.congregationplaner.ui.form.SwitchRow
 import de.geosphere.congregationplaner.ui.rating.StarRating
@@ -59,24 +53,13 @@ private const val EXCLUDED_FROM_PLANNING_SWITCH = "Von der Planung ausschließen
 /** Auswahl der Versammlung eines Redners; die Einträge nennen den Kreis, weil Namen doppelt vorkommen können. */
 @Composable
 internal fun SpeakerCongregationPicker(directory: ExternalDirectory, selectedId: String, onSelect: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Column {
-        Text("Versammlung", style = MaterialTheme.typography.labelMedium)
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(directory.congregationLabel(selectedId))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            directory.congregations.forEach { congregation ->
-                DropdownMenuItem(
-                    text = { Text(directory.congregationLabel(congregation)) },
-                    onClick = {
-                        onSelect(congregation.id)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
+    DropdownField(
+        label = "Versammlung",
+        value = directory.congregationLabel(selectedId),
+        options = directory.congregations,
+        optionText = { directory.congregationLabel(it) },
+        onSelect = { onSelect(it.id) },
+    )
 }
 
 @ThemePreviews

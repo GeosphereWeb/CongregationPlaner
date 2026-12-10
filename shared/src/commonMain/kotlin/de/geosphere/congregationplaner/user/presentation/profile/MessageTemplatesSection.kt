@@ -98,11 +98,22 @@ private fun MessageTemplatesForm(
         Text("WhatsApp-Vorlagen", style = MaterialTheme.typography.titleMedium)
         Text(
             "Beim Wischen eines Termins nach links öffnet WhatsApp mit der Standardvorlage; langes Drücken zeigt " +
-                "alle Vorlagen. Platzhalter: " +
-                MessagePlaceholder.entries.joinToString(", ") { "${it.key} (${it.description})" },
+                "alle Vorlagen.",
             style = MaterialTheme.typography.bodySmall,
             color = NightColors.OnBackgroundMuted,
         )
+        // The long placeholder list stays folded; the template page offers the placeholders for insertion anyway.
+        var showPlaceholders by remember { mutableStateOf(false) }
+        TextButton(onClick = { showPlaceholders = !showPlaceholders }) {
+            Text(if (showPlaceholders) "Platzhalter ausblenden" else "Platzhalter anzeigen")
+        }
+        if (showPlaceholders) {
+            Text(
+                placeholderHelpText(),
+                style = MaterialTheme.typography.bodySmall,
+                color = NightColors.OnBackgroundMuted,
+            )
+        }
         ReorderableColumn(
             count = state.form.size,
             onMove = actions.onMove,
