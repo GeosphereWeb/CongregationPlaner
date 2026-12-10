@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -47,6 +46,8 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.button.AddFab
+import de.geosphere.congregationplaner.ui.common.EmptyState
+import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
@@ -152,7 +153,7 @@ internal fun OrganizationContent(
             state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             if (state.isLoading) {
-                CircularProgressIndicator()
+                LoadingState()
             } else {
                 ListDetailPaneScaffold(
                     directive = navigator.scaffoldDirective,
@@ -243,7 +244,7 @@ private fun OrgUnitList(
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text(level.pluralLabel, style = MaterialTheme.typography.titleMedium) }
         if (units.isEmpty()) {
-            item { Text("Noch keine ${level.pluralLabel} vorhanden.", color = NightColors.OnBackgroundMuted) }
+            item { EmptyState("Noch keine ${level.pluralLabel} vorhanden.") }
         }
         // Ein Tipp öffnet die Ebene darunter; bearbeitet wird über die eigene Aktion.
         items(units, key = { it.id }) { unit ->

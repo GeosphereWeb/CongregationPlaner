@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
-import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.calendar.MonthCalendar
@@ -34,11 +33,14 @@ internal fun AssignDayDialog(
     onPick: (TalkSlot) -> Unit,
     onDismiss: () -> Unit,
     initialView: AssignView = AssignView.LIST,
+    onDismissError: () -> Unit = {},
 ) {
     var view by remember { mutableStateOf(initialView) }
     SidePage(
         title = "Tag zuweisen",
         onDismiss = onDismiss,
+        errorMessage = error,
+        onDismissError = onDismissError,
         actions = {
             TextButton(onClick = onDismiss) { Text("Abbrechen") }
         },
@@ -53,7 +55,6 @@ internal fun AssignDayDialog(
                     }
                 AssignView.CALENDAR -> AssignCalendar(slots, today, onPick)
             }
-            error?.let { Text(it, color = NightColors.Coral) }
         }
     }
 }

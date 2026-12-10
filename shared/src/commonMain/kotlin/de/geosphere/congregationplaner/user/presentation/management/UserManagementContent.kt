@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +47,10 @@ import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.button.SpeedDialFab
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
+import de.geosphere.congregationplaner.ui.common.EmptyState
+import de.geosphere.congregationplaner.ui.common.ErrorBanner
+import de.geosphere.congregationplaner.ui.common.LoadingState
+import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.nav.NavCardRow
@@ -145,15 +148,12 @@ internal fun UserManagementContent(
     ) {
         ListPaneHeader("Userverwaltung")
         if (!state.canManage) {
-            Text("Dafür fehlt dir die Berechtigung.")
+            NoPermissionState()
             return@Column
         }
 
         state.errorMessage?.let { message ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                TextButton(onClick = actions.onDismissError) { Text("OK") }
-            }
+            ErrorBanner(message, actions.onDismissError)
         }
         state.infoMessage?.let { message ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -195,7 +195,7 @@ internal fun UserManagementContent(
         }
 
         if (state.isLoading) {
-            CircularProgressIndicator()
+            LoadingState()
             return@Column
         }
 
@@ -219,7 +219,7 @@ internal fun UserManagementContent(
                                 contentPadding = PaddingValues(bottom = FabClearance),
                             ) {
                                 if (state.members.isEmpty()) {
-                                    item { Text("Noch keine Mitglieder.") }
+                                    item { EmptyState("Noch keine Mitglieder.") }
                                 }
                                 items(state.members, key = { it.uid }) { member ->
                                     NavCardRow(

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -68,6 +67,9 @@ import de.geosphere.congregationplaner.ui.button.SpeedDialItem
 import de.geosphere.congregationplaner.ui.card.DateBadge
 import de.geosphere.congregationplaner.ui.chip.StatusTone
 import de.geosphere.congregationplaner.ui.chip.VerticalStatusTag
+import de.geosphere.congregationplaner.ui.common.ErrorBanner
+import de.geosphere.congregationplaner.ui.common.LoadingState
+import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.nav.SectionLabel
@@ -222,15 +224,12 @@ internal fun TalkScheduleContent(
             },
         )
         if (!state.canView) {
-            Text("Dafür fehlt dir die Berechtigung.")
+            NoPermissionState()
             return@Column
         }
 
         state.errorMessage?.let { message ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                TextButton(onClick = actions.onDismissError) { Text("OK") }
-            }
+            ErrorBanner(message, actions.onDismissError)
         }
 
         state.infoMessage?.let { message ->
@@ -243,7 +242,7 @@ internal fun TalkScheduleContent(
         state.reassign?.let { ReassignBanner(it.source, actions.onCancelReassign) }
 
         if (state.isLoading) {
-            CircularProgressIndicator()
+            LoadingState()
             return@Column
         }
 
@@ -371,7 +370,12 @@ internal fun TalkScheduleContent(
     }
 
     if (singlePane && editor != null) {
-        SlotEditorSheet(isSaving = state.isSaving, onDismiss = actions.onCancelEditing) {
+        SlotEditorSheet(
+            isSaving = state.isSaving,
+            onDismiss = actions.onCancelEditing,
+            errorMessage = state.errorMessage,
+            onDismissError = actions.onDismissError,
+        ) {
             SlotDetailContent(state, editor, nextDate, actions, onCancelEditing)
         }
     }
@@ -401,6 +405,8 @@ internal fun TalkScheduleContent(
         SidePage(
             title = "Uhrzeit aller Termine ${state.year} ändern",
             onDismiss = actions.onDismissChangeYearTime,
+            errorMessage = state.errorMessage,
+            onDismissError = actions.onDismissError,
             actions = {
                 TextButton(onClick = actions.onDismissChangeYearTime) { Text("Abbrechen") }
                 TextButton(onClick = actions.onConfirmChangeYearTime) { Text("Ändern") }

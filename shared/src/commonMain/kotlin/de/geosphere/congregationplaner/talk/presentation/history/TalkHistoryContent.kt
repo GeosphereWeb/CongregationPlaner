@@ -17,11 +17,9 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
@@ -46,6 +44,10 @@ import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
+import de.geosphere.congregationplaner.ui.common.EmptyState
+import de.geosphere.congregationplaner.ui.common.ErrorBanner
+import de.geosphere.congregationplaner.ui.common.LoadingState
+import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
@@ -107,17 +109,14 @@ internal fun TalkHistoryContent(
     ) {
         ListPaneHeader("Vortragshistorie")
         if (!state.canView) {
-            Text("Dafür fehlt dir die Berechtigung.")
+            NoPermissionState()
             return@Column
         }
         state.errorMessage?.let { message ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                TextButton(onClick = actions.onDismissError) { Text("OK") }
-            }
+            ErrorBanner(message, actions.onDismissError)
         }
         if (state.isLoading) {
-            CircularProgressIndicator()
+            LoadingState()
             return@Column
         }
         CollapsingHeaderColumn(
@@ -197,7 +196,7 @@ private fun TalkHistoryList(
             speakerResults(state, actions)
             return@LazyColumn
         }
-        if (state.rows.isEmpty()) item { Text("Noch keine Vorträge in der Liste.") }
+        if (state.rows.isEmpty()) item { EmptyState("Noch keine Vorträge in der Liste.") }
         if (!state.groupByFrequency) {
             items(state.rows, key = { it.talk.number }) { row -> TalkRowCard(row, state, actions, today) }
             return@LazyColumn

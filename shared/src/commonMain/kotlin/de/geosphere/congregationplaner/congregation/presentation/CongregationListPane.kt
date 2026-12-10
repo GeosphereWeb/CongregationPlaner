@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.common.EmptyState
 
 @Composable
 @Suppress("LongParameterList")
@@ -35,7 +36,7 @@ internal fun CongregationListPane(
             }
             if (congregations.isEmpty()) {
                 item {
-                    Text("Noch keine Versammlungen vorhanden.")
+                    EmptyState("Noch keine Versammlungen vorhanden.")
                 }
             } else {
                 items(congregations, key = { congregation -> congregation.id }) { congregation ->

@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -15,6 +14,7 @@ import de.geosphere.congregationplaner.talk.domain.model.SpeakerVisits
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.FabClearance
+import de.geosphere.congregationplaner.ui.common.EmptyState
 import kotlinx.datetime.LocalDate
 
 /** Alle gefilterten Redner in einer Liste, wer am längsten nicht da war zuerst; zum Einladen (CP-193). */
@@ -36,7 +36,9 @@ internal fun SpeakerVisitList(
         contentPadding = PaddingValues(bottom = FabClearance),
     ) {
         if (speakers.isEmpty()) {
-            item { Text(if (state.isFiltered) "Keine Redner für diesen Filter." else "Noch keine Redner angelegt.") }
+            item {
+                EmptyState(if (state.isFiltered) "Keine Redner für diesen Filter." else "Noch keine Redner angelegt.")
+            }
         }
         items(speakers, key = { "visit-${it.id}" }) { speaker ->
             SpeakerRow(

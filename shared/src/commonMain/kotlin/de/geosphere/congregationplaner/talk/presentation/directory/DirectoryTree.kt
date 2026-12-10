@@ -27,6 +27,7 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.FabClearance
+import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import kotlinx.datetime.LocalDate
 
@@ -49,7 +50,7 @@ internal fun ExternalDirectoryTree(
     ) {
         if (directory.circuits.isEmpty()) {
             item {
-                Text(if (state.isFiltered) "Keine Einträge für diesen Filter." else "Noch keine Kreise angelegt.")
+                EmptyState(if (state.isFiltered) "Keine Einträge für diesen Filter." else "Noch keine Kreise angelegt.")
             }
         }
         directory.circuits.forEach { circuit ->
