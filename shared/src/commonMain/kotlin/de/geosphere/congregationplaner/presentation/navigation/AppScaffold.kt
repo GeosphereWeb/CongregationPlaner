@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -34,6 +38,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.window.core.layout.WindowSizeClass
 import de.geosphere.congregationplaner.home.presentation.HomeContent
 import de.geosphere.congregationplaner.home.presentation.HomeUiState
@@ -81,7 +86,17 @@ fun AppScaffold(
                     onClick = { actions.onSelect(destination) },
                     icon = { Icon(destination.icon, contentDescription = null) },
                     label = {
-                        Text(destination.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                        // One line; on narrow phones with four items the text shrinks instead of breaking.
+                        val style = LocalTextStyle.current
+                        BasicText(
+                            destination.navLabel,
+                            style = style.copy(
+                                color = LocalContentColor.current,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            ),
+                            maxLines = 1,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize),
+                        )
                     },
                     colors = itemColors,
                 )

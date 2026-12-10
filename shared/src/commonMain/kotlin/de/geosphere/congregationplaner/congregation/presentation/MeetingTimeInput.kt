@@ -33,7 +33,6 @@ internal fun MeetingTimeInput(label: String, time: LocalTime, onTimeChange: (Loc
         label = { Text(label) },
         modifier = Modifier.fillMaxWidth().clickable { showTimePicker = true },
         readOnly = true,
-        supportingText = { Text("Tippen, um eine Uhrzeit auszuwählen.") },
         trailingIcon = {
             TextButton(onClick = { showTimePicker = true }) {
                 Text("Wählen")

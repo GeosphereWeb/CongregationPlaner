@@ -64,12 +64,14 @@ fun LoginContent(
                 )
             }
         }
-        Text(
-            text = firebaseStatus,
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            textAlign = TextAlign.Center,
-            style = nightTextStyle(11.sp, color = NightColors.OnBackgroundMuted, monospace = true),
-        )
+        if (firebaseStatus.isNotEmpty()) {
+            Text(
+                text = firebaseStatus,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                textAlign = TextAlign.Center,
+                style = nightTextStyle(11.sp, color = NightColors.OnBackgroundMuted, monospace = true),
+            )
+        }
     }
 }
 
@@ -93,7 +95,7 @@ private fun LoginPreviewContent(selection: CongregationSelectionUiState, state: 
         LoginContent(
             state = state.copy(form = LoginForm(email = "name@beispiel.de", password = "geheimeswort")),
             step = loginStep(selection, globalLogin = false),
-            firebaseStatus = "Firebase verfügbar",
+            firebaseStatus = "",
             actions = LoginActions(),
             congregationSelector = {
                 CongregationSelector(

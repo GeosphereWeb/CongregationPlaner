@@ -62,7 +62,7 @@ class SessionViewModelTest {
         assertEquals("Keine Internetverbindung", viewModel.uiState.value.firebaseStatus)
 
         online.value = true
-        assertEquals("Firebase verfügbar", viewModel.uiState.value.firebaseStatus)
+        assertEquals("", viewModel.uiState.value.firebaseStatus)
     }
 
     @Test
@@ -75,7 +75,7 @@ class SessionViewModelTest {
         val state = viewModel.uiState.value
         assertEquals("uid-1", state.user?.uid)
         assertFalse(state.emailVerified)
-        assertEquals("Firebase verfügbar", state.firebaseStatus)
+        assertEquals("", state.firebaseStatus)
         viewModel.onFirebaseInitialized(ready = false)
         assertEquals("Firebase nicht konfiguriert", viewModel.uiState.value.firebaseStatus)
     }
@@ -103,7 +103,7 @@ class SessionViewModelTest {
 
         viewModel.signOut()
 
-        assertEquals(SessionUiState(firebaseStatus = "Firebase verfügbar"), viewModel.uiState.value)
+        assertEquals(SessionUiState(firebaseStatus = ""), viewModel.uiState.value)
         assertEquals(1, repository.signOutCount)
     }
 

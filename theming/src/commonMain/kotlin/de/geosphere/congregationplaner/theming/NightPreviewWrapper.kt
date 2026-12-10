@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
@@ -12,7 +14,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun NightPreviewWrapper(content: @Composable () -> Unit) {
     Box(modifier = Modifier.background(NightColors.Background).padding(16.dp)) {
-        content()
+        // Like the app's scaffold: text without its own color is light on the dark background.
+        CompositionLocalProvider(LocalContentColor provides NightColors.OnBackground, content = content)
     }
 }
 
@@ -20,6 +23,6 @@ fun NightPreviewWrapper(content: @Composable () -> Unit) {
 @Composable
 fun NightPhonePreview(content: @Composable () -> Unit) {
     Box(modifier = Modifier.size(width = 390.dp, height = 844.dp).background(NightColors.Background)) {
-        content()
+        CompositionLocalProvider(LocalContentColor provides NightColors.OnBackground, content = content)
     }
 }

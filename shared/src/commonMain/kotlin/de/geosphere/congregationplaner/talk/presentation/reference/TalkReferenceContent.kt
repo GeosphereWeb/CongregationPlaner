@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -34,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.organization.domain.model.CountryOption
@@ -52,6 +50,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.appbar.NightTabRow
+import de.geosphere.congregationplaner.ui.button.AddFab
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
@@ -205,10 +204,12 @@ internal fun ReferenceListDetail(
         )
         // On a phone the detail covers the list; the FAB would overlay it there.
         if (!singlePane || !state.hasDetail) {
-            FloatingActionButton(
-                onClick = { if (!state.isSaving) onCreate() },
-                modifier = Modifier.align(Alignment.BottomEnd).semantics { contentDescription = createLabel },
-            ) { Text("+", style = MaterialTheme.typography.headlineMedium) }
+            AddFab(
+                onClick = onCreate,
+                contentDescription = createLabel,
+                modifier = Modifier.align(Alignment.BottomEnd),
+                enabled = !state.isSaving,
+            )
         }
     }
 }
