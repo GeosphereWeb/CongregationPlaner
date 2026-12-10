@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import congregationplaner.uilib.generated.resources.Res
 import congregationplaner.uilib.generated.resources.ic_cp_arena_duo
@@ -49,6 +51,11 @@ private val CARD_SHAPE = RoundedCornerShape(8.dp)
 private val NESTED_CARD_SHAPE = RoundedCornerShape(topEnd = 8.dp, bottomEnd = 8.dp)
 private val ITEM_SHAPE = RoundedCornerShape(10.dp)
 private val EDGE_WIDTH = 2.dp
+private val TITLE_ICON_SIZE = 24.dp
+private val TITLE_ICON_GAP = 4.dp
+
+// The badges sit at the card's right edge above the chevron column (chevron 16 dp + row gap 10 dp - 4 dp inset).
+private val BADGE_SHIFT = 22.dp
 
 /**
  * Gruppen-Überschrift einer Liste; [tone] färbt sie, ohne Angabe ist sie gedämpft. [icon] steht in derselben Farbe vor
@@ -61,10 +68,11 @@ fun SectionLabel(
     tone: StatusTone? = null,
     style: TextStyle = MaterialTheme.typography.labelSmall,
     icon: DrawableResource? = null,
+    iconSize: Dp = 16.dp,
 ) {
     val color = tone?.content ?: NightColors.OnBackgroundMuted
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) Icon(painterResource(icon), contentDescription = null, Modifier.size(16.dp), tint = color)
+        if (icon != null) Icon(painterResource(icon), contentDescription = null, Modifier.size(iconSize), tint = color)
         Text(text = text.uppercase(), style = style, color = color)
     }
 }
@@ -113,33 +121,42 @@ fun NavCardRow(
         // Der Textblock hat rundum 4 dp Luft; mit dem Kartenrand ergibt das 8/16/8 wie in der Design-Leinwand.
         Column(Modifier.weight(1f).padding(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (titleIcon != null) {
-                    Icon(
-                        painterResource(titleIcon),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp).align(Alignment.CenterVertically),
-                        tint = NightColors.OnBackground,
-                    )
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TITLE_ICON_GAP)) {
+                    if (titleIcon != null) {
+                        Icon(
+                            painterResource(titleIcon),
+                            contentDescription = null,
+                            modifier = Modifier.size(TITLE_ICON_SIZE).align(Alignment.CenterVertically),
+                            tint = NightColors.OnBackground,
+                        )
+                    }
+                    Text(title, style = MaterialTheme.typography.titleMedium, color = NightColors.OnBackground)
                 }
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = NightColors.OnBackground,
-                    modifier = Modifier.weight(1f),
-                )
                 if (badge != null || secondBadge != null) {
-                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(
+                        Modifier.offset(x = BADGE_SHIFT),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         if (badge != null) StatusChip(badge, badgeTone)
                         if (secondBadge != null) StatusChip(secondBadge, secondBadgeTone)
                     }
                 }
             }
+            // With a title icon the lines below start under the title text, not under the icon.
+            val indent = Modifier.padding(start = if (titleIcon != null) TITLE_ICON_SIZE + TITLE_ICON_GAP else 0.dp)
             if (bodyText != null) {
-                Text(bodyText, style = MaterialTheme.typography.bodyMedium, color = NightColors.OnBackgroundBody)
+                Text(
+                    bodyText,
+                    indent,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NightColors.OnBackgroundBody,
+                )
             }
             if (supportingText != null) {
                 Text(
                     supportingText,
+                    indent,
                     style = MaterialTheme.typography.bodySmall,
                     color = supportingTone?.content ?: NightColors.OnBackgroundMuted,
                 )
