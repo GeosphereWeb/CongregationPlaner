@@ -38,6 +38,7 @@ import dev.zacsweers.metro.createGraph
 internal data class ImportActions(
     val onChoose: (ImportSource) -> Unit = {},
     val onExport: (ExportKind, Int) -> Unit = { _, _ -> },
+    val onExportTalkCatalog: () -> Unit = {},
     val onDismissSaved: () -> Unit = {},
     val onConfirm: () -> Unit = {},
     val onCancel: () -> Unit = {},
@@ -58,6 +59,8 @@ fun ImportSection(currentUser: AppUser, modifier: Modifier = Modifier) {
         state,
         ImportActions(
             onChoose = viewModel::choose,
+            onExportTalkCatalog = viewModel::exportTalkCatalog,
+            onDismissSaved = viewModel::dismissSaved,
             onConfirm = viewModel::confirm,
             onCancel = viewModel::cancel,
             onDismissReport = viewModel::dismissReport,
@@ -98,6 +101,17 @@ internal fun ImportContent(state: ImportUiState, actions: ImportActions, modifie
                 enabled = !state.isBusy && state.pending == null,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("${source.label} (${source.fileHint})") }
+        }
+        if (state.canExportTalkCatalog) {
+            OutlinedButton(
+                onClick = actions.onExportTalkCatalog,
+                enabled = !state.isBusy && state.pending == null && state.country.selected != null,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Vortragsliste exportieren") }
+        }
+        state.savedFile?.let { file ->
+            Text("Gespeichert: $file", style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = actions.onDismissSaved) { Text("OK") }
         }
         if (state.isBusy) CircularProgressIndicator()
         state.errorMessage?.let { message ->
@@ -160,7 +174,12 @@ private fun ImportContentPreview() = PreviewThemeWrapper {
         val sources = ImportSource.entries
         val germany = CountryOption(CountryRef("EMEA", "europe", "central-europe", "de"), "Deutschland")
         ImportContent(
-            ImportUiState(allowedSources = sources, country = CountryChoiceState(listOf(germany), germany.ref)),
+            ImportUiState(
+                allowedSources = sources,
+                country = CountryChoiceState(listOf(germany), germany.ref),
+                canExportTalkCatalog = true,
+                savedFile = "Export_tblVortaege.xlsx",
+            ),
             ImportActions(),
         )
         ImportContent(
