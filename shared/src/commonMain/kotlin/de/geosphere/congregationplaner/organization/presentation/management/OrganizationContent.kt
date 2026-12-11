@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,6 +45,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.button.AddFab
+import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
@@ -252,7 +254,11 @@ private fun OrgUnitList(
     onEdit: (OrgUnit) -> Unit,
     onDelete: (OrgUnit) -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = FabClearance),
+    ) {
         item { Text(level.pluralLabel, style = MaterialTheme.typography.titleMedium) }
         if (units.isEmpty()) {
             item { EmptyState("Noch keine ${level.pluralLabel} vorhanden.") }
