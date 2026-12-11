@@ -44,6 +44,8 @@ import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.talk.domain.usecase.TalkVersionEdit
+import de.geosphere.congregationplaner.talk.presentation.common.TalkPauseActions
+import de.geosphere.congregationplaner.talk.presentation.common.TalkPausePage
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
@@ -72,6 +74,10 @@ internal data class TalkCatalogActions(
     val onCancel: () -> Unit = {},
     val onDismissError: () -> Unit = {},
     val onVersionEdit: (TalkVersionEdit) -> Unit = {},
+    /** Schalter der Landespause: an = keine Pause. */
+    val onPauseSwitch: (number: Int, on: Boolean) -> Unit = { _, _ -> },
+    val onOpenPause: (number: Int) -> Unit = {},
+    val pause: TalkPauseActions = TalkPauseActions(),
     /** Wählt das Land für Vortragsliste und Wochenereignisse zugleich. */
     val onSelectCountry: (CountryRef) -> Unit = {},
     val onRetryCountries: () -> Unit = {},
@@ -106,6 +112,15 @@ fun TalkReferenceScreen(
             onCancel = catalogViewModel::cancelEditing,
             onDismissError = catalogViewModel::dismissError,
             onVersionEdit = catalogViewModel.versions::edit,
+            onPauseSwitch = catalogViewModel.pause::onSwitch,
+            onOpenPause = catalogViewModel.pause::open,
+            pause = TalkPauseActions(
+                onFromChange = catalogViewModel.pause::onFromChange,
+                onToChange = catalogViewModel.pause::onToChange,
+                onSave = catalogViewModel.pause::save,
+                onClose = catalogViewModel.pause::close,
+                onDismissError = catalogViewModel::dismissError,
+            ),
             onSelectCountry = { country ->
                 catalogViewModel.countries.select(country)
                 eventViewModel.countries.select(country)
@@ -250,20 +265,16 @@ private fun TalkCatalogTab(state: TalkCatalogUiState, actions: TalkCatalogAction
             ReferenceList {
                 if (state.talks.isEmpty()) item { EmptyState("Noch keine Vorträge in der Liste.") }
                 items(state.talks, key = { it.number }) { talk ->
-                    SelectableListCard(
+                    CatalogTalkCard(
+                        line = catalogTalkLine(talk, state.today),
+                        paused = talk.pause != null,
                         selected = state.editor?.original?.number == talk.number,
+                        enabled = !state.isSaving,
                         onSelect = { actions.onEdit(talk) },
                         onDelete = { talkToDelete = talk },
-                        actionsEnabled = !state.isSaving,
-                        canDelete = true,
-                    ) {
-                        Text(
-                            "${talk.number} – ${talk.titleOn(state.today)}",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        val error = MaterialTheme.colorScheme.error
-                        if (!talk.isAvailableOn(state.today)) Text("nicht verfügbar", color = error)
-                    }
+                        onSwitch = { on -> actions.onPauseSwitch(talk.number, on) },
+                        onOpenPause = { actions.onOpenPause(talk.number) },
+                    )
                 }
             }
         },
@@ -276,6 +287,7 @@ private fun TalkCatalogTab(state: TalkCatalogUiState, actions: TalkCatalogAction
             { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, actions.onCancel, "Schließen") }
         },
     )
+    state.pauseEditor?.let { TalkPausePage(it, state.today, actions.pause, state.errorMessage) }
 }
 
 @Composable
