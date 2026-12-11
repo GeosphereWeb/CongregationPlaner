@@ -22,6 +22,8 @@ internal class FirestoreTalkPlanningSettingsRepository(private val firestore: Fi
             document.id to TalkPlanningSettings(
                 speakerFreeSince = parseSettingsDate(document.getString(SPEAKER_FREE_SINCE_FIELD)),
                 talkFreeSince = parseSettingsDate(document.getString(TALK_FREE_SINCE_FIELD)),
+                disabledTalks = (document.get(DISABLED_TALKS_FIELD) as? List<*>).orEmpty()
+                    .mapNotNull { (it as? Number)?.toInt() }.toSet(),
             )
         }.map { documents ->
             documents.firstOrNull { it.first == TALK_PLANNING_SETTINGS_ID }?.second ?: TalkPlanningSettings()
@@ -36,6 +38,7 @@ internal class FirestoreTalkPlanningSettingsRepository(private val firestore: Fi
                 mapOf(
                     SPEAKER_FREE_SINCE_FIELD to settings.speakerFreeSince?.toString(),
                     TALK_FREE_SINCE_FIELD to settings.talkFreeSince?.toString(),
+                    DISABLED_TALKS_FIELD to settings.disabledTalks.sorted(),
                 ),
             ).awaitResult()
         settings

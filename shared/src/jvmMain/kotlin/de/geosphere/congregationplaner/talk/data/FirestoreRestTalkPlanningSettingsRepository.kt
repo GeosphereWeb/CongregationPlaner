@@ -5,7 +5,9 @@ import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
 import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.firestoreFields
+import de.geosphere.congregationplaner.firestore.firestoreIntegerArray
 import de.geosphere.congregationplaner.firestore.firestoreNullableString
+import de.geosphere.congregationplaner.firestore.intArrayField
 import de.geosphere.congregationplaner.firestore.observeCollection
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.runCatchingIo
@@ -32,6 +34,7 @@ internal class FirestoreRestTalkPlanningSettingsRepository(
                             document.fields.optionalStringField(SPEAKER_FREE_SINCE_FIELD),
                         ),
                         talkFreeSince = parseSettingsDate(document.fields.optionalStringField(TALK_FREE_SINCE_FIELD)),
+                        disabledTalks = document.fields.intArrayField(DISABLED_TALKS_FIELD).toSet(),
                     )
                 } ?: TalkPlanningSettings()
         }
@@ -44,6 +47,7 @@ internal class FirestoreRestTalkPlanningSettingsRepository(
             JsonObject().apply {
                 add(SPEAKER_FREE_SINCE_FIELD, firestoreNullableString(settings.speakerFreeSince?.toString()))
                 add(TALK_FREE_SINCE_FIELD, firestoreNullableString(settings.talkFreeSince?.toString()))
+                add(DISABLED_TALKS_FIELD, firestoreIntegerArray(settings.disabledTalks.sorted()))
             },
         )
         // PATCH ohne updateMask ersetzt das Dokument und legt es bei Bedarf an.

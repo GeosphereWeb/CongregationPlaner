@@ -52,6 +52,35 @@ class FirestoreRestTalkPlanningSettingsRepositoryTest {
     }
 
     @Test
+    fun `disabled talks round-trip`() = runWithServer({ request ->
+        if (request.method == "PATCH") {
+            FakeResponse(200, "{}")
+        } else {
+            FakeResponse(
+                200,
+                """{"documents":[{"name":"x/settings/talkPlanning","fields":{"disabledTalks":{"arrayValue":
+                    {"values":[{"integerValue":"12"},{"integerValue":"47"}]}}}}]}""",
+            )
+        }
+    }) { server ->
+        repository.save(congregation, TalkPlanningSettings(disabledTalks = setOf(47, 12))).getOrThrow()
+        assertTrue(
+            server.requests.single().body.contains(
+                """"disabledTalks":{"arrayValue":{"values":[{"integerValue":"12"},{"integerValue":"47"}]}}""",
+            ),
+        )
+
+        assertEquals(setOf(12, 47), repository.observe(congregation).first().disabledTalks)
+    }
+
+    @Test
+    fun `a document without disabledTalks reads as empty`() = runWithServer({
+        FakeResponse(200, """{"documents":[{"name":"x/settings/talkPlanning","fields":{}}]}""")
+    }) { _ ->
+        assertEquals(emptySet(), repository.observe(congregation).first().disabledTalks)
+    }
+
+    @Test
     fun `save reports a rejected write`() = runWithServer({ FakeResponse(403, "{}") }) { _ ->
         assertTrue(repository.save(congregation, TalkPlanningSettings()).isFailure)
     }

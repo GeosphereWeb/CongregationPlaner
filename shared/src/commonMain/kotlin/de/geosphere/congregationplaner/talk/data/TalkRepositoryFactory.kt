@@ -46,6 +46,7 @@ internal const val SETTINGS_SUBCOLLECTION = "settings"
 internal const val TALK_PLANNING_SETTINGS_ID = "talkPlanning"
 internal const val SPEAKER_FREE_SINCE_FIELD = "speakerFreeSince"
 internal const val TALK_FREE_SINCE_FIELD = "talkFreeSince"
+internal const val DISABLED_TALKS_FIELD = "disabledTalks"
 
 /** Verzeichnis externer Redner (Kreis → Versammlung → Redner), je eigener Versammlung gepflegt. */
 internal const val EXTERNAL_CIRCUITS_SUBCOLLECTION = "externalCircuits"

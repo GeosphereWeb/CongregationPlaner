@@ -61,10 +61,33 @@ class FirestoreTalkPlanningSettingsRepositoryTest {
         val settings = TalkPlanningSettings(talkFreeSince = LocalDate(2024, 1, 14))
 
         assertEquals(settings, runBlocking { repository.save(congregation, settings).getOrThrow() })
-        assertEquals(mapOf("speakerFreeSince" to null, "talkFreeSince" to "2024-01-14"), fields.captured)
+        assertEquals(
+            mapOf("speakerFreeSince" to null, "talkFreeSince" to "2024-01-14", "disabledTalks" to emptyList<Int>()),
+            fields.captured,
+        )
 
         every { reference.set(any()) } returns failedTask(IllegalStateException("denied"))
         assertTrue(runBlocking { repository.save(congregation, settings).isFailure })
+    }
+
+    @Test
+    fun `disabled talks round-trip`() = runBlocking {
+        val fields = slot<Map<String, Any?>>()
+        every { reference.set(capture(fields)) } returns successTask<Void?>(null)
+
+        repository.save(congregation, TalkPlanningSettings(disabledTalks = setOf(47, 12))).getOrThrow()
+        assertEquals(listOf(12, 47), fields.captured["disabledTalks"])
+
+        // Firestore liefert Zahlen als Long.
+        emit(document("talkPlanning", null, null, disabled = listOf(12L, 47L)))
+        assertEquals(setOf(12, 47), repository.observe(congregation).first().disabledTalks)
+    }
+
+    @Test
+    fun `a document without disabledTalks reads as empty`() = runBlocking {
+        emit(document("talkPlanning", null, null))
+
+        assertEquals(emptySet(), repository.observe(congregation).first().disabledTalks)
     }
 
     private fun emit(vararg documents: DocumentSnapshot) {
@@ -76,9 +99,11 @@ class FirestoreTalkPlanningSettingsRepositoryTest {
         }
     }
 
-    private fun document(id: String, speaker: String?, talk: String?): DocumentSnapshot = mockk {
-        every { this@mockk.id } returns id
-        every { getString("speakerFreeSince") } returns speaker
-        every { getString("talkFreeSince") } returns talk
-    }
+    private fun document(id: String, speaker: String?, talk: String?, disabled: List<Long>? = null): DocumentSnapshot =
+        mockk {
+            every { this@mockk.id } returns id
+            every { this@mockk.get("disabledTalks") } returns disabled
+            every { getString("speakerFreeSince") } returns speaker
+            every { getString("talkFreeSince") } returns talk
+        }
 }
