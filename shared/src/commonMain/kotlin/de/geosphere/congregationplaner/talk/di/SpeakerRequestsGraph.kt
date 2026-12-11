@@ -3,10 +3,12 @@ package de.geosphere.congregationplaner.talk.di
 import de.geosphere.congregationplaner.talk.data.createExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.data.createSpeakerRequestRepository
 import de.geosphere.congregationplaner.talk.data.createTalkCatalogRepository
+import de.geosphere.congregationplaner.talk.data.createTalkPlanningSettingsRepository
 import de.geosphere.congregationplaner.talk.data.createTalkScheduleRepository
 import de.geosphere.congregationplaner.talk.domain.repository.ExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.domain.repository.SpeakerRequestRepository
 import de.geosphere.congregationplaner.talk.domain.repository.TalkCatalogRepository
+import de.geosphere.congregationplaner.talk.domain.repository.TalkPlanningSettingsRepository
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
 import de.geosphere.congregationplaner.talk.presentation.requests.SpeakerRequestsViewModel
 import de.geosphere.congregationplaner.user.data.createUserRepository
@@ -35,4 +37,8 @@ interface SpeakerRequestsGraph {
 
     @Provides
     fun provideTalkCatalogRepository(): TalkCatalogRepository = createTalkCatalogRepository()
+
+    // Vorträge, die die Versammlung abgeschaltet hat.
+    @Provides
+    fun provideTalkPlanningSettingsRepository(): TalkPlanningSettingsRepository = createTalkPlanningSettingsRepository()
 }

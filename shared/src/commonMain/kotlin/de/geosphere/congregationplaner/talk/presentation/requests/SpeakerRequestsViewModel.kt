@@ -16,9 +16,9 @@ import de.geosphere.congregationplaner.talk.domain.usecase.AcceptSpeakerRequestU
 import de.geosphere.congregationplaner.talk.domain.usecase.AddContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AssignRequestToDateUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeclineSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveOpenRequestsUseCase
-import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerRequestUseCase
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -77,7 +77,7 @@ class SpeakerRequestChangeUseCases(
 class RequestReferenceUseCases(
     val members: ObserveTalkMembersUseCase,
     val externals: ObserveExternalSpeakersUseCase,
-    val catalog: ObserveTalkCatalogUseCase,
+    val catalog: ObserveCongregationTalksUseCase,
 )
 
 /**

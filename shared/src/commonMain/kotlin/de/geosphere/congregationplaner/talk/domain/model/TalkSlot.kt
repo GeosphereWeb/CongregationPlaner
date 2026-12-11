@@ -107,7 +107,8 @@ fun TalkSlot.talkLabel(): String? {
  * Vortrag besteht aus 1 bis [MAX_VERSIONS] Titelvarianten mit Gültigkeitszeitraum (ADR-0046). An einem Tag ohne
  * gültige Variante ist er nicht verfügbar.
  */
-data class Talk(val number: Int, val versions: List<TalkVersion>) {
+/** [disabledHere]: die eigene Versammlung hat den Vortrag abgeschaltet; er ist dort an keinem Tag verfügbar. */
+data class Talk(val number: Int, val versions: List<TalkVersion>, val disabledHere: Boolean = false) {
     /** Ein Vortrag mit einem unbefristeten Titel. */
     constructor(number: Int, title: String) : this(number, listOf(TalkVersion(title)))
 
@@ -124,8 +125,8 @@ data class Talk(val number: Int, val versions: List<TalkVersion>) {
 
     fun titleOn(date: LocalDate): String = versionOn(date).title
 
-    /** Ob eine Variante den [date] abdeckt. */
-    fun isAvailableOn(date: LocalDate): Boolean = versions.any { it.covers(date) }
+    /** Ob eine Variante den [date] abdeckt und die Versammlung den Vortrag nicht abgeschaltet hat. */
+    fun isAvailableOn(date: LocalDate): Boolean = !disabledHere && versions.any { it.covers(date) }
 
     /** Der Vortrag nur mit seiner Variante am [date], z. B. für die Auswahl an einem Termin. */
     fun asOf(date: LocalDate): Talk = copy(versions = listOf(versionOn(date)))

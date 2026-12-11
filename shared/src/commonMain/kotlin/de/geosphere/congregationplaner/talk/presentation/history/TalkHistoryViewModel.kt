@@ -12,9 +12,9 @@ import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermis
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildTalkHistoryOverviewUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.FindPotentialSpeakersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.FrequencyGroup
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveSpeakerVisitsUseCase
-import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkHistoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SearchSpeakerHistoryUseCase
@@ -79,7 +79,7 @@ data class TalkHistoryUiState(
 /** Übersicht, wann welcher Vortrag in der Versammlung gehalten wurde (nur lesend). */
 @Inject
 class TalkHistoryViewModel(
-    private val observeCatalog: ObserveTalkCatalogUseCase,
+    private val observeCatalog: ObserveCongregationTalksUseCase,
     private val observeHistory: ObserveTalkHistoryUseCase,
     private val policy: TalkSchedulePermissionPolicy,
     private val buildOverview: BuildTalkHistoryOverviewUseCase,

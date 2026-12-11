@@ -39,6 +39,19 @@ class CheckSlotTalkUseCaseTest {
     }
 
     @Test
+    fun `a talk switched off here is reported apart from a withdrawn one`() {
+        val disabled = talks.map { it.copy(disabledHere = true) }
+
+        val valid = check(slot(LocalDate(2027, 2, 7), 12, "Neu"), disabled)
+        assertEquals(12, valid.disabledNumber)
+        assertNull(valid.inactiveNumber)
+
+        val withdrawn = check(slot(LocalDate(2027, 2, 7), 40, "Pausiert"), disabled)
+        assertEquals(40, withdrawn.inactiveNumber)
+        assertNull(withdrawn.disabledNumber)
+    }
+
+    @Test
     fun `an inactive talk is reported and the list carries the titles of the day`() {
         val result = check(slot(LocalDate(2027, 2, 7), 40, "Pausiert"), talks)
 

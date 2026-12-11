@@ -32,6 +32,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.CreateYearSlotsUseCas
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteTalkSlotUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.IsSlotDateTakenUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveAllTalkSlotsUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
@@ -194,7 +195,10 @@ class TalkScheduleViewModelTest {
             ),
             ScheduleReferenceUseCases(
                 ObserveEventTypesUseCase(eventTypes, EventTypePolicy()),
-                ObserveTalkCatalogUseCase(catalog),
+                ObserveCongregationTalksUseCase(
+                    ObserveTalkCatalogUseCase(catalog),
+                    ObserveTalkPlanningSettingsUseCase(settings, policy),
+                ),
                 ObserveTalkMembersUseCase(ObserveMembersUseCase(users)),
                 ObserveExternalSpeakersUseCase(ObserveExternalDirectoryUseCase(externals)),
                 ObserveTalkPlanningSettingsUseCase(settings, policy),

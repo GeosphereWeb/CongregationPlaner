@@ -50,6 +50,15 @@ class TalkPlanningSettingsUseCasesTest {
     }
 
     @Test
+    fun `saving cut-off dates keeps the disabled talks`() = runBlocking {
+        val stored = settings.copy(disabledTalks = setOf(13))
+
+        save(planner, stored.copy(talkFreeSince = LocalDate(2025, 1, 5))).getOrThrow()
+
+        assertEquals(setOf(13), repository.saved.single().disabledTalks)
+    }
+
+    @Test
     fun `planners and helpers see the cut-off dates and other members see nothing`() = runBlocking {
         repository.settings.value = settings
 
