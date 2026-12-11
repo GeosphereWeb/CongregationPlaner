@@ -81,13 +81,7 @@ private fun WeekEventIcon(icon: String) {
 
 /** Der Vortrag; mit [historyTalk] führt ein Tipp auf die Karte zur Vortragshistorie. */
 @Composable
-internal fun TalkCard(
-    slot: TalkSlot,
-    talkText: String?,
-    inactiveNumber: Int?,
-    historyTalk: Int?,
-    actions: CardActions,
-) {
+internal fun TalkCard(slot: TalkSlot, talkText: String?, talkHint: String?, historyTalk: Int?, actions: CardActions) {
     FieldCard(
         label = "Vortrag",
         value = talkText ?: "Noch kein Vortrag gewählt",
@@ -95,7 +89,7 @@ internal fun TalkCard(
             if (slot.talkCancelled) {
                 "Der Vortrag entfällt, eine Auswahl ist nicht nötig."
             } else {
-                inactiveNumber?.let(::unavailableTalkHint)
+                talkHint
             },
             historyTalk?.let { TALK_LINK_HINT },
         ),
@@ -185,10 +179,11 @@ private fun SlotEditorCardsPreview() = PreviewThemeWrapper {
         WeekEventDropdown(slot, listOf(kongress), {})
         WeekEventDropdown(slot.copy(weekEventId = "kongress", weekEventName = "Kongress"), listOf(kongress), {})
         // Gespeichert: beide Karten führen weiter.
-        TalkCard(slot, slotTalkText(slot), inactiveNumber = null, historyTalk = 12, actions = actions)
+        TalkCard(slot, slotTalkText(slot), talkHint = null, historyTalk = 12, actions = actions)
         SpeakerCard(slot, slotSpeakerText(slot), supporting = null, directorySpeaker = "e1", actions = actions)
         // Ungespeichert bzw. leer: kein Sprung, der Redner fehlt.
-        TalkCard(slot, slotTalkText(slot), inactiveNumber = 12, historyTalk = null, actions = actions)
+        TalkCard(slot, slotTalkText(slot), talkHint = unavailableTalkHint(12), historyTalk = null, actions = actions)
+        TalkCard(slot, slotTalkText(slot), talkHint = disabledTalkHint(12), historyTalk = null, actions = actions)
         SpeakerCard(
             slot,
             speakerText = null,

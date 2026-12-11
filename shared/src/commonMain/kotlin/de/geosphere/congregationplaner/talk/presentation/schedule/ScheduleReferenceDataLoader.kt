@@ -5,8 +5,8 @@ import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermis
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildWhatsAppMessagesUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.CheckSlotTalkUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveAllTalkSlotsUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
-import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkPlanningSettingsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveTalkPlanningSettingsUseCase
@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 @Inject
 class ScheduleReferenceUseCases(
     val observeEventTypes: ObserveEventTypesUseCase,
-    val observeTalkCatalog: ObserveTalkCatalogUseCase,
+    val observeTalkCatalog: ObserveCongregationTalksUseCase,
     val observeTalkMembers: ObserveTalkMembersUseCase,
     val observeExternalSpeakers: ObserveExternalSpeakersUseCase,
     val observePlanningSettings: ObserveTalkPlanningSettingsUseCase,

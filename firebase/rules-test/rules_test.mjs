@@ -255,6 +255,11 @@ await expect('Planer setzt nur einen Stichtag', putSettings('talkPlanning', { ta
 await expect('Stichtag mit ungültigem Datum', putSettings('talkPlanning', { speakerFreeSince: '2025-13-01' }), false);
 await expect('Stichtag als Zahl', putSettings('talkPlanning', { speakerFreeSince: 20251101 }), false);
 await expect('Stichtage mit Zusatzfeld', putSettings('talkPlanning', { speakerFreeSince: null, x: 'y' }), false);
+await expect('Planer pausiert Vorträge', putSettings('talkPlanning', { speakerFreeSince: null, talkPauses: { 12: { from: null, to: '2027-05-31' }, 47: { from: '2027-03-01', to: null } } }), true);
+await expect('Pausen als Liste', putSettings('talkPlanning', { talkPauses: [12, 47] }), false);
+await expect('Pausen als Text', putSettings('talkPlanning', { talkPauses: '12,47' }), false);
+await expect('Zu viele Pausen', putSettings('talkPlanning', { talkPauses: Object.fromEntries(Array.from({ length: 501 }, (_, i) => [String(i + 1), { from: null, to: null }])) }), false);
+await expect('Alte Liste abgeschalteter Vorträge', putSettings('talkPlanning', { disabledTalks: [12] }), false);
 await expect('anderes Einstellungsdokument', putSettings('other', { speakerFreeSince: null }), false);
 await expect('Stichtage lesen als Planer', api('GET', `${SETTINGS}/talkPlanning`, undefined, planner.token), true);
 await expect('Stichtage lesen ohne Planerrolle', api('GET', `${SETTINGS}/talkPlanning`, undefined, plain.token), false);
@@ -737,6 +742,7 @@ const confirmedBody = (value) => ({ fields: { confirmed: { booleanValue: value }
 const slotMask = (...names) => `${SLOT}/${HELPER_SLOT}?${names.map((n) => `updateMask.fieldPaths=${n}`).join('&')}`;
 
 await expect('Helfer liest einen Termin', api('GET', `${SLOT}/${HELPER_SLOT}`, undefined, helper.token), true);
+await expect('Helfer pausiert keine Vorträge', putSettings('talkPlanning', { talkPauses: { 12: { from: null, to: null } } }, helper.token), false);
 await expect('Helfer listet die Termine', api('GET', SLOT, undefined, helper.token), true);
 await expect('Helfer liest die externen Kreise', api('GET', EXT_CIRCUITS, undefined, helper.token), true);
 await expect('Helfer liest die externen Versammlungen', api('GET', EXT_CONGREGATIONS, undefined, helper.token), true);

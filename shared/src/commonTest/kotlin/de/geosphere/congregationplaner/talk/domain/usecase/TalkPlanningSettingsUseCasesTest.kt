@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.talk.domain.usecase
 
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
@@ -47,6 +48,18 @@ class TalkPlanningSettingsUseCasesTest {
 
         repository.saveResult = Result.failure(IllegalStateException("denied"))
         assertEquals("denied", save(planner, settings).exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun `saving cut-off dates keeps the stored pauses`() = runBlocking {
+        repository.settings.value = TalkPlanningSettings(talkPauses = mapOf(13 to TalkPause()))
+
+        save(planner, TalkPlanningSettings(talkFreeSince = LocalDate(2025, 1, 5))).getOrThrow()
+
+        assertEquals(
+            TalkPlanningSettings(talkFreeSince = LocalDate(2025, 1, 5), talkPauses = mapOf(13 to TalkPause())),
+            repository.saved.single(),
+        )
     }
 
     @Test

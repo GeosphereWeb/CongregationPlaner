@@ -22,6 +22,7 @@ internal class FirestoreTalkPlanningSettingsRepository(private val firestore: Fi
             document.id to TalkPlanningSettings(
                 speakerFreeSince = parseSettingsDate(document.getString(SPEAKER_FREE_SINCE_FIELD)),
                 talkFreeSince = parseSettingsDate(document.getString(TALK_FREE_SINCE_FIELD)),
+                talkPauses = talkPausesOf(readPauseEntries(document.get(TALK_PAUSES_FIELD))),
             )
         }.map { documents ->
             documents.firstOrNull { it.first == TALK_PLANNING_SETTINGS_ID }?.second ?: TalkPlanningSettings()
@@ -36,8 +37,21 @@ internal class FirestoreTalkPlanningSettingsRepository(private val firestore: Fi
                 mapOf(
                     SPEAKER_FREE_SINCE_FIELD to settings.speakerFreeSince?.toString(),
                     TALK_FREE_SINCE_FIELD to settings.talkFreeSince?.toString(),
+                    TALK_PAUSES_FIELD to settings.talkPauses.toSortedMap().entries.associate { (number, pause) ->
+                        number.toString() to mapOf(
+                            PAUSE_FROM_FIELD to pause.from?.toString(),
+                            PAUSE_TO_FIELD to pause.to?.toString(),
+                        )
+                    },
                 ),
             ).awaitResult()
         settings
     }
 }
+
+// Nur Einträge mit Textdaten; ein Eintrag, der keine Map ist, wird übersprungen.
+private fun readPauseEntries(value: Any?): List<Triple<String, String?, String?>> =
+    (value as? Map<*, *>).orEmpty().mapNotNull { (key, entry) ->
+        val fields = entry as? Map<*, *> ?: return@mapNotNull null
+        Triple(key.toString(), fields[PAUSE_FROM_FIELD] as? String, fields[PAUSE_TO_FIELD] as? String)
+    }

@@ -90,7 +90,7 @@ internal fun TalkSlotEditor(
         TalkCard(
             slot = slot,
             talkText = talkText,
-            inactiveNumber = talkCheck.inactiveNumber,
+            talkHint = talkCheckHint(talkCheck),
             historyTalk = historyTalk,
             actions = CardActions(
                 onPick = { showTalkPicker = true },

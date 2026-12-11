@@ -26,6 +26,7 @@ import de.geosphere.congregationplaner.notification.presentation.AnnouncementRou
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
 import de.geosphere.congregationplaner.organization.presentation.management.OrganizationRoute
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
+import de.geosphere.congregationplaner.talk.presentation.congregationtalks.CongregationTalksRoute
 import de.geosphere.congregationplaner.talk.presentation.directory.ExternalDirectoryRoute
 import de.geosphere.congregationplaner.talk.presentation.history.TalkHistoryRoute
 import de.geosphere.congregationplaner.talk.presentation.reference.TalkReferenceRoute
@@ -264,6 +265,7 @@ private fun CongregationSectionContent(
                 actions.onConsumeRequestTarget,
                 actions.onOpenScheduleDate,
             )
+        CongregationSection.CONGREGATION_TALKS -> CongregationTalksRoute(currentUser)
         CongregationSection.EXTERNAL_SPEAKERS -> ExternalDirectoryRoute(currentUser, route.directorySpeakerId)
         CongregationSection.TALK_HISTORY ->
             TalkHistoryRoute(currentUser, route.historyTalkNumber, actions.onOpenRequestDraft)

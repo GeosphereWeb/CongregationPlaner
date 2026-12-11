@@ -8,15 +8,18 @@ import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildTalkHistoryOverviewUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.FindPotentialSpeakersUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveSpeakerVisitsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkHistoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkPlanningSettingsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SearchSpeakerHistoryUseCase
 import de.geosphere.congregationplaner.talk.testing.FakeExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
+import de.geosphere.congregationplaner.talk.testing.FakeTalkPlanningSettingsRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -80,7 +83,10 @@ class TalkHistoryViewModelTest {
         )
         val policy = TalkSchedulePermissionPolicy()
         viewModel = TalkHistoryViewModel(
-            ObserveTalkCatalogUseCase(catalog),
+            ObserveCongregationTalksUseCase(
+                ObserveTalkCatalogUseCase(catalog),
+                ObserveTalkPlanningSettingsUseCase(FakeTalkPlanningSettingsRepository(), policy),
+            ),
             ObserveTalkHistoryUseCase(schedule),
             policy,
             BuildTalkHistoryOverviewUseCase(),

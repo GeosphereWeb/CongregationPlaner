@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.talk.domain.usecase
 
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import kotlinx.datetime.LocalDate
@@ -36,6 +37,24 @@ class CheckSlotTalkUseCaseTest {
         assertNull(check(slot(LocalDate(2027, 2, 7), 12, "Neu"), talks).outdatedTitle)
         assertNull(check(slot(LocalDate(2027, 2, 7), null, "Frei"), talks).outdatedTitle)
         assertNull(check(slot(LocalDate(2027, 2, 7), 99, "Unbekannt"), talks).outdatedTitle)
+    }
+
+    @Test
+    fun `a congregation pause is reported apart from a country pause`() {
+        val day = LocalDate(2027, 2, 7)
+        val paused = Talk(12, "Neu").copy(congregationPause = TalkPause(to = LocalDate(2027, 3, 1)))
+
+        val congregation = check(slot(day, 12, "Neu"), listOf(paused))
+        assertEquals(12, congregation.disabledNumber)
+        assertNull(congregation.inactiveNumber)
+
+        val after = check(slot(LocalDate(2027, 3, 2), 12, "Neu"), listOf(paused))
+        assertNull(after.disabledNumber)
+        assertNull(after.inactiveNumber)
+
+        val country = check(slot(day, 12, "Neu"), listOf(paused.copy(pause = TalkPause(from = day))))
+        assertEquals(12, country.inactiveNumber)
+        assertNull(country.disabledNumber)
     }
 
     @Test

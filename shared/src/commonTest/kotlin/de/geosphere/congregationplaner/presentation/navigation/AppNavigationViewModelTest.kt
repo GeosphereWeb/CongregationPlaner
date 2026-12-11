@@ -163,7 +163,7 @@ class AppNavigationViewModelTest {
     @Test
     fun `the talk planning sections are tabs of one area`() {
         assertEquals(
-            listOf("Wochenplanung", "Anfragen", "Rednerliste", "Vortragshistorie", "Import/Export"),
+            listOf("Wochenplanung", "Anfragen", "Vorträge", "Rednerliste", "Vortragshistorie", "Import/Export"),
             CongregationSection.talkPlanning.map { it.tabLabel },
         )
         assertEquals("Allgemeine Versammlungsdaten", CongregationSection.GENERAL_DATA.tabLabel)

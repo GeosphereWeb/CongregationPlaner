@@ -74,7 +74,7 @@ internal fun TalkVersions(
 
 /** Ein Datum, das auch offen bleiben darf: „setzen“ legt es auf heute, „Leeren“ macht es wieder offen. */
 @Composable
-private fun OptionalDate(
+internal fun OptionalDate(
     label: String,
     date: LocalDate?,
     today: LocalDate,
