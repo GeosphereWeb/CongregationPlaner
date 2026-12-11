@@ -24,6 +24,8 @@ import de.geosphere.congregationplaner.talk.di.CongregationTalksGraph
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
+import de.geosphere.congregationplaner.talk.presentation.common.TalkPauseActions
+import de.geosphere.congregationplaner.talk.presentation.common.TalkPausePage
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.common.EmptyState
@@ -45,11 +47,14 @@ internal fun CongregationTalksRoute(currentUser: AppUser) {
             onQueryChange = viewModel::onQueryChange,
             onSwitch = viewModel::onSwitch,
             onOpenPause = viewModel::onOpenPause,
-            onPauseFromChange = viewModel::onPauseFromChange,
-            onPauseToChange = viewModel::onPauseToChange,
-            onSavePause = viewModel::onSavePause,
-            onClosePause = viewModel::onClosePause,
             onDismissError = viewModel::dismissError,
+            pause = TalkPauseActions(
+                onFromChange = viewModel::onPauseFromChange,
+                onToChange = viewModel::onPauseToChange,
+                onSave = viewModel::onSavePause,
+                onClose = viewModel::onClosePause,
+                onDismissError = viewModel::dismissError,
+            ),
         ),
     )
 }
@@ -59,11 +64,8 @@ internal data class CongregationTalksActions(
     val onQueryChange: (String) -> Unit = {},
     val onSwitch: (number: Int, on: Boolean) -> Unit = { _, _ -> },
     val onOpenPause: (number: Int) -> Unit = {},
-    val onPauseFromChange: (LocalDate?) -> Unit = {},
-    val onPauseToChange: (LocalDate?) -> Unit = {},
-    val onSavePause: () -> Unit = {},
-    val onClosePause: () -> Unit = {},
     val onDismissError: () -> Unit = {},
+    val pause: TalkPauseActions = TalkPauseActions(),
 )
 
 /** Suchfeld und die Vorträge der Landesliste; ein Schalter steht nur bei Vorträgen, die heute im Land gelten. */
@@ -91,7 +93,7 @@ internal fun CongregationTalksContent(
             }
         }
     }
-    state.editor?.let { TalkPausePage(it, state.today, actions, state.errorMessage) }
+    state.editor?.let { TalkPausePage(it, state.today, actions.pause, state.errorMessage) }
 }
 
 @Composable

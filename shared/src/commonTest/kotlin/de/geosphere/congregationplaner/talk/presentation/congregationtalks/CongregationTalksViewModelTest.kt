@@ -8,6 +8,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTa
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkPlanningSettingsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SetTalkPauseUseCase
+import de.geosphere.congregationplaner.talk.presentation.common.TalkPauseEditor
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkPlanningSettingsRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
