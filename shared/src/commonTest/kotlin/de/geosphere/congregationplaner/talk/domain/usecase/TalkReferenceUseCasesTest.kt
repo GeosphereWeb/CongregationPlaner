@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.domain.usecase
 
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkReferenceException
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
@@ -29,6 +30,7 @@ class TalkReferenceUseCasesTest {
     private val catalog = FakeTalkCatalogRepository()
     private val saveTalk = SaveTalkUseCase(catalog, policy)
     private val deleteTalk = DeleteTalkUseCase(catalog, policy)
+    private val setPause = SetCountryTalkPauseUseCase(catalog, policy)
 
     private val events = FakeWeekEventRepository()
     private val saveEvent = SaveWeekEventUseCase(events, policy)
@@ -100,6 +102,44 @@ class TalkReferenceUseCasesTest {
         assertEquals("offline", deleteTalk(admin, country, 12).exceptionOrNull()?.message)
         catalog.saveResult = Result.failure(IllegalStateException("denied"))
         assertEquals("denied", saveTalk(admin, country, Talk(1, "Titel")).exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun `setting a country pause needs a global admin`() = runBlocking {
+        val result = setPause(congregationAdmin, country, 12, TalkPause())
+
+        assertIs<TalkReferenceException.NotAllowed>(result.exceptionOrNull())
+        assertTrue(catalog.savedPauses.isEmpty())
+    }
+
+    @Test
+    fun `a country pause needs a valid number and period`() = runBlocking {
+        val backwards = TalkPause(from = LocalDate(2027, 5, 31), to = LocalDate(2027, 3, 1))
+
+        listOf(
+            setPause(admin, country, 0, TalkPause()),
+            setPause(admin, country, Talk.MAX_NUMBER + 1, null),
+            setPause(admin, country, 12, backwards),
+        ).forEach { assertIs<TalkReferenceException.InvalidTalk>(it.exceptionOrNull()) }
+        assertTrue(catalog.savedPauses.isEmpty())
+    }
+
+    @Test
+    fun `a country pause and its removal reach the repository`() = runBlocking {
+        val pause = TalkPause(to = LocalDate(2027, 5, 31))
+
+        setPause(admin, country, 12, pause).getOrThrow()
+        setPause(admin, country, 12, null).getOrThrow()
+
+        assertEquals(listOf(12 to pause, 12 to null), catalog.savedPauses)
+        assertEquals(listOf(country, country), catalog.countries)
+    }
+
+    @Test
+    fun `a failed country pause reports the repository error`(): Unit = runBlocking {
+        catalog.setPauseResult = Result.failure(IllegalStateException("denied"))
+
+        assertIs<IllegalStateException>(setPause(admin, country, 12, TalkPause()).exceptionOrNull())
     }
 
     @Test
