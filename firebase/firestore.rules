@@ -142,7 +142,8 @@ rules_version = '2';
 //
 // Collection: region/.../country/{countryId}/talkCatalog (talk list of the country, ADR-0034)
 // Document ID: the talk number (1..9999, no leading zero). Fields: versions: 1..10 title versions
-//   {title: string (1..200), validFrom?: 'yyyy-MM-dd', validTo?: 'yyyy-MM-dd'} (ADR-0046). Readable by every
+//   {title: string (1..200), validFrom?: 'yyyy-MM-dd', validTo?: 'yyyy-MM-dd'} (ADR-0046); pause?: the country's
+//   pause {from?: 'yyyy-MM-dd', to?: 'yyyy-MM-dd'}, written apart from the versions. Readable by every
 //   signed-in user; written only by global admins and only below an existing country.
 //
 // ===============================================================
@@ -425,8 +426,15 @@ service cloud.firestore {
 
     // Overlap and order of the validity periods are checked by the app (ADR-0046); the rules check the shape.
     function isValidCatalogTalk(data) {
-      return data.keys().hasOnly(['versions']) && data.keys().hasAll(['versions']) &&
-        isValidTalkVersions(data.versions);
+      return data.keys().hasOnly(['versions', 'pause']) && data.keys().hasAll(['versions']) &&
+        isValidTalkVersions(data.versions) && (!('pause' in data) || isValidCatalogPause(data.pause));
+    }
+
+    // Pause of the country for a talk: optional from/to dates (yyyy-MM-dd); without both the talk is paused for good.
+    function isValidCatalogPause(pause) {
+      return pause is map && pause.keys().hasOnly(['from', 'to']) &&
+        (!('from' in pause) || (pause.from is string && isValidDateId(pause.from))) &&
+        (!('to' in pause) || (pause.to is string && isValidDateId(pause.to)));
     }
 
     function isTalkTitle(title) {

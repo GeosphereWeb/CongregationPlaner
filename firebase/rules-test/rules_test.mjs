@@ -314,6 +314,17 @@ await expect('Variante mit Datum als Zahl', api('PATCH', `${COUNTRY}/talkCatalog
 await expect('Variante ohne Titel', api('PATCH', `${COUNTRY}/talkCatalog/13`, talk('Alt', [{ validFrom: '2027-01-01' }]), admin.token), false);
 await expect('Variante mit Zusatzfeld', api('PATCH', `${COUNTRY}/talkCatalog/13`, talk('Alt', [version('N', { note: 'x' })]), admin.token), false);
 await expect('Variante als Planer', api('PATCH', `${COUNTRY}/talkCatalog/13`, talk('Alt'), planner.token), false);
+const pauseOnly = (pause) => fields({ pause });
+const pauseUrl = `${COUNTRY}/talkCatalog/12?updateMask.fieldPaths=pause`;
+await expect('Vortrag mit Landespause als Global Admin', api('PATCH', `${COUNTRY}/talkCatalog/13`, fields({ versions: [version()], pause: { from: '2027-03-01' } }), admin.token), true);
+await expect('nur Landespause als Global Admin', api('PATCH', pauseUrl, pauseOnly({ from: '2027-03-01', to: '2027-05-31' }), admin.token), true);
+await expect('dauerhafte Landespause als Global Admin', api('PATCH', pauseUrl, pauseOnly({}), admin.token), true);
+await expect('Landespause entfernen als Global Admin', api('PATCH', pauseUrl, fields({}), admin.token), true);
+await expect('Landespause als Planer', api('PATCH', pauseUrl, pauseOnly({ from: '2027-03-01' }), planner.token), false);
+await expect('Landespause mit fremdem Schlüssel', api('PATCH', pauseUrl, pauseOnly({ note: 'x' }), admin.token), false);
+await expect('Landespause mit ungültigem Datum', api('PATCH', pauseUrl, pauseOnly({ from: '2027-13-01' }), admin.token), false);
+await expect('Landespause mit Datum als Zahl', api('PATCH', pauseUrl, pauseOnly({ to: 20270101 }), admin.token), false);
+await expect('Landespause als Text', api('PATCH', pauseUrl, pauseOnly('immer'), admin.token), false);
 await expect('Vortrag löschen als Global Admin', api('DELETE', `${COUNTRY}/talkCatalog/12`, undefined, admin.token), true);
 await expect('Vortrag löschen als normaler Nutzer', api('DELETE', `${COUNTRY}/talkCatalog/12`, undefined, plain.token), false);
 await expect('Wochenereignis schreiben als Global Admin', api('PATCH', `${COUNTRY}/weekEvents/k`, fields({ name: 'Kongress', cancelsTalk: true }), admin.token), true);
