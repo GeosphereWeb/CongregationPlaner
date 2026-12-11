@@ -6,6 +6,7 @@ import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
@@ -330,6 +331,28 @@ class FirestoreRestTalkRepositoriesTest {
         assertEquals(
             "${FakeFirestoreRestServer.DOCUMENTS_PATH}/${congregation.country.documentPath}/talkCatalog",
             server.requests.first().path,
+        )
+    }
+
+    @Test
+    fun `talk catalog reads the country pause and ignores a broken one`() = runWithServer({
+        val title = """{"arrayValue":{"values":[{"mapValue":{"fields":{"title":{"stringValue":"A"}}}}]}}"""
+        FakeResponse(
+            200,
+            """{"documents":[
+                {"name":"x/talkCatalog/12","fields":{"versions":$title,"pause":{"mapValue":{"fields":{
+                    "from":{"stringValue":"2027-03-01"},"to":{"stringValue":"2027-05-31"}}}}}},
+                {"name":"x/talkCatalog/13","fields":{"versions":$title,"pause":{"mapValue":{}}}},
+                {"name":"x/talkCatalog/14","fields":{"versions":$title,"pause":{"mapValue":{"fields":{
+                    "from":{"stringValue":"2027-05-31"},"to":{"stringValue":"2027-03-01"}}}}}}]}""",
+        )
+    }) {
+        val talks = FirestoreRestTalkCatalogRepository(idTokenProvider = { "t" })
+            .observeTalks(congregation.country).first()
+
+        assertEquals(
+            listOf(TalkPause(LocalDate(2027, 3, 1), LocalDate(2027, 5, 31)), TalkPause(), null),
+            talks.map { it.pause },
         )
     }
 

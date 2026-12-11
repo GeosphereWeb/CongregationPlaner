@@ -2,9 +2,12 @@ package de.geosphere.congregationplaner.talk.data
 
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.testing.assertFailure
@@ -38,7 +41,7 @@ class FirestoreReferenceDataRepositoriesTest {
         val fields = slot<Any>()
         val reference = mockk<DocumentReference>()
         every { talks.document("12") } returns reference
-        every { reference.set(capture(fields)) } returns successTask<Void?>(null)
+        every { reference.set(capture(fields), SetOptions.merge()) } returns successTask<Void?>(null)
         val talk = Talk(
             12,
             listOf(
@@ -57,6 +60,21 @@ class FirestoreReferenceDataRepositoriesTest {
             ),
             fields.captured,
         )
+    }
+
+    @Test
+    fun `setPause writes only the pause field and null deletes it`() = runBlocking {
+        val reference = mockk<DocumentReference>()
+        every { talks.document("12") } returns reference
+        every { reference.update(any<Map<String, Any>>()) } returns successTask<Void?>(null)
+
+        talkCatalog.setPause(country, 12, TalkPause(from = LocalDate(2027, 3, 1))).getOrThrow()
+        talkCatalog.setPause(country, 12, TalkPause()).getOrThrow()
+        talkCatalog.setPause(country, 12, null).getOrThrow()
+
+        verify { reference.update(mapOf("pause" to mapOf("from" to "2027-03-01"))) }
+        verify { reference.update(mapOf("pause" to emptyMap<String, String>())) }
+        verify { reference.update(mapOf("pause" to FieldValue.delete())) }
     }
 
     @Test
@@ -102,7 +120,8 @@ class FirestoreReferenceDataRepositoriesTest {
         val eventReference = mockk<DocumentReference> { every { id } returns "ev1" }
         every { talks.document("12") } returns talkReference
         every { events.document("ev1") } returns eventReference
-        every { talkReference.set(any()) } returns failedTask<Void?>(error)
+        every { talkReference.set(any(), any()) } returns failedTask<Void?>(error)
+        every { talkReference.update(any<Map<String, Any>>()) } returns failedTask<Void?>(error)
         every { talkReference.delete() } returns failedTask<Void?>(error)
         every { eventReference.set(any()) } returns failedTask<Void?>(error)
         every { eventReference.delete() } returns failedTask<Void?>(error)
@@ -110,6 +129,7 @@ class FirestoreReferenceDataRepositoriesTest {
         runBlocking {
             assertFailure(error, talkCatalog.save(country, Talk(12, "Titel")))
             assertFailure(error, talkCatalog.delete(country, 12))
+            assertFailure(error, talkCatalog.setPause(country, 12, null))
             assertFailure(error, weekEvents.save(country, WeekEvent("ev1", "Besuch")))
             assertFailure(error, weekEvents.delete(country, "ev1"))
         }

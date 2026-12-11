@@ -105,7 +105,8 @@ fun planTalkCatalog(table: ImportTable, existing: List<Talk>, importDay: LocalDa
         val current = existing.firstOrNull { it.number == number }
         val kind = when {
             current == null -> ImportKind.CREATE
-            current.copy(versions = current.versions.sortedByStart()) == wanted -> ImportKind.SKIP
+            // Only the versions count: the country pause is not part of the import and stays as stored.
+            current.versions.sortedByStart() == wanted.versions -> ImportKind.SKIP
             else -> ImportKind.UPDATE
         }
         PlanEntry(wanted, kind)

@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.data
 
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer
@@ -42,11 +43,30 @@ class FirestoreRestReferenceDataRepositoriesTest {
         val request = server.requests.single()
         assertEquals("PATCH", request.method)
         assertEquals("$documents/$countryPath/talkCatalog/12", request.path)
+        assertEquals("updateMask.fieldPaths=versions", request.query)
         assertTrue(request.body.contains(""""title":{"stringValue":"Der Weg zum Glück"}"""))
         assertTrue(request.body.contains(""""validTo":{"stringValue":"2026-12-31"}"""))
         assertTrue(request.body.contains(""""validFrom":{"stringValue":"2027-01-01"}"""))
         assertFalse(request.body.contains("active"))
         assertTrue(request.body.contains(""""title":{"stringValue":"Neuer Titel"}"""))
+    }
+
+    @Test
+    fun `setPause patches only the pause field and null removes it`() = runWithServer({
+        FakeResponse(200, "{}")
+    }) { server ->
+        val repository = FirestoreRestTalkCatalogRepository(idTokenProvider = { "t" })
+
+        repository.setPause(country, 12, TalkPause(from = LocalDate(2027, 3, 1))).getOrThrow()
+        repository.setPause(country, 12, null).getOrThrow()
+
+        val (set, clear) = server.requests
+        assertEquals("PATCH", set.method)
+        assertEquals("$documents/$countryPath/talkCatalog/12", set.path)
+        assertEquals("updateMask.fieldPaths=pause", set.query)
+        assertTrue(set.body.contains(""""pause":{"mapValue":{"fields":{"from":{"stringValue":"2027-03-01"}}}}"""))
+        assertEquals("updateMask.fieldPaths=pause", clear.query)
+        assertFalse(clear.body.contains("pause"))
     }
 
     @Test
