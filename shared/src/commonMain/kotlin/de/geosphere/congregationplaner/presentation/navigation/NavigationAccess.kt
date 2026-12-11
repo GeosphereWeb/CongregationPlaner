@@ -50,8 +50,9 @@ class NavigationAccess(
         CongregationSection.TALK_HISTORY,
         -> talkSchedulePolicy.canViewTalkPlanning(user)
 
-        // Speaker requests and import/export are planner work; helpers only view the planning.
+        // Speaker requests, switching talks off and import/export are planner work; helpers only view the planning.
         CongregationSection.TALK_REQUESTS,
+        CongregationSection.CONGREGATION_TALKS,
         CongregationSection.TALK_IMPORT_EXPORT,
         -> talkSchedulePolicy.canPlanTalks(user)
     }

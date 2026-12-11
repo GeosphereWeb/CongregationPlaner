@@ -51,8 +51,22 @@ class NavigationAccessTest {
 
         assertEquals(
             CongregationSection.talkPlanning -
-                setOf(CongregationSection.TALK_REQUESTS, CongregationSection.TALK_IMPORT_EXPORT),
+                setOf(
+                    CongregationSection.TALK_REQUESTS,
+                    CongregationSection.CONGREGATION_TALKS,
+                    CongregationSection.TALK_IMPORT_EXPORT,
+                ),
             visible.congregationSections,
+        )
+    }
+
+    @Test
+    fun `a planner has the congregation talks tab after the requests`() {
+        val sections = access.visibleFor(member(CongregationRole.TALK_PLANNER)).congregationSections
+
+        assertEquals(
+            sections.indexOf(CongregationSection.TALK_REQUESTS) + 1,
+            sections.indexOf(CongregationSection.CONGREGATION_TALKS),
         )
     }
 
