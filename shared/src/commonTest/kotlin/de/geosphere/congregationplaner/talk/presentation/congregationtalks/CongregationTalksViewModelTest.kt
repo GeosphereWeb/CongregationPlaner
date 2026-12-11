@@ -64,29 +64,83 @@ class CongregationTalksViewModelTest {
     }
 
     @Test
-    fun `toggling saves through the use case and the row follows the stored settings`() {
+    fun `switching off stores a permanent pause and opens the page`() {
         assertTrue(state.canPlan)
         assertFalse(state.isLoading)
-        assertEquals(listOf(false, false), state.rows.map { it.disabled })
+        assertEquals(listOf(null, null), state.rows.map { it.pause })
 
-        viewModel.onToggle(13, disabled = true)
+        viewModel.onSwitch(13, on = false)
 
         assertEquals(
             TalkPlanningSettings(talkFreeSince = LocalDate(2024, 1, 1), talkPauses = mapOf(13 to TalkPause())),
             settings.saved.last(),
         )
-        assertEquals(listOf(false, true), state.rows.map { it.disabled })
+        assertEquals(listOf(null, TalkPause()), state.rows.map { it.pause })
+        assertEquals(TalkPauseEditor(13, from = null, to = null), state.editor)
         assertNull(state.errorMessage)
+    }
+
+    @Test
+    fun `saving the page stores the period`() {
+        viewModel.onSwitch(13, on = false)
+        val from = LocalDate(2027, 3, 1)
+        val to = LocalDate(2027, 5, 31)
+
+        viewModel.onPauseFromChange(from)
+        viewModel.onPauseToChange(to)
+        viewModel.onSavePause()
+
+        assertEquals(mapOf(13 to TalkPause(from, to)), settings.saved.last().talkPauses)
+        assertNull(state.editor)
+    }
+
+    @Test
+    fun `a period ending before it starts cannot be saved`() {
+        viewModel.onSwitch(13, on = false)
+        val saves = settings.saved.size
+
+        viewModel.onPauseFromChange(LocalDate(2027, 5, 31))
+        viewModel.onPauseToChange(LocalDate(2027, 3, 1))
+        viewModel.onSavePause()
+
+        assertFalse(state.editor!!.isValid)
+        assertEquals(saves, settings.saved.size)
+        assertNotNull(state.editor)
+    }
+
+    @Test
+    fun `a paused row opens the page with its period and closing keeps the pause`() {
+        val pause = TalkPause(from = LocalDate(2027, 3, 1))
+        settings.settings.value = TalkPlanningSettings(talkPauses = mapOf(13 to pause))
+
+        viewModel.onOpenPause(13)
+        assertEquals(TalkPauseEditor(13, from = pause.from, to = null), state.editor)
+
+        viewModel.onClosePause()
+        assertNull(state.editor)
+        assertEquals(pause, state.rows.single { it.number == 13 }.pause)
+    }
+
+    @Test
+    fun `switching on removes the pause`() {
+        viewModel.onSwitch(13, on = false)
+
+        viewModel.onSwitch(13, on = true)
+
+        assertEquals(emptyMap(), settings.saved.last().talkPauses)
+        assertNull(state.editor)
+        assertEquals(listOf(null, null), state.rows.map { it.pause })
     }
 
     @Test
     fun `a failed save shows an error and keeps the row`() {
         settings.saveResult = Result.failure(IllegalStateException("denied"))
 
-        viewModel.onToggle(13, disabled = true)
+        viewModel.onSwitch(13, on = false)
 
         assertNotNull(state.errorMessage)
-        assertEquals(listOf(false, false), state.rows.map { it.disabled })
+        assertNull(state.editor)
+        assertEquals(listOf(null, null), state.rows.map { it.pause })
         viewModel.dismissError()
         assertNull(state.errorMessage)
     }

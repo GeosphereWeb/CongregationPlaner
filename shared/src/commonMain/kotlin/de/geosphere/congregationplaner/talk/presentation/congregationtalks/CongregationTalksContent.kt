@@ -1,7 +1,9 @@
 package de.geosphere.congregationplaner.talk.presentation.congregationtalks
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,49 +41,69 @@ internal fun CongregationTalksRoute(currentUser: AppUser) {
     val state by viewModel.uiState.collectAsState()
     CongregationTalksContent(
         state = state,
-        onQueryChange = viewModel::onQueryChange,
-        onToggle = viewModel::onToggle,
-        onDismissError = viewModel::dismissError,
+        actions = CongregationTalksActions(
+            onQueryChange = viewModel::onQueryChange,
+            onSwitch = viewModel::onSwitch,
+            onOpenPause = viewModel::onOpenPause,
+            onPauseFromChange = viewModel::onPauseFromChange,
+            onPauseToChange = viewModel::onPauseToChange,
+            onSavePause = viewModel::onSavePause,
+            onClosePause = viewModel::onClosePause,
+            onDismissError = viewModel::dismissError,
+        ),
     )
 }
+
+/** Was der Bereich „Vorträge“ auslösen kann. */
+internal data class CongregationTalksActions(
+    val onQueryChange: (String) -> Unit = {},
+    val onSwitch: (number: Int, on: Boolean) -> Unit = { _, _ -> },
+    val onOpenPause: (number: Int) -> Unit = {},
+    val onPauseFromChange: (LocalDate?) -> Unit = {},
+    val onPauseToChange: (LocalDate?) -> Unit = {},
+    val onSavePause: () -> Unit = {},
+    val onClosePause: () -> Unit = {},
+    val onDismissError: () -> Unit = {},
+)
 
 /** Suchfeld und die Vorträge der Landesliste; ein Schalter steht nur bei Vorträgen, die heute im Land gelten. */
 @Composable
 internal fun CongregationTalksContent(
     state: CongregationTalksUiState,
-    onQueryChange: (String) -> Unit,
-    onToggle: (number: Int, disabled: Boolean) -> Unit,
-    onDismissError: () -> Unit,
+    actions: CongregationTalksActions,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        state.errorMessage?.let { ErrorBanner(it, onDismissError) }
+        state.errorMessage?.takeIf { state.editor == null }?.let { ErrorBanner(it, actions.onDismissError) }
         OutlinedTextField(
             value = state.query,
-            onValueChange = onQueryChange,
+            onValueChange = actions.onQueryChange,
             label = { Text("Vortrag suchen") },
-            supportingText = { Text("Nummer oder Titel; abgeschaltete Vorträge bietet die Planung nicht mehr an") },
+            supportingText = { Text("Nummer oder Titel; pausierte Vorträge bietet die Planung nicht an") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         when {
             state.isLoading -> LoadingState()
             state.rows.isEmpty() -> EmptyState("Keine Vorträge gefunden.")
-            else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(state.rows, key = { it.number }) { row -> CongregationTalkItem(row, onToggle) }
+            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+                items(state.rows, key = { it.number }) { row -> CongregationTalkItem(row, actions) }
             }
         }
     }
+    state.editor?.let { TalkPausePage(it, state.today, actions, state.errorMessage) }
 }
 
 @Composable
-private fun CongregationTalkItem(row: CongregationTalkRow, onToggle: (number: Int, disabled: Boolean) -> Unit) {
+private fun CongregationTalkItem(row: CongregationTalkRow, actions: CongregationTalksActions) {
     ListItem(
+        modifier = Modifier.clickable(enabled = row.pause != null) { actions.onOpenPause(row.number) },
         leadingContent = { Text(row.number.toString(), style = MaterialTheme.typography.titleMedium) },
         headlineContent = { Text(row.title) },
+        supportingContent = row.supporting?.let { text -> { Text(text) } },
         trailingContent = {
             if (row.availableInCountry) {
-                AppSwitch(checked = !row.disabled, onCheckedChange = { on -> onToggle(row.number, !on) })
+                AppSwitch(checked = row.pause == null, onCheckedChange = { on -> actions.onSwitch(row.number, on) })
             } else {
                 Text(
                     "nicht verfügbar",
@@ -96,20 +118,23 @@ private fun CongregationTalkItem(row: CongregationTalkRow, onToggle: (number: In
 @ThemePreviews
 @Composable
 private fun CongregationTalksContentPreview() = PreviewThemeWrapper {
+    val talks = listOf(
+        Talk(12, "Gottes Wort ist lebendig"),
+        Talk(13, "Wie man echtes Glück findet").copy(congregationPause = TalkPause(to = LocalDate(2027, 5, 31))),
+        Talk(14, "Was die Bibel über Frieden sagt").copy(congregationPause = TalkPause()),
+        Talk(15, listOf(TalkVersion("Ein zurückgezogener Vortrag", validTo = LocalDate(2020, 1, 1)))),
+        Talk(16, "Ein Vortrag mit Landespause").copy(pause = TalkPause(from = LocalDate(2027, 6, 1))),
+    )
+    val today = LocalDate(2027, 2, 7)
     CongregationTalksContent(
         state = CongregationTalksUiState(
-            talks = listOf(
-                Talk(12, "Gottes Wort ist lebendig"),
-                Talk(13, "Wie man echtes Glück findet").copy(congregationPause = TalkPause()),
-                Talk(14, listOf(TalkVersion("Ein zurückgezogener Vortrag", validTo = LocalDate(2020, 1, 1)))),
-            ),
-            today = LocalDate(2027, 2, 7),
+            talks = talks,
+            today = today,
             isLoading = false,
             canPlan = true,
+            rows = congregationTalkRows(talks, today, ""),
         ),
-        onQueryChange = {},
-        onToggle = { _, _ -> },
-        onDismissError = {},
+        actions = CongregationTalksActions(),
     )
 }
 
@@ -118,24 +143,24 @@ private fun CongregationTalksContentPreview() = PreviewThemeWrapper {
 private fun CongregationTalksEmptyPreview() = PreviewThemeWrapper {
     CongregationTalksContent(
         state = CongregationTalksUiState(query = "999", isLoading = false, canPlan = true),
-        onQueryChange = {},
-        onToggle = { _, _ -> },
-        onDismissError = {},
+        actions = CongregationTalksActions(),
     )
 }
 
 @ThemePreviews
 @Composable
 private fun CongregationTalksErrorPreview() = PreviewThemeWrapper {
+    val talks = listOf(Talk(12, "Gottes Wort ist lebendig"))
+    val today = LocalDate(2027, 2, 7)
     CongregationTalksContent(
         state = CongregationTalksUiState(
-            talks = listOf(Talk(12, "Gottes Wort ist lebendig")),
+            talks = talks,
+            today = today,
             isLoading = false,
             canPlan = true,
-            errorMessage = "Vortrag konnte nicht umgeschaltet werden.",
+            errorMessage = "Die Pause konnte nicht gespeichert werden.",
+            rows = congregationTalkRows(talks, today, ""),
         ),
-        onQueryChange = {},
-        onToggle = { _, _ -> },
-        onDismissError = {},
+        actions = CongregationTalksActions(),
     )
 }
