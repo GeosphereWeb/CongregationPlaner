@@ -3,11 +3,13 @@ package de.geosphere.congregationplaner.talk.presentation.reference
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
@@ -47,6 +49,7 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.appbar.NightTabRow
 import de.geosphere.congregationplaner.ui.button.AddFab
+import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.common.LoadingState
@@ -244,7 +247,7 @@ private fun TalkCatalogTab(state: TalkCatalogUiState, actions: TalkCatalogAction
         createLabel = "Vortrag anlegen",
         onCreate = actions.onNew,
         list = {
-            LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ReferenceList {
                 if (state.talks.isEmpty()) item { EmptyState("Noch keine Vorträge in der Liste.") }
                 items(state.talks, key = { it.number }) { talk ->
                     SelectableListCard(
@@ -323,7 +326,7 @@ private fun WeekEventTab(state: WeekEventUiState, actions: WeekEventActions) {
         createLabel = "Ereignis anlegen",
         onCreate = actions.onNew,
         list = {
-            LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ReferenceList {
                 if (state.events.isEmpty()) item { EmptyState("Noch keine Wochenereignisse.") }
                 items(state.events, key = { it.id }) { event ->
                     SelectableListCard(
@@ -409,3 +412,12 @@ private fun TalkReferenceContentPreview() = PreviewThemeWrapper {
         eventActions = WeekEventActions(),
     )
 }
+
+/** A reference list; its end stays clear of the add button. */
+@Composable
+private fun ReferenceList(content: LazyListScope.() -> Unit) = LazyColumn(
+    modifier = Modifier.fillMaxSize(),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+    contentPadding = PaddingValues(bottom = FabClearance),
+    content = content,
+)
