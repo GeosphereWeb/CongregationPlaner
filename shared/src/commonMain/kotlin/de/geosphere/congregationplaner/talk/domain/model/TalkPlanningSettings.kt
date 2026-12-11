@@ -5,10 +5,10 @@ import kotlinx.datetime.LocalDate
 /**
  * Stichtage des Planungsassistenten einer Versammlung aus `…/congregation/{id}/settings/talkPlanning`: Ein Redner bzw.
  * ein Vortrag, der an einem Tag ab dem Stichtag eingeplant ist, wird nicht vorgeschlagen. `null` heißt: keine Sperre.
- * [disabledTalks] sind die Nummern der Vorträge, die die Versammlung abgeschaltet hat.
+ * [talkPauses] sind die Pausen, die die Versammlung für einzelne Vorträge (Nummer) festgelegt hat.
  */
 data class TalkPlanningSettings(
     val speakerFreeSince: LocalDate? = null,
     val talkFreeSince: LocalDate? = null,
-    val disabledTalks: Set<Int> = emptySet(),
+    val talkPauses: Map<Int, TalkPause> = emptyMap(),
 )

@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.testing.failedTask
 import de.geosphere.congregationplaner.testing.successTask
@@ -62,7 +63,11 @@ class FirestoreTalkPlanningSettingsRepositoryTest {
 
         assertEquals(settings, runBlocking { repository.save(congregation, settings).getOrThrow() })
         assertEquals(
-            mapOf("speakerFreeSince" to null, "talkFreeSince" to "2024-01-14", "disabledTalks" to emptyList<Int>()),
+            mapOf(
+                "speakerFreeSince" to null,
+                "talkFreeSince" to "2024-01-14",
+                "talkPauses" to emptyMap<String, Any?>(),
+            ),
             fields.captured,
         )
 
@@ -71,23 +76,50 @@ class FirestoreTalkPlanningSettingsRepositoryTest {
     }
 
     @Test
-    fun `disabled talks round-trip`() = runBlocking {
+    fun `talk pauses round-trip`() = runBlocking {
         val fields = slot<Map<String, Any?>>()
         every { reference.set(capture(fields)) } returns successTask<Void?>(null)
+        val pauses = mapOf(47 to TalkPause(LocalDate(2027, 3, 1), LocalDate(2027, 5, 31)), 12 to TalkPause())
 
-        repository.save(congregation, TalkPlanningSettings(disabledTalks = setOf(47, 12))).getOrThrow()
-        assertEquals(listOf(12, 47), fields.captured["disabledTalks"])
+        repository.save(congregation, TalkPlanningSettings(talkPauses = pauses)).getOrThrow()
+        val stored = mapOf(
+            "12" to mapOf("from" to null, "to" to null),
+            "47" to mapOf("from" to "2027-03-01", "to" to "2027-05-31"),
+        )
+        assertEquals(stored, fields.captured["talkPauses"])
 
-        // Firestore liefert Zahlen als Long.
-        emit(document("talkPlanning", null, null, disabled = listOf(12L, 47L)))
-        assertEquals(setOf(12, 47), repository.observe(congregation).first().disabledTalks)
+        emit(document("talkPlanning", null, null, pauses = stored))
+        assertEquals(pauses, repository.observe(congregation).first().talkPauses)
     }
 
     @Test
-    fun `a document without disabledTalks reads as empty`() = runBlocking {
+    fun `faulty pause entries are skipped`() = runBlocking {
+        emit(
+            document(
+                "talkPlanning",
+                null,
+                null,
+                pauses = mapOf(
+                    "x" to mapOf("from" to null, "to" to null),
+                    "12" to mapOf("from" to "kein Datum", "to" to null),
+                    "13" to mapOf("from" to "2027-05-31", "to" to "2027-03-01"),
+                    "14" to "Text",
+                    "15" to mapOf("from" to null, "to" to "2027-05-31"),
+                ),
+            ),
+        )
+
+        assertEquals(
+            mapOf(15 to TalkPause(to = LocalDate(2027, 5, 31))),
+            repository.observe(congregation).first().talkPauses,
+        )
+    }
+
+    @Test
+    fun `a document without talkPauses reads as empty`() = runBlocking {
         emit(document("talkPlanning", null, null))
 
-        assertEquals(emptySet(), repository.observe(congregation).first().disabledTalks)
+        assertEquals(emptyMap(), repository.observe(congregation).first().talkPauses)
     }
 
     private fun emit(vararg documents: DocumentSnapshot) {
@@ -99,11 +131,15 @@ class FirestoreTalkPlanningSettingsRepositoryTest {
         }
     }
 
-    private fun document(id: String, speaker: String?, talk: String?, disabled: List<Long>? = null): DocumentSnapshot =
-        mockk {
-            every { this@mockk.id } returns id
-            every { this@mockk.get("disabledTalks") } returns disabled
-            every { getString("speakerFreeSince") } returns speaker
-            every { getString("talkFreeSince") } returns talk
-        }
+    private fun document(
+        id: String,
+        speaker: String?,
+        talk: String?,
+        pauses: Map<String, Any?>? = null,
+    ): DocumentSnapshot = mockk {
+        every { this@mockk.id } returns id
+        every { this@mockk.get("talkPauses") } returns pauses
+        every { getString("speakerFreeSince") } returns speaker
+        every { getString("talkFreeSince") } returns talk
+    }
 }

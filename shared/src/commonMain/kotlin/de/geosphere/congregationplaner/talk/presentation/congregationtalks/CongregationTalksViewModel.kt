@@ -3,9 +3,10 @@ package de.geosphere.congregationplaner.talk.presentation.congregationtalks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
-import de.geosphere.congregationplaner.talk.domain.usecase.SetTalkDisabledUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.SetTalkPauseUseCase
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -36,7 +37,7 @@ data class CongregationTalksUiState(
 @Inject
 class CongregationTalksViewModel(
     private val observeTalks: ObserveCongregationTalksUseCase,
-    private val setTalkDisabled: SetTalkDisabledUseCase,
+    private val setTalkPause: SetTalkPauseUseCase,
     private val policy: TalkSchedulePermissionPolicy,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(CongregationTalksUiState())
@@ -61,7 +62,7 @@ class CongregationTalksViewModel(
     fun onToggle(number: Int, disabled: Boolean) {
         val user = currentUser ?: return
         viewModelScope.launch {
-            setTalkDisabled(user, number, disabled).onFailure { exception ->
+            setTalkPause(user, number, if (disabled) TalkPause() else null).onFailure { exception ->
                 val message = exception.message ?: "Vortrag konnte nicht umgeschaltet werden."
                 mutableUiState.update { it.copy(errorMessage = message) }
             }

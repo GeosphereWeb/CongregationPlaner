@@ -10,7 +10,7 @@ import dev.zacsweers.metro.Inject
  *
  * @param outdatedTitle Der Titel, der am Tag des Termins gilt, wenn er vom gespeicherten abweicht; sonst `null`.
  * @param inactiveNumber Die Nummer, wenn der Vortrag am Tag des Termins in der Landesliste nicht gilt; sonst `null`.
- * @param disabledNumber Die Nummer, wenn der Vortrag gilt, die Versammlung ihn aber abgeschaltet hat; sonst `null`.
+ * @param disabledNumber Die Nummer, wenn der Vortrag gilt, die Versammlung ihn am Tag aber pausiert hat; sonst `null`.
  * @param talksOnDate Die Vortragsliste mit den Titeln, die am Tag des Termins gelten (für die Auswahl).
  */
 data class SlotTalkCheck(
@@ -28,12 +28,12 @@ data class SlotTalkCheck(
 class CheckSlotTalkUseCase {
     operator fun invoke(slot: TalkSlot, talks: List<Talk>): SlotTalkCheck {
         val talk = talks.firstOrNull { it.number == slot.talkNumber }
-        // Withdrawn in the country wins: switching it back on here would not help.
-        val inactive = talk != null && !talk.copy(disabledHere = false).isAvailableOn(slot.date)
+        // The country wins: a congregation can not switch a talk back on that the country made inactive.
+        val inactive = talk != null && !talk.isListedOn(slot.date)
         return SlotTalkCheck(
             outdatedTitle = talk?.titleOn(slot.date)?.takeIf { it != slot.talkTitle },
             inactiveNumber = talk?.number?.takeIf { inactive },
-            disabledNumber = talk?.takeIf { it.disabledHere && !inactive }?.number,
+            disabledNumber = talk?.takeIf { !inactive && !it.isAvailableOn(slot.date) }?.number,
             talksOnDate = talks.asOf(slot.date),
         )
     }

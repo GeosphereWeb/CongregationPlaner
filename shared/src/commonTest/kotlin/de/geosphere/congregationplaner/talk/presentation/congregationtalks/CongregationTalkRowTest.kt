@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.talk.presentation.congregationtalks
 
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -10,7 +11,7 @@ class CongregationTalkRowTest {
     private val today = LocalDate(2027, 2, 7)
     private val talks = listOf(
         Talk(14, listOf(TalkVersion("Zurückgezogen", validTo = LocalDate(2026, 12, 31)))),
-        Talk(13, "Abgeschaltet").copy(disabledHere = true),
+        Talk(13, "Abgeschaltet").copy(congregationPause = TalkPause()),
         Talk(12, listOf(TalkVersion("Alt", validTo = LocalDate(2026, 12, 31)), TalkVersion("Neu"))),
     )
 

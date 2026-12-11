@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.talk.domain.usecase
 
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import kotlinx.datetime.LocalDate
@@ -39,16 +40,21 @@ class CheckSlotTalkUseCaseTest {
     }
 
     @Test
-    fun `a talk switched off here is reported apart from a withdrawn one`() {
-        val disabled = talks.map { it.copy(disabledHere = true) }
+    fun `a congregation pause is reported apart from a country pause`() {
+        val day = LocalDate(2027, 2, 7)
+        val paused = Talk(12, "Neu").copy(congregationPause = TalkPause(to = LocalDate(2027, 3, 1)))
 
-        val valid = check(slot(LocalDate(2027, 2, 7), 12, "Neu"), disabled)
-        assertEquals(12, valid.disabledNumber)
-        assertNull(valid.inactiveNumber)
+        val congregation = check(slot(day, 12, "Neu"), listOf(paused))
+        assertEquals(12, congregation.disabledNumber)
+        assertNull(congregation.inactiveNumber)
 
-        val withdrawn = check(slot(LocalDate(2027, 2, 7), 40, "Pausiert"), disabled)
-        assertEquals(40, withdrawn.inactiveNumber)
-        assertNull(withdrawn.disabledNumber)
+        val after = check(slot(LocalDate(2027, 3, 2), 12, "Neu"), listOf(paused))
+        assertNull(after.disabledNumber)
+        assertNull(after.inactiveNumber)
+
+        val country = check(slot(day, 12, "Neu"), listOf(paused.copy(pause = TalkPause(from = day))))
+        assertEquals(12, country.inactiveNumber)
+        assertNull(country.disabledNumber)
     }
 
     @Test

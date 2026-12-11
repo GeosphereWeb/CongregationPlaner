@@ -26,7 +26,7 @@ fun congregationTalkRows(talks: List<Talk>, today: LocalDate, query: String): Li
             CongregationTalkRow(
                 number = talk.number,
                 title = talk.titleOn(today),
-                availableInCountry = talk.copy(disabledHere = false).isAvailableOn(today),
-                disabled = talk.disabledHere,
+                availableInCountry = talk.isListedOn(today),
+                disabled = talk.congregationPause != null,
             )
         }

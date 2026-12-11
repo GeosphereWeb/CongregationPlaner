@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.talk.data
 
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer.FakeResponse
@@ -52,32 +53,48 @@ class FirestoreRestTalkPlanningSettingsRepositoryTest {
     }
 
     @Test
-    fun `disabled talks round-trip`() = runWithServer({ request ->
-        if (request.method == "PATCH") {
-            FakeResponse(200, "{}")
-        } else {
-            FakeResponse(
-                200,
-                """{"documents":[{"name":"x/settings/talkPlanning","fields":{"disabledTalks":{"arrayValue":
-                    {"values":[{"integerValue":"12"},{"integerValue":"47"}]}}}}]}""",
-            )
-        }
-    }) { server ->
-        repository.save(congregation, TalkPlanningSettings(disabledTalks = setOf(47, 12))).getOrThrow()
-        assertTrue(
-            server.requests.single().body.contains(
-                """"disabledTalks":{"arrayValue":{"values":[{"integerValue":"12"},{"integerValue":"47"}]}}""",
-            ),
-        )
+    fun `talk pauses round-trip`() {
+        val pauses = mapOf(47 to TalkPause(LocalDate(2027, 3, 1), LocalDate(2027, 5, 31)), 12 to TalkPause())
+        val stored = """"talkPauses":{"mapValue":{"fields":{
+            "12":{"mapValue":{"fields":{"from":{"nullValue":null},"to":{"nullValue":null}}}},
+            "47":{"mapValue":{"fields":{"from":{"stringValue":"2027-03-01"},"to":{"stringValue":"2027-05-31"}}}}}}}"""
+        runWithServer({ request ->
+            if (request.method == "PATCH") {
+                FakeResponse(200, "{}")
+            } else {
+                FakeResponse(200, """{"documents":[{"name":"x/settings/talkPlanning","fields":{$stored}}]}""")
+            }
+        }) { server ->
+            repository.save(congregation, TalkPlanningSettings(talkPauses = pauses)).getOrThrow()
+            assertTrue(server.requests.single().body.contains(stored.replace(Regex("\\s+"), "")))
 
-        assertEquals(setOf(12, 47), repository.observe(congregation).first().disabledTalks)
+            assertEquals(pauses, repository.observe(congregation).first().talkPauses)
+        }
     }
 
     @Test
-    fun `a document without disabledTalks reads as empty`() = runWithServer({
+    fun `faulty pause entries are skipped`() = runWithServer({
+        FakeResponse(
+            200,
+            """{"documents":[{"name":"x/settings/talkPlanning","fields":{"talkPauses":{"mapValue":{"fields":{
+                "x":{"mapValue":{"fields":{}}},
+                "12":{"mapValue":{"fields":{"from":{"stringValue":"kein Datum"}}}},
+                "13":{"mapValue":{"fields":{"from":{"stringValue":"2027-05-31"},"to":{"stringValue":"2027-03-01"}}}},
+                "14":{"stringValue":"Text"},
+                "15":{"mapValue":{"fields":{"to":{"stringValue":"2027-05-31"}}}}}}}}}]}""",
+        )
+    }) { _ ->
+        assertEquals(
+            mapOf(15 to TalkPause(to = LocalDate(2027, 5, 31))),
+            repository.observe(congregation).first().talkPauses,
+        )
+    }
+
+    @Test
+    fun `a document without talkPauses reads as empty`() = runWithServer({
         FakeResponse(200, """{"documents":[{"name":"x/settings/talkPlanning","fields":{}}]}""")
     }) { _ ->
-        assertEquals(emptySet(), repository.observe(congregation).first().disabledTalks)
+        assertEquals(emptyMap(), repository.observe(congregation).first().talkPauses)
     }
 
     @Test

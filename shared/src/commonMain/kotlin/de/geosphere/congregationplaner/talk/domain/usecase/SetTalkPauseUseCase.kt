@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.domain.usecase
 
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
@@ -9,29 +10,38 @@ import de.geosphere.congregationplaner.talk.domain.repository.TalkPlanningSettin
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
- * Schaltet einen Vortrag für die Versammlung des Nutzers ab oder wieder ein; nur Planer dürfen das. Liest die
- * gespeicherten Einstellungen frisch, damit gleichzeitig geänderte Stichtage erhalten bleiben.
+ * Setzt oder entfernt (`null`) die Pause eines Vortrags für die Versammlung des Nutzers; nur Planer dürfen das. Liest
+ * die gespeicherten Einstellungen frisch, damit gleichzeitig geänderte Stichtage erhalten bleiben, und schreibt
+ * nacheinander, damit zwei schnelle Änderungen sich nicht gegenseitig überschreiben.
  */
 @Inject
-class SetTalkDisabledUseCase(
+class SetTalkPauseUseCase(
     private val repository: TalkPlanningSettingsRepository,
     private val policy: TalkSchedulePermissionPolicy,
 ) {
-    suspend operator fun invoke(user: AppUser, number: Int, disabled: Boolean): Result<TalkPlanningSettings> {
+    private val mutex = Mutex()
+
+    suspend operator fun invoke(user: AppUser, number: Int, pause: TalkPause?): Result<TalkPlanningSettings> {
         val congregation = user.congregation
         return when {
             congregation == null || !policy.canPlanTalks(user) -> Result.failure(TalkScheduleException.NotAllowed())
             number !in 1..Talk.MAX_NUMBER ->
                 Result.failure(IllegalArgumentException("Talk number $number is out of range"))
-            else -> toggle(congregation, number, disabled)
+            pause != null && !pause.isValid -> Result.failure(
+                IllegalArgumentException("The pause ends before it starts"),
+            )
+            else -> update(congregation, number, pause)
         }
     }
 
-    private suspend fun toggle(congregation: CongregationRef, number: Int, disabled: Boolean) =
+    private suspend fun update(congregation: CongregationRef, number: Int, pause: TalkPause?) = mutex.withLock {
         runCatching { repository.observe(congregation).first() }.mapCatching { stored ->
-            val talks = if (disabled) stored.disabledTalks + number else stored.disabledTalks - number
-            repository.save(congregation, stored.copy(disabledTalks = talks)).getOrThrow()
+            val pauses = if (pause == null) stored.talkPauses - number else stored.talkPauses + (number to pause)
+            repository.save(congregation, stored.copy(talkPauses = pauses)).getOrThrow()
         }
+    }
 }

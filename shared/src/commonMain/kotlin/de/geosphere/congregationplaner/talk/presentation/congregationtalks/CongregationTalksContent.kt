@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
 import de.geosphere.congregationplaner.talk.di.CongregationTalksGraph
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -99,7 +100,7 @@ private fun CongregationTalksContentPreview() = PreviewThemeWrapper {
         state = CongregationTalksUiState(
             talks = listOf(
                 Talk(12, "Gottes Wort ist lebendig"),
-                Talk(13, "Wie man echtes Glück findet").copy(disabledHere = true),
+                Talk(13, "Wie man echtes Glück findet").copy(congregationPause = TalkPause()),
                 Talk(14, listOf(TalkVersion("Ein zurückgezogener Vortrag", validTo = LocalDate(2020, 1, 1)))),
             ),
             today = LocalDate(2027, 2, 7),

@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEmpty
 
 /**
- * Die Vortragsliste des Landes, wie sie in der eigenen Versammlung gilt: Vorträge, die die Versammlung abgeschaltet
- * hat, tragen [Talk.disabledHere]. Wer die Planungseinstellungen nicht sieht, bekommt die Liste ohne Markierung.
+ * Die Vortragsliste des Landes, wie sie in der eigenen Versammlung gilt: Vorträge, die die Versammlung pausiert hat,
+ * tragen ihre [Talk.congregationPause]. Wer die Planungseinstellungen nicht sieht, bekommt die Liste ohne Pausen.
  */
 @Inject
 class ObserveCongregationTalksUseCase(
@@ -19,6 +19,6 @@ class ObserveCongregationTalksUseCase(
 ) {
     operator fun invoke(user: AppUser): Flow<List<Talk>> =
         combine(catalog(user), settings(user).onEmpty { emit(TalkPlanningSettings()) }) { talks, settings ->
-            talks.map { it.copy(disabledHere = it.number in settings.disabledTalks) }
+            talks.map { it.copy(congregationPause = settings.talkPauses[it.number]) }
         }
 }

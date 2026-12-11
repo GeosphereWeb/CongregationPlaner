@@ -6,6 +6,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
@@ -46,7 +47,10 @@ internal const val SETTINGS_SUBCOLLECTION = "settings"
 internal const val TALK_PLANNING_SETTINGS_ID = "talkPlanning"
 internal const val SPEAKER_FREE_SINCE_FIELD = "speakerFreeSince"
 internal const val TALK_FREE_SINCE_FIELD = "talkFreeSince"
-internal const val DISABLED_TALKS_FIELD = "disabledTalks"
+internal const val TALK_PAUSES_FIELD = "talkPauses"
+internal const val PAUSE_FIELD = "pause"
+internal const val PAUSE_FROM_FIELD = "from"
+internal const val PAUSE_TO_FIELD = "to"
 
 /** Verzeichnis externer Redner (Kreis → Versammlung → Redner), je eigener Versammlung gepflegt. */
 internal const val EXTERNAL_CIRCUITS_SUBCOLLECTION = "externalCircuits"
@@ -195,6 +199,23 @@ fun unavailableTalkPlanningSettingsRepository(platform: String): TalkPlanningSet
 /** Ein gespeichertes Datum (`yyyy-MM-dd`); ein fehlendes oder ungültiges gilt als nicht gesetzt. */
 internal fun parseSettingsDate(value: String?): LocalDate? =
     value?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+/**
+ * Eine gespeicherte Pause aus ihren zwei Textfeldern; `null` heißt: ein Datum ist ungültig oder das Ende liegt vor
+ * dem Beginn. Ein fehlendes Feld ist ein offenes Ende.
+ */
+internal fun parseTalkPause(from: String?, to: String?): TalkPause? {
+    val fromDate = from?.let { parseSettingsDate(it) ?: return null }
+    val toDate = to?.let { parseSettingsDate(it) ?: return null }
+    return TalkPause(fromDate, toDate).takeIf { it.isValid }
+}
+
+/** Die Pausen aus den gespeicherten Einträgen (Nummer als Text, Beginn, Ende); fehlerhafte Einträge fehlen. */
+internal fun talkPausesOf(entries: List<Triple<String, String?, String?>>): Map<Int, TalkPause> =
+    entries.mapNotNull { (key, from, to) ->
+        val number = key.toIntOrNull()?.takeIf { it in 1..Talk.MAX_NUMBER } ?: return@mapNotNull null
+        parseTalkPause(from, to)?.let { number to it }
+    }.toMap()
 
 /** Eine gespeicherte Titelvariante; ohne Titel wird sie übersprungen, ungültige Daten gelten als offen. */
 internal fun talkVersionOrNull(title: String?, validFrom: String?, validTo: String?): TalkVersion? =

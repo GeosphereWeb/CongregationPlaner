@@ -1,12 +1,13 @@
 package de.geosphere.congregationplaner.talk.presentation.congregationtalks
 
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkPlanningSettingsUseCase
-import de.geosphere.congregationplaner.talk.domain.usecase.SetTalkDisabledUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.SetTalkPauseUseCase
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkPlanningSettingsRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -51,7 +52,7 @@ class CongregationTalksViewModelTest {
                 ObserveTalkCatalogUseCase(catalog),
                 ObserveTalkPlanningSettingsUseCase(settings, policy),
             ),
-            SetTalkDisabledUseCase(settings, policy),
+            SetTalkPauseUseCase(settings, policy),
             policy,
         )
         viewModel.onCurrentUserChanged(planner)
@@ -71,7 +72,7 @@ class CongregationTalksViewModelTest {
         viewModel.onToggle(13, disabled = true)
 
         assertEquals(
-            TalkPlanningSettings(talkFreeSince = LocalDate(2024, 1, 1), disabledTalks = setOf(13)),
+            TalkPlanningSettings(talkFreeSince = LocalDate(2024, 1, 1), talkPauses = mapOf(13 to TalkPause())),
             settings.saved.last(),
         )
         assertEquals(listOf(false, true), state.rows.map { it.disabled })
