@@ -15,6 +15,7 @@ import com.google.firebase.firestore.WriteBatch
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
@@ -342,6 +343,22 @@ class FirestoreTalkRepositoriesTest {
     }
 
     @Test
+    fun `talk catalog reads the country pause and ignores a broken one`() {
+        val versions = listOf(mapOf("title" to "A"))
+        val paused = catalogDocument("12", versions, mapOf("from" to "2027-03-01", "to" to "2027-05-31"))
+        val permanent = catalogDocument("13", versions, emptyMap<String, String>())
+        val broken = catalogDocument("14", versions, mapOf("from" to "2027-05-31", "to" to "2027-03-01"))
+        emitSnapshot(collection, querySnapshot(paused, permanent, broken), null)
+
+        val talks = runBlocking { FirestoreTalkCatalogRepository(firestore).observeTalks(congregation.country).first() }
+
+        assertEquals(
+            listOf(TalkPause(LocalDate(2027, 3, 1), LocalDate(2027, 5, 31)), TalkPause(), null),
+            talks.map { it.pause },
+        )
+    }
+
+    @Test
     fun `android factories create the firestore repositories`() {
         mockkStatic(FirebaseFirestore::class)
         try {
@@ -366,9 +383,10 @@ class FirestoreTalkRepositoriesTest {
         }
     }
 
-    private fun catalogDocument(id: String, versions: Any?): DocumentSnapshot = mockk {
+    private fun catalogDocument(id: String, versions: Any?, pause: Any? = null): DocumentSnapshot = mockk {
         every { this@mockk.id } returns id
         every { this@mockk.get("versions") } returns versions
+        every { this@mockk.get("pause") } returns pause
     }
 
     private fun querySnapshot(vararg documents: DocumentSnapshot): QuerySnapshot = mockk {

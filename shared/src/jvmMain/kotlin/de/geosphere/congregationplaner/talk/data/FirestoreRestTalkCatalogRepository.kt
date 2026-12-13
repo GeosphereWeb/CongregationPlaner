@@ -13,6 +13,7 @@ import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.repository.TalkCatalogRepository
 import kotlinx.coroutines.flow.Flow
@@ -31,7 +32,9 @@ internal class FirestoreRestTalkCatalogRepository(
 
     private fun talksOf(documents: List<FirestoreRestDocument>): List<Talk> = documents.mapNotNull { document ->
         document.id.toIntOrNull()?.takeIf { it >= 1 }?.let { number ->
-            document.fields.versions().takeIf { it.isNotEmpty() }?.let { Talk(number, it) }
+            document.fields.versions().takeIf {
+                it.isNotEmpty()
+            }?.let { Talk(number, it, pause = document.fields.pause()) }
         }
     }
 
@@ -56,14 +59,46 @@ internal class FirestoreRestTalkCatalogRepository(
                 )
             },
         )
-        client.request("PATCH", client.documentUrl(country.talkCatalogPath, talk.number.toString()), body)
+        // The mask keeps the country's pause, which only setPause writes.
+        client.request("PATCH", maskedUrl(country, talk.number, VERSIONS_FIELD), body)
         talk
     }
+
+    override suspend fun setPause(country: CountryRef, number: Int, pause: TalkPause?): Result<Unit> = runCatchingIo {
+        val fields = JsonObject()
+        pause?.let {
+            val bounds = JsonObject().apply {
+                it.from?.let { from -> add(PAUSE_FROM_FIELD, firestoreString(from.toString())) }
+                it.to?.let { to -> add(PAUSE_TO_FIELD, firestoreString(to.toString())) }
+            }
+            fields.add(
+                PAUSE_FIELD,
+                JsonObject().apply {
+                    add("mapValue", JsonObject().apply { add("fields", bounds) })
+                },
+            )
+        }
+        // Masked field missing from the body: Firestore deletes it.
+        client.request("PATCH", maskedUrl(country, number, PAUSE_FIELD), firestoreFields(fields))
+    }.map {}
+
+    private fun maskedUrl(country: CountryRef, number: Int, field: String): String =
+        "${client.documentUrl(country.talkCatalogPath, number.toString())}?${client.updateMask(listOf(field))}"
 
     override suspend fun delete(country: CountryRef, number: Int): Result<Unit> = runCatchingIo {
         client.request("DELETE", client.documentUrl(country.talkCatalogPath, number.toString()))
     }.map {}
 }
+
+private const val VERSIONS_FIELD = "versions"
+
+private fun JsonObject.pause(): TalkPause? = get(PAUSE_FIELD)?.takeIf { it.isJsonObject }
+    ?.asJsonObject
+    ?.getAsJsonObject("mapValue")
+    ?.let { map ->
+        val bounds = map.getAsJsonObject("fields") ?: JsonObject()
+        parseTalkPause(bounds.optionalStringField(PAUSE_FROM_FIELD), bounds.optionalStringField(PAUSE_TO_FIELD))
+    }
 
 private fun JsonObject.versions(): List<TalkVersion> = get("versions")?.takeIf { it.isJsonObject }
     ?.asJsonObject

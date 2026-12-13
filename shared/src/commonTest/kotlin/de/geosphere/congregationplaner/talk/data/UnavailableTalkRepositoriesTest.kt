@@ -99,6 +99,7 @@ class UnavailableTalkRepositoriesTest {
             repository.save(congregation.country, Talk(1, "Titel")).exceptionOrNull(),
         )
         assertIs<UnsupportedOperationException>(repository.delete(congregation.country, 1).exceptionOrNull())
+        assertIs<UnsupportedOperationException>(repository.setPause(congregation.country, 1, null).exceptionOrNull())
     }
 
     @Test

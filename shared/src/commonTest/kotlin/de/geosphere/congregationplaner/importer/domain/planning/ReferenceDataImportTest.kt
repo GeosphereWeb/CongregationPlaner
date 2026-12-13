@@ -6,6 +6,7 @@ import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.importer.domain.model.PlanEntry
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import kotlinx.datetime.LocalDate
@@ -73,6 +74,15 @@ class ReferenceDataImportTest {
             ),
             plan.entries,
         )
+    }
+
+    @Test
+    fun aPausedTalkWithTheSameVersionsIsSkipped() {
+        val existing = listOf(Talk(2, "Zwei").copy(pause = TalkPause(to = LocalDate(2027, 5, 31))))
+
+        val plan = planTalkCatalog(table(talk("2", "Zwei")), existing, LocalDate(2026, 12, 10))
+
+        assertEquals(listOf(ImportKind.SKIP), plan.entries.map { it.kind })
     }
 
     @Test

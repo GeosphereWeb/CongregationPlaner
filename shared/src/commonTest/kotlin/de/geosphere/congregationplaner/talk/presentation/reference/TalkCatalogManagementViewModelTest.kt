@@ -5,6 +5,7 @@ import de.geosphere.congregationplaner.organization.testing.FakeCountryRepositor
 import de.geosphere.congregationplaner.organization.testing.listCountries
 import de.geosphere.congregationplaner.organization.testing.testCountry
 import de.geosphere.congregationplaner.talk.domain.model.Talk
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersionProblem
 import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataPolicy
@@ -14,7 +15,9 @@ import de.geosphere.congregationplaner.talk.domain.usecase.DeleteTalkUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.EditTalkVersionsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveTalkUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.SetCountryTalkPauseUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.TalkVersionEdit
+import de.geosphere.congregationplaner.talk.presentation.common.TalkPauseEditor
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -54,8 +57,11 @@ class TalkCatalogManagementViewModelTest {
         val policy = TalkReferenceDataPolicy()
         viewModel = TalkCatalogManagementViewModel(
             ObserveTalkCatalogUseCase(catalog),
-            SaveTalkUseCase(catalog, policy),
-            DeleteTalkUseCase(catalog, policy),
+            TalkCatalogWrites(
+                SaveTalkUseCase(catalog, policy),
+                DeleteTalkUseCase(catalog, policy),
+                SetCountryTalkPauseUseCase(catalog, policy),
+            ),
             policy,
             TalkInputUseCases(
                 CleanTalkNumberInputUseCase(),
@@ -140,8 +146,11 @@ class TalkCatalogManagementViewModelTest {
         val policy = TalkReferenceDataPolicy()
         viewModel = TalkCatalogManagementViewModel(
             ObserveTalkCatalogUseCase(catalog),
-            SaveTalkUseCase(catalog, policy),
-            DeleteTalkUseCase(catalog, policy),
+            TalkCatalogWrites(
+                SaveTalkUseCase(catalog, policy),
+                DeleteTalkUseCase(catalog, policy),
+                SetCountryTalkPauseUseCase(catalog, policy),
+            ),
             policy,
             TalkInputUseCases(
                 CleanTalkNumberInputUseCase(),
@@ -346,5 +355,116 @@ class TalkCatalogManagementViewModelTest {
 
         assertTrue(state.talks.isEmpty())
         assertNull(state.editor)
+    }
+
+    @Test
+    fun `switching a talk off stores a permanent country pause and opens the page`() {
+        viewModel.onCurrentUserChanged(admin)
+        catalog.publishesChanges = false
+
+        viewModel.pause.onSwitch(1, on = false)
+
+        assertEquals(listOf<Pair<Int, TalkPause?>>(1 to TalkPause()), catalog.savedPauses)
+        assertEquals(TalkPauseEditor(1, from = null, to = null), state.pauseEditor)
+        // Shown at once, even before the snapshot flow delivers.
+        assertEquals(TalkPause(), state.talks.single { it.number == 1 }.pause)
+    }
+
+    @Test
+    fun `saving the pause page stores the period`() {
+        viewModel.onCurrentUserChanged(admin)
+        viewModel.pause.onSwitch(1, on = false)
+        val from = LocalDate(2027, 3, 1)
+        val to = LocalDate(2027, 5, 31)
+
+        viewModel.pause.onFromChange(from)
+        viewModel.pause.onToChange(to)
+        viewModel.pause.save()
+
+        assertEquals(1 to TalkPause(from, to), catalog.savedPauses.last())
+        assertNull(state.pauseEditor)
+        assertEquals(TalkPause(from, to), state.talks.single { it.number == 1 }.pause)
+    }
+
+    @Test
+    fun `a pause ending before it starts is not saved`() {
+        viewModel.onCurrentUserChanged(admin)
+        viewModel.pause.onSwitch(1, on = false)
+        val saves = catalog.savedPauses.size
+
+        viewModel.pause.onFromChange(LocalDate(2027, 5, 31))
+        viewModel.pause.onToChange(LocalDate(2027, 3, 1))
+        viewModel.pause.save()
+
+        assertEquals(saves, catalog.savedPauses.size)
+        assertFalse(state.pauseEditor!!.isValid)
+    }
+
+    @Test
+    fun `switching a talk on removes the country pause`() {
+        viewModel.onCurrentUserChanged(admin)
+        viewModel.pause.onSwitch(1, on = false)
+
+        viewModel.pause.onSwitch(1, on = true)
+
+        assertEquals(1 to null, catalog.savedPauses.last())
+        assertNull(state.pauseEditor)
+        assertNull(state.talks.single { it.number == 1 }.pause)
+    }
+
+    @Test
+    fun `a paused talk opens the page with its period and closing keeps the pause`() {
+        val pause = TalkPause(from = LocalDate(2027, 3, 1))
+        catalog.talks.value = listOf(first.copy(pause = pause), second)
+        viewModel.onCurrentUserChanged(admin)
+
+        viewModel.pause.open(1)
+        assertEquals(TalkPauseEditor(1, from = pause.from, to = null), state.pauseEditor)
+
+        viewModel.pause.close()
+        assertNull(state.pauseEditor)
+        assertEquals(pause, state.talks.single { it.number == 1 }.pause)
+        assertTrue(catalog.savedPauses.isEmpty())
+    }
+
+    @Test
+    fun `a failed pause save shows an error and opens no page`() {
+        viewModel.onCurrentUserChanged(admin)
+        catalog.setPauseResult = Result.failure(IllegalStateException("denied"))
+
+        viewModel.pause.onSwitch(1, on = false)
+
+        assertEquals("denied", state.errorMessage)
+        assertNull(state.pauseEditor)
+        assertNull(state.talks.single { it.number == 1 }.pause)
+    }
+
+    @Test
+    fun `a paused talk keeps its pause when its versions are saved`() {
+        val pause = TalkPause(to = LocalDate(2027, 5, 31))
+        catalog.talks.value = listOf(first.copy(pause = pause), second)
+        viewModel.onCurrentUserChanged(admin)
+        viewModel.editTalk(state.talks.single { it.number == 1 })
+        assertFalse(state.editor!!.isDirty)
+
+        viewModel.versions.edit(TalkVersionEdit.Change(0, TalkVersion("Neuer Titel")))
+        viewModel.save()
+
+        assertEquals(pause, state.talks.single { it.number == 1 }.pause)
+        assertEquals(pause, catalog.talks.value.single { it.number == 1 }.pause)
+        assertFalse(state.editor!!.isDirty)
+    }
+
+    @Test
+    fun `changing the country closes the pause page`() {
+        countries = FakeCountryRepository(listOf(testCountry, austria))
+        setUpWithCountries()
+        viewModel.onCurrentUserChanged(admin)
+        viewModel.countries.select(austria.ref)
+        viewModel.pause.onSwitch(1, on = false)
+
+        viewModel.countries.select(testCountry.ref)
+
+        assertNull(state.pauseEditor)
     }
 }

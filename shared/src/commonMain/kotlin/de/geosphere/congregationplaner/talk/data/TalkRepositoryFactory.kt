@@ -143,6 +143,8 @@ fun unavailableTalkCatalogRepository(platform: String): TalkCatalogRepository = 
     override suspend fun save(country: CountryRef, talk: Talk): Result<Talk> = unavailable()
 
     override suspend fun delete(country: CountryRef, number: Int): Result<Unit> = unavailable()
+
+    override suspend fun setPause(country: CountryRef, number: Int, pause: TalkPause?): Result<Unit> = unavailable()
 }
 
 fun unavailableExternalSpeakerDirectoryRepository(platform: String): ExternalSpeakerDirectoryRepository =

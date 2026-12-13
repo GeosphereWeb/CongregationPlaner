@@ -7,6 +7,7 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SetTalkPauseUseCase
+import de.geosphere.congregationplaner.talk.presentation.common.TalkPauseEditor
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -19,12 +20,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
-
-/** Die Seite „Pause“ eines Vortrags: der Zeitraum, den der Planer gerade bearbeitet. */
-data class TalkPauseEditor(val number: Int, val from: LocalDate?, val to: LocalDate?) {
-    val title: String get() = "Pause für Nr. $number"
-    val isValid: Boolean get() = TalkPause(from, to).isValid
-}
 
 /** Der Bereich „Vorträge“: die Landesliste mit dem Schalter je Vortrag für die eigene Versammlung. */
 data class CongregationTalksUiState(

@@ -1,4 +1,4 @@
-package de.geosphere.congregationplaner.talk.presentation.congregationtalks
+package de.geosphere.congregationplaner.talk.presentation.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,27 +19,27 @@ import kotlinx.datetime.LocalDate
 internal fun TalkPausePage(
     editor: TalkPauseEditor,
     today: LocalDate,
-    actions: CongregationTalksActions,
+    actions: TalkPauseActions,
     errorMessage: String? = null,
 ) {
     SidePage(
         title = editor.title,
-        onDismiss = actions.onClosePause,
+        onDismiss = actions.onClose,
         errorMessage = errorMessage,
         onDismissError = actions.onDismissError,
         actions = {
-            PageCancelButton(text = "Schließen", onClick = actions.onClosePause)
-            PageConfirmButton("Speichern", onClick = actions.onSavePause, enabled = editor.isValid)
+            PageCancelButton(text = "Schließen", onClick = actions.onClose)
+            PageConfirmButton("Speichern", onClick = actions.onSave, enabled = editor.isValid)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "Ohne Datum bleibt der Vortrag dauerhaft für eure Versammlung abgeschaltet. Mit „ab“ und „bis“ " +
+                "Ohne Datum bleibt der Vortrag dauerhaft abgeschaltet. Mit „ab“ und „bis“ " +
                     "gilt die Pause nur in diesem Zeitraum und endet von selbst.",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            OptionalDate("inaktiv ab", editor.from, today, isSaving = false, onChange = actions.onPauseFromChange)
-            OptionalDate("inaktiv bis", editor.to, today, isSaving = false, onChange = actions.onPauseToChange)
+            OptionalDate("inaktiv ab", editor.from, today, isSaving = false, onChange = actions.onFromChange)
+            OptionalDate("inaktiv bis", editor.to, today, isSaving = false, onChange = actions.onToChange)
             if (!editor.isValid) {
                 Text("Das Ende liegt vor dem Beginn.", color = MaterialTheme.colorScheme.error)
             }
@@ -53,7 +53,7 @@ private fun TalkPausePagePreview() = PreviewThemeWrapper {
     TalkPausePage(
         editor = TalkPauseEditor(12, from = LocalDate(2027, 3, 1), to = null),
         today = LocalDate(2027, 2, 7),
-        actions = CongregationTalksActions(),
+        actions = TalkPauseActions(),
     )
 }
 
@@ -63,6 +63,6 @@ private fun TalkPausePageInvalidPreview() = PreviewThemeWrapper {
     TalkPausePage(
         editor = TalkPauseEditor(12, from = LocalDate(2027, 5, 31), to = LocalDate(2027, 3, 1)),
         today = LocalDate(2027, 2, 7),
-        actions = CongregationTalksActions(),
+        actions = TalkPauseActions(),
     )
 }

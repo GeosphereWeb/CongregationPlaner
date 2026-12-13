@@ -19,7 +19,9 @@ import de.geosphere.congregationplaner.talk.domain.usecase.DeleteTalkUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.EditTalkVersionsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveTalkUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.SetCountryTalkPauseUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.TalkVersionEdit
+import de.geosphere.congregationplaner.talk.presentation.common.TalkPauseEditor
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -49,7 +51,9 @@ data class TalkEditorState(
     val problem: TalkVersionProblem? = null,
 ) {
     val isNew: Boolean get() = original == null
-    val talk: Talk? get() = numberText.toIntOrNull()?.let { Talk(it, versions) }
+
+    /** Der Vortrag mit den bearbeiteten Varianten; die Pause des Landes bleibt die des [original]. */
+    val talk: Talk? get() = numberText.toIntOrNull()?.let { Talk(it, versions, pause = original?.pause) }
     val isDirty: Boolean get() = isNew || talk != original
 }
 
@@ -94,6 +98,8 @@ data class TalkCatalogUiState(
     /** Das Land, dessen Liste gepflegt wird. */
     val country: CountryChoiceState = CountryChoiceState(),
     val editor: TalkEditorState? = null,
+    /** Die offene Seite „Pause“; unabhängig vom Editor. */
+    val pauseEditor: TalkPauseEditor? = null,
     override val errorMessage: String? = null,
     override val isSaving: Boolean = false,
 ) : ListDetailState {
@@ -108,12 +114,19 @@ class TalkInputUseCases(
     val editVersions: EditTalkVersionsUseCase,
 )
 
+/** Die UseCases, die die Vortragsliste schreiben. */
+@Inject
+class TalkCatalogWrites(
+    val saveTalk: SaveTalkUseCase,
+    val deleteTalk: DeleteTalkUseCase,
+    val setPause: SetCountryTalkPauseUseCase,
+)
+
 /** Pflege der Vortragsliste eines Landes durch globale Administratoren; das Land wird zuerst gewählt. */
 @Inject
 class TalkCatalogManagementViewModel(
     private val observeCatalog: ObserveTalkCatalogUseCase,
-    private val saveTalk: SaveTalkUseCase,
-    private val deleteTalk: DeleteTalkUseCase,
+    private val writes: TalkCatalogWrites,
     private val policy: TalkReferenceDataPolicy,
     private val input: TalkInputUseCases,
     listCountries: ListCountriesUseCase,
@@ -132,7 +145,9 @@ class TalkCatalogManagementViewModel(
         onSelected = { country ->
             observeJob?.cancel()
             observeJob = null
-            mutableUiState.update { it.copy(talks = emptyList(), editor = null, isLoading = country != null) }
+            mutableUiState.update {
+                it.copy(talks = emptyList(), editor = null, pauseEditor = null, isLoading = country != null)
+            }
             observe()
         },
     )
@@ -140,10 +155,24 @@ class TalkCatalogManagementViewModel(
     private var currentUser: AppUser? = null
     private var observeJob: Job? = null
 
+    val pause = CountryTalkPauseHolder(
+        mutableUiState,
+        viewModelScope,
+        writes.setPause,
+        user = { currentUser?.takeIf { checkAllowed() } },
+        country = { mutableUiState.value.country.selected },
+    )
+
     fun onCurrentUserChanged(user: AppUser) {
         currentUser = user
         val canManage = policy.canManage(user)
-        mutableUiState.update { it.copy(canManage = canManage, editor = it.editor?.takeIf { canManage }) }
+        mutableUiState.update {
+            it.copy(
+                canManage = canManage,
+                editor = it.editor?.takeIf { canManage },
+                pauseEditor = it.pauseEditor?.takeIf { canManage },
+            )
+        }
         if (canManage) {
             countries.load(user.congregation)
             observe()
@@ -196,7 +225,7 @@ class TalkCatalogManagementViewModel(
         }
         mutableUiState.update { it.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
-            saveTalk(user, country, talk)
+            writes.saveTalk(user, country, talk)
                 .onSuccess { saved ->
                     val next = versions.withFlags(TalkEditorState(saved.number.toString(), saved))
                     // Show the result at once; the snapshot flow can lag behind, especially on desktop.
@@ -217,7 +246,7 @@ class TalkCatalogManagementViewModel(
         val country = mutableUiState.value.country.selected ?: return
         mutableUiState.update { it.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
-            deleteTalk(user, country, talk.number)
+            writes.deleteTalk(user, country, talk.number)
                 .onSuccess {
                     mutableUiState.update { state ->
                         state.copy(
