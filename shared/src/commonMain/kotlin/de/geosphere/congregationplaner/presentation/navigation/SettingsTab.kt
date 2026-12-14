@@ -8,12 +8,14 @@ enum class SettingsTab(val label: String) {
     PROFILE("Mein Profil"),
     EMERGENCY_CONTACTS("Notfallkontakte"),
     MESSAGE_TEMPLATES("WhatsApp"),
+    SIGN_IN("Anmeldung"),
     GENERAL("Allgemein"),
 }
 
 /**
  * Die Reiter, die für [user] gelten: Das Profil pflegen Mitglieder mit eigenem Konto in einer Versammlung und globale
- * Admins; Notfallkontakte haben globale Admins nicht. „Allgemein“ (Import, Datenquellen) gibt es immer.
+ * Admins; Notfallkontakte haben globale Admins nicht. „Anmeldung“ (Anmeldewege verknüpfen) gibt es für jedes eigene
+ * Konto, „Allgemein“ (Import, Datenquellen) immer.
  */
 fun settingsTabs(user: AppUser): List<SettingsTab> {
     val hasProfile = user.hasAccount && (user.congregation != null || user.isGlobalAdmin)
@@ -21,6 +23,7 @@ fun settingsTabs(user: AppUser): List<SettingsTab> {
         if (hasProfile) add(SettingsTab.PROFILE)
         if (hasProfile && !user.isGlobalAdmin) add(SettingsTab.EMERGENCY_CONTACTS)
         if (user.canKeepMessageTemplates) add(SettingsTab.MESSAGE_TEMPLATES)
+        if (user.hasAccount) add(SettingsTab.SIGN_IN)
         add(SettingsTab.GENERAL)
     }
 }
