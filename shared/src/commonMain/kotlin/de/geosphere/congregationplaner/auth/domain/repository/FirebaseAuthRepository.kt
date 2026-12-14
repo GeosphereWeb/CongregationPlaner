@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.auth.domain.repository
 
+import de.geosphere.congregationplaner.auth.domain.model.AuthException
+import de.geosphere.congregationplaner.auth.domain.model.SignInMethod
+
 interface FirebaseUser {
     val uid: String
     val email: String?
@@ -19,6 +22,11 @@ interface FirebaseAuthRepository {
         password: String,
         displayName: String? = null,
     ): FirebaseUser?
+
+    /**
+     * Meldet mit Google an; `null` bei Abbruch oder Fehler. Wirft [AuthException.AccountExistsForEmail], wenn es für
+     * die Adresse schon ein Konto mit anderem Anmeldeweg gibt.
+     */
     suspend fun signInWithGoogle(): FirebaseUser? = null
     fun isGoogleSignInAvailable(): Boolean = false
     suspend fun signOut()
@@ -32,4 +40,13 @@ interface FirebaseAuthRepository {
     /** Schickt die Bestätigungsmail erneut; `false`, wenn das nicht möglich war. */
     suspend fun resendVerificationEmail(): Boolean = false
     fun isSignedIn(): Boolean
+
+    /** Die mit dem angemeldeten Konto verknüpften Anmeldewege. */
+    suspend fun signInMethods(): Set<SignInMethod> = emptySet()
+
+    /** Hängt Google an das angemeldete Konto; Fehler als [AuthException]. */
+    suspend fun linkGoogle(): Result<Unit> = Result.failure(AuthException.LinkFailed())
+
+    /** Hängt E-Mail (die des Kontos) und [password] an das angemeldete Konto; Fehler als [AuthException]. */
+    suspend fun linkPassword(password: String): Result<Unit> = Result.failure(AuthException.LinkFailed())
 }

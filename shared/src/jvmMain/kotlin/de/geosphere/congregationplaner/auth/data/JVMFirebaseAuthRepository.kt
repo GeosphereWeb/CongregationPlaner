@@ -1,6 +1,8 @@
 package de.geosphere.congregationplaner.auth.data
 
 import com.google.gson.JsonParser
+import de.geosphere.congregationplaner.auth.domain.model.SignInMethod
+import de.geosphere.congregationplaner.auth.domain.model.signInMethodsOf
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseAuthRepository
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import de.geosphere.congregationplaner.firestore.DesktopFirestoreCache
@@ -74,6 +76,23 @@ class FirebaseAuthPlatformService(
     override fun currentUserIdToken(): String? = currentUser?.idToken
 
     override fun isSignedIn(): Boolean = currentUser != null
+
+    // Linking needs Google sign-in, which the desktop does not offer; it only shows the linked methods.
+    override suspend fun signInMethods(): Set<SignInMethod> = withContext(Dispatchers.IO) {
+        val idToken = currentUser?.idToken ?: return@withContext emptySet()
+        val apiKey = apiKeyProvider() ?: return@withContext emptySet()
+        val response = runCatching {
+            val connection = connectionFactory(buildDesktopAuthUrl("accounts:lookup", apiKey))
+            connection.requestMethod = "POST"
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use {
+                it.write("{\"idToken\": \"${escapeJson(idToken)}\"}".toByteArray(StandardCharsets.UTF_8))
+            }
+            if (connection.responseCode in 200..299) connection.inputStream.bufferedReader().readText() else null
+        }.getOrNull() ?: return@withContext emptySet()
+        signInMethodsOf(providerIdsFromLookup(response))
+    }
 
     private fun performDesktopAuthRequest(endpoint: String, email: String, password: String): FirebaseUser? {
         val apiKey = apiKeyProvider() ?: return null

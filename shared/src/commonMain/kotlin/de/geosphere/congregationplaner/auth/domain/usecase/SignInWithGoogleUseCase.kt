@@ -7,6 +7,9 @@ import dev.zacsweers.metro.Inject
 
 @Inject
 class SignInWithGoogleUseCase(private val repository: FirebaseAuthRepository) {
-    suspend operator fun invoke(): Result<FirebaseUser> =
+    suspend operator fun invoke(): Result<FirebaseUser> = try {
         repository.signInWithGoogle()?.let { Result.success(it) } ?: Result.failure(AuthException.GoogleSignInFailed())
+    } catch (exception: AuthException) {
+        Result.failure(exception)
+    }
 }

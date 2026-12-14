@@ -1,5 +1,7 @@
 package de.geosphere.congregationplaner.auth.data
 
+import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.GOOGLE
+import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.PASSWORD
 import de.geosphere.congregationplaner.firestore.cachedQuery
 import io.mockk.Runs
 import io.mockk.every
@@ -330,6 +332,38 @@ class JVMFirebaseAuthRepositoryTest {
         assertTrue(service.resendVerificationEmail())
 
         assertTrue(urls.last().contains("accounts:sendOobCode"), urls.toString())
+    }
+
+    @Test
+    fun `lookup response yields the provider ids`() {
+        val body = """{"users":[{"providerUserInfo":[{"providerId":"password"},{"providerId":"google.com"}]}]}"""
+
+        assertEquals(listOf("password", "google.com"), providerIdsFromLookup(body))
+    }
+
+    @Test
+    fun `lookup without users yields no provider ids`() {
+        assertTrue(providerIdsFromLookup("{}").isEmpty())
+        assertTrue(providerIdsFromLookup("kaputt").isEmpty())
+    }
+
+    @Test
+    fun `desktop sign in methods come from the accounts lookup of the signed in user`() = runBlocking {
+        val urls = mutableListOf<String>()
+        val body = """{"localId":"u","idToken":"token","users":[{"providerUserInfo":[{"providerId":"password"},""" +
+            """{"providerId":"google.com"}]}]}"""
+        val service = FirebaseAuthPlatformService(liveSignIn = noLiveSignIn, liveSignOut = {
+        }, apiKeyProvider = { "test-key" }) { url ->
+            urls += url
+            mockConnection(200, body)
+        }
+
+        assertTrue(service.signInMethods().isEmpty())
+        assertTrue(urls.isEmpty())
+
+        service.signInWithEmailAndPassword("a@b.de", "secret")
+        assertEquals(setOf(PASSWORD, GOOGLE), service.signInMethods())
+        assertTrue(urls.last().contains("accounts:lookup"), urls.toString())
     }
 
     @Test

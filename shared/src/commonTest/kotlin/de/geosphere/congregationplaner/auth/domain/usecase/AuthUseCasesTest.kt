@@ -73,6 +73,13 @@ class AuthUseCasesTest {
     }
 
     @Test
+    fun `google sign in reports an existing account for the email`() = runBlocking<Unit> {
+        repository.googleError = AuthException.AccountExistsForEmail()
+
+        assertIs<AuthException.AccountExistsForEmail>(SignInWithGoogleUseCase(repository)().exceptionOrNull())
+    }
+
+    @Test
     fun `a session without user is ended`() = runBlocking<Unit> {
         assertNull(GetSignedInUserUseCase(repository)())
         assertEquals(0, repository.signOutCount)

@@ -40,6 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.window.core.layout.WindowSizeClass
+import de.geosphere.congregationplaner.auth.presentation.SignInMethodsSection
 import de.geosphere.congregationplaner.home.presentation.HomeContent
 import de.geosphere.congregationplaner.home.presentation.HomeUiState
 import de.geosphere.congregationplaner.importer.presentation.ImportSection
@@ -187,6 +188,7 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
                 SettingsTab.EMERGENCY_CONTACTS ->
                     OwnProfileSection(currentUser, OwnProfilePart.EMERGENCY_CONTACTS, profileViewModel, modifier)
                 SettingsTab.MESSAGE_TEMPLATES -> MessageTemplatesSection(currentUser, modifier, scrollState)
+                SettingsTab.SIGN_IN -> SignInMethodsSection(modifier)
                 SettingsTab.GENERAL -> {
                     ThemeSection(modifier.padding(bottom = 32.dp))
                     ImportSection(currentUser, modifier.padding(bottom = 32.dp))
