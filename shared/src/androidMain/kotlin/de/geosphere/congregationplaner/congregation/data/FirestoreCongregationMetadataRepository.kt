@@ -92,6 +92,10 @@ internal class FirestoreCongregationMetadataRepository(private val firestore: Fi
             val batch = firestore.batch()
             batch.delete(reference)
             name?.let { batch.delete(names.document(CongregationName.key(it))) }
+            batch.set(
+                firestore.collection(deletedCongregationsCollectionPath(circuitIds)).document(congregationId),
+                emptyMap<String, Any>(),
+            )
             batch.commit().awaitResult()
         }
 }

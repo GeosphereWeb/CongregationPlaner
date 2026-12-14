@@ -28,6 +28,8 @@ rules_version = '2';
 //               in an existing circuit.
 //             uniqueCongregationNames/{key}    - congregationId: string; one per congregation name of the circuit
 //               (key = name trimmed, lower case, blanks collapsed); makes the name unique within the circuit
+//             deletedCongregations/{congId}    - empty; tombstone written in the batch that deletes the congregation
+//               (CP-242, ADR-0047). Its ID can never be created again, so nobody inherits the remaining members.
 //
 // Collection: region/.../congregation/{congId}/members
 // Document ID: Firebase Auth UID of the member, or a random Firestore ID for
@@ -176,6 +178,10 @@ service cloud.firestore {
 
     function congregationNamePath(regionId, subregionId, branchId, countryId, circuitId, key) {
       return /databases/$(database)/documents/region/$(regionId)/subregion/$(subregionId)/branch/$(branchId)/country/$(countryId)/circuit/$(circuitId)/uniqueCongregationNames/$(key);
+    }
+
+    function deletedCongregationPath(regionId, subregionId, branchId, countryId, circuitId, congId) {
+      return /databases/$(database)/documents/region/$(regionId)/subregion/$(subregionId)/branch/$(branchId)/country/$(countryId)/circuit/$(circuitId)/deletedCongregations/$(congId);
     }
 
     function countryExists(regionId, subregionId, branchId, countryId) {
@@ -939,16 +945,28 @@ service cloud.firestore {
                     congregationNameKey(getAfter(congregationDocPath(regionId, subregionId, branchId, countryId, circuitId, resource.data.congregationId)).data.name) != nameKey);
               }
 
+              // Tombstones of deleted congregations (CP-242, ADR-0047): written once with the delete, never read or changed.
+              match /deletedCongregations/{congId} {
+                allow read: if false;
+                allow create: if isGlobalAdmin() &&
+                  request.resource.data.keys().size() == 0 &&
+                  exists(congregationDocPath(regionId, subregionId, branchId, countryId, circuitId, congId)) &&
+                  !existsAfter(congregationDocPath(regionId, subregionId, branchId, countryId, circuitId, congId));
+                allow update, delete: if false;
+              }
+
               match /congregation/{congId} {
                 allow read: if true;
                 // Every signed-in user with a confirmed e-mail address may create a congregation (and becomes its admin);
                 // global admins always may.
                 allow create: if (isGlobalAdmin() || isVerifiedEmail()) &&
                   exists(circuitDocPath(regionId, subregionId, branchId, countryId, circuitId)) &&
+                  !exists(deletedCongregationPath(regionId, subregionId, branchId, countryId, circuitId, congId)) &&
                   isValidNewCongregation(regionId, subregionId, branchId, countryId, circuitId, congId, request.resource.data);
-                // The name document goes with the congregation.
+                // The name document goes with the congregation, and the tombstone is written in the same batch.
                 allow delete: if isGlobalAdmin() &&
-                  !existsAfter(congregationNamePath(regionId, subregionId, branchId, countryId, circuitId, congregationNameKey(resource.data.name)));
+                  !existsAfter(congregationNamePath(regionId, subregionId, branchId, countryId, circuitId, congregationNameKey(resource.data.name))) &&
+                  existsAfter(deletedCongregationPath(regionId, subregionId, branchId, countryId, circuitId, congId));
                 // Global admins may change the name only; the congregation admin may also change the meeting times of
                 // exactly this congregation (ADR-0013).
                 allow update: if keepsNameDocument(regionId, subregionId, branchId, countryId, circuitId, congId) && (

@@ -556,9 +556,40 @@ await expect('Global Admin legt eine Versammlung mit Namensdokument an', commit(
   setDoc(`${CIRCUIT}/uniqueCongregationNames/neu`, { congregationId: 'NEW' }),
 ], admin.token), true);
 await expect('Global Admin löscht eine Versammlung nicht ohne ihr Namensdokument', api('DELETE', NEW_CONG, undefined, admin.token), false);
-await expect('Global Admin löscht eine Versammlung mit ihrem Namensdokument', commit([
+// A deleted congregation leaves a tombstone so that nobody can re-create its ID and inherit its members (CP-242).
+const tombstone = (congId) => `${CIRCUIT}/deletedCongregations/${congId}`;
+await expect('Global Admin löscht eine Versammlung ohne Grabstein', commit([
   delDoc(NEW_CONG),
   delDoc(`${CIRCUIT}/uniqueCongregationNames/neu`),
+], admin.token), false);
+await expect('Grabstein ohne Löschen der Versammlung', commit([setDoc(tombstone('NEW'), {})], admin.token), false);
+await expect('Nicht-Admin legt Grabstein an', commit([
+  delDoc(NEW_CONG),
+  delDoc(`${CIRCUIT}/uniqueCongregationNames/neu`),
+  setDoc(tombstone('NEW'), {}),
+], plain.token), false);
+await expect('Grabstein mit Feldern', commit([
+  delDoc(NEW_CONG),
+  delDoc(`${CIRCUIT}/uniqueCongregationNames/neu`),
+  setDoc(tombstone('NEW'), { reason: 'x' }),
+], admin.token), false);
+await expect('Global Admin löscht eine Versammlung mit Grabstein', commit([
+  delDoc(NEW_CONG),
+  delDoc(`${CIRCUIT}/uniqueCongregationNames/neu`),
+  setDoc(tombstone('NEW'), {}),
+], admin.token), true);
+await expect('Grabstein ist nicht lesbar', api('GET', tombstone('NEW'), undefined, admin.token), false);
+await expect('Grabstein ändern', commit([setDoc(tombstone('NEW'), {})], admin.token), false);
+await expect('Grabstein löschen', commit([delDoc(tombstone('NEW'))], admin.token), false);
+await expect('Neuanlage unter der ID einer gelöschten Versammlung', commit([
+  setDoc(NEW_CONG, { name: 'Wieder neu', createdBy: admin.uid, ...fullMeeting }),
+  setDoc(`${CIRCUIT}/uniqueCongregationNames/wieder neu`, { congregationId: 'NEW' }),
+], admin.token), false);
+// The name document may be gone already (e.g. released by a rename); deleting still works with the tombstone.
+await api('PATCH', `${CIRCUIT}/congregation/NONAMEDOC`, newCongregation('Ohne Namensdokument', admin.uid), owner);
+await expect('Global Admin löscht eine Versammlung ohne Namensdokument mit Grabstein', commit([
+  delDoc(`${CIRCUIT}/congregation/NONAMEDOC`),
+  setDoc(tombstone('NONAMEDOC'), {}),
 ], admin.token), true);
 await expect('Global Admin pflegt weiter die Kreise', api('PATCH', 'region/R2', fields({ name: 'Region 2' }), admin.token), true);
 await expect('Normaler Nutzer pflegt keine Kreise', api('PATCH', 'region/R3', fields({ name: 'Region 3' }), plain.token), false);
