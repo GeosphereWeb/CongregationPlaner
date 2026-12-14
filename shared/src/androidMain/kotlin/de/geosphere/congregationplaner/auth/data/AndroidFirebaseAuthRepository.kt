@@ -7,9 +7,17 @@ import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
+import com.google.firebase.auth.AuthCredential
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
+import de.geosphere.congregationplaner.auth.domain.model.AuthException
+import de.geosphere.congregationplaner.auth.domain.model.SignInMethod
+import de.geosphere.congregationplaner.auth.domain.model.signInMethodsOf
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseAuthRepository
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -18,6 +26,22 @@ import kotlin.coroutines.resume
 actual fun createFirebaseAuthPlatformService(): FirebaseAuthRepository = FirebaseAuthPlatformService()
 
 private const val FIREBASE_AUTH_EMULATOR_PORT = 9099
+
+/** Maps a failed link to the message the user sees. */
+internal fun linkFailure(exception: Exception?): AuthException = when (exception) {
+    is FirebaseAuthUserCollisionException -> AuthException.GoogleAccountInUse()
+    is FirebaseAuthRecentLoginRequiredException -> AuthException.RecentLoginRequired()
+    is FirebaseAuthWeakPasswordException -> AuthException.WeakPassword()
+    else -> AuthException.LinkFailed()
+}
+
+/** Like [linkFailure], but a collision means another account already uses the account's e-mail. */
+internal fun passwordLinkFailure(exception: Exception?): AuthException =
+    if (exception is FirebaseAuthUserCollisionException) AuthException.EmailInUse() else linkFailure(exception)
+
+/** A Google sign-in that collides with an existing account of the same e-mail; `null` for any other failure. */
+internal fun googleSignInFailure(exception: Exception?): AuthException? =
+    if (exception is FirebaseAuthUserCollisionException) AuthException.AccountExistsForEmail() else null
 
 class FirebaseAuthPlatformService : FirebaseAuthRepository {
     private val auth: FirebaseAuth = FirebaseAuth.getInstance().also { auth ->
@@ -93,6 +117,56 @@ class FirebaseAuthPlatformService : FirebaseAuthRepository {
     }
 
     override suspend fun signInWithGoogle(): FirebaseUser? {
+        val credential = googleCredential("signInWithGoogle") ?: return null
+        val task = suspendCancellableCoroutine { continuation ->
+            auth.signInWithCredential(credential).addOnCompleteListener { continuation.resume(it) }
+        }
+        if (!task.isSuccessful) {
+            logAuthFailure("signInWithGoogle", task.exception)
+            googleSignInFailure(task.exception)?.let { throw it }
+        }
+        return taskToUser(task)
+    }
+
+    override suspend fun signInMethods(): Set<SignInMethod> {
+        val user = auth.currentUser ?: return emptySet()
+        // A link made on another device only shows up after a reload.
+        suspendCancellableCoroutine { continuation ->
+            user.reload().addOnCompleteListener { continuation.resume(Unit) }
+        }
+        return signInMethodsOf((auth.currentUser ?: user).providerData.map { it.providerId })
+    }
+
+    override suspend fun linkGoogle(): Result<Unit> {
+        val user = auth.currentUser ?: return Result.failure(AuthException.LinkFailed())
+        val credential = googleCredential("linkGoogle") ?: return Result.failure(AuthException.LinkFailed())
+        return link(user, credential, "linkGoogle")
+    }
+
+    override suspend fun linkPassword(password: String): Result<Unit> {
+        val user = auth.currentUser ?: return Result.failure(AuthException.LinkFailed())
+        val email = user.email ?: return Result.failure(AuthException.LinkFailed())
+        return link(user, EmailAuthProvider.getCredential(email, password), "linkPassword", ::passwordLinkFailure)
+    }
+
+    private suspend fun link(
+        user: com.google.firebase.auth.FirebaseUser,
+        credential: AuthCredential,
+        operation: String,
+        failure: (Exception?) -> AuthException = ::linkFailure,
+    ): Result<Unit> = suspendCancellableCoroutine { continuation ->
+        user.linkWithCredential(credential).addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                continuation.resume(Result.success(Unit))
+            } else {
+                logAuthFailure(operation, task.exception)
+                continuation.resume(Result.failure(failure(task.exception)))
+            }
+        }
+    }
+
+    /** Asks the Credential Manager for a Google account; `null` when it is missing, cancelled or unreadable. */
+    private suspend fun googleCredential(operation: String): AuthCredential? {
         val activity = FirebaseAndroidContextHolder.activity ?: return null
         val clientIdResource = activity.resources.getIdentifier(
             "default_web_client_id",
@@ -118,22 +192,12 @@ class FirebaseAuthPlatformService : FirebaseAuthRepository {
                 .getCredential(activity, request)
                 .credential
             val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
-            val firebaseCredential = GoogleAuthProvider.getCredential(googleCredential.idToken, null)
-
-            suspendCancellableCoroutine { continuation ->
-                auth.signInWithCredential(firebaseCredential)
-                    .addOnCompleteListener { task ->
-                        if (!task.isSuccessful) {
-                            logAuthFailure("signInWithGoogle", task.exception)
-                        }
-                        continuation.resume(taskToUser(task))
-                    }
-            }
+            GoogleAuthProvider.getCredential(googleCredential.idToken, null)
         } catch (exception: GetCredentialException) {
-            logAuthFailure("signInWithGoogle", exception)
+            logAuthFailure(operation, exception)
             null
         } catch (exception: GoogleIdTokenParsingException) {
-            logAuthFailure("signInWithGoogle", exception)
+            logAuthFailure(operation, exception)
             null
         }
     }
