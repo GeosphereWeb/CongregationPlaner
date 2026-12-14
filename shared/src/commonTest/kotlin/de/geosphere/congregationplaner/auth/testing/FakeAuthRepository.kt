@@ -1,5 +1,7 @@
 package de.geosphere.congregationplaner.auth.testing
 
+import de.geosphere.congregationplaner.auth.domain.model.AuthException
+import de.geosphere.congregationplaner.auth.domain.model.SignInMethod
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseAuthRepository
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 
@@ -22,6 +24,12 @@ internal class FakeAuthRepository(var user: FirebaseUser? = null) : FirebaseAuth
     val registrations = mutableListOf<Triple<String, String, String?>>()
     var signOutCount = 0
     var resendCount = 0
+    var googleError: AuthException? = null
+    var methods: Set<SignInMethod> = emptySet()
+    var googleAvailable = false
+    var linkGoogleResult: Result<Unit> = Result.success(Unit)
+    var linkPasswordResult: Result<Unit> = Result.success(Unit)
+    val linkedPasswords = mutableListOf<String>()
 
     override suspend fun signInWithEmailAndPassword(email: String, password: String): FirebaseUser? {
         signIns += email to password
@@ -37,7 +45,26 @@ internal class FakeAuthRepository(var user: FirebaseUser? = null) : FirebaseAuth
         return registerResult
     }
 
-    override suspend fun signInWithGoogle(): FirebaseUser? = googleResult?.also(::startSession)
+    override suspend fun signInWithGoogle(): FirebaseUser? {
+        googleError?.let { throw it }
+        return googleResult?.also(::startSession)
+    }
+
+    override fun isGoogleSignInAvailable(): Boolean = googleAvailable
+
+    override suspend fun signInMethods(): Set<SignInMethod> = methods
+
+    var linkGoogleError: Exception? = null
+
+    override suspend fun linkGoogle(): Result<Unit> {
+        linkGoogleError?.let { throw it }
+        return linkGoogleResult
+    }
+
+    override suspend fun linkPassword(password: String): Result<Unit> {
+        linkedPasswords += password
+        return linkPasswordResult
+    }
 
     override suspend fun signOut() {
         signOutCount++

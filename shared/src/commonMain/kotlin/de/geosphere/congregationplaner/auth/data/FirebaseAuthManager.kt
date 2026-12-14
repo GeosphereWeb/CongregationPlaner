@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.auth.data
 
+import de.geosphere.congregationplaner.auth.domain.model.SignInMethod
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseAuthRepository
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import kotlinx.coroutines.Dispatchers
@@ -49,4 +50,14 @@ object FirebaseAuthManager : FirebaseAuthRepository {
     }
 
     override fun isSignedIn(): Boolean = service.isSignedIn()
+
+    override suspend fun signInMethods(): Set<SignInMethod> = withContext(Dispatchers.Default) {
+        service.signInMethods()
+    }
+
+    override suspend fun linkGoogle(): Result<Unit> = withContext(Dispatchers.Default) { service.linkGoogle() }
+
+    override suspend fun linkPassword(password: String): Result<Unit> = withContext(Dispatchers.Default) {
+        service.linkPassword(password)
+    }
 }
