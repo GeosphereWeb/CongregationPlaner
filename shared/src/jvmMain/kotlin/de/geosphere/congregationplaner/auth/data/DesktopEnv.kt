@@ -5,32 +5,27 @@ import java.io.File
 internal object DesktopEnv {
     private val candidateFiles by lazy {
         val currentDir = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        val searchRoots = linkedSetOf<File>()
-        var dir = currentDir
+        envSearchRoots(currentDir).map { File(it, ".env") }
+    }
+
+    // Only markers of the project root: every Gradle module has its own build.gradle.kts.
+    private val projectMarkers = listOf("settings.gradle.kts", "settings.gradle", ".git")
+
+    /**
+     * Die Ordner, deren `.env` gelesen wird: vom [start] aufwärts bis einschließlich der Projektwurzel (erster Ordner
+     * mit Gradle-Settings oder `.git`). Ohne Projektwurzel nur [start], damit keine `.env` aus fremden
+     * Elternordnern die Anmeldung umleiten kann (CP-244).
+     */
+    internal fun envSearchRoots(start: File): List<File> {
+        val roots = mutableListOf<File>()
+        var dir: File? = start
         while (dir != null) {
-            searchRoots += dir
-            if (File(dir, "settings.gradle.kts").exists() ||
-                File(dir, "build.gradle.kts").exists() ||
-                File(
-                    dir,
-                    ".git",
-                ).exists()
-            ) {
-                searchRoots += dir
-            }
-            dir = dir.parentFile
+            val current = dir
+            roots += current
+            if (projectMarkers.any { File(current, it).exists() }) return roots
+            dir = current.parentFile
         }
-
-        val files = mutableListOf<File>()
-        searchRoots.forEach { root ->
-            files += File(root, ".env")
-        }
-        files += listOf(
-            File(currentDir, ".env"),
-            File(".env"),
-        )
-
-        files.distinctBy { it.absolutePath }
+        return listOf(start)
     }
 
     fun load(): Map<String, String> {

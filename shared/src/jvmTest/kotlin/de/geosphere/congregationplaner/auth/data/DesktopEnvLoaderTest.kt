@@ -150,6 +150,45 @@ class DesktopEnvLoaderTest {
         }
     }
 
+    @Test
+    fun `desktop env search stops at the project root`() = withTempDirectory { outer ->
+        val root = File(outer, "project").apply { mkdirs() }
+        File(root, "settings.gradle.kts").writeText("")
+        val start = File(root, "desktopApp").apply { mkdirs() }
+        File(outer, ".env").writeText("FIREBASE_USE_EMULATOR=true\n")
+
+        assertEquals(listOf(start, root), DesktopEnv.envSearchRoots(start))
+    }
+
+    @Test
+    fun `desktop env search without project root reads only the start directory`() = withTempDirectory { outer ->
+        val start = File(outer, "a/b").apply { mkdirs() }
+
+        assertEquals(listOf(start), DesktopEnv.envSearchRoots(start))
+    }
+
+    @Test
+    fun `desktop env search finds the project root env from a module directory`() = withTempDirectory { root ->
+        File(root, ".git").mkdirs()
+        File(root, ".env").writeText("FIREBASE_PROJECT_ID=x\n")
+        val start = File(root, "desktopApp").apply { mkdirs() }
+        // Every Gradle module has its own build file; it must not end the search before the project root.
+        File(start, "build.gradle.kts").writeText("")
+
+        val values = mutableMapOf<String, String>()
+        DesktopEnv.envSearchRoots(start).forEach { DesktopEnv.loadFile(File(it, ".env"), values) }
+        assertEquals("x", values["FIREBASE_PROJECT_ID"])
+    }
+
+    private fun withTempDirectory(block: (File) -> Unit) {
+        val directory = Files.createTempDirectory("desktop-env-root").toFile().canonicalFile
+        try {
+            block(directory)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
     private fun restoreSystemProperty(key: String, previousValue: String?) {
         if (previousValue == null) {
             System.clearProperty(key)
