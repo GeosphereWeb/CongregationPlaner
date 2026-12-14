@@ -9,7 +9,6 @@ internal sealed interface XmlEvent {
     data class Text(val text: String) : XmlEvent
 }
 
-private val ATTRIBUTE = Regex("""([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 private val ENTITY = Regex("&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);")
 private const val CDATA_START = "<![CDATA["
 private const val HEX = 16
@@ -49,17 +48,45 @@ internal fun xmlEvents(xml: String): Sequence<XmlEvent> = sequence {
                 val content = body.removeSuffix("/").trim()
                 val name = content.takeWhile { !it.isWhitespace() }
                 check(name.isNotEmpty()) { "Ungültiges XML an Position $index." }
-                val attributes = ATTRIBUTE.findAll(content.substring(name.length)).associate { match ->
-                    val (attribute, doubleQuoted, singleQuoted) = match.destructured
-                    // An empty double-quoted value also lands here; then the single-quoted group is empty too.
-                    localName(attribute) to decodeEntities(doubleQuoted.ifEmpty { singleQuoted })
-                }
+                val attributes = parseAttributes(content.substring(name.length))
                 yield(XmlEvent.Start(localName(name), attributes))
                 if (selfClosing) yield(XmlEvent.End(localName(name)))
                 end + 1
             }
         }
     }
+}
+
+/**
+ * The attributes `name="value"` or `name='value'` of a start tag without its name, in one pass over [content]; a
+ * regular expression needed quadratic time for a long name without `=` (CP-247).
+ */
+private fun parseAttributes(content: String): Map<String, String> {
+    val attributes = linkedMapOf<String, String>()
+    var index = skipBlanks(content, 0)
+    while (index < content.length) {
+        val nameStart = index
+        while (index < content.length && content[index] != '=' && !content[index].isWhitespace()) index++
+        val name = content.substring(nameStart, index)
+        index = skipBlanks(content, index)
+        check(name.isNotEmpty() && content.getOrNull(index) == '=') { INVALID_ATTRIBUTE }
+        index = skipBlanks(content, index + 1)
+        val quote = content.getOrNull(index)
+        check(quote == '"' || quote == '\'') { INVALID_ATTRIBUTE }
+        val end = content.indexOf(quote, index + 1)
+        check(end >= 0) { INVALID_ATTRIBUTE }
+        attributes[localName(name)] = decodeEntities(content.substring(index + 1, end))
+        index = skipBlanks(content, end + 1)
+    }
+    return attributes
+}
+
+private const val INVALID_ATTRIBUTE = "Ungültiges XML: ein Attribut ist fehlerhaft."
+
+private fun skipBlanks(text: String, from: Int): Int {
+    var index = from
+    while (index < text.length && text[index].isWhitespace()) index++
+    return index
 }
 
 /** Index just behind the next [marker] from [from]. */
