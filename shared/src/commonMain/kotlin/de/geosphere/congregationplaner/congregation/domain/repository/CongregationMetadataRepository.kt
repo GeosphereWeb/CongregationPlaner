@@ -28,6 +28,9 @@ interface CongregationMetadataRepository {
     /** Speichert eine bestehende Versammlung; bei einem neuen Namen zieht das Namensdokument mit um. */
     suspend fun save(circuitIds: List<String>, congregation: CongregationMetadata): Result<CongregationMetadata>
 
-    /** Löscht die Versammlung zusammen mit ihrem Namensdokument. */
+    /**
+     * Löscht die Versammlung zusammen mit ihrem Namensdokument und schreibt einen Grabstein, damit die ID nicht wieder
+     * angelegt werden kann (ADR-0047).
+     */
     suspend fun delete(circuitIds: List<String>, congregationId: String): Result<Unit>
 }

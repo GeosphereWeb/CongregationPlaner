@@ -129,6 +129,7 @@ internal class FirestoreRestCongregationMetadataRepository(
                     ),
                 )
             }
+            add(client.writeUpdate("${deletedCongregationsCollectionPath(circuitIds)}/$congregationId", JsonObject()))
         }
         client.commit(writes)
     }

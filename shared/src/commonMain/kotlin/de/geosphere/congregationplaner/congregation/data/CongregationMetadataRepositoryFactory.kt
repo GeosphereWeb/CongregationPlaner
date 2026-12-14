@@ -19,6 +19,13 @@ internal const val EVENT_HORIZON_FIELD = "event_horizon"
 internal fun uniqueCongregationNamesCollectionPath(circuitIds: List<String>): String =
     "${OrgLevel.CIRCUIT.collectionPath(circuitIds.dropLast(1))}/${circuitIds.last()}/uniqueCongregationNames"
 
+/**
+ * Die Grabsteine gelöschter Versammlungen unter dem Kreis [circuitIds] (ADR-0047): Ein leeres Dokument je gelöschter
+ * Versammlungs-ID, damit niemand die ID neu anlegt und die zurückgebliebenen Mitglieder übernimmt.
+ */
+internal fun deletedCongregationsCollectionPath(circuitIds: List<String>): String =
+    "${OrgLevel.CIRCUIT.collectionPath(circuitIds.dropLast(1))}/${circuitIds.last()}/deletedCongregations"
+
 /** Das Mitgliedsdokument des ersten Admins: freigegeben, Rolle Versammlungsadmin, Namen aus dem Auth-Profil. */
 internal fun NewCongregationAdmin.toMember(): AppUser = AppUser(
     uid = uid,

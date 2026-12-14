@@ -39,6 +39,7 @@ class FirestoreCongregationMetadataRepositoryTest {
     private val firestore = mockk<FirebaseFirestore>()
     private val collection = mockk<CollectionReference>()
     private val names = mockk<CollectionReference>()
+    private val tombstones = mockk<CollectionReference>()
     private val batch = mockk<WriteBatch>()
     private val registration = mockk<ListenerRegistration>(relaxed = true)
     private val repository = FirestoreCongregationMetadataRepository(firestore)
@@ -46,6 +47,7 @@ class FirestoreCongregationMetadataRepositoryTest {
     init {
         every { firestore.collection(congregationCollectionPath(circuit)) } returns collection
         every { firestore.collection(uniqueCongregationNamesCollectionPath(circuit)) } returns names
+        every { firestore.collection(deletedCongregationsCollectionPath(circuit)) } returns tombstones
         every { firestore.batch() } returns batch
     }
 
@@ -260,13 +262,16 @@ class FirestoreCongregationMetadataRepositoryTest {
     }
 
     @Test
-    fun `delete removes the congregation together with its name document`() = withMockedLog {
+    fun `delete removes the congregation and writes its tombstone`() = withMockedLog {
         val reference = mockk<DocumentReference>()
         val nameReference = mockk<DocumentReference>()
+        val tombstone = mockk<DocumentReference>()
         every { collection.document("609a") } returns reference
         every { reference.get(Source.SERVER) } returns currentName("Grafing Süd")
         every { names.document("grafing süd") } returns nameReference
+        every { tombstones.document("609a") } returns tombstone
         every { batch.delete(any<DocumentReference>()) } returns batch
+        every { batch.set(any<DocumentReference>(), any()) } returns batch
         every { batch.commit() } returns successTask<Void?>(null)
 
         runBlocking {
@@ -275,6 +280,7 @@ class FirestoreCongregationMetadataRepositoryTest {
         }
         verify { batch.delete(reference) }
         verify { batch.delete(nameReference) }
+        verify { batch.set(tombstone, emptyMap<String, Any>()) }
     }
 
     @Test
@@ -284,7 +290,9 @@ class FirestoreCongregationMetadataRepositoryTest {
         every { collection.document("609a") } returns reference
         every { reference.get(Source.SERVER) } returns currentName("Grafing Süd")
         every { names.document(any()) } returns mockk()
+        every { tombstones.document(any()) } returns mockk()
         every { batch.delete(any<DocumentReference>()) } returns batch
+        every { batch.set(any<DocumentReference>(), any()) } returns batch
         every { batch.commit() } returns failedTask<Void?>(error)
 
         runBlocking { assertFailure(error, repository.delete(circuit, "609a")) }

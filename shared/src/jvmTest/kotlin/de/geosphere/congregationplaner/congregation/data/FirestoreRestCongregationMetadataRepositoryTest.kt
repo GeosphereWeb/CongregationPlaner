@@ -275,7 +275,7 @@ class FirestoreRestCongregationMetadataRepositoryTest {
     }
 
     @Test
-    fun `delete removes the congregation together with its name document`() {
+    fun `delete removes the congregation and writes its tombstone`() {
         val current = congregationDocument("609a", "Grafing Süd", "19:00", 3, "10:00", 7)
         runWithServer(
             responder = { request ->
@@ -292,15 +292,18 @@ class FirestoreRestCongregationMetadataRepositoryTest {
 
             assertEquals(listOf("GET", "POST"), server.requests.map { it.method })
             val writes = JsonParser.parseString(server.requests.last().body).asJsonObject.getAsJsonArray("writes")
-                .map { it.asJsonObject.get("delete").asString }
+                .map { it.asJsonObject }
             val prefix = "projects/${FakeFirestoreRestServer.PROJECT_ID}/databases/(default)/documents"
             assertEquals(
                 listOf(
                     "$prefix/${congregationCollectionPath(circuit)}/609a",
                     "$prefix/${uniqueCongregationNamesCollectionPath(circuit)}/grafing süd",
                 ),
-                writes,
+                writes.mapNotNull { it.get("delete")?.asString },
             )
+            val tombstone = writes.single { it.has("update") }.getAsJsonObject("update")
+            assertEquals("$prefix/${deletedCongregationsCollectionPath(circuit)}/609a", tombstone.get("name").asString)
+            assertEquals(0, tombstone.getAsJsonObject("fields").size())
         }
     }
 
