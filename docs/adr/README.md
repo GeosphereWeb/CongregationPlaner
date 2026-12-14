@@ -94,3 +94,4 @@ Numbers are sequential and permanent. Never reuse or renumber an existing ADR, e
 - [ADR-0042: Desktop liest die Wochenendplanung über echte Listener (firebase-java-sdk)](0042-desktop-live-listeners-via-firebase-java-sdk.md) — Accepted (Testballon)
 - [ADR-0043: Installierbare Desktop-App: Laufzeitmodule, Zugangsdaten im Paket, Firestore folgt der Anmeldung](0043-installable-desktop-app.md) — Accepted
 - [ADR-0046: Titelvarianten mit Gültigkeit statt Schalter „Aktiv“](0046-talk-title-versions-with-validity.md) — Accepted
+- [ADR-0047: Grabstein für gelöschte Versammlungen](0047-tombstone-for-deleted-congregations.md) — Accepted
