@@ -9,6 +9,11 @@ object CongregationName {
 
     private val blanks = Regex("\\s+")
 
+    // Visible characters only, starting with a letter or digit, single ASCII blanks between words; the same
+    // pattern as isValidCongregationName in the rules. Keeps invisible look-alikes (zero width, non-breaking space)
+    // out of names (CP-243).
+    private val allowed = Regex("^[\\p{L}\\p{N}][\\p{L}\\p{N}.,()'&-]*( [\\p{L}\\p{N}.,()'&-]+)*$")
+
     /** Schlüssel des Namens: getrimmt, klein geschrieben, Leerzeichen zusammengezogen. */
     fun key(name: String): String = name.trim().lowercase().replace(blanks, " ")
 
@@ -16,7 +21,7 @@ object CongregationName {
     fun validate(name: String): CongregationException? = when {
         name.isBlank() -> CongregationException.MissingName()
         name.trim().length > MAX_LENGTH -> CongregationException.NameTooLong()
-        '/' in name -> CongregationException.InvalidName()
+        !allowed.matches(name.trim()) -> CongregationException.InvalidName()
         else -> null
     }
 }
@@ -30,7 +35,10 @@ sealed class CongregationException(message: String) : Exception(message) {
     class NameTooLong :
         CongregationException("Der Versammlungsname darf höchstens ${CongregationName.MAX_LENGTH} Zeichen lang sein.")
 
-    class InvalidName : CongregationException("Der Versammlungsname darf keinen Schrägstrich enthalten.")
+    class InvalidName :
+        CongregationException(
+            "Der Versammlungsname darf nur Buchstaben, Ziffern, Leerzeichen und . , ( ) ' & - enthalten.",
+        )
 
     class NameTaken : CongregationException("In diesem Kreis gibt es schon eine Versammlung mit diesem Namen.")
 

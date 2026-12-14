@@ -196,9 +196,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/region/$(regionId)/subregion/$(subregionId)/branch/$(branchId)/country/$(countryId)/circuit/$(circuitId)/congregation/$(congId);
     }
 
+    // Visible characters only, starting with a letter or digit, single ASCII blanks between words (CP-243); the app checks the same pattern.
     function isValidCongregationName(name) {
-      return name is string && name.size() >= 1 && name.size() <= 100 && name.trim().size() > 0 &&
-        !name.matches('.*/.*');
+      return name is string && name.size() >= 1 && name.size() <= 100 &&
+        name.matches("^[\\p{L}\\p{N}][\\p{L}\\p{N}.,()'&-]*( [\\p{L}\\p{N}.,()'&-]+)*$");
     }
 
     function isMeetingTime(value) {
