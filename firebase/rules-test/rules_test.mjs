@@ -649,13 +649,20 @@ const createBatch = (circuit, congId, name, key, user, email, memberExtra = {}, 
 await expect('Neue Versammlung mit Namensdokument und Admin-Mitglied', commit(createBatch(CIRCUIT, 'GRAFING', 'Grafing Süd', 'grafing süd', creator, 'creator@test.de'), creator.token), true);
 await expect('Der Ersteller ist danach freigegebener Admin', api('GET', `${CIRCUIT}/congregation/GRAFING/members/${creator.uid}`, undefined, creator.token), true);
 await expect('Neue Versammlung ohne bestätigte E-Mail-Adresse', commit(createBatch(CIRCUIT, 'UNV', 'Unbestätigt', 'unbestätigt', unverified, 'unverified@test.de'), unverified.token), false);
-await expect('Gleicher Name im selben Kreis (Groß-/Kleinschreibung und Leerzeichen egal)', commit(createBatch(CIRCUIT, 'DUP', ' GRAFING   süd ', 'grafing süd', intruder, 'intruder@test.de'), intruder.token), false);
+await expect('Gleicher Name im selben Kreis (Groß-/Kleinschreibung egal)', commit(createBatch(CIRCUIT, 'DUP', 'GRAFING Süd', 'grafing süd', intruder, 'intruder@test.de'), intruder.token), false);
 await expect('Gleicher Name in einem anderen Kreis', commit(createBatch(CIRCUIT_2, 'GRAFING2', 'Grafing Süd', 'grafing süd', intruder, 'intruder@test.de'), intruder.token), true);
 await expect('Versammlung ohne Namensdokument', commit([
   setDoc(`${CIRCUIT}/congregation/NONAME`, { name: 'Ohne Namensdokument', createdBy: intruder.uid, ...fullMeeting }),
 ], intruder.token), false);
 await expect('Namensdokument mit falschem Schlüssel', commit(createBatch(CIRCUIT, 'WRONGKEY', 'Falscher Schlüssel', 'anderer name', intruder, 'intruder@test.de'), intruder.token), false);
 await expect('Versammlung mit fremdem createdBy', commit(createBatch(CIRCUIT, 'FOREIGN', 'Fremd', 'fremd', intruder, 'intruder@test.de', {}, { createdBy: creator.uid }), intruder.token), false);
+// Only visible characters (CP-243): invisible look-alikes would make a visually identical copy of a congregation.
+await expect('Versammlungsname mit Null-Breite-Zeichen', commit(createBatch(CIRCUIT, 'ZW', 'Muster\u200Bstadt', 'muster\u200Bstadt', intruder, 'intruder@test.de'), intruder.token), false);
+await expect('Versammlungsname mit geschütztem Leerzeichen', commit(createBatch(CIRCUIT, 'NBSP', 'Muster\u00A0stadt', 'muster\u00A0stadt', intruder, 'intruder@test.de'), intruder.token), false);
+await expect('Versammlungsname mit doppeltem Leerzeichen', commit(createBatch(CIRCUIT, 'DBL', 'Muster  Stadt', 'muster stadt', intruder, 'intruder@test.de'), intruder.token), false);
+await expect('Versammlungsname mit Leerzeichen am Rand', commit(createBatch(CIRCUIT, 'EDGE', ' Musterstadt', 'musterstadt', intruder, 'intruder@test.de'), intruder.token), false);
+await expect('Versammlungsname beginnt mit einem Satzzeichen', commit(createBatch(CIRCUIT, 'PUNCT', '-Grafing', '-grafing', intruder, 'intruder@test.de'), intruder.token), false);
+await expect('Versammlungsname mit Umlaut und Klammern', commit(createBatch(CIRCUIT, 'UML', 'Grafing-Süd (Nord)', 'grafing-süd (nord)', intruder, 'intruder@test.de'), intruder.token), true);
 await expect('Versammlungsname mit Schrägstrich', commit(createBatch(CIRCUIT, 'SLASH', 'Nord/Süd', 'nord-süd', intruder, 'intruder@test.de'), intruder.token), false);
 await expect('Ersteller mit zusätzlicher Rolle', commit(createBatch(CIRCUIT, 'ROLES', 'Mit Rollen', 'mit rollen', intruder, 'intruder@test.de', { roles: ['CONGREGATION_ADMIN', 'TALK_PLANNER'] }), intruder.token), false);
 await expect('Ersteller ohne Admin-Rolle als freigegebenes Mitglied', commit(createBatch(CIRCUIT, 'PLAIN', 'Ohne Admin', 'ohne admin', intruder, 'intruder@test.de', { roles: [] }), intruder.token), false);
