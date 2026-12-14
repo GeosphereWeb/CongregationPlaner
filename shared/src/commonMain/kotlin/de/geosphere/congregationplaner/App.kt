@@ -61,10 +61,11 @@ fun App() {
                 loginViewModel.onSignInHandled()
             }
 
-            // Ein Einladungslink, mit dem die App gestartet wurde, wählt die Versammlung vor.
+            // Ein Einladungslink, mit dem die App gestartet wurde, wählt die Versammlung vor; eine bestehende Auswahl
+            // ersetzt er nicht ohne Rückfrage.
             LaunchedEffect(pendingInviteLink) {
                 val link = pendingInviteLink ?: return@LaunchedEffect
-                selectionViewModel.inviteLink.applyLink(link)
+                selectionViewModel.inviteLink.offer(link)
                 InviteLinkInbox.consume()
             }
 
