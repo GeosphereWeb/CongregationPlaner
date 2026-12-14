@@ -6,9 +6,40 @@ import de.geosphere.congregationplaner.importer.data.XmlEvent.Text
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
 
 class XmlEventsTest {
     private fun events(xml: String) = xmlEvents(xml).toList()
+
+    @Test
+    fun longAttributeNameParsesInLinearTime() {
+        val xml = "<a " + "x".repeat(100_000) + "/>"
+
+        val duration = measureTime { runCatching { events(xml) } }
+
+        assertTrue(duration < 2.seconds, "Parsing took $duration")
+    }
+
+    @Test
+    fun attributeWithoutValueIsRejected() {
+        assertFailsWith<IllegalStateException> { events("<a b/>") }
+        assertFailsWith<IllegalStateException> { events("<a b=1/>") }
+        assertFailsWith<IllegalStateException> { events("<a b=\"1/>") }
+    }
+
+    @Test
+    fun cellAttributesKeepAllValues() {
+        assertEquals(
+            listOf(Start("c", mapOf("r" to "A1", "s" to "1", "t" to "")), End("c")),
+            events("""<c r="A1" s='1' t=""/>"""),
+        )
+        assertEquals(
+            listOf(Start("c", mapOf("r" to "B2", "t" to "s")), End("c")),
+            events("""<c r = "B2"t="s" />"""),
+        )
+    }
 
     @Test
     fun elementsAttributesAndTextUseLocalNames() {
