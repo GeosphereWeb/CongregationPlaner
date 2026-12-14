@@ -28,6 +28,20 @@ class InviteLinkHolder(
         }
     }
 
+    /**
+     * Ein Einladungslink von außen (Deeplink, Startargument). Ist schon eine Versammlung gewählt oder eine neue
+     * vorgemerkt, landet er nur im Eingabefeld und wird erst mit „Link übernehmen“ angewendet, damit ein fremder Link
+     * die Auswahl nicht ohne Rückfrage ersetzt (CP-246).
+     */
+    fun offer(link: String) {
+        val state = store.value
+        if (state.selected != null || state.newCongregation != null) {
+            change(link)
+        } else {
+            applyLink(link)
+        }
+    }
+
     /** Übernimmt die Versammlung aus einem Einladungslink, nachdem geprüft wurde, dass es sie gibt. */
     fun applyLink(link: String = store.value.inviteLinkInput) {
         val ref = CongregationRef.parse(link)

@@ -393,6 +393,48 @@ class CongregationSelectionViewModelTest {
     }
 
     @Test
+    fun `offer with an existing selection only fills the link input`() {
+        val hamburg = SelectedCongregation(ref.copy(congregationId = "hamburg"), "Hamburg", "Kreis Nord")
+        store.save(hamburg)
+        val viewModel = createViewModel()
+
+        val link = ref.toInviteLink()
+        viewModel.inviteLink.offer(link)
+
+        val state = viewModel.uiState.value
+        assertEquals(hamburg, state.selected)
+        assertEquals(link, state.inviteLinkInput)
+        assertFalse(state.isResolvingLink)
+        assertEquals(hamburg, store.load())
+    }
+
+    @Test
+    fun `offer with a pending new congregation keeps the draft`() {
+        val viewModel = createViewModel()
+        viewModel.selectCircuit()
+        viewModel.newCongregation.start()
+        viewModel.newCongregation.changeName("Grafing Süd")
+
+        val link = ref.toInviteLink()
+        viewModel.inviteLink.offer(link)
+
+        val state = viewModel.uiState.value
+        assertEquals("Grafing Süd", state.newCongregation?.name)
+        assertNull(state.selected)
+        assertEquals(link, state.inviteLinkInput)
+    }
+
+    @Test
+    fun `offer without a selection applies the link`() {
+        val viewModel = createViewModel()
+
+        viewModel.inviteLink.offer(ref.toInviteLink())
+
+        assertEquals(berlinSelection, viewModel.uiState.value.selected)
+        assertEquals(berlinSelection, store.load())
+    }
+
+    @Test
     fun `invite link from the clipboard selects the congregation`() {
         val viewModel = createViewModel()
 
