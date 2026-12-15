@@ -44,6 +44,22 @@ node copy.mjs --data-dir 'C:\Pfad\zum\emulator-data'
 
 `--data-dir` (oder `EMULATOR_DATA_DIR`) ist das Verzeichnis, das der Emulator mit `--import`/`--export-on-exit` nutzt. Ohne Angabe gibt es keine Sicherung.
 
+## Nur Firestore, ohne Schlüssel
+
+`copy-firestore.mjs` kopiert alle Firestore-Dokumente (mit Untercollections) der Cloud 1:1 in den **laufenden** Firestore-Emulator. Es braucht keinen Service-Account-Schlüssel, sondern nutzt das Login der Firebase-CLI (`firebase login`, global installiertes `firebase-tools`). Auth-Konten kopiert es **nicht**: Die Konten im Auth-Emulator bleiben, wie sie sind.
+
+Das Skript liest zuerst alles aus der Cloud und **löscht erst danach alle Firestore-Daten im Emulator**. Den alten Stand vorher sichern, im Ordner des Emulators:
+
+```powershell
+firebase emulators:export ./emulator-data-backup-<Datum> --project congregation-planer
+```
+
+Aufruf (ohne `npm install`; anderer Host über `FIRESTORE_EMULATOR_HOST`):
+
+```powershell
+node firebase/emulator-copy/copy-firestore.mjs
+```
+
 ## Danach speichern
 
 Der Emulator hält die Daten nur im Speicher. Damit sie den Neustart überleben:

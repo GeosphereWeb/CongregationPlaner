@@ -5,6 +5,7 @@
   "description": "Copies the cloud Firestore data and Auth users into the local Firebase emulators",
   "scripts": {
     "copy": "node copy.mjs",
+    "copy-firestore": "node copy-firestore.mjs",
     "test": "node --test lib.test.mjs"
   },
   "dependencies": {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { arg, findKeyInDir, resolveKey, remapRefs, toEmulatorUser, hasPassword } from './lib.mjs'
+import { arg, findKeyInDir, resolveKey, remapRefs, toEmulatorUser, hasPassword, listDocuments, chunks } from './lib.mjs'
 
 class Ref { constructor(path) { this.path = path } }
 const isRef = v => v instanceof Ref
@@ -67,4 +67,30 @@ test('toEmulatorUser keeps the uid and drops the password provider', () => {
     })
     assert.equal(hasPassword(u), true)
     assert.equal(hasPassword({ providerData: [{ providerId: 'google.com' }] }), false)
+})
+
+test('listDocuments walks subcollections, follows pages and skips parents without data', async () => {
+    const root = 'projects/p/databases/(default)/documents'
+    const responses = {
+        [`POST ${root}:listCollectionIds`]: [{ collectionIds: ['a'], nextPageToken: 't' }, { collectionIds: ['b'] }],
+        [`GET ${root}/a`]: [{ documents: [{ name: `${root}/a/1`, createTime: 'x', fields: { f: { stringValue: 'v' } } }], nextPageToken: 't' },
+            { documents: [{ name: `${root}/a/2`, createTime: 'x' }] }],
+        [`GET ${root}/b`]: [{ documents: [{ name: `${root}/b/missing` }] }],
+        [`POST ${root}/b/missing:listCollectionIds`]: [{ collectionIds: ['c'] }],
+        [`GET ${root}/b/missing/c`]: [{ documents: [{ name: `${root}/b/missing/c/3`, createTime: 'x' }] }],
+    }
+    const call = async (method, path) => {
+        const key = `${method} ${path.split('?')[0]}`
+        return responses[key]?.shift() ?? {}
+    }
+    assert.deepEqual(await listDocuments(call, root), [
+        { name: `${root}/a/1`, fields: { f: { stringValue: 'v' } } },
+        { name: `${root}/a/2`, fields: {} },
+        { name: `${root}/b/missing/c/3`, fields: {} },
+    ])
+})
+
+test('chunks splits a list into pieces of the given size', () => {
+    assert.deepEqual(chunks([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]])
+    assert.deepEqual(chunks([], 2), [])
 })
