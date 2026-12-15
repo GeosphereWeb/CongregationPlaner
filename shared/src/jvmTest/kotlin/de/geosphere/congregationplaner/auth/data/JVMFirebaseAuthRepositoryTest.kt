@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.auth.data
 
+import de.geosphere.congregationplaner.auth.domain.model.AuthException
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.GOOGLE
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.PASSWORD
 import de.geosphere.congregationplaner.firestore.cachedQuery
@@ -11,10 +12,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.nio.charset.StandardCharsets
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -438,6 +441,121 @@ class JVMFirebaseAuthRepositoryTest {
         } finally {
             restoreSystemProperty("FIREBASE_WEB_API_KEY", previousKey)
         }
+    }
+
+    /** Answers each endpoint from [responses] and records the endpoint and body of every request. */
+    private class PasswordChangeServer {
+        val responses = mutableMapOf(
+            "accounts:signInWithPassword" to (200 to """{"localId":"u1","email":"max@example.com","idToken":"t0"}"""),
+            "accounts:update" to (200 to """{"localId":"u1","idToken":"new-token"}"""),
+        )
+        val requests = mutableListOf<Pair<String, ByteArrayOutputStream>>()
+        val offline = mutableSetOf<String>()
+        val liveSignIns = mutableListOf<Pair<String, String>>()
+
+        fun service(connection: (Int, String) -> HttpURLConnection) = FirebaseAuthPlatformService(
+            liveSignIn = { email, password -> liveSignIns += email to password },
+            liveSignOut = {},
+            apiKeyProvider = { "test-key" },
+        ) { url ->
+            val endpoint = url.substringAfter("v1/").substringBefore("?")
+            if (endpoint in offline) throw IOException("offline")
+            val (status, body) = responses.getValue(endpoint)
+            val output = ByteArrayOutputStream()
+            requests += endpoint to output
+            connection(status, body).also { every { it.outputStream } returns output }
+        }
+
+        fun endpoints() = requests.map { it.first }
+    }
+
+    private fun passwordChangeConnection(status: Int, body: String): HttpURLConnection =
+        mockConnection(status, body).also {
+            every { it.errorStream } returns
+                if (status in 200..299) null else ByteArrayInputStream(body.toByteArray(StandardCharsets.UTF_8))
+        }
+
+    @Test
+    fun `desktop change password without a signed in user fails`() = runBlocking {
+        val server = PasswordChangeServer()
+
+        val result = server.service(::passwordChangeConnection).changePassword("alt", "Neu-Passwort1")
+
+        assertIs<AuthException.PasswordChangeFailed>(result.exceptionOrNull())
+        assertTrue(server.requests.isEmpty())
+    }
+
+    @Test
+    fun `desktop change password stops at a wrong current password`() = runBlocking {
+        val server = PasswordChangeServer()
+        val service = server.service(::passwordChangeConnection)
+        service.signInWithEmailAndPassword("max@example.com", "alt")
+        server.requests.clear()
+        server.responses["accounts:signInWithPassword"] = 400 to """{"error":{"message":"INVALID_LOGIN_CREDENTIALS"}}"""
+
+        val result = service.changePassword("falsch", "Neu-Passwort1")
+
+        assertIs<AuthException.WrongCurrentPassword>(result.exceptionOrNull())
+        assertEquals(listOf("accounts:signInWithPassword"), server.endpoints())
+    }
+
+    @Test
+    fun `desktop change password sets the new password and switches to the new token`() = runBlocking {
+        val server = PasswordChangeServer()
+        val service = server.service(::passwordChangeConnection)
+        service.signInWithEmailAndPassword("max@example.com", "alt")
+        server.requests.clear()
+        server.responses["accounts:signInWithPassword"] =
+            200 to """{"localId":"u1","email":"max@example.com","idToken":"verify-token"}"""
+
+        val result = service.changePassword("alt", "Neu-Passwort1")
+
+        assertTrue(result.isSuccess)
+        assertEquals(listOf("accounts:signInWithPassword", "accounts:update"), server.endpoints())
+        val updateBody = server.requests[1].second.toString(StandardCharsets.UTF_8)
+        assertTrue(""""password": "Neu-Passwort1"""" in updateBody, updateBody)
+        assertTrue(""""idToken": "verify-token"""" in updateBody, updateBody)
+        assertEquals("new-token", service.currentUserIdToken())
+        assertEquals("u1", service.currentUserId())
+        assertEquals("max@example.com" to "Neu-Passwort1", server.liveSignIns.last())
+    }
+
+    @Test
+    fun `desktop change password reports a locked account as a failure not a wrong password`() = runBlocking<Unit> {
+        val server = PasswordChangeServer()
+        val service = server.service(::passwordChangeConnection)
+        service.signInWithEmailAndPassword("max@example.com", "alt")
+        server.responses["accounts:signInWithPassword"] = 400 to """{"error":"TOO_MANY_ATTEMPTS_TRY_LATER"}"""
+
+        val result = service.changePassword("alt", "Neu-Passwort1")
+
+        assertIs<AuthException.PasswordChangeFailed>(result.exceptionOrNull())
+    }
+
+    @Test
+    fun `desktop change password maps a network error`() = runBlocking<Unit> {
+        val server = PasswordChangeServer()
+        val service = server.service(::passwordChangeConnection)
+        service.signInWithEmailAndPassword("max@example.com", "alt")
+        server.offline += "accounts:signInWithPassword"
+
+        val result = service.changePassword("alt", "Neu-Passwort1")
+
+        assertIs<AuthException.PasswordChangeFailed>(result.exceptionOrNull())
+    }
+
+    @Test
+    fun `desktop change password maps a rejected update`() = runBlocking {
+        val server = PasswordChangeServer()
+        val service = server.service(::passwordChangeConnection)
+        service.signInWithEmailAndPassword("max@example.com", "alt")
+        server.responses["accounts:update"] = 400 to """{"error":{"message":"WEAK_PASSWORD : too short"}}"""
+        assertIs<AuthException.WeakPassword>(service.changePassword("alt", "kurz").exceptionOrNull())
+
+        server.responses["accounts:update"] = 500 to """{"error":{"message":"INTERNAL"}}"""
+        val failed = service.changePassword("alt", "Neu-Passwort1")
+        assertIs<AuthException.PasswordChangeFailed>(failed.exceptionOrNull())
+        assertEquals("t0", service.currentUserIdToken())
     }
 
     private fun mockConnection(status: Int, body: String?): HttpURLConnection {

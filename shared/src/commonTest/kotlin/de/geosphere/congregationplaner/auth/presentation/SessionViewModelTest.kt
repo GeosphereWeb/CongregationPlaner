@@ -120,4 +120,26 @@ class SessionViewModelTest {
         assertEquals(true, viewModel.uiState.value.user?.emailVerified)
         assertEquals(1, repository.resendCount)
     }
+
+    @Test
+    fun `the weak password notice lasts until dismissed`() {
+        val viewModel = createViewModel()
+        val hints = listOf(PasswordHint("Eine Ziffer", met = false))
+
+        viewModel.onSignedIn(FakeAuthUser(), weakPasswordHints = hints)
+        assertEquals(hints, viewModel.uiState.value.weakPasswordHints)
+
+        viewModel.dismissWeakPasswordNotice()
+        assertTrue(viewModel.uiState.value.weakPasswordHints.isEmpty())
+    }
+
+    @Test
+    fun `signing out drops the weak password notice`() {
+        val viewModel = createViewModel()
+        viewModel.onSignedIn(FakeAuthUser(), weakPasswordHints = listOf(PasswordHint("Eine Ziffer", met = false)))
+
+        viewModel.signOut()
+
+        assertTrue(viewModel.uiState.value.weakPasswordHints.isEmpty())
+    }
 }

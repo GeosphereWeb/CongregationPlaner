@@ -41,6 +41,8 @@ internal fun SignInMethodsSection(modifier: Modifier = Modifier) {
             onPasswordChange = viewModel::onPasswordChange,
             onConfirmationChange = viewModel::onConfirmationChange,
             onSetPassword = viewModel::setPassword,
+            onCurrentPasswordChange = viewModel::onCurrentPasswordChange,
+            onChangePassword = viewModel::changePassword,
         ),
         modifier = modifier,
     )
@@ -52,6 +54,8 @@ internal data class SignInMethodsActions(
     val onPasswordChange: (String) -> Unit = {},
     val onConfirmationChange: (String) -> Unit = {},
     val onSetPassword: () -> Unit = {},
+    val onCurrentPasswordChange: (String) -> Unit = {},
+    val onChangePassword: () -> Unit = {},
 )
 
 @Composable
@@ -87,6 +91,9 @@ private fun SignInMethodsContent(
         if (state.canSetPassword) {
             PasswordFields(state, actions)
         }
+        if (state.canChangePassword) {
+            ChangePasswordFields(state, actions)
+        }
         state.message?.let { message ->
             Text(
                 message,
@@ -107,6 +114,7 @@ private fun PasswordFields(state: SignInMethodsUiState, actions: SignInMethodsAc
         keyboardOptions = keyboard,
         visualTransformation = PasswordVisualTransformation(),
     )
+    PasswordChecklist(state.passwordHints)
     FieldBox(
         label = "Passwort wiederholen",
         value = state.passwordConfirmation,
@@ -122,14 +130,63 @@ private fun PasswordFields(state: SignInMethodsUiState, actions: SignInMethodsAc
     )
 }
 
+/** Passwort ändern: bisheriges Passwort, neues Passwort mit Checkliste und Wiederholung. */
+@Composable
+private fun ChangePasswordFields(state: SignInMethodsUiState, actions: SignInMethodsActions) {
+    val keyboard = KeyboardOptions(keyboardType = KeyboardType.Password)
+    Text("Passwort ändern", style = MaterialTheme.typography.titleSmall)
+    FieldBox(
+        label = "Bisheriges Passwort",
+        value = state.currentPassword,
+        onValueChange = actions.onCurrentPasswordChange,
+        keyboardOptions = keyboard,
+        visualTransformation = PasswordVisualTransformation(),
+    )
+    FieldBox(
+        label = "Neues Passwort",
+        value = state.password,
+        onValueChange = actions.onPasswordChange,
+        keyboardOptions = keyboard,
+        visualTransformation = PasswordVisualTransformation(),
+    )
+    PasswordChecklist(state.passwordHints)
+    FieldBox(
+        label = "Neues Passwort wiederholen",
+        value = state.passwordConfirmation,
+        onValueChange = actions.onConfirmationChange,
+        keyboardOptions = keyboard,
+        visualTransformation = PasswordVisualTransformation(),
+    )
+    PrimaryButton(
+        text = "Passwort ändern",
+        onClick = actions.onChangePassword,
+        enabled = !state.isBusy,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 @ThemePreviews
 @Composable
 private fun SignInMethodsContentPreview() = PreviewThemeWrapper {
     Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
         // Nur Passwort, Google verknüpfbar
         SignInMethodsContent(SignInMethodsUiState(SignInOptions(setOf(PASSWORD), true)), SignInMethodsActions())
-        // Nur Google: Passwort festlegen
-        SignInMethodsContent(SignInMethodsUiState(SignInOptions(setOf(GOOGLE), true)), SignInMethodsActions())
+        // Nur Google: Passwort festlegen, Checkliste teilweise erfüllt
+        SignInMethodsContent(
+            SignInMethodsUiState(SignInOptions(setOf(GOOGLE), true), password = "sonntag"),
+            SignInMethodsActions(),
+        )
+        // Passwort ändern mit Fehler
+        SignInMethodsContent(
+            SignInMethodsUiState(
+                SignInOptions(setOf(PASSWORD), false),
+                currentPassword = "alt",
+                password = "Sonntag!2026",
+                message = "Das bisherige Passwort stimmt nicht.",
+                isError = true,
+            ),
+            SignInMethodsActions(),
+        )
         // Beide verknüpft
         SignInMethodsContent(
             SignInMethodsUiState(SignInOptions(setOf(PASSWORD, GOOGLE), true), message = "Google ist jetzt verknüpft."),

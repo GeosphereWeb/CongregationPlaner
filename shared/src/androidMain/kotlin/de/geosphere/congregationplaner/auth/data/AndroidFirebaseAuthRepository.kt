@@ -4,12 +4,14 @@ import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.gms.tasks.Task
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
@@ -38,6 +40,14 @@ internal fun linkFailure(exception: Exception?): AuthException = when (exception
 /** Like [linkFailure], but a collision means another account already uses the account's e-mail. */
 internal fun passwordLinkFailure(exception: Exception?): AuthException =
     if (exception is FirebaseAuthUserCollisionException) AuthException.EmailInUse() else linkFailure(exception)
+
+/** Maps a failed password change; a weak password is also an invalid credential, so it is checked first. */
+internal fun passwordChangeFailure(exception: Exception?): AuthException = when (exception) {
+    is FirebaseAuthWeakPasswordException -> AuthException.WeakPassword()
+    is FirebaseAuthInvalidCredentialsException -> AuthException.WrongCurrentPassword()
+    is FirebaseAuthRecentLoginRequiredException -> AuthException.RecentLoginRequired()
+    else -> AuthException.PasswordChangeFailed()
+}
 
 /** A Google sign-in that collides with an existing account of the same e-mail; `null` for any other failure. */
 internal fun googleSignInFailure(exception: Exception?): AuthException? =
@@ -148,6 +158,30 @@ class FirebaseAuthPlatformService : FirebaseAuthRepository {
         val email = user.email ?: return Result.failure(AuthException.LinkFailed())
         return link(user, EmailAuthProvider.getCredential(email, password), "linkPassword", ::passwordLinkFailure)
     }
+
+    override suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> {
+        val user = auth.currentUser ?: return Result.failure(AuthException.PasswordChangeFailed())
+        val email = user.email ?: return Result.failure(AuthException.PasswordChangeFailed())
+        // Firebase only changes a password right after a sign-in, so the current password signs in again first.
+        val failure = user.reauthenticate(EmailAuthProvider.getCredential(email, currentPassword))
+            .failure("reauthenticate")
+            ?: user.updatePassword(newPassword).failure("updatePassword")
+            ?: return Result.success(Unit)
+        return Result.failure(passwordChangeFailure(failure))
+    }
+
+    /** Waits for the task; `null` on success, otherwise its exception (or an [IllegalStateException]). */
+    private suspend fun <T> Task<T>.failure(operation: String): Exception? =
+        suspendCancellableCoroutine { continuation ->
+            addOnCompleteListener { task ->
+                if (task.isSuccessful) {
+                    continuation.resume(null)
+                } else {
+                    logAuthFailure(operation, task.exception)
+                    continuation.resume(task.exception ?: IllegalStateException(operation))
+                }
+            }
+        }
 
     private suspend fun link(
         user: com.google.firebase.auth.FirebaseUser,

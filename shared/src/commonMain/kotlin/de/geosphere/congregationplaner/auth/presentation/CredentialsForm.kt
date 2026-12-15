@@ -129,6 +129,7 @@ private fun CredentialFields(state: LoginUiState, onFormChange: (LoginForm) -> U
         trailing = { PasswordVisibilityButton(passwordVisible, onToggle = { passwordVisible = !passwordVisible }) },
         keyboardOptions = passwordKeyboard,
     )
+    PasswordChecklist(state.passwordHints)
     if (isRegister) {
         FieldBox(
             label = "Passwort wiederholen",

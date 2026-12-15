@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import de.geosphere.congregationplaner.auth.domain.model.AuthException
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod
 import de.geosphere.congregationplaner.auth.domain.model.SignInOptions
+import de.geosphere.congregationplaner.auth.domain.usecase.ChangePasswordUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LinkGoogleUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LinkPasswordUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LoadSignInOptionsUseCase
@@ -25,6 +26,7 @@ data class SignInMethodRow(
 /** The „Anmeldung“ tab: [options] is `null` until loaded. */
 data class SignInMethodsUiState(
     val options: SignInOptions? = null,
+    val currentPassword: String = "",
     val password: String = "",
     val passwordConfirmation: String = "",
     val isBusy: Boolean = false,
@@ -37,6 +39,11 @@ data class SignInMethodsUiState(
     // Linking needs the platform's Google sign-in (Android); the desktop only shows the methods.
     val canSetPassword: Boolean
         get() = options != null && options.googleAvailable && SignInMethod.PASSWORD !in options.linked
+    val canChangePassword: Boolean
+        get() = options != null && SignInMethod.PASSWORD in options.linked
+
+    val passwordHints: List<PasswordHint> get() = passwordHints(password)
+
     val rows: List<SignInMethodRow>
         get() = options?.let { loaded -> SignInMethod.entries.map { SignInMethodRow(it.label, it in loaded.linked) } }
             .orEmpty()
@@ -53,6 +60,7 @@ class SignInMethodsViewModel(
     private val loadOptions: LoadSignInOptionsUseCase,
     private val linkGoogleAccount: LinkGoogleUseCase,
     private val linkPasswordAccount: LinkPasswordUseCase,
+    private val changePasswordOfAccount: ChangePasswordUseCase,
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(SignInMethodsUiState())
     val uiState = mutableUiState.asStateFlow()
@@ -73,6 +81,9 @@ class SignInMethodsViewModel(
     // A signed-in account always has a method; none means the lookup failed (offline, expired token).
     private suspend fun loadedOptions(): SignInOptions? = loadOptions().takeIf { it.linked.isNotEmpty() }
 
+    fun onCurrentPasswordChange(password: String) =
+        mutableUiState.update { it.copy(currentPassword = password, message = null) }
+
     fun onPasswordChange(password: String) = mutableUiState.update { it.copy(password = password, message = null) }
 
     fun onConfirmationChange(confirmation: String) =
@@ -84,6 +95,13 @@ class SignInMethodsViewModel(
         val state = mutableUiState.value
         run(success = "Das Passwort ist jetzt festgelegt.", clearFields = true) {
             linkPasswordAccount(state.password, state.passwordConfirmation)
+        }
+    }
+
+    fun changePassword() {
+        val state = mutableUiState.value
+        run(success = "Dein Passwort ist geändert.", clearFields = true) {
+            changePasswordOfAccount(state.currentPassword, state.password, state.passwordConfirmation)
         }
     }
 
@@ -106,7 +124,7 @@ class SignInMethodsViewModel(
                 val cleared = if (result.isSuccess &&
                     clearFields
                 ) {
-                    state.copy(password = "", passwordConfirmation = "")
+                    state.copy(currentPassword = "", password = "", passwordConfirmation = "")
                 } else {
                     state
                 }

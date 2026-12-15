@@ -66,6 +66,14 @@ internal class FakeAuthRepository(var user: FirebaseUser? = null) : FirebaseAuth
         return linkPasswordResult
     }
 
+    var changePasswordResult: Result<Unit> = Result.success(Unit)
+    val passwordChanges = mutableListOf<Pair<String, String>>()
+
+    override suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> {
+        passwordChanges += currentPassword to newPassword
+        return changePasswordResult
+    }
+
     override suspend fun signOut() {
         signOutCount++
         user = null
