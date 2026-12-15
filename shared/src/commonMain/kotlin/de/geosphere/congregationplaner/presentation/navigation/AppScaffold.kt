@@ -46,6 +46,8 @@ import de.geosphere.congregationplaner.home.presentation.HomeUiState
 import de.geosphere.congregationplaner.importer.presentation.ImportSection
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
+import de.geosphere.congregationplaner.release.presentation.ReleaseNoticeHost
+import de.geosphere.congregationplaner.release.presentation.ReleaseVersionSection
 import de.geosphere.congregationplaner.theming.AppTheme
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.ui.appbar.NightTabRow
@@ -111,7 +113,10 @@ fun AppScaffold(
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             AppNavDisplay(state.backStack, onBack = { actions.onBack() }) { route ->
                 when (route) {
-                    AppRoute.Home -> HomeContent(firebaseStatus, congregation, home, state.visible, actions)
+                    AppRoute.Home -> {
+                        HomeContent(firebaseStatus, congregation, home, state.visible, actions)
+                        ReleaseNoticeHost()
+                    }
                     AppRoute.Settings -> SettingsContent(currentUser, actions.onSignOut)
                     is AppRoute.Congregation -> CongregationArea(
                         route = route,
@@ -192,7 +197,8 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
                 SettingsTab.GENERAL -> {
                     ThemeSection(modifier.padding(bottom = 32.dp))
                     ImportSection(currentUser, modifier.padding(bottom = 32.dp))
-                    DataSources(modifier)
+                    DataSources(modifier.padding(bottom = 32.dp))
+                    ReleaseVersionSection(modifier)
                 }
             }
         }
