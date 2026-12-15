@@ -43,6 +43,9 @@ data class LoginUiState(
 
     /** Zum Registrieren braucht es Vor- und Nachnamen. */
     val hasRequiredNames: Boolean get() = isLogin || (form.firstName.isNotBlank() && form.lastName.isNotBlank())
+
+    /** The checklist for a new password; signing in shows none. */
+    val passwordHints: List<PasswordHint> get() = if (isLogin) emptyList() else passwordHints(form.password)
 }
 
 @Inject

@@ -3,6 +3,7 @@ package de.geosphere.congregationplaner.auth.presentation
 import de.geosphere.congregationplaner.auth.domain.model.AuthException
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.GOOGLE
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.PASSWORD
+import de.geosphere.congregationplaner.auth.domain.usecase.ChangePasswordUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LinkGoogleUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LinkPasswordUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LoadSignInOptionsUseCase
@@ -33,6 +34,7 @@ class SignInMethodsViewModelTest {
         LoadSignInOptionsUseCase(repository),
         LinkGoogleUseCase(repository),
         LinkPasswordUseCase(repository),
+        ChangePasswordUseCase(repository),
     ).also { it.load() }
 
     @Test
@@ -182,5 +184,58 @@ class SignInMethodsViewModelTest {
         assertEquals("geheim1", viewModel.uiState.value.password)
         assertEquals(AuthException.PasswordMismatch().message, viewModel.uiState.value.message)
         assertTrue(repository.linkedPasswords.isEmpty())
+    }
+
+    @Test
+    fun `the password can be changed only when the e-mail method is linked`() {
+        repository.methods = setOf(GOOGLE)
+        assertFalse(viewModel().uiState.value.canChangePassword)
+
+        repository.methods = setOf(PASSWORD, GOOGLE)
+        assertTrue(viewModel().uiState.value.canChangePassword)
+    }
+
+    @Test
+    fun `the new password shows its hints`() {
+        repository.methods = setOf(PASSWORD)
+        val viewModel = viewModel()
+
+        viewModel.onPasswordChange("abc")
+
+        assertEquals(passwordHints("abc"), viewModel.uiState.value.passwordHints)
+    }
+
+    @Test
+    fun `changing the password sends all three fields and clears them`() {
+        repository.methods = setOf(PASSWORD)
+        val viewModel = viewModel()
+        viewModel.onCurrentPasswordChange("alt")
+        viewModel.onPasswordChange("Neu-Passwort1")
+        viewModel.onConfirmationChange("Neu-Passwort1")
+
+        viewModel.changePassword()
+
+        assertEquals(listOf("alt" to "Neu-Passwort1"), repository.passwordChanges)
+        val state = viewModel.uiState.value
+        assertEquals("Dein Passwort ist geändert.", state.message)
+        assertFalse(state.isError)
+        assertEquals(Triple("", "", ""), Triple(state.currentPassword, state.password, state.passwordConfirmation))
+    }
+
+    @Test
+    fun `a wrong current password is shown as an error and keeps the fields`() {
+        repository.methods = setOf(PASSWORD)
+        repository.changePasswordResult = Result.failure(AuthException.WrongCurrentPassword())
+        val viewModel = viewModel()
+        viewModel.onCurrentPasswordChange("falsch")
+        viewModel.onPasswordChange("Neu-Passwort1")
+        viewModel.onConfirmationChange("Neu-Passwort1")
+
+        viewModel.changePassword()
+
+        val state = viewModel.uiState.value
+        assertEquals("Das bisherige Passwort stimmt nicht.", state.message)
+        assertTrue(state.isError)
+        assertEquals("falsch", state.currentPassword)
     }
 }

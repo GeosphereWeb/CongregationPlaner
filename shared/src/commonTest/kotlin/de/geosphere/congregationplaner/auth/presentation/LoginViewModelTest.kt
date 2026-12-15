@@ -137,4 +137,19 @@ class LoginViewModelTest {
         viewModel.signInWithGoogle()
         assertEquals("g", state.signedInUser?.uid)
     }
+
+    @Test
+    fun `registering shows the hints of the typed password`() {
+        viewModel.toggleMode()
+        viewModel.onFormChange(registrationForm)
+
+        assertEquals(passwordHints("geheim"), state.passwordHints)
+    }
+
+    @Test
+    fun `signing in shows no password hints`() {
+        viewModel.onFormChange(LoginForm(email = "max@example.com", password = "geheim"))
+
+        assertTrue(state.passwordHints.isEmpty())
+    }
 }
