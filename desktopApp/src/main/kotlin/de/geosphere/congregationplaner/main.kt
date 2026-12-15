@@ -9,6 +9,7 @@ import androidx.compose.ui.window.MenuBar
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.app_icon
 import congregationplaner.shared.generated.resources.dummy
 import de.geosphere.congregationplaner.auth.data.FirebaseSupport
 import de.geosphere.congregationplaner.auth.presentation.LoginActions
@@ -30,7 +31,7 @@ fun main(args: Array<String>) {
         Window(
             onCloseRequest = ::exitApplication,
             title = "Congregation Planer",
-            icon = painterResource(Res.drawable.dummy),
+            icon = painterResource(Res.drawable.app_icon),
         ) {
             MenuBar {
                 Menu("Datei") {

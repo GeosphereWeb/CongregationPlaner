@@ -90,7 +90,19 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "de.geosphere.congregationplaner"
+            // Shown as program name in Windows (Apps, start menu) and in the MSI file name (CP-252).
+            packageName = "Congregation Planer"
+            // Publisher under Windows → Apps.
+            vendor = "Werner Schröter geosphere.de"
+            windows {
+                // The Android launcher icon with rounded corners, 16–256 px.
+                iconFile.set(project.file("icons/app-icon.ico"))
+                menu = true
+                menuGroup = "Congregation Planer"
+                shortcut = true
+                // Fixed, so a later release replaces the installed one even if the name changes; never change it.
+                upgradeUuid = "3a802be7-e68f-4e04-969c-fcfc6292aaa9"
+            }
             // Release tag vX.Y.Z (ADR-0048); dev builds are never packaged (see below), the placeholder only keeps
             // the configuration valid for `run`.
             packageVersion = releaseVersion().takeUnless { it.isDev }?.number ?: "1.0.0"

@@ -345,10 +345,10 @@ Bericht lesen. Vor der Bestätigung wird nichts geschrieben.
 
 1. Auf dem aktuellen `master` einen signierten Tag setzen und pushen: `git tag -s v1.4.0 -m "1.4.0"` und `git push origin v1.4.0`.
 2. Der Workflow „Release“ legt in Jira die Version `1.4.0` an, trägt sie bei allen Tickets seit dem vorigen Tag ein und gibt sie mit den Notizen als Beschreibung frei.
-3. APK (`./gradlew :androidApp:assembleRelease`) und MSI (`./gradlew :desktopApp:packageReleaseMsi`) lokal auf dem Tag bauen; ohne Tag oder mit lokalen Änderungen bricht das MSI ab.
+3. APK (`./gradlew :androidApp:assembleRelease`) und MSI (`./gradlew :desktopApp:packageMsi`) lokal auf dem Tag bauen; ohne Tag oder mit lokalen Änderungen bricht das MSI ab.
 4. Die Änderungsliste als Text: `./gradlew :shared:releaseNotes` → `shared/build/release-notes/Aenderungen.md`.
 
-Einmalig nötig: In Jira im Projekt CP die Funktion „Releases“ einschalten und in GitHub die Secrets `JIRA_BASE_URL`, `JIRA_EMAIL` und `JIRA_API_TOKEN` anlegen. Zum Abhaken: [Release-Checkliste](docs/release-checklist.md); Hintergrund: [ADR-0048](docs/adr/0048-release-versions-from-git-tags.md).
+Einmalig nötig: In Jira muss das Feld „Lösungsversionen“ im Layout des Vorgangstyps Task stehen (Bereichseinstellungen → Vorgangstypen), und in GitHub müssen die Secrets `JIRA_BASE_URL`, `JIRA_EMAIL` und `JIRA_API_TOKEN` angelegt sein. Zum Abhaken: [Release-Checkliste](docs/release-checklist.md); Hintergrund: [ADR-0048](docs/adr/0048-release-versions-from-git-tags.md).
 
 ## 🤝 Workflow & Konventionen
 
