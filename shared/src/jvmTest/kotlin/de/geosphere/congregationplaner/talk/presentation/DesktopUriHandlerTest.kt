@@ -1,6 +1,5 @@
 package de.geosphere.congregationplaner.talk.presentation
 
-import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -17,29 +16,32 @@ class DesktopUriHandlerTest {
     }
 
     @Test
-    fun `whatsapp links open the app first`() {
-        val opened = mutableListOf<String>()
-        DesktopUriHandler { opened += it }.openUri("https://wa.me/491701234567?text=Hi")
+    fun `whatsapp links open the app and never reach the browser`() {
+        val app = mutableListOf<String>()
+        val browser = mutableListOf<String>()
+        DesktopUriHandler(browse = { browser += it }, openApp = { app.add(it) })
+            .openUri("https://wa.me/491701234567?text=Hi")
 
-        assertEquals(listOf("whatsapp://send?phone=491701234567&text=Hi"), opened)
+        assertEquals(listOf("whatsapp://send?phone=491701234567&text=Hi"), app)
+        assertEquals(emptyList(), browser)
     }
 
     @Test
     fun `without the whatsapp app the browser opens the wa me link`() {
-        val opened = mutableListOf<String>()
-        DesktopUriHandler { uri ->
-            if (uri.startsWith("whatsapp:")) throw IOException("no app")
-            opened += uri
-        }.openUri("https://wa.me/491701234567?text=Hi")
+        val browser = mutableListOf<String>()
+        DesktopUriHandler(browse = { browser += it }, openApp = { false })
+            .openUri("https://wa.me/491701234567?text=Hi")
 
-        assertEquals(listOf("https://wa.me/491701234567?text=Hi"), opened)
+        assertEquals(listOf("https://wa.me/491701234567?text=Hi"), browser)
     }
 
     @Test
     fun `other links open unchanged`() {
-        val opened = mutableListOf<String>()
-        DesktopUriHandler { opened += it }.openUri("mailto:max@example.org")
+        val app = mutableListOf<String>()
+        val browser = mutableListOf<String>()
+        DesktopUriHandler(browse = { browser += it }, openApp = { app.add(it) }).openUri("mailto:max@example.org")
 
-        assertEquals(listOf("mailto:max@example.org"), opened)
+        assertEquals(listOf("mailto:max@example.org"), browser)
+        assertEquals(emptyList(), app)
     }
 }
