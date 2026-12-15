@@ -7,6 +7,7 @@ import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.AuthResult
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
@@ -19,6 +20,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -99,6 +101,53 @@ class AndroidSignInLinkingTest {
         every { user.email } returns null
 
         assertIs<AuthException.LinkFailed>(FirebaseAuthPlatformService().linkPassword("geheim1").exceptionOrNull())
+    }
+
+    @Test
+    fun `password change failures map the firebase exceptions`() {
+        assertIs<AuthException.WeakPassword>(passwordChangeFailure(mockk<FirebaseAuthWeakPasswordException>()))
+        assertIs<AuthException.WrongCurrentPassword>(
+            passwordChangeFailure(mockk<FirebaseAuthInvalidCredentialsException>()),
+        )
+        assertIs<AuthException.RecentLoginRequired>(
+            passwordChangeFailure(mockk<FirebaseAuthRecentLoginRequiredException>()),
+        )
+        assertIs<AuthException.PasswordChangeFailed>(passwordChangeFailure(IllegalStateException("x")))
+        assertIs<AuthException.PasswordChangeFailed>(passwordChangeFailure(null))
+    }
+
+    @Test
+    fun `change password without a signed in user fails`() = withAuth { auth ->
+        every { auth.currentUser } returns null
+
+        val result = FirebaseAuthPlatformService().changePassword("alt", "Neu-Passwort1")
+
+        assertIs<AuthException.PasswordChangeFailed>(result.exceptionOrNull())
+    }
+
+    @Test
+    fun `change password confirms the current password before setting the new one`() = withAuth { auth ->
+        val user = mockk<FirebaseUser>()
+        val credential = mockk<AuthCredential>()
+        val reauthTask = mockk<Task<Void>>()
+        val updateTask = mockk<Task<Void>>()
+        every { auth.currentUser } returns user
+        every { user.email } returns "max@example.com"
+        mockkStatic(EmailAuthProvider::class)
+        try {
+            every { EmailAuthProvider.getCredential("max@example.com", "alt") } returns credential
+            every { user.reauthenticate(credential) } returns completed(reauthTask, successful = false)
+            every { reauthTask.exception } returns mockk<FirebaseAuthInvalidCredentialsException>()
+            val wrong = FirebaseAuthPlatformService().changePassword("alt", "Neu-Passwort1")
+            assertIs<AuthException.WrongCurrentPassword>(wrong.exceptionOrNull())
+            verify(exactly = 0) { user.updatePassword(any()) }
+
+            every { user.reauthenticate(credential) } returns completed(reauthTask, successful = true)
+            every { user.updatePassword("Neu-Passwort1") } returns completed(updateTask, successful = true)
+            assertTrue(FirebaseAuthPlatformService().changePassword("alt", "Neu-Passwort1").isSuccess)
+        } finally {
+            unmockkStatic(EmailAuthProvider::class)
+        }
     }
 
     private fun provider(id: String): UserInfo = mockk { every { providerId } returns id }
