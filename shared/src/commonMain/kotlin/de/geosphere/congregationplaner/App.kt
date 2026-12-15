@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import de.geosphere.congregationplaner.auth.data.FirebaseSupport
 import de.geosphere.congregationplaner.auth.di.AuthGraph
 import de.geosphere.congregationplaner.auth.presentation.LoginRoute
+import de.geosphere.congregationplaner.auth.presentation.WeakPasswordNotice
 import de.geosphere.congregationplaner.home.di.HomeGraph
 import de.geosphere.congregationplaner.organization.di.OrganizationGraph
 import de.geosphere.congregationplaner.organization.presentation.selection.CongregationRequiredScreen
@@ -57,7 +58,7 @@ fun App() {
             // Eine geglückte Anmeldung übernimmt die Sitzung; die Anmeldung beginnt danach wieder von vorn.
             LaunchedEffect(loginState.signedInUser) {
                 val user = loginState.signedInUser ?: return@LaunchedEffect
-                sessionViewModel.onSignedIn(user, loginState.globalLogin)
+                sessionViewModel.onSignedIn(user, loginState.globalLogin, loginState.weakPasswordHints)
                 loginViewModel.onSignInHandled()
             }
 
@@ -154,6 +155,9 @@ fun App() {
                     onBack = { navigationViewModel.back() },
                 ),
             )
+            if (authState.weakPasswordHints.isNotEmpty()) {
+                WeakPasswordNotice(authState.weakPasswordHints, sessionViewModel::dismissWeakPasswordNotice)
+            }
         }
     }
 }

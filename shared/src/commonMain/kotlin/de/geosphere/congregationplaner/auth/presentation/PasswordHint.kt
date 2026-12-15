@@ -33,3 +33,7 @@ fun passwordHints(password: String): List<PasswordHint> {
         PasswordHint(SPECIAL_CHARACTERS_HINT, met(PasswordRequirement.NON_ALPHANUMERIC)),
     )
 }
+
+/** Text of the notice after signing in with a weak password. */
+fun weakPasswordMessage(hints: List<PasswordHint>): String =
+    "Es fehlt: ${hints.joinToString { it.text }}. Ändere es unter Einstellungen › Anmeldung."

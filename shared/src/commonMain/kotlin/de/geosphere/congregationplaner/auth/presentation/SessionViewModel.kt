@@ -24,6 +24,8 @@ data class SessionUiState(
     val user: FirebaseUser? = null,
     val emailVerified: Boolean = false,
     val globalLogin: Boolean = false,
+    /** Missing password rules after an e-mail sign-in; shown as a notice until dismissed. */
+    val weakPasswordHints: List<PasswordHint> = emptyList(),
 )
 
 @Inject
@@ -63,9 +65,20 @@ class SessionViewModel(
     }
 
     // shortcut: globalLogin is not persisted; after an app restart the session falls back to the stored congregation.
-    fun onSignedIn(user: FirebaseUser, globalLogin: Boolean = false) = mutableUiState.update {
-        it.copy(user = user, emailVerified = user.emailVerified, globalLogin = globalLogin)
+    fun onSignedIn(
+        user: FirebaseUser,
+        globalLogin: Boolean = false,
+        weakPasswordHints: List<PasswordHint> = emptyList(),
+    ) = mutableUiState.update {
+        it.copy(
+            user = user,
+            emailVerified = user.emailVerified,
+            globalLogin = globalLogin,
+            weakPasswordHints = weakPasswordHints,
+        )
     }
+
+    fun dismissWeakPasswordNotice() = mutableUiState.update { it.copy(weakPasswordHints = emptyList()) }
 
     fun signOut() {
         viewModelScope.launch {

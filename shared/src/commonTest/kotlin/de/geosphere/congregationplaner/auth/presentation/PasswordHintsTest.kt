@@ -42,4 +42,14 @@ class PasswordHintsTest {
     private companion object {
         const val SPECIAL_HINT = "Ein Sonderzeichen: ^ $ * . [ ] { } ( ) ? \" ! @ # % & / \\ , > < ' : ; | _ ~ ` -"
     }
+
+    @Test
+    fun `the weak password message names the missing rules and where to change it`() {
+        val hints = listOf(PasswordHint("Ein Großbuchstabe", met = false), PasswordHint("Eine Ziffer", met = false))
+
+        assertEquals(
+            "Es fehlt: Ein Großbuchstabe, Eine Ziffer. Ändere es unter Einstellungen › Anmeldung.",
+            weakPasswordMessage(hints),
+        )
+    }
 }

@@ -38,6 +38,8 @@ data class LoginUiState(
     val infoMessage: String? = null,
     val isBusy: Boolean = false,
     val signedInUser: FirebaseUser? = null,
+    /** The rules the password of an e-mail sign-in misses; the session shows them as a notice. */
+    val weakPasswordHints: List<PasswordHint> = emptyList(),
 ) {
     val isLogin: Boolean get() = mode == AuthMode.LOGIN
 
@@ -72,7 +74,10 @@ class LoginViewModel(
         val form = state.form
         viewModelScope.launch {
             if (state.isLogin) {
-                signIn(form.email, form.password).fold(::onSignedIn, ::onFailure)
+                signIn(form.email, form.password).fold(
+                    { onSignedIn(it, passwordHints(form.password).filterNot(PasswordHint::met)) },
+                    ::onFailure,
+                )
             } else {
                 register(form.toRegistration()).fold({ onRegistered() }, ::onFailure)
             }
@@ -94,9 +99,10 @@ class LoginViewModel(
         return state
     }
 
-    private fun onSignedIn(user: FirebaseUser) = mutableUiState.update {
-        it.copy(signedInUser = user, form = LoginForm(), isBusy = false)
-    }
+    private fun onSignedIn(user: FirebaseUser, weakPasswordHints: List<PasswordHint> = emptyList()) =
+        mutableUiState.update {
+            it.copy(signedInUser = user, form = LoginForm(), isBusy = false, weakPasswordHints = weakPasswordHints)
+        }
 
     // Angemeldet wird erst, nachdem die E-Mail-Adresse bestätigt ist.
     private fun onRegistered() = mutableUiState.update {

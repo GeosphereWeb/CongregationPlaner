@@ -152,4 +152,34 @@ class LoginViewModelTest {
 
         assertTrue(state.passwordHints.isEmpty())
     }
+
+    @Test
+    fun `signing in with a weak password reports what it misses`() {
+        viewModel.onFormChange(LoginForm(email = "max@example.com", password = "abc"))
+
+        viewModel.submit()
+
+        assertTrue(state.weakPasswordHints.isNotEmpty())
+        assertTrue(state.weakPasswordHints.none { it.met })
+        assertEquals("Mindestens 10 Zeichen – noch 7", state.weakPasswordHints.first().text)
+    }
+
+    @Test
+    fun `signing in with a strong password reports nothing`() {
+        viewModel.onFormChange(LoginForm(email = "max@example.com", password = "Abcdef1!xy"))
+
+        viewModel.submit()
+
+        assertTrue(state.weakPasswordHints.isEmpty())
+    }
+
+    @Test
+    fun `signing in with google reports no password hints`() {
+        repository.googleResult = FakeAuthUser(uid = "g")
+
+        viewModel.signInWithGoogle()
+
+        assertNotNull(state.signedInUser)
+        assertTrue(state.weakPasswordHints.isEmpty())
+    }
 }
