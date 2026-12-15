@@ -28,3 +28,15 @@ class LinkPasswordUseCase(private val repository: FirebaseAuthRepository) {
         else -> repository.linkPassword(password)
     }
 }
+
+/** Changes the password of the signed-in e-mail account; the new password must match its confirmation. */
+@Inject
+class ChangePasswordUseCase(private val repository: FirebaseAuthRepository) {
+    suspend operator fun invoke(current: String, new: String, confirmation: String): Result<Unit> = when {
+        new != confirmation -> Result.failure(AuthException.PasswordMismatch())
+        current.isBlank() -> Result.failure(AuthException.WrongCurrentPassword())
+        // Firebase refuses an empty password.
+        new.isBlank() -> Result.failure(AuthException.WeakPassword())
+        else -> repository.changePassword(current, new)
+    }
+}

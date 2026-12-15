@@ -29,4 +29,9 @@ sealed class AuthException(message: String, cause: Throwable? = null) : Exceptio
     class EmailInUse : AuthException("Für diese E-Mail-Adresse gibt es schon ein anderes Konto.")
 
     class LinkFailed(cause: Throwable? = null) : AuthException("Verknüpfen fehlgeschlagen.", cause)
+
+    class WrongCurrentPassword : AuthException("Das bisherige Passwort stimmt nicht.")
+
+    class PasswordChangeFailed(cause: Throwable? = null) :
+        AuthException("Das Passwort konnte nicht geändert werden.", cause)
 }

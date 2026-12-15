@@ -49,4 +49,11 @@ interface FirebaseAuthRepository {
 
     /** Hängt E-Mail (die des Kontos) und [password] an das angemeldete Konto; Fehler als [AuthException]. */
     suspend fun linkPassword(password: String): Result<Unit> = Result.failure(AuthException.LinkFailed())
+
+    /**
+     * Sets [newPassword] for the signed-in e-mail account after confirming [currentPassword]; fails with
+     * [AuthException.WrongCurrentPassword] when that does not match.
+     */
+    suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> =
+        Result.failure(AuthException.PasswordChangeFailed())
 }

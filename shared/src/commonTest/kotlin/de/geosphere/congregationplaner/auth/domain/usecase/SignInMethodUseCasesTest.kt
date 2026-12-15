@@ -64,4 +64,45 @@ class SignInMethodUseCasesTest {
 
         assertIs<AuthException.GoogleAccountInUse>(LinkGoogleUseCase(repository)().exceptionOrNull())
     }
+
+    @Test
+    fun `change password rejects a different confirmation`() = runBlocking<Unit> {
+        val result = ChangePasswordUseCase(repository)("alt", "Neu-Passwort1", "Neu-Passwort2")
+
+        assertIs<AuthException.PasswordMismatch>(result.exceptionOrNull())
+        assertTrue(repository.passwordChanges.isEmpty())
+    }
+
+    @Test
+    fun `change password needs the current password`() = runBlocking<Unit> {
+        val result = ChangePasswordUseCase(repository)(" ", "Neu-Passwort1", "Neu-Passwort1")
+
+        assertIs<AuthException.WrongCurrentPassword>(result.exceptionOrNull())
+        assertTrue(repository.passwordChanges.isEmpty())
+    }
+
+    @Test
+    fun `change password needs a new password`() = runBlocking<Unit> {
+        val result = ChangePasswordUseCase(repository)("alt", "", "")
+
+        assertIs<AuthException.WeakPassword>(result.exceptionOrNull())
+        assertTrue(repository.passwordChanges.isEmpty())
+    }
+
+    @Test
+    fun `change password passes both passwords to the repository`() = runBlocking<Unit> {
+        val result = ChangePasswordUseCase(repository)("alt", "Neu-Passwort1", "Neu-Passwort1")
+
+        assertTrue(result.isSuccess)
+        assertEquals(listOf("alt" to "Neu-Passwort1"), repository.passwordChanges)
+    }
+
+    @Test
+    fun `change password passes a repository failure through`() = runBlocking<Unit> {
+        repository.changePasswordResult = Result.failure(AuthException.WrongCurrentPassword())
+
+        val result = ChangePasswordUseCase(repository)("falsch", "Neu-Passwort1", "Neu-Passwort1")
+
+        assertIs<AuthException.WrongCurrentPassword>(result.exceptionOrNull())
+    }
 }

@@ -60,4 +60,7 @@ object FirebaseAuthManager : FirebaseAuthRepository {
     override suspend fun linkPassword(password: String): Result<Unit> = withContext(Dispatchers.Default) {
         service.linkPassword(password)
     }
+
+    override suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> =
+        withContext(Dispatchers.Default) { service.changePassword(currentPassword, newPassword) }
 }

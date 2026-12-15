@@ -1,11 +1,13 @@
 package de.geosphere.congregationplaner.auth.data
 
+import de.geosphere.congregationplaner.auth.domain.model.AuthException
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseAuthRepository
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -60,7 +62,7 @@ class JVMFirebaseSupportTest {
     }
 
     @Test
-    fun `firebase auth manager delegates to injected platform service`() = runBlocking {
+    fun `firebase auth manager delegates to injected platform service`() = runBlocking<Unit> {
         val previousFactory = firebaseAuthPlatformServiceFactory
         val expectedUser = object : FirebaseUser {
             override val uid: String = "manager-user"
@@ -79,6 +81,8 @@ class JVMFirebaseSupportTest {
             override suspend fun signOut() = Unit
             override fun currentUserId(): String? = "manager-user"
             override fun isSignedIn(): Boolean = true
+            override suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> =
+                Result.failure(AuthException.WrongCurrentPassword())
         }
 
         try {
@@ -95,6 +99,9 @@ class JVMFirebaseSupportTest {
 
             FirebaseAuthManager.signOut()
             assertTrue(FirebaseAuthManager.isSignedIn())
+            assertIs<AuthException.WrongCurrentPassword>(
+                FirebaseAuthManager.changePassword("alt", "Neu-Passwort1").exceptionOrNull(),
+            )
         } finally {
             firebaseAuthPlatformServiceFactory = previousFactory
         }
