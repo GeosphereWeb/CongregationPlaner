@@ -56,7 +56,6 @@ import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.nav.NavCardRow
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
-import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
@@ -101,9 +100,7 @@ internal data class MemberTransferActions(
 fun UserManagementScreen(viewModel: UserManagementViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsState()
     val editor = state.editor
-    val leave = rememberFormLeave(
-        FormChanges(editor?.isDirty == true, editor?.isDirty == true && !state.isSaving, viewModel.editor::save),
-    )
+    val leave = rememberFormLeave(editor?.isDirty == true)
     UserManagementContent(
         state = state,
         modifier = modifier,

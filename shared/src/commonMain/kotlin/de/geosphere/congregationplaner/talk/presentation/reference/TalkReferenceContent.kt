@@ -60,7 +60,6 @@ import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
-import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
@@ -104,9 +103,9 @@ fun TalkReferenceScreen(
     val catalogState by catalogViewModel.uiState.collectAsState()
     val eventState by eventViewModel.uiState.collectAsState()
     val talkDirty = catalogState.editor?.isDirty == true
-    rememberFormLeave(FormChanges(talkDirty, talkDirty && !catalogState.isSaving, catalogViewModel::save))
+    rememberFormLeave(talkDirty)
     val eventDirty = eventState.editor?.isDirty == true
-    val leave = rememberFormLeave(FormChanges(eventDirty, eventDirty && !eventState.isSaving, eventViewModel::save))
+    val leave = rememberFormLeave(eventDirty)
     TalkReferenceContent(
         catalogState = catalogState,
         catalogActions = TalkCatalogActions(

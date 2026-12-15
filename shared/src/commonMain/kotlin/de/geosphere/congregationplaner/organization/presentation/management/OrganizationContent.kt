@@ -51,7 +51,6 @@ import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
-import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
@@ -81,9 +80,7 @@ internal fun OrganizationRoute(currentUser: AppUser) {
         onBackCompleted = { viewModel.back() },
     )
     val editor = state.editor
-    val leave = rememberFormLeave(
-        FormChanges(editor?.isDirty == true, editor?.isDirty == true && !state.isSaving, viewModel::save),
-    )
+    val leave = rememberFormLeave(editor?.isDirty == true)
     Column(Modifier.fillMaxSize()) {
         // Den Titel „Organisation“ zeigt schon der Bereichskopf; hier steht nur der Pfad.
         // TextButton bringt 12 dp Innenabstand mit; 4 + 12 ergibt dieselbe 16-dp-Kante wie der Inhalt darunter.

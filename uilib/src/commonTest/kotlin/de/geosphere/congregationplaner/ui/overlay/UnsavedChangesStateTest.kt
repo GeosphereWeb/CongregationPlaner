@@ -8,11 +8,7 @@ import kotlin.test.assertNull
 class UnsavedChangesStateTest {
     private val state = UnsavedChangesState()
     private val left = mutableListOf<String>()
-    private var saved = 0
-
-    private fun form(dirty: Boolean) = state.register().apply {
-        changes = FormChanges(isDirty = dirty, canSave = true, onSave = { saved++ })
-    }
+    private fun form(dirty: Boolean) = state.register().apply { isDirty = dirty }
 
     @Test
     fun leavesAtOnceWithoutChanges() {
@@ -43,24 +39,12 @@ class UnsavedChangesStateTest {
     }
 
     @Test
-    fun saveSavesAndStays() {
-        form(dirty = true)
-        state.leave { left += "away" }
-        state.save()
-
-        assertEquals(1, saved)
-        assertEquals(emptyList(), left)
-        assertNull(state.pending)
-    }
-
-    @Test
     fun keepEditingStays() {
         form(dirty = true)
         state.leave { left += "away" }
         state.keepEditing()
 
         assertEquals(emptyList(), left)
-        assertEquals(0, saved)
         assertNull(state.pending)
     }
 

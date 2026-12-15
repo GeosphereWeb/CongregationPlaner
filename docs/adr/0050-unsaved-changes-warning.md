@@ -18,3 +18,6 @@ Wer ein Formular verließ, ohne zu speichern, verlor seine Eingaben ohne Hinweis
 - Die Regeln (wann gefragt wird, was die Knöpfe tun) sind ohne Compose testbar (`UnsavedChangesStateTest`, `GuardedNavigationActionsTest`).
 - Ein neu angelegter, noch leerer Eintrag zählt in manchen Editoren schon als geändert (`isNew`). Dort fragt die App auch beim Verlassen ohne Eingabe nach.
 - Nach „Speichern“ muss der Nutzer den Weg nach draußen erneut wählen. Das ist einfacher und vorhersehbarer, als ein Verlassen nach einem asynchronen Speichern nachzuholen.
+
+## Nachtrag (CP-259)
+Die Leiste hat keinen Speichern-Knopf mehr, nur noch **Weiter bearbeiten** und **Verwerfen**, in voller Breite untereinander. Nebeneinander war auf dem Handy zu wenig Platz, und gespeichert wird ohnehin mit dem Knopf im Formular, sobald die Leiste weg ist. Formulare melden deshalb nur noch `isDirty: Boolean` (statt `FormChanges`), und `UnsavedChangesState.save()` entfällt.
