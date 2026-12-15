@@ -38,15 +38,18 @@ import de.geosphere.congregationplaner.ui.field.FormTextField
 import de.geosphere.congregationplaner.ui.icon.deleteIcon
 import de.geosphere.congregationplaner.ui.icon.editIcon
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
+import de.geosphere.congregationplaner.ui.overlay.rememberUnsavedForm
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /** "Einstellungen der Versammlung": title, color set and graphics of the notice. */
 @Composable
 internal fun TalkNoticeSettingsContent(state: TalkNoticeUiState, actions: TalkNoticeActions) {
     var renaming by remember { mutableStateOf<NoticeImage?>(null) }
+    rememberUnsavedForm(FormChanges(state.isTitleDirty, state.isTitleDirty && !state.isBusy, actions.onSaveTitle))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Einstellungen der Versammlung", style = MaterialTheme.typography.titleSmall)
         FormTextField("Titel", state.titleDraft, !state.isBusy, actions.onEditTitle)
@@ -80,6 +83,7 @@ internal fun TalkNoticeSettingsContent(state: TalkNoticeUiState, actions: TalkNo
             name = name,
             onNameChange = { name = it },
             canConfirm = actions.isValidImageName(name),
+            isDirty = name != image.name,
             onConfirm = {
                 actions.onRenameImage(image.id, name)
                 renaming = null
@@ -160,10 +164,12 @@ internal fun RenameImageDialog(
     canConfirm: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    isDirty: Boolean = false,
 ) {
     SidePage(
         title = "Grafik umbenennen",
         onDismiss = onDismiss,
+        changes = FormChanges(isDirty, canConfirm, onConfirm),
         actions = {
             PageCancelButton(onClick = onDismiss)
             PageConfirmButton("Speichern", onClick = onConfirm, enabled = canConfirm)

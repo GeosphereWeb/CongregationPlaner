@@ -65,6 +65,9 @@ data class TalkNoticeUiState(
     val pendingDeleteImage: NoticeImage? = null,
 ) {
     val canAddImage: Boolean get() = !isBusy && images.size < MAX_IMAGES
+
+    /** The typed title differs from the saved one. */
+    val isTitleDirty: Boolean get() = titleDraft != settings.title
     val canDecreaseCount: Boolean get() = count > 1
     val canIncreaseCount: Boolean get() = count < MAX_NOTICE_ROWS
 }

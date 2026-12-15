@@ -38,9 +38,11 @@ import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.button.PrimaryButton
 import de.geosphere.congregationplaner.ui.icon.dragHandleIcon
 import de.geosphere.congregationplaner.ui.list.ReorderableColumn
+import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
+import de.geosphere.congregationplaner.ui.overlay.rememberUnsavedForm
 import de.geosphere.congregationplaner.user.di.OwnProfileGraph
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.DEFAULT_MESSAGE_TEMPLATES
@@ -58,6 +60,7 @@ internal fun MessageTemplatesSection(user: AppUser, modifier: Modifier = Modifie
     val viewModel = rememberScopedViewModel { createGraph<OwnProfileGraph>().messageTemplatesViewModel }
     LaunchedEffect(viewModel, user) { viewModel.onUserChanged(user) }
     val state by viewModel.uiState.collectAsState()
+    rememberUnsavedForm(FormChanges(state.isDirty, state.canSave, viewModel::save))
     MessageTemplatesForm(
         state = state,
         actions = MessageTemplatesActions(

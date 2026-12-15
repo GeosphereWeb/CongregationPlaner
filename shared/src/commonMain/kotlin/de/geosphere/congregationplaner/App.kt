@@ -18,6 +18,7 @@ import de.geosphere.congregationplaner.organization.presentation.selection.NewCo
 import de.geosphere.congregationplaner.presentation.navigation.AppNavigationActions
 import de.geosphere.congregationplaner.presentation.navigation.AppNavigationGraph
 import de.geosphere.congregationplaner.presentation.navigation.AppScaffold
+import de.geosphere.congregationplaner.presentation.navigation.rememberGuarded
 import de.geosphere.congregationplaner.theming.AppTheme
 import de.geosphere.congregationplaner.ui.overlay.OverlayHost
 import de.geosphere.congregationplaner.user.di.ThemeGraph
@@ -142,17 +143,19 @@ fun App() {
                 currentUser = currentUser,
                 congregation = selectionState.selected,
                 home = homeState,
-                actions = AppNavigationActions(
-                    onSelect = navigationViewModel::select,
-                    onOpenCongregationSection = navigationViewModel::openCongregationSection,
-                    onOpenGlobalSection = navigationViewModel::openGlobalSection,
-                    onOpenTalkHistory = navigationViewModel::openTalkHistory,
-                    onOpenExternalSpeaker = navigationViewModel::openExternalSpeaker,
-                    onOpenScheduleDate = navigationViewModel::openScheduleDate,
-                    onOpenRequestDraft = navigationViewModel::openRequestDraft,
-                    onConsumeRequestTarget = navigationViewModel::consumeRequestTarget,
-                    onSignOut = signOut,
-                    onBack = { navigationViewModel.back() },
+                actions = rememberGuarded(
+                    AppNavigationActions(
+                        onSelect = navigationViewModel::select,
+                        onOpenCongregationSection = navigationViewModel::openCongregationSection,
+                        onOpenGlobalSection = navigationViewModel::openGlobalSection,
+                        onOpenTalkHistory = navigationViewModel::openTalkHistory,
+                        onOpenExternalSpeaker = navigationViewModel::openExternalSpeaker,
+                        onOpenScheduleDate = navigationViewModel::openScheduleDate,
+                        onOpenRequestDraft = navigationViewModel::openRequestDraft,
+                        onConsumeRequestTarget = navigationViewModel::consumeRequestTarget,
+                        onSignOut = signOut,
+                        onBack = { navigationViewModel.back() },
+                    ),
                 ),
             )
             if (authState.weakPasswordHints.isNotEmpty()) {

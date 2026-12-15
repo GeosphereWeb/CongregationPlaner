@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -49,6 +50,10 @@ internal fun declineQuestion(open: OpenRequest): String {
 
 /** Die Notiz eines Kontaktversuchs, gekürzt auf [SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH] Zeichen. */
 internal fun limitAttemptNote(text: String): String = text.take(SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH)
+
+/** A contact attempt with another kind than offered or with a note would be lost on closing. */
+internal fun isContactAttemptDirty(initialKind: ContactKind, kind: ContactKind, note: String): Boolean =
+    kind != initialKind || note.isNotEmpty()
 
 private fun LocalDate.shortText(): String =
     "${day.toString().padStart(2, '0')}.${month.number.toString().padStart(2, '0')}."

@@ -28,9 +28,11 @@ import de.geosphere.congregationplaner.ui.icon.arrowBackIcon
  * Seite, die von rechts hereinfährt und beim Schließen nach rechts hinausfährt; ersetzt Dialoge. Der Pfeil oben,
  * System-Zurück und Esc rufen [onDismiss] auf, solange [enabled] gilt. [content] scrollt selbst; [actions] stehen
  * unten in einer Zeile über der Tastatur. [errorMessage] steht als Banner unter der Kopfzeile, weil die Seite die
- * Fehlermeldung des Bildschirms darunter verdeckt.
+ * Fehlermeldung des Bildschirms darunter verdeckt. Mit [changes] (ein Formular) fragt Schließen nach, solange
+ * Änderungen nicht gespeichert sind.
  */
 @Composable
+@Suppress("LongParameterList")
 fun SidePage(
     title: String,
     onDismiss: () -> Unit,
@@ -38,11 +40,15 @@ fun SidePage(
     enabled: Boolean = true,
     errorMessage: String? = null,
     onDismissError: () -> Unit = {},
+    changes: FormChanges? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Overlay(OverlayKind.PAGE, onDismiss, enabled) {
-        SidePageBody(title, onDismiss, modifier, enabled, errorMessage, onDismissError, actions, content)
+    val form = rememberUnsavedForm(changes)
+    val unsavedChanges = LocalUnsavedChanges.current
+    val close = { if (form != null && unsavedChanges != null) unsavedChanges.leave(form, onDismiss) else onDismiss() }
+    Overlay(OverlayKind.PAGE, close, enabled) {
+        SidePageBody(title, close, modifier, enabled, errorMessage, onDismissError, actions, content)
     }
 }
 

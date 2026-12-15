@@ -27,6 +27,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +53,7 @@ import de.geosphere.congregationplaner.theming.AppTheme
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.ui.appbar.NightTabRow
 import de.geosphere.congregationplaner.ui.common.topCutoutInset
+import de.geosphere.congregationplaner.ui.overlay.rememberLeave
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.model.GERMAN_AREA_CODES_STAND
@@ -137,6 +139,13 @@ fun AppScaffold(
     }
 }
 
+/** Every way out of the current screen asks first while a form has unsaved changes. */
+@Composable
+internal fun rememberGuarded(actions: AppNavigationActions): AppNavigationActions {
+    val leave = rememberLeave()
+    return remember(actions, leave) { actions.guardedBy(leave) }
+}
+
 /** Gewählt: Lavendel-Icon in der Pille `HeaderBottom`, fette Beschriftung; sonst gedämpft. */
 @Composable
 private fun nightNavigationItemColors() = NavigationSuiteDefaults.itemColors(
@@ -181,7 +190,10 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
                 Icon(logoutIcon, contentDescription = "Abmelden", tint = NightColors.Lavender)
             }
         }
-        NightTabRow(tabs.map { it.label }, selectedIndex = index, onSelect = { selected = it })
+        val leave = rememberLeave()
+        NightTabRow(tabs.map { it.label }, selectedIndex = index, onSelect = { next ->
+            if (tab.losesInputOnSwitch) leave { selected = next } else selected = next
+        })
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState)
                 .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp),

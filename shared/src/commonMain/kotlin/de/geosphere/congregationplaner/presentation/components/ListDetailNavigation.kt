@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import de.geosphere.congregationplaner.ui.overlay.rememberLeave
 
 /** Zustand einer Listen-/Detailansicht, den [rememberListDetailNavigation] braucht. */
 interface ListDetailState {
@@ -28,7 +29,8 @@ interface ListDetailState {
 
 /**
  * Hält die Navigation einer Listen-/Detailansicht synchron zum [state]: ein geöffneter Eintrag zeigt das Detail,
- * System-Zurück und ein erfolgreiches Speichern rufen auf kleinen Bildschirmen (eine Spalte) [onClose] auf.
+ * System-Zurück (mit Rückfrage bei ungespeicherten Änderungen) und ein erfolgreiches Speichern rufen auf kleinen
+ * Bildschirmen (eine Spalte) [onClose] auf.
  * Auf großen Bildschirmen stehen Liste und Detail nebeneinander, dort gibt es nichts zu navigieren.
  */
 @Composable
@@ -45,11 +47,12 @@ internal fun rememberListDetailNavigation(
         initialDestinationHistory = listOf(ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.List)),
     )
     val singlePane = navigator.scaffoldDirective.maxHorizontalPartitions == 1
+    val leave = rememberLeave()
     // Der Scaffold selbst fängt System-Zurück nicht ab; ohne das verließe Zurück den ganzen Bereich.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = closesDetailOnBack(singlePane, hasDetail),
-        onBackCompleted = onClose,
+        onBackCompleted = { leave(onClose) },
     )
 
     LaunchedEffect(hasDetail, singlePane) {

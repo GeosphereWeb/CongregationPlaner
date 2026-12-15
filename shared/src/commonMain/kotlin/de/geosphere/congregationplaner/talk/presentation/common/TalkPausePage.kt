@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.talk.presentation.reference.OptionalDate
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
@@ -27,6 +28,7 @@ internal fun TalkPausePage(
         onDismiss = actions.onClose,
         errorMessage = errorMessage,
         onDismissError = actions.onDismissError,
+        changes = FormChanges(editor.isDirty, editor.isValid, actions.onSave),
         actions = {
             PageCancelButton(text = "Schließen", onClick = actions.onClose)
             PageConfirmButton("Speichern", onClick = actions.onSave, enabled = editor.isValid)

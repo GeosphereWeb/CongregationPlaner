@@ -35,4 +35,9 @@ class SettingsTabTest {
     fun `without account only general remains`() {
         assertEquals(listOf(GENERAL), settingsTabs(AppUser(uid = "u", congregation = congregation, hasAccount = false)))
     }
+
+    @Test
+    fun `only the message templates lose their input on a tab switch`() {
+        assertEquals(listOf(MESSAGE_TEMPLATES), SettingsTab.entries.filter { it.losesInputOnSwitch })
+    }
 }

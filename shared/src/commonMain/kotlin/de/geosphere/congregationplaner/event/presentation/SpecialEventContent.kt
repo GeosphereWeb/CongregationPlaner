@@ -43,6 +43,8 @@ import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.FormChanges
+import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
@@ -54,11 +56,13 @@ internal fun SpecialEventRoute(currentUser: AppUser) {
     val viewModel = rememberScopedViewModel { createGraph<SpecialEventGraph>().specialEventManagementViewModel }
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
     val state by viewModel.uiState.collectAsState()
+    val isDirty = state.editor?.isDirty == true
+    val leave = rememberFormLeave(FormChanges(isDirty, isDirty && !state.isSaving, viewModel::save))
     SpecialEventContent(
         state = state,
         actions = SpecialEventActions(
-            onNew = { viewModel.newEvent() },
-            onEdit = viewModel::editEvent,
+            onNew = { leave { viewModel.newEvent() } },
+            onEdit = { event -> leave { viewModel.editEvent(event) } },
             onEditorChange = viewModel::updateEditor,
             onSave = viewModel::save,
             onDelete = viewModel::delete,

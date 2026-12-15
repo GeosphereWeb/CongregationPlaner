@@ -39,6 +39,8 @@ import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.FormChanges
+import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
 import kotlinx.datetime.LocalDate
@@ -73,15 +75,17 @@ internal data class ExternalDirectoryActions(
 @Composable
 fun ExternalDirectoryScreen(viewModel: ExternalDirectoryViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsState()
+    val isDirty = state.editor?.isDirty == true
+    val leave = rememberFormLeave(FormChanges(isDirty, isDirty && !state.isSaving, viewModel.changes::save))
     ExternalDirectoryContent(
         state = state,
         actions = ExternalDirectoryActions(
-            onNewCircuit = viewModel.editor::newCircuit,
-            onNewCongregation = viewModel.editor::newCongregation,
-            onNewSpeaker = viewModel.editor::newSpeaker,
-            onSelectCircuit = viewModel.editor::select,
-            onSelectCongregation = viewModel.editor::select,
-            onSelectSpeaker = viewModel.editor::select,
+            onNewCircuit = { leave(viewModel.editor::newCircuit) },
+            onNewCongregation = { id -> leave { viewModel.editor.newCongregation(id) } },
+            onNewSpeaker = { id -> leave { viewModel.editor.newSpeaker(id) } },
+            onSelectCircuit = { circuit -> leave { viewModel.editor.select(circuit) } },
+            onSelectCongregation = { congregation -> leave { viewModel.editor.select(congregation) } },
+            onSelectSpeaker = { speaker -> leave { viewModel.editor.select(speaker) } },
             onEditorChange = viewModel.editor::update,
             onSave = viewModel.changes::save,
             onSaveToContacts = viewModel.contacts::saveToContacts,

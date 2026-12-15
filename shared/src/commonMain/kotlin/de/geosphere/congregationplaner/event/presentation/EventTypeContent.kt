@@ -42,6 +42,8 @@ import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.FormChanges
+import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
@@ -52,11 +54,13 @@ internal fun EventTypeRoute(currentUser: AppUser) {
     val viewModel = rememberScopedViewModel { createGraph<EventTypeGraph>().eventTypeManagementViewModel }
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
     val state by viewModel.uiState.collectAsState()
+    val isDirty = state.editor?.isDirty == true
+    val leave = rememberFormLeave(FormChanges(isDirty, isDirty && !state.isSaving, viewModel::save))
     EventTypeContent(
         state = state,
         actions = EventTypeActions(
-            onNew = { viewModel.editType(null) },
-            onEdit = viewModel::editType,
+            onNew = { leave { viewModel.editType(null) } },
+            onEdit = { type -> leave { viewModel.editType(type) } },
             onEditorChange = viewModel::updateEditor,
             onSave = viewModel::save,
             onRequestDelete = viewModel::requestDelete,

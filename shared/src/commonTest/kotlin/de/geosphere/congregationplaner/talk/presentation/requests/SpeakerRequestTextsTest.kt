@@ -106,4 +106,20 @@ class SpeakerRequestTextsTest {
             assignableSlots(slots, today).map { it.date },
         )
     }
+
+    @Test
+    fun `a contact attempt is unsaved once kind or note differ from the offer`() {
+        assertEquals(false, isContactAttemptDirty(ContactKind.CALL, ContactKind.CALL, ""))
+        assertEquals(true, isContactAttemptDirty(ContactKind.CALL, ContactKind.VOICEMAIL, ""))
+        assertEquals(true, isContactAttemptDirty(ContactKind.CALL, ContactKind.CALL, "Rückruf"))
+    }
+
+    @Test
+    fun `a new request is unsaved once draft or note change`() {
+        val opened = RequestDialog.New(TalkSlot(date = LocalDate(2026, 12, 20), time = LocalTime(10, 0)))
+
+        assertEquals(false, opened.isDirty)
+        assertEquals(true, opened.copy(note = "ab März").isDirty)
+        assertEquals(true, opened.copy(draft = opened.draft.copy(talkNumber = 12)).isDirty)
+    }
 }
