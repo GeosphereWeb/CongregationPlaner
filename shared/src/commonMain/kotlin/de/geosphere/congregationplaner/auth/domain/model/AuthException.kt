@@ -24,7 +24,7 @@ sealed class AuthException(message: String, cause: Throwable? = null) : Exceptio
 
     class RecentLoginRequired : AuthException("Bitte melde dich ab und wieder an und versuche es dann erneut.")
 
-    class WeakPassword : AuthException("Das Passwort ist zu schwach. Es braucht mindestens 6 Zeichen.")
+    class WeakPassword : AuthException("Das Passwort ist zu kurz. Es braucht mindestens 6 Zeichen.")
 
     class EmailInUse : AuthException("Für diese E-Mail-Adresse gibt es schon ein anderes Konto.")
 
