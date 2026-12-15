@@ -304,7 +304,7 @@ internal fun TalkScheduleContent(
                                     }
                                     items(monthSlots, key = { it.id }) { slot ->
                                         SwipeableSlotItem(
-                                            // Telefon und WhatsApp gibt es nur auf dem Handy.
+                                            // Wischen (Telefon, WhatsApp) gibt es nur auf dem Handy.
                                             contact = slotContact(slot, state.speakers, state.externalSpeakers)
                                                 .takeUnless { HostPlatform.isDesktop },
                                             whatsAppMessages = state.whatsAppMessages[slot.id].orEmpty(),
@@ -324,6 +324,10 @@ internal fun TalkScheduleContent(
                                                 actionsEnabled = !state.isSaving,
                                                 canDelete = false,
                                                 highlight = slotHighlight(slot, today),
+                                                // Am Desktop wischt man nicht: WhatsApp gibt es dort als Knopf.
+                                                topAction = state.whatsAppMessages[slot.id].orEmpty()
+                                                    .takeIf { HostPlatform.isDesktop && it.isNotEmpty() }
+                                                    ?.let { messages -> { WhatsAppTemplateButton(messages) } },
                                             ) {
                                                 SlotSummary(
                                                     slot,
