@@ -39,7 +39,6 @@ import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
-import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
@@ -76,7 +75,7 @@ internal data class ExternalDirectoryActions(
 fun ExternalDirectoryScreen(viewModel: ExternalDirectoryViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsState()
     val isDirty = state.editor?.isDirty == true
-    val leave = rememberFormLeave(FormChanges(isDirty, isDirty && !state.isSaving, viewModel.changes::save))
+    val leave = rememberFormLeave(isDirty)
     ExternalDirectoryContent(
         state = state,
         actions = ExternalDirectoryActions(

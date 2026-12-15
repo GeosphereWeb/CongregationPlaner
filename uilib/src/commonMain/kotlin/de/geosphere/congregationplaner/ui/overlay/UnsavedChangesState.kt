@@ -5,12 +5,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** Was ein Formular über seine Änderungen meldet: [isDirty] = nicht gespeichert, [onSave] speichert. */
-data class FormChanges(val isDirty: Boolean, val canSave: Boolean, val onSave: () -> Unit)
-
-/** Ein angemeldetes Formular; die Aufrufstelle setzt [changes] bei jeder Komposition neu. */
+/** Ein angemeldetes Formular; die Aufrufstelle setzt [isDirty] (nicht gespeichert) bei jeder Komposition neu. */
 class FormEntry internal constructor() {
-    var changes: FormChanges by mutableStateOf(FormChanges(isDirty = false, canSave = false, onSave = {}))
+    var isDirty: Boolean by mutableStateOf(false)
 }
 
 /** Ein Verlassen, das wegen ungespeicherter Änderungen in [form] auf die Antwort wartet. */
@@ -18,7 +15,7 @@ class PendingLeave internal constructor(val form: FormEntry, internal val leave:
 
 /**
  * Wacht über alle angemeldeten Formulare: Wer ein Formular mit ungespeicherten Änderungen verlassen will, wird erst
- * gefragt ([pending]). Speichern speichert und bleibt; Verwerfen verlässt; Weiter bearbeiten bleibt.
+ * gefragt ([pending]). Verwerfen verlässt; Weiter bearbeiten bleibt, gespeichert wird dann im Formular.
  */
 class UnsavedChangesState {
     private val forms = mutableStateListOf<FormEntry>()
@@ -34,10 +31,10 @@ class UnsavedChangesState {
     }
 
     /** Verlässt alles, was gerade offen ist (Bereich wechseln, Eintrag wechseln, Detail schließen). */
-    fun leave(leave: () -> Unit) = ask(forms.lastOrNull { it.changes.isDirty }, leave)
+    fun leave(leave: () -> Unit) = ask(forms.lastOrNull { it.isDirty }, leave)
 
     /** Verlässt nur [form] (eine Seite schließen); andere Formulare darunter bleiben offen. */
-    fun leave(form: FormEntry, leave: () -> Unit) = ask(form.takeIf { it.changes.isDirty }, leave)
+    fun leave(form: FormEntry, leave: () -> Unit) = ask(form.takeIf { it.isDirty }, leave)
 
     fun keepEditing() {
         pending = null
@@ -47,12 +44,6 @@ class UnsavedChangesState {
         val leaving = pending ?: return
         pending = null
         leaving.leave()
-    }
-
-    fun save() {
-        val leaving = pending ?: return
-        pending = null
-        leaving.form.changes.onSave()
     }
 
     private fun ask(dirty: FormEntry?, leave: () -> Unit) {

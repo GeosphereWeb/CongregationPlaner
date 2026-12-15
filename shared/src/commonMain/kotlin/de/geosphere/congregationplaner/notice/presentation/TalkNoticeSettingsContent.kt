@@ -38,7 +38,6 @@ import de.geosphere.congregationplaner.ui.field.FormTextField
 import de.geosphere.congregationplaner.ui.icon.deleteIcon
 import de.geosphere.congregationplaner.ui.icon.editIcon
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
-import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
@@ -49,7 +48,7 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 @Composable
 internal fun TalkNoticeSettingsContent(state: TalkNoticeUiState, actions: TalkNoticeActions) {
     var renaming by remember { mutableStateOf<NoticeImage?>(null) }
-    rememberUnsavedForm(FormChanges(state.isTitleDirty, state.isTitleDirty && !state.isBusy, actions.onSaveTitle))
+    rememberUnsavedForm(state.isTitleDirty)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Einstellungen der Versammlung", style = MaterialTheme.typography.titleSmall)
         FormTextField("Titel", state.titleDraft, !state.isBusy, actions.onEditTitle)
@@ -169,7 +168,7 @@ internal fun RenameImageDialog(
     SidePage(
         title = "Grafik umbenennen",
         onDismiss = onDismiss,
-        changes = FormChanges(isDirty, canConfirm, onConfirm),
+        hasUnsavedChanges = isDirty,
         actions = {
             PageCancelButton(onClick = onDismiss)
             PageConfirmButton("Speichern", onClick = onConfirm, enabled = canConfirm)

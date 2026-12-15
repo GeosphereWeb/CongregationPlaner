@@ -76,7 +76,6 @@ import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.nav.SectionLabel
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
-import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
@@ -140,7 +139,7 @@ fun TalkScheduleScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val isDirty = state.editor?.isDirty == true
-    val leave = rememberFormLeave(FormChanges(isDirty, isDirty && !state.isSaving, viewModel.changes::save))
+    val leave = rememberFormLeave(isDirty)
     TalkScheduleContent(
         state = state,
         modifier = modifier,

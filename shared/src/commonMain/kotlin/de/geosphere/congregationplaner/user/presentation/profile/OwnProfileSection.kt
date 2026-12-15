@@ -16,7 +16,6 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.PrimaryButton
-import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.rememberUnsavedForm
 import de.geosphere.congregationplaner.user.di.OwnProfileGraph
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -52,7 +51,7 @@ internal fun OwnProfileSection(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsState()
-    rememberUnsavedForm(FormChanges(state.isDirty, state.canSave, viewModel::save))
+    rememberUnsavedForm(state.isDirty)
     OwnProfileForm(
         state = state,
         actions = OwnProfileActions(onFormChange = viewModel::onFormChange, onSave = viewModel::save),

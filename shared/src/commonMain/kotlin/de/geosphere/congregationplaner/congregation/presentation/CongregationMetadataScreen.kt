@@ -4,15 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 
 @Composable
 fun CongregationMetadataScreen(viewModel: CongregationMetadataViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsState()
-    val leave = rememberFormLeave(
-        FormChanges(state.isEditorDirty, state.isEditorDirty && !state.isBusy, viewModel::saveCongregation),
-    )
+    val leave = rememberFormLeave(state.isEditorDirty)
 
     CongregationMetadataContent(
         state = state,

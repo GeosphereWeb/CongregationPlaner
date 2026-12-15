@@ -42,7 +42,6 @@ import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
-import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -55,7 +54,7 @@ internal fun EventTypeRoute(currentUser: AppUser) {
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
     val state by viewModel.uiState.collectAsState()
     val isDirty = state.editor?.isDirty == true
-    val leave = rememberFormLeave(FormChanges(isDirty, isDirty && !state.isSaving, viewModel::save))
+    val leave = rememberFormLeave(isDirty)
     EventTypeContent(
         state = state,
         actions = EventTypeActions(
