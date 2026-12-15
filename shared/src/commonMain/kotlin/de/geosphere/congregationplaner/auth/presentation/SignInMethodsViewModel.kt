@@ -44,6 +44,9 @@ data class SignInMethodsUiState(
 
     val passwordHints: List<PasswordHint> get() = passwordHints(password)
 
+    /** The repeated password is filled in and matches. */
+    val passwordConfirmed: Boolean get() = passwordConfirmation.isNotEmpty() && passwordConfirmation == password
+
     val rows: List<SignInMethodRow>
         get() = options?.let { loaded -> SignInMethod.entries.map { SignInMethodRow(it.label, it in loaded.linked) } }
             .orEmpty()

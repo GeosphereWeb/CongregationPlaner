@@ -48,6 +48,10 @@ data class LoginUiState(
 
     /** The checklist for a new password; signing in shows none. */
     val passwordHints: List<PasswordHint> get() = if (isLogin) emptyList() else passwordHints(form.password)
+
+    /** While registering: the repeated password is filled in and matches. */
+    val passwordConfirmed: Boolean
+        get() = !isLogin && form.passwordConfirmation.isNotEmpty() && form.passwordConfirmation == form.password
 }
 
 @Inject

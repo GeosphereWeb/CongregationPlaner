@@ -36,7 +36,7 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightTextStyle
 
 /**
- * Beschriftetes Eingabefeld. Der Rahmen wird bei Fokus lavendel und bei [isError] koralle.
+ * Beschriftetes Eingabefeld. Der Rahmen wird bei Fokus lavendel, bei [isValid] grün und bei [isError] koralle.
  * [trailing] ist für kleine Aktionen am Feldende gedacht (z. B. Passwort anzeigen).
  */
 @Composable
@@ -51,12 +51,14 @@ fun FieldBox(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     monospace: Boolean = false,
     isError: Boolean = false,
+    isValid: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)
     val borderColor = when {
         isError -> NightColors.Coral
+        isValid -> NightColors.Mint
         focused -> NightColors.Lavender
         else -> NightColors.Border
     }
@@ -95,6 +97,13 @@ private fun FieldBoxPreview() = NightPreviewWrapper {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         FieldBox("E-Mail", "", {}, placeholder = "name@beispiel.de", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
         FieldBox("Passwort", "geheimeswort", {}, visualTransformation = PasswordVisualTransformation())
+        FieldBox(
+            "Passwort wiederholen",
+            "geheimeswort",
+            {},
+            visualTransformation = PasswordVisualTransformation(),
+            isValid = true,
+        )
         FieldBox("Einladungslink", "congregationplaner://join/abc", {}, monospace = true, isError = true)
     }
 }

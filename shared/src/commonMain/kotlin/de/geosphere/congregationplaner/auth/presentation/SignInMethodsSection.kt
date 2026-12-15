@@ -11,9 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.auth.di.AuthGraph
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.GOOGLE
@@ -26,6 +30,7 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.PrimaryButton
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.field.FieldBox
+import de.geosphere.congregationplaner.ui.field.PasswordVisibilityButton
 import dev.zacsweers.metro.createGraph
 
 /** „Anmeldung“ unter „Einstellungen“: verknüpfte Anmeldewege zeigen, Google verknüpfen oder ein Passwort festlegen. */
@@ -106,21 +111,17 @@ private fun SignInMethodsContent(
 
 @Composable
 private fun PasswordFields(state: SignInMethodsUiState, actions: SignInMethodsActions) {
-    val keyboard = KeyboardOptions(keyboardType = KeyboardType.Password)
-    FieldBox(
+    SecretField(
         label = "Passwort",
         value = state.password,
         onValueChange = actions.onPasswordChange,
-        keyboardOptions = keyboard,
-        visualTransformation = PasswordVisualTransformation(),
     )
     PasswordChecklist(state.passwordHints)
-    FieldBox(
+    SecretField(
         label = "Passwort wiederholen",
         value = state.passwordConfirmation,
         onValueChange = actions.onConfirmationChange,
-        keyboardOptions = keyboard,
-        visualTransformation = PasswordVisualTransformation(),
+        isValid = state.passwordConfirmed,
     )
     PrimaryButton(
         text = "Passwort festlegen",
@@ -133,35 +134,44 @@ private fun PasswordFields(state: SignInMethodsUiState, actions: SignInMethodsAc
 /** Passwort ändern: bisheriges Passwort, neues Passwort mit Checkliste und Wiederholung. */
 @Composable
 private fun ChangePasswordFields(state: SignInMethodsUiState, actions: SignInMethodsActions) {
-    val keyboard = KeyboardOptions(keyboardType = KeyboardType.Password)
     Text("Passwort ändern", style = MaterialTheme.typography.titleSmall)
-    FieldBox(
+    SecretField(
         label = "Bisheriges Passwort",
         value = state.currentPassword,
         onValueChange = actions.onCurrentPasswordChange,
-        keyboardOptions = keyboard,
-        visualTransformation = PasswordVisualTransformation(),
     )
-    FieldBox(
+    SecretField(
         label = "Neues Passwort",
         value = state.password,
         onValueChange = actions.onPasswordChange,
-        keyboardOptions = keyboard,
-        visualTransformation = PasswordVisualTransformation(),
     )
     PasswordChecklist(state.passwordHints)
-    FieldBox(
+    SecretField(
         label = "Neues Passwort wiederholen",
         value = state.passwordConfirmation,
         onValueChange = actions.onConfirmationChange,
-        keyboardOptions = keyboard,
-        visualTransformation = PasswordVisualTransformation(),
+        isValid = state.passwordConfirmed,
     )
     PrimaryButton(
         text = "Passwort ändern",
         onClick = actions.onChangePassword,
         enabled = !state.isBusy,
         modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** Passwortfeld mit eigenem Knopf zum Anzeigen; [isValid] rahmt es grün (z. B. passende Wiederholung). */
+@Composable
+private fun SecretField(label: String, value: String, onValueChange: (String) -> Unit, isValid: Boolean = false) {
+    var visible by remember { mutableStateOf(false) }
+    FieldBox(
+        label = label,
+        value = value,
+        onValueChange = onValueChange,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        isValid = isValid,
+        trailing = { PasswordVisibilityButton(visible, onToggle = { visible = !visible }) },
     )
 }
 
@@ -182,6 +192,7 @@ private fun SignInMethodsContentPreview() = PreviewThemeWrapper {
                 SignInOptions(setOf(PASSWORD), false),
                 currentPassword = "alt",
                 password = "Sonntag!2026",
+                passwordConfirmation = "Sonntag!2026",
                 message = "Das bisherige Passwort stimmt nicht.",
                 isError = true,
             ),

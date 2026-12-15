@@ -182,4 +182,15 @@ class LoginViewModelTest {
         assertNotNull(state.signedInUser)
         assertTrue(state.weakPasswordHints.isEmpty())
     }
+
+    @Test
+    fun `the repeated password counts as confirmed only when it matches while registering`() {
+        fun register(password: String, confirmation: String) =
+            LoginUiState(AuthMode.REGISTER, form = LoginForm(password = password, passwordConfirmation = confirmation))
+
+        assertFalse(register("", "").passwordConfirmed)
+        assertFalse(register("geheim", "gehei").passwordConfirmed)
+        assertTrue(register("geheim", "geheim").passwordConfirmed)
+        assertFalse(register("geheim", "geheim").copy(mode = AuthMode.LOGIN).passwordConfirmed)
+    }
 }

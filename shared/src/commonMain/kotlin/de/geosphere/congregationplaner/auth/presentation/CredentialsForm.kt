@@ -136,6 +136,7 @@ private fun CredentialFields(state: LoginUiState, onFormChange: (LoginForm) -> U
             value = form.passwordConfirmation,
             onValueChange = { onFormChange(form.copy(passwordConfirmation = it)) },
             isError = isError,
+            isValid = state.passwordConfirmed,
             visualTransformation = passwordTransformation,
             keyboardOptions = passwordKeyboard,
         )

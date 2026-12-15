@@ -238,4 +238,11 @@ class SignInMethodsViewModelTest {
         assertTrue(state.isError)
         assertEquals("falsch", state.currentPassword)
     }
+
+    @Test
+    fun `the repeated password counts as confirmed only when it matches`() {
+        assertFalse(SignInMethodsUiState().passwordConfirmed)
+        assertFalse(SignInMethodsUiState(password = "geheim", passwordConfirmation = "gehei").passwordConfirmed)
+        assertTrue(SignInMethodsUiState(password = "geheim", passwordConfirmation = "geheim").passwordConfirmed)
+    }
 }
