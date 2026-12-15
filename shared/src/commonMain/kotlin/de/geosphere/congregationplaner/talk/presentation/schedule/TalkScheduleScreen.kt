@@ -384,8 +384,9 @@ internal fun TalkScheduleContent(
             errorMessage = state.errorMessage,
             onDismissError = actions.onDismissError,
             bottomBar = { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, onCancelEditing) },
+            header = { SlotDetailHeader(editor, nextDate) },
         ) {
-            SlotDetailContent(state, editor, nextDate, actions)
+            SlotDetailContent(state, editor, nextDate, actions, showHeader = false)
         }
     }
 

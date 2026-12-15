@@ -11,18 +11,22 @@ import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
-/** Der geöffnete Termin: für den Helfer nur „Informiert“, für den Planer der Editor samt „Umplanen“. */
+/**
+ * Der geöffnete Termin: für den Helfer nur „Informiert“, für den Planer der Editor samt „Umplanen“. Ohne
+ * [showHeader] steht der Kopf ([SlotDetailHeader]) außerhalb, z. B. fest über dem scrollenden Editor.
+ */
 @Composable
 internal fun SlotDetailContent(
     state: TalkScheduleUiState,
     editor: TalkSlotEditorState,
     nextDate: LocalDate?,
     actions: TalkScheduleActions,
+    showHeader: Boolean = true,
 ) {
+    if (showHeader) SlotDetailHeader(editor, nextDate)
     if (!state.canPlan) {
         TalkSlotConfirmEditor(
             editor = editor,
-            chip = slotChip(slotStatus(editor.slot, nextDate)),
             isSaving = state.isSaving,
             onInformedChange = actions.onInformedChange,
         )
@@ -36,7 +40,6 @@ internal fun SlotDetailContent(
         }
         TalkSlotEditor(
             editor = editor,
-            chip = slotChip(slotStatus(editor.slot, nextDate)),
             eventTypes = state.eventTypes,
             speakers = state.speakers,
             chairmen = state.chairmen,
@@ -54,6 +57,12 @@ internal fun SlotDetailContent(
             onDelete = { editor.original?.let(actions.onDelete) },
         )
     }
+}
+
+/** Statusmarken, Wochentag und Datum des geöffneten Termins. */
+@Composable
+internal fun SlotDetailHeader(editor: TalkSlotEditorState, nextDate: LocalDate?) {
+    SlotHeader(editor.slot, slotChip(slotStatus(editor.slot, nextDate)))
 }
 
 @ThemePreviews

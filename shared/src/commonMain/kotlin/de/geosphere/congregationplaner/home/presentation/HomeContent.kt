@@ -1,9 +1,14 @@
 package de.geosphere.congregationplaner.home.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,47 +68,61 @@ internal fun HomeContent(
     val hasRole = visible.congregationSections.isNotEmpty() || visible.globalSections.isNotEmpty()
     Column(Modifier.fillMaxSize()) {
         TeleprompterHeader(header.stepLabel, header.current, previous = header.previous, compact = true)
-        NightPanel(Modifier.weight(1f)) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NightPanel(Modifier.weight(1f), scrollable = false) {
+            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (summary.events.isNotEmpty()) {
-                    EventsBlock(summary.events, visible.congregationSections, actions)
+                    eventsBlock(summary.events, visible.congregationSections, actions)
                 }
-                summary.talk?.let { TalkBlock(it, actions, today) }
-                summary.pendingApprovals?.let { ApprovalsBlock(it, actions) }
+                summary.talk?.let { talkBlock(it, actions, today) }
+                summary.pendingApprovals?.let { approvalsBlock(it, actions) }
                 if (CongregationSection.MIDWEEK_PLANNING in visible.congregationSections) {
-                    MidweekBlock(actions)
+                    midweekBlock(actions)
                 }
-                if (visible.globalSections.isNotEmpty()) GlobalBlock(visible.globalSections, actions)
+                if (visible.globalSections.isNotEmpty()) globalBlock(visible.globalSections, actions)
                 if (!hasRole) {
-                    Text(
-                        "Hier erscheinen deine Aufgaben, sobald dir eine Rolle zugewiesen ist.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = NightColors.OnBackgroundMuted,
-                    )
+                    item {
+                        Text(
+                            "Hier erscheinen deine Aufgaben, sobald dir eine Rolle zugewiesen ist.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = NightColors.OnBackgroundMuted,
+                        )
+                    }
                 }
-                state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                state.errorMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
                 if (firebaseStatus.isNotEmpty()) {
-                    Text(
-                        firebaseStatus,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = NightColors.OnBackgroundMuted,
-                        modifier = Modifier.padding(top = 16.dp),
-                    )
+                    item {
+                        Text(
+                            firebaseStatus,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = NightColors.OnBackgroundMuted,
+                            modifier = Modifier.padding(top = 16.dp),
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** Die kommenden Ereignisse und Termine mit Wochenereignis; ein Tipp öffnet ihre Pflege, wo der Nutzer sie sieht. */
-@Composable
-private fun HomeHeading(text: String, tone: StatusTone, icon: DrawableResource) =
-    SectionHeading(text, icon, Modifier.padding(top = 8.dp), tone)
+// Die Überschrift bleibt beim Scrollen oben stehen; der Hintergrund verdeckt die Karten darunter.
+private fun LazyListScope.homeHeading(text: String, tone: StatusTone, icon: DrawableResource) =
+    stickyHeader(key = "heading-$text") {
+        SectionHeading(
+            text,
+            icon,
+            Modifier.fillMaxWidth().background(NightColors.Background).padding(top = 8.dp, bottom = 4.dp),
+            tone,
+        )
+    }
 
-@Composable
-private fun EventsBlock(events: List<HomeEvent>, sections: List<CongregationSection>, actions: AppNavigationActions) {
-    HomeHeading("Besondere Ereignisse", StatusTone.Sky, Res.drawable.ic_cp_calendar_check_duo)
-    events.forEach { event ->
+/** Die kommenden Ereignisse und Termine mit Wochenereignis; ein Tipp öffnet ihre Pflege, wo der Nutzer sie sieht. */
+private fun LazyListScope.eventsBlock(
+    events: List<HomeEvent>,
+    sections: List<CongregationSection>,
+    actions: AppNavigationActions,
+) {
+    homeHeading("Besondere Ereignisse", StatusTone.Sky, Res.drawable.ic_cp_calendar_check_duo)
+    items(events) { event ->
         NavCardRow(
             title = event.title,
             onClick = {
@@ -119,27 +138,28 @@ private fun EventsBlock(events: List<HomeEvent>, sections: List<CongregationSect
     }
 }
 
-@Composable
-private fun TalkBlock(talk: TalkSummary, actions: AppNavigationActions, today: LocalDate) {
+private fun LazyListScope.talkBlock(talk: TalkSummary, actions: AppNavigationActions, today: LocalDate) {
     val open = { actions.onOpenCongregationSection(CongregationSection.WEEKEND_TALKS) }
-    HomeHeading(talkSectionLabel(talk.asHelper), StatusTone.Mint, Res.drawable.ic_cp_speaker_duo)
+    homeHeading(talkSectionLabel(talk.asHelper), StatusTone.Mint, Res.drawable.ic_cp_speaker_duo)
     val next = talk.nextSlot
-    if (next != null) {
-        NavCardRow(
-            title = nextTalkTitle(next),
-            onClick = open,
-            bodyText = nextTalkText(next),
-            supportingText = slotSpeakerLine(next),
-            badge = nextTalkBadge(next),
-            badgeTone = StatusTone.Gold,
-            secondBadge = nextTalkInformedBadge(next),
-        )
-    } else {
-        NavCardRow(NO_NEXT_TALK_TITLE, open, supportingText = NO_NEXT_TALK_DETAILS)
+    item {
+        if (next != null) {
+            NavCardRow(
+                title = nextTalkTitle(next),
+                onClick = open,
+                bodyText = nextTalkText(next),
+                supportingText = slotSpeakerLine(next),
+                badge = nextTalkBadge(next),
+                badgeTone = StatusTone.Gold,
+                secondBadge = nextTalkInformedBadge(next),
+            )
+        } else {
+            NavCardRow(NO_NEXT_TALK_TITLE, open, supportingText = NO_NEXT_TALK_DETAILS)
+        }
     }
     // Die offenen Wochenenden je Jahr braucht nur der Planer, nicht der Helfer (CP-216).
     if (!talk.asHelper) {
-        talk.years.forEach { year ->
+        items(talk.years) { year ->
             NavCardRow(
                 title = openWeekendsTitle(year),
                 onClick = { year.scheduleTarget(today)?.let(actions.onOpenScheduleDate) ?: open() },
@@ -154,29 +174,30 @@ private fun TalkBlock(talk: TalkSummary, actions: AppNavigationActions, today: L
     }
 }
 
-@Composable
-private fun ApprovalsBlock(pending: Int, actions: AppNavigationActions) {
-    HomeHeading("Als Versammlungsadmin", StatusTone.Gold, Res.drawable.ic_cp_assembly_hall_duo)
-    NavCardRow(
-        title = approvalsTitle(pending),
-        onClick = { actions.onOpenCongregationSection(CongregationSection.USER_MANAGEMENT) },
-        indicator = if (pending > 0) StatusTone.Gold else null,
-    )
+private fun LazyListScope.approvalsBlock(pending: Int, actions: AppNavigationActions) {
+    homeHeading("Als Versammlungsadmin", StatusTone.Gold, Res.drawable.ic_cp_assembly_hall_duo)
+    item {
+        NavCardRow(
+            title = approvalsTitle(pending),
+            onClick = { actions.onOpenCongregationSection(CongregationSection.USER_MANAGEMENT) },
+            indicator = if (pending > 0) StatusTone.Gold else null,
+        )
+    }
 }
 
-@Composable
-private fun MidweekBlock(actions: AppNavigationActions) {
-    HomeHeading("Als Aufgabenplaner", StatusTone.Sky, Res.drawable.ic_cp_speaker_audience_duo)
-    NavCardRow(
-        title = CongregationSection.MIDWEEK_PLANNING.label,
-        onClick = { actions.onOpenCongregationSection(CongregationSection.MIDWEEK_PLANNING) },
-    )
+private fun LazyListScope.midweekBlock(actions: AppNavigationActions) {
+    homeHeading("Als Aufgabenplaner", StatusTone.Sky, Res.drawable.ic_cp_speaker_audience_duo)
+    item {
+        NavCardRow(
+            title = CongregationSection.MIDWEEK_PLANNING.label,
+            onClick = { actions.onOpenCongregationSection(CongregationSection.MIDWEEK_PLANNING) },
+        )
+    }
 }
 
-@Composable
-private fun GlobalBlock(sections: List<GlobalSection>, actions: AppNavigationActions) {
-    HomeHeading("Globale Verwaltung", StatusTone.Gold, Res.drawable.ic_cp_globe_lands_fill)
-    sections.forEach { section ->
+private fun LazyListScope.globalBlock(sections: List<GlobalSection>, actions: AppNavigationActions) {
+    homeHeading("Globale Verwaltung", StatusTone.Gold, Res.drawable.ic_cp_globe_lands_fill)
+    items(sections) { section ->
         NavCardRow(title = section.label, onClick = { actions.onOpenGlobalSection(section) })
     }
 }

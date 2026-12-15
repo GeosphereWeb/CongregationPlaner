@@ -9,8 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -47,7 +46,8 @@ private val secondColumnWidth = 280.dp
 
 /**
  * Liste der Bereiche mit Gruppenüberschriften. Auf dem Handy ist sie die Übersicht (Karten), auf großen Fenstern die
- * feste zweite Spalte neben der Hauptleiste, mit [header] als Kopf.
+ * feste zweite Spalte neben der Hauptleiste, mit [header] als Kopf. Auf dem Handy bleibt die Gruppenüberschrift beim
+ * Scrollen oben stehen, bis die nächste sie wegschiebt.
  */
 @Composable
 internal fun EntryList(entries: List<NavEntry>, isWide: Boolean, header: AreaHeader, modifier: Modifier = Modifier) {
@@ -56,42 +56,54 @@ internal fun EntryList(entries: List<NavEntry>, isWide: Boolean, header: AreaHea
     } else {
         modifier
     }
-    Column(columnModifier.verticalScroll(rememberScrollState()).padding(horizontal = if (isWide) 16.dp else 0.dp)) {
-        if (isWide) ColumnHeader(header)
+    LazyColumn(columnModifier.fillMaxWidth().padding(horizontal = if (isWide) 16.dp else 0.dp)) {
+        if (isWide) item { ColumnHeader(header) }
         var lastGroup: CongregationGroup? = null
         entries.forEach { entry ->
-            if (entry.group != null && entry.group != lastGroup) {
-                SectionHeading(
-                    entry.group.label,
-                    entry.group.icon,
-                    Modifier.padding(top = 20.dp, bottom = 8.dp),
-                    entry.group.tone,
-                )
+            val group = entry.group
+            if (group != null && group != lastGroup) {
+                val heading: @Composable () -> Unit = {
+                    SectionHeading(
+                        group.label,
+                        group.icon,
+                        // Der Hintergrund verdeckt die Karten, die unter der stehenden Überschrift durchscrollen.
+                        Modifier.fillMaxWidth()
+                            .then(if (isWide) Modifier else Modifier.background(NightColors.Background))
+                            .padding(top = 20.dp, bottom = 8.dp),
+                        group.tone,
+                    )
+                }
+                if (isWide) item { heading() } else stickyHeader(key = "group-${group.name}") { heading() }
             }
-            lastGroup = entry.group
-            when {
-                entry.heading -> Text(
-                    entry.label,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = NightColors.OnBackgroundMuted,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                )
-
-                isWide -> NavColumnItem(entry.label, entry.onClick, selected = entry.selected, nested = entry.nested)
-
-                else -> NavCardRow(
-                    title = entry.label,
-                    onClick = entry.onClick,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                    supportingText = entry.supportingText,
-                    supportingTone = entry.tone,
-                    selected = entry.selected,
-                    nested = entry.nested,
-                    accent = entry.group?.tone?.content ?: NightColors.Border,
-                    badge = entry.badge,
-                )
-            }
+            lastGroup = group
+            item { EntryRow(entry, isWide) }
         }
+    }
+}
+
+@Composable
+private fun EntryRow(entry: NavEntry, isWide: Boolean) {
+    when {
+        entry.heading -> Text(
+            entry.label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = NightColors.OnBackgroundMuted,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+        )
+
+        isWide -> NavColumnItem(entry.label, entry.onClick, selected = entry.selected, nested = entry.nested)
+
+        else -> NavCardRow(
+            title = entry.label,
+            onClick = entry.onClick,
+            modifier = Modifier.padding(bottom = 8.dp),
+            supportingText = entry.supportingText,
+            supportingTone = entry.tone,
+            selected = entry.selected,
+            nested = entry.nested,
+            accent = entry.group?.tone?.content ?: NightColors.Border,
+            badge = entry.badge,
+        )
     }
 }
 
