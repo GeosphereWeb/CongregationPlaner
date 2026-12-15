@@ -5,7 +5,7 @@ Schritt für Schritt zum Release; Hintergrund in [ADR-0048](adr/0048-release-ver
 ## Einmalig (vor dem ersten Release)
 
 - [ ] Altes Desktop-Programm (MSI-Version 1.0.0) deinstallieren: Windows-Einstellungen → Apps; sonst installiert Windows die kleinere Version 0.x nicht darüber
-- [ ] Jira: Projekt CP → Projekteinstellungen → Funktionen → „Releases“ einschalten
+- [ ] Jira: Feld „Lösungsversionen“ steht im Layout des Vorgangstyps Task (Bereichseinstellungen → Vorgangstypen → Task); einen Schalter „Releases“ gibt es in der neuen Oberfläche nicht
 - [ ] Jira-API-Token erstellen: https://id.atlassian.com/manage-profile/security/api-tokens (Ablaufdatum notieren)
 - [ ] GitHub → Settings → Secrets and variables → Actions → drei Secrets anlegen:
   - [ ] `JIRA_BASE_URL` = `https://geosphereweb.atlassian.net`
@@ -40,7 +40,7 @@ Schritt für Schritt zum Release; Hintergrund in [ADR-0048](adr/0048-release-ver
 
 ### 5. Apps bauen (auf dem Tag-Stand)
 - [ ] Handy: `.\gradlew.bat :androidApp:installRelease` (Gerät angeschlossen) oder `:androidApp:assembleRelease` → `androidApp\build\outputs\apk\release\`
-- [ ] Desktop: `.\gradlew.bat :desktopApp:packageReleaseMsi` → `desktopApp\build\compose\binaries\main-release\msi\`
+- [ ] Desktop: `.\gradlew.bat :desktopApp:packageMsi` → `desktopApp\build\compose\binaries\main\msi\`
 - [ ] Bricht das MSI mit „Packaging needs a release tag“ ab: `git status` prüfen, ggf. `git checkout v0.2.0`
 
 ### 6. Kontrollieren und verteilen

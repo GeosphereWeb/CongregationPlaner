@@ -15,5 +15,5 @@ Alle Builds trugen dieselbe Version (`1.0`, MSI `1.0.0`). Auf dem Handy war nich
 ## Consequences
 - Releases brauchen nur den Tag; Version, Jira und Änderungsliste folgen daraus. Ein vergessener Tag ergibt `-dev`-Builds statt falscher Release-Nummern.
 - Texte für Nutzer werden im PR mit geprüft; ein Tippfehler lässt sich erst im nächsten Release korrigieren.
-- Einmalige Einrichtung: Jira-Funktion „Releases“ im Projekt CP und die GitHub-Secrets `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` (API-Token eines Kontos mit Projekt-Admin-Rechten).
+- Einmalige Einrichtung: Feld „Lösungsversionen“ im Layout des Vorgangstyps Task (in der neuen Jira-Oberfläche gibt es keinen Schalter „Releases“) und die GitHub-Secrets `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` (API-Token eines Kontos mit Projekt-Admin-Rechten).
 - Der Configuration Cache wird bei jedem neuen Commit neu aufgebaut, weil die Version eine Eingabe ist.
