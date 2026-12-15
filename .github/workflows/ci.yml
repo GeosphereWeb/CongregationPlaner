@@ -31,5 +31,11 @@ jobs:
           mkdir -p iosApp/iosApp
           echo "$IOS_SECRET" | base64 --decode > iosApp/iosApp/GoogleService-Info.plist
 
+      - name: Test build logic (buildSrc)
+        run: ./gradlew -p buildSrc test --no-daemon
+
+      - name: Test release helpers
+        run: node --test scripts/release/lib.test.mjs
+
       - name: Build (assemble)
         run: ./gradlew assemble --no-daemon

@@ -1,3 +1,4 @@
+import de.geosphere.congregationplaner.buildlogic.releaseVersion
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -39,8 +40,9 @@ android {
         applicationId = "de.geosphere.congregationplaner"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        // From the newest release tag vX.Y.Z (ADR-0048).
+        versionCode = releaseVersion().versionCode
+        versionName = releaseVersion().name
     }
     packaging {
         resources {
