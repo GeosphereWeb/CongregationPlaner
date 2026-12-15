@@ -57,9 +57,11 @@ val LocalOverlayHost: ProvidableCompositionLocal<OverlayHostState?> = staticComp
 @Composable
 fun OverlayHost(content: @Composable () -> Unit) {
     val state = remember { OverlayHostState() }
-    CompositionLocalProvider(LocalOverlayHost provides state) {
+    val unsavedChanges = remember { UnsavedChangesState() }
+    CompositionLocalProvider(LocalOverlayHost provides state, LocalUnsavedChanges provides unsavedChanges) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             content()
+            UnsavedChangesPrompt(unsavedChanges)
             val wide = maxWidth >= WIDE_BREAKPOINT
             state.entries.forEach { entry ->
                 key(entry.id) { OverlayLayer(entry, wide, state) }

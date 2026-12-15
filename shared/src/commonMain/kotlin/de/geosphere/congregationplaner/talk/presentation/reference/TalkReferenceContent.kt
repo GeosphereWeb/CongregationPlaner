@@ -60,6 +60,8 @@ import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.FormChanges
+import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import kotlinx.datetime.LocalDate
@@ -101,11 +103,15 @@ fun TalkReferenceScreen(
 ) {
     val catalogState by catalogViewModel.uiState.collectAsState()
     val eventState by eventViewModel.uiState.collectAsState()
+    val talkDirty = catalogState.editor?.isDirty == true
+    rememberFormLeave(FormChanges(talkDirty, talkDirty && !catalogState.isSaving, catalogViewModel::save))
+    val eventDirty = eventState.editor?.isDirty == true
+    val leave = rememberFormLeave(FormChanges(eventDirty, eventDirty && !eventState.isSaving, eventViewModel::save))
     TalkReferenceContent(
         catalogState = catalogState,
         catalogActions = TalkCatalogActions(
-            onNew = catalogViewModel::newTalk,
-            onEdit = catalogViewModel::editTalk,
+            onNew = { leave(catalogViewModel::newTalk) },
+            onEdit = { talk -> leave { catalogViewModel.editTalk(talk) } },
             onEditorChange = catalogViewModel::updateEditor,
             onSave = catalogViewModel::save,
             onDelete = catalogViewModel::delete,
@@ -122,8 +128,10 @@ fun TalkReferenceScreen(
                 onDismissError = catalogViewModel::dismissError,
             ),
             onSelectCountry = { country ->
-                catalogViewModel.countries.select(country)
-                eventViewModel.countries.select(country)
+                leave {
+                    catalogViewModel.countries.select(country)
+                    eventViewModel.countries.select(country)
+                }
             },
             onRetryCountries = {
                 catalogViewModel.countries.retry()
@@ -132,8 +140,8 @@ fun TalkReferenceScreen(
         ),
         eventState = eventState,
         eventActions = WeekEventActions(
-            onNew = eventViewModel::newEvent,
-            onEdit = eventViewModel::editEvent,
+            onNew = { leave(eventViewModel::newEvent) },
+            onEdit = { event -> leave { eventViewModel.editEvent(event) } },
             onEditorChange = eventViewModel::updateEditor,
             onSave = eventViewModel::save,
             onDelete = eventViewModel::delete,

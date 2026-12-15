@@ -76,9 +76,12 @@ import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.nav.SectionLabel
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
+import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
+import de.geosphere.congregationplaner.ui.overlay.rememberLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
@@ -136,13 +139,15 @@ fun TalkScheduleScreen(
     onOpenSpeaker: (String) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsState()
+    val isDirty = state.editor?.isDirty == true
+    val leave = rememberFormLeave(FormChanges(isDirty, isDirty && !state.isSaving, viewModel.changes::save))
     TalkScheduleContent(
         state = state,
         modifier = modifier,
         actions = TalkScheduleActions(
-            onYearChange = viewModel::changeYear,
-            onNewSlot = viewModel.editor::newSlot,
-            onEditSlot = viewModel::selectSlot,
+            onYearChange = { year -> leave { viewModel.changeYear(year) } },
+            onNewSlot = { leave(viewModel.editor::newSlot) },
+            onEditSlot = { slot -> leave { viewModel.selectSlot(slot) } },
             onEditorChange = viewModel.editor::update,
             onInformedChange = viewModel.editor::setSpeakerInformed,
             onRequestedChange = viewModel.editor::setRequested,
@@ -174,7 +179,7 @@ fun TalkScheduleScreen(
             onToggleStatusFilter = viewModel::toggleStatusFilter,
             onSpeakerFreeSinceChange = viewModel.planningSettings::setSpeakerFreeSince,
             onTalkFreeSinceChange = viewModel.planningSettings::setTalkFreeSince,
-            onStartReassign = viewModel.reassign::start,
+            onStartReassign = { leave(viewModel.reassign::start) },
             onCancelReassign = viewModel.reassign::cancel,
             onConfirmSwap = viewModel.reassign::confirmSwap,
             onDismissSwap = viewModel.reassign::dismissSwap,
@@ -195,6 +200,7 @@ internal fun TalkScheduleContent(
     today: LocalDate = rememberToday(),
 ) {
     val editor = state.editorView
+    val leave = rememberLeave()
     val navigator = rememberListDetailNavigation(state.navigationState, onClose = actions.onCancelEditing)
     val singlePane = navigator.scaffoldDirective.maxHorizontalPartitions == 1
     val onCancelEditing = if (singlePane) actions.onCancelEditing else actions.onDiscardChanges
@@ -384,7 +390,7 @@ internal fun TalkScheduleContent(
     if (singlePane && editor != null) {
         SlotEditorSheet(
             isSaving = state.isSaving,
-            onDismiss = actions.onCancelEditing,
+            onDismiss = { leave(actions.onCancelEditing) },
             errorMessage = state.errorMessage,
             onDismissError = actions.onDismissError,
             bottomBar = { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, onCancelEditing) },

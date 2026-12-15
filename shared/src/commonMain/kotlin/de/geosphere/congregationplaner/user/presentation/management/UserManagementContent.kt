@@ -56,6 +56,8 @@ import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.nav.NavCardRow
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.FormChanges
+import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
@@ -98,6 +100,10 @@ internal data class MemberTransferActions(
 @Composable
 fun UserManagementScreen(viewModel: UserManagementViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsState()
+    val editor = state.editor
+    val leave = rememberFormLeave(
+        FormChanges(editor?.isDirty == true, editor?.isDirty == true && !state.isSaving, viewModel.editor::save),
+    )
     UserManagementContent(
         state = state,
         modifier = modifier,
@@ -105,8 +111,8 @@ fun UserManagementScreen(viewModel: UserManagementViewModel, modifier: Modifier 
             onApprovedChange = viewModel.access::setApproved,
             onToggleRole = viewModel.access::toggleRole,
             onRemove = viewModel.access::remove,
-            onEditProfile = viewModel.editor::edit,
-            onAddMemberWithoutAccount = viewModel.editor::add,
+            onEditProfile = { member -> leave { viewModel.editor.edit(member) } },
+            onAddMemberWithoutAccount = { leave(viewModel.editor::add) },
             onEditorChange = viewModel.editor::update,
             onTalksChange = viewModel.editor::updateTalks,
             onSaveProfile = viewModel.editor::save,

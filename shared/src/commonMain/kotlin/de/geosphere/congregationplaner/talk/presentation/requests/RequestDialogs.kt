@@ -32,6 +32,7 @@ import de.geosphere.congregationplaner.talk.presentation.schedule.slotTalkText
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.FormChanges
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
@@ -84,6 +85,7 @@ private fun ContactAttemptDialog(
         enabled = !isSaving,
         errorMessage = error,
         onDismissError = onDismissError,
+        changes = FormChanges(isContactAttemptDirty(initialKind, kind, note), !isSaving) { onSave(kind, note) },
         actions = {
             PageCancelButton(onClick = onDismiss)
             PageConfirmButton("Eintragen", onClick = { onSave(kind, note) }, enabled = !isSaving)
@@ -135,6 +137,7 @@ private fun NewRequestDialog(
         enabled = !state.isSaving,
         errorMessage = state.errorMessage,
         onDismissError = actions.onDismissError,
+        changes = FormChanges(dialog.isDirty, !state.isSaving, actions.onSaveNew),
         actions = {
             PageCancelButton(onClick = actions.onDismissDialog)
             PageConfirmButton("Speichern", onClick = actions.onSaveNew, enabled = !state.isSaving)

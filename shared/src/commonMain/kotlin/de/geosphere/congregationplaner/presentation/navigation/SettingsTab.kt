@@ -10,6 +10,10 @@ enum class SettingsTab(val label: String) {
     MESSAGE_TEMPLATES("WhatsApp"),
     SIGN_IN("Anmeldung"),
     GENERAL("Allgemein"),
+    ;
+
+    /** Unsaved input of this tab is lost on a tab switch; the profile tabs share one view model and keep theirs. */
+    val losesInputOnSwitch: Boolean get() = this == MESSAGE_TEMPLATES
 }
 
 /**

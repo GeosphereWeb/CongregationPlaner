@@ -51,6 +51,8 @@ import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.ui.overlay.FormChanges
+import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -78,11 +80,15 @@ internal fun OrganizationRoute(currentUser: AppUser) {
         isBackEnabled = state.path.isNotEmpty() && state.editor == null,
         onBackCompleted = { viewModel.back() },
     )
+    val editor = state.editor
+    val leave = rememberFormLeave(
+        FormChanges(editor?.isDirty == true, editor?.isDirty == true && !state.isSaving, viewModel::save),
+    )
     Column(Modifier.fillMaxSize()) {
         // Den Titel „Organisation“ zeigt schon der Bereichskopf; hier steht nur der Pfad.
         // TextButton bringt 12 dp Innenabstand mit; 4 + 12 ergibt dieselbe 16-dp-Kante wie der Inhalt darunter.
         Column(Modifier.padding(start = 4.dp, top = 8.dp, end = 16.dp)) {
-            PathBar(state.path, onGoTo = viewModel::goTo)
+            PathBar(state.path, onGoTo = { depth -> leave { viewModel.goTo(depth) } })
         }
         if (state.level == OrgLevel.CONGREGATION) {
             CongregationMetadataRoute(currentUser, circuitIds = state.parentIds)
@@ -90,9 +96,9 @@ internal fun OrganizationRoute(currentUser: AppUser) {
             OrganizationContent(
                 state = state,
                 actions = OrganizationActions(
-                    onCreate = viewModel.editor::create,
-                    onSelect = viewModel.editor::edit,
-                    onOpen = viewModel::open,
+                    onCreate = { leave(viewModel.editor::create) },
+                    onSelect = { unit -> leave { viewModel.editor.edit(unit) } },
+                    onOpen = { unit -> leave { viewModel.open(unit) } },
                     onUpdate = viewModel.editor::update,
                     onSave = viewModel::save,
                     onCancel = viewModel.editor::cancel,

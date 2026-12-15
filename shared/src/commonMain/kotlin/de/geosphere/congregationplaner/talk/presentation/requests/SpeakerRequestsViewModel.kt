@@ -42,8 +42,13 @@ sealed interface RequestDialog {
 
     data class Decline(val open: OpenRequest) : RequestDialog
 
-    /** Neue Anfrage ohne Tag; Redner und Vortrag stehen im [draft], damit die Auswahl wie im Termin funktioniert. */
-    data class New(val draft: TalkSlot, val note: String = "") : RequestDialog
+    /**
+     * Neue Anfrage ohne Tag; Redner und Vortrag stehen im [draft], damit die Auswahl wie im Termin funktioniert.
+     * [opened] ist der Entwurf beim Öffnen; `copy` behält ihn.
+     */
+    data class New(val draft: TalkSlot, val note: String = "", val opened: TalkSlot = draft) : RequestDialog {
+        val isDirty: Boolean get() = draft != opened || note.isNotEmpty()
+    }
 }
 
 data class SpeakerRequestsUiState(

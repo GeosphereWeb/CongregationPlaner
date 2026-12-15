@@ -96,3 +96,4 @@ Numbers are sequential and permanent. Never reuse or renumber an existing ADR, e
 - [ADR-0046: Titelvarianten mit Gültigkeit statt Schalter „Aktiv“](0046-talk-title-versions-with-validity.md) — Accepted
 - [ADR-0047: Grabstein für gelöschte Versammlungen](0047-tombstone-for-deleted-congregations.md) — Accepted
 - [ADR-0049: Passwort-Richtlinie fest in der App, nur als Hinweis](0049-password-policy-in-the-app.md) — Accepted
+- [ADR-0050: Rückfrage bei ungespeicherten Änderungen über eine zentrale Wache](0050-unsaved-changes-warning.md) — Accepted

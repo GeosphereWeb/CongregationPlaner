@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.ui.pane
 
+import de.geosphere.congregationplaner.ui.overlay.rememberLeave
 import de.geosphere.congregationplaner.ui.appbar.NightTopBar
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Spacer
@@ -86,11 +87,12 @@ fun DetailPane(
             .then(if (showBack) Modifier else Modifier.background(NightColors.SurfaceDetail)),
     ) {
         if (showBack) {
+            val leave = rememberLeave()
             NightTopBar(
                 title = title,
                 backIcon = arrowBackIcon,
                 backDescription = "Zurück zur Liste",
-                onBack = { if (backEnabled) onBack() },
+                onBack = { if (backEnabled) leave(onBack) },
             )
         }
         Column(

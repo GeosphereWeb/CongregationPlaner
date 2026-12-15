@@ -110,3 +110,16 @@ data class AppNavigationActions(
     val onSignOut: () -> Unit = {},
     val onBack: () -> Unit = {},
 )
+
+/** Every action that leaves the current screen runs through [leave] first (asks while data is unsaved). */
+fun AppNavigationActions.guardedBy(leave: (() -> Unit) -> Unit): AppNavigationActions = copy(
+    onSelect = { destination -> leave { onSelect(destination) } },
+    onOpenCongregationSection = { section -> leave { onOpenCongregationSection(section) } },
+    onOpenGlobalSection = { section -> leave { onOpenGlobalSection(section) } },
+    onOpenTalkHistory = { number -> leave { onOpenTalkHistory(number) } },
+    onOpenExternalSpeaker = { id -> leave { onOpenExternalSpeaker(id) } },
+    onOpenScheduleDate = { date -> leave { onOpenScheduleDate(date) } },
+    onOpenRequestDraft = { target -> leave { onOpenRequestDraft(target) } },
+    onSignOut = { leave(onSignOut) },
+    onBack = { leave(onBack) },
+)
