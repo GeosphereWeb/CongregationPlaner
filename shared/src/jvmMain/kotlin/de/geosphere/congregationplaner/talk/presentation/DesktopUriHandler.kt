@@ -19,20 +19,33 @@ internal fun whatsAppAppUri(uri: String): String? {
 }
 
 /**
+ * Opens a `whatsapp://` link in the WhatsApp app on Windows; false when that is not possible (other system, no app).
+ * `Desktop.browse` cannot be used: on Windows it hands `whatsapp://` to the default browser (CP-257), and
+ * `explorer.exe` treats a link with `&` and `%20` as a folder; `url.dll` follows the WhatsApp protocol registration.
+ */
+internal fun openInWhatsAppApp(
+    appUri: String,
+    isWindows: Boolean = System.getProperty("os.name").startsWith("Windows"),
+    start: (List<String>) -> Process = { ProcessBuilder(it).start() },
+): Boolean = try {
+    isWindows &&
+        start(listOf("reg", "query", "HKCR\\whatsapp")).waitFor() == 0 &&
+        start(listOf("rundll32", "url.dll,FileProtocolHandler", appUri)).let { true }
+} catch (_: IOException) {
+    false
+}
+
+/**
  * Opens links on the desktop: WhatsApp links go straight to the WhatsApp app; without the app the browser opens the
  * original wa.me link. Everything else opens as before.
  */
-class DesktopUriHandler(private val browse: (String) -> Unit = { Desktop.getDesktop().browse(URI(it)) }) : UriHandler {
+class DesktopUriHandler(
+    private val browse: (String) -> Unit = { Desktop.getDesktop().browse(URI(it)) },
+    private val openApp: (String) -> Boolean = ::openInWhatsAppApp,
+) : UriHandler {
     override fun openUri(uri: String) {
         val appUri = whatsAppAppUri(uri)
-        if (appUri != null) {
-            try {
-                browse(appUri)
-                return
-            } catch (_: IOException) {
-                // No WhatsApp app registered for whatsapp:// – fall back to the browser.
-            }
-        }
+        if (appUri != null && openApp(appUri)) return
         browse(uri)
     }
 }
