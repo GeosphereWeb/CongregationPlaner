@@ -48,7 +48,6 @@ import kotlinx.datetime.LocalTime
 @Suppress("LongParameterList", "LongMethod")
 internal fun TalkSlotEditor(
     editor: TalkSlotEditorState,
-    chip: SlotChip,
     eventTypes: List<EventType>,
     speakers: List<Speaker>,
     chairmen: List<Chairman>,
@@ -80,7 +79,6 @@ internal fun TalkSlotEditor(
     val directorySpeaker = editor.directorySpeakerId(isSaving)
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SlotHeader(slot, chip)
         TalkDateInput(slot.date, onDateChange = { onChange(slot.copy(date = it)) })
         MeetingTimeInput("Uhrzeit", slot.time, onTimeChange = { onChange(slot.copy(time = it)) })
 
@@ -218,13 +216,11 @@ internal fun TalkSlotEditor(
 @Composable
 internal fun TalkSlotConfirmEditor(
     editor: TalkSlotEditorState,
-    chip: SlotChip,
     isSaving: Boolean,
     onInformedChange: (Boolean) -> Unit,
 ) {
     val slot = editor.slot
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SlotHeader(slot, chip)
         slotReadOnlyLines(slot).forEach { Text(it) }
         SwitchRow("Informiert", slot.confirmed, enabled = slot.canBeInformed && !isSaving, onInformedChange)
     }
@@ -235,7 +231,7 @@ internal fun TalkSlotConfirmEditor(
  * Datum zu quetschen.
  */
 @Composable
-private fun SlotHeader(slot: TalkSlot, chip: SlotChip) {
+internal fun SlotHeader(slot: TalkSlot, chip: SlotChip) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             slot.weekEventName?.takeIf { it != chip.text }?.let { StatusChip(it, StatusTone.Sky) }
@@ -279,29 +275,33 @@ private val previewEventTypes = listOf(
 
 @Composable
 private fun EditorPreview(slot: TalkSlot, original: TalkSlot?, chip: SlotChip) = PreviewThemeWrapper {
-    TalkSlotEditor(
-        editor = TalkSlotEditorState(
-            slot,
-            original,
-            talkCheck = SlotTalkCheck(talksOnDate = listOf(Talk(1, "Beispielvortrag"), Talk(2, "Weiterer Vortrag"))),
-        ),
-        chip = chip,
-        eventTypes = previewEventTypes,
-        speakers = listOf(Speaker("1", "Muster", "Max")),
-        chairmen = listOf(Chairman("2", "Beispiel", "Tim")),
-        externalSpeakers = listOf(ExternalSpeaker("e1", "Extern", "Eva", "Nord")),
-        canViewMembers = true,
-        isSaving = false,
-        onChange = {},
-        onRequestedChange = {},
-        onSelectWeekEvent = {},
-        onSelectTalk = {},
-        speakerActions = SpeakerActions(),
-        onSelectChairman = {},
-        onOpenHistory = {},
-        onOpenSpeaker = {},
-        onDelete = {},
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SlotHeader(slot, chip)
+        TalkSlotEditor(
+            editor = TalkSlotEditorState(
+                slot,
+                original,
+                talkCheck = SlotTalkCheck(
+                    talksOnDate = listOf(Talk(1, "Beispielvortrag"), Talk(2, "Weiterer Vortrag")),
+                ),
+            ),
+            eventTypes = previewEventTypes,
+            speakers = listOf(Speaker("1", "Muster", "Max")),
+            chairmen = listOf(Chairman("2", "Beispiel", "Tim")),
+            externalSpeakers = listOf(ExternalSpeaker("e1", "Extern", "Eva", "Nord")),
+            canViewMembers = true,
+            isSaving = false,
+            onChange = {},
+            onRequestedChange = {},
+            onSelectWeekEvent = {},
+            onSelectTalk = {},
+            speakerActions = SpeakerActions(),
+            onSelectChairman = {},
+            onOpenHistory = {},
+            onOpenSpeaker = {},
+            onDelete = {},
+        )
+    }
 }
 
 @ThemePreviews
@@ -333,10 +333,11 @@ private fun TalkSlotConfirmEditorPreview() = PreviewThemeWrapper {
     )
     val chip = SlotChip("Geplant", StatusTone.Gold)
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        TalkSlotConfirmEditor(TalkSlotEditorState(slot, slot), chip, false, {})
+        SlotHeader(slot, chip)
+        TalkSlotConfirmEditor(TalkSlotEditorState(slot, slot), false, {})
+        SlotHeader(slot, SlotChip("Informiert", StatusTone.Mint))
         TalkSlotConfirmEditor(
             TalkSlotEditorState(slot.copy(confirmed = true), slot),
-            SlotChip("Informiert", StatusTone.Mint),
             false,
             {},
         )

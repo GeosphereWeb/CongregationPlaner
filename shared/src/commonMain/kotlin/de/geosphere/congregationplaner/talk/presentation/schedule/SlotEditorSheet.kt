@@ -3,6 +3,8 @@ package de.geosphere.congregationplaner.talk.presentation.schedule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -15,7 +17,7 @@ import de.geosphere.congregationplaner.ui.overlay.SidePage
 
 /**
  * Der Termin-Editor auf schmalen Bildschirmen: eine Seite, die von rechts hereinfährt (ADR-0045). Während des
- * Speicherns lässt sie sich nicht schließen.
+ * Speicherns lässt sie sich nicht schließen. [header] (Wochentag und Datum) bleibt oben stehen, nur [content] scrollt.
  */
 @Composable
 internal fun SlotEditorSheet(
@@ -24,6 +26,7 @@ internal fun SlotEditorSheet(
     errorMessage: String? = null,
     onDismissError: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    header: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SidePage(
@@ -34,6 +37,8 @@ internal fun SlotEditorSheet(
         onDismissError = onDismissError,
         actions = { bottomBar() },
     ) {
+        header()
+        Spacer(Modifier.height(12.dp))
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -45,5 +50,7 @@ internal fun SlotEditorSheet(
 @ThemePreviews
 @Composable
 private fun SlotEditorSheetPreview() = PreviewThemeWrapper {
-    SlotEditorSheet(isSaving = false, onDismiss = {}) { Text("Termin am So, 08.11.2026") }
+    SlotEditorSheet(isSaving = false, onDismiss = {}, header = { Text("SONNTAG") }) {
+        repeat(30) { Text("Feld $it") }
+    }
 }
