@@ -94,4 +94,12 @@ class ReleaseNotesTest {
         val code = renderKotlin("1.1.1-dev", true, listOf(NoteRelease("unreleased", null, emptyList())))
         assertTrue("\"unreleased\",\n            null," in code, code)
     }
+
+    @Test
+    fun tagSnapshotsSurviveEncoding() {
+        val tag = TagSnapshot("1.2.0", "2026-12-20", setOf("CP-2.md", "CP-1.md"))
+        assertEquals("1.2.0|2026-12-20|CP-1.md,CP-2.md", encodeTag(tag))
+        assertEquals(tag, decodeTag(encodeTag(tag)))
+        assertEquals(TagSnapshot("1.1.0", "2026-12-16", emptySet()), decodeTag("1.1.0|2026-12-16|"))
+    }
 }

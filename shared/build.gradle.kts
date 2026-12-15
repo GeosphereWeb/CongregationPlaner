@@ -1,3 +1,8 @@
+import de.geosphere.congregationplaner.buildlogic.GenerateAppReleaseInfo
+import de.geosphere.congregationplaner.buildlogic.ReleaseNotesTask
+import de.geosphere.congregationplaner.buildlogic.WriteReleaseNotesDocument
+import de.geosphere.congregationplaner.buildlogic.encodedTagSnapshots
+import de.geosphere.congregationplaner.buildlogic.releaseVersion
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
@@ -16,6 +21,25 @@ apply(from = "${rootProject.projectDir}/gradle/kover.gradle.kts")
 
 compose.resources {
     publicResClass = true
+}
+
+val releaseNotesInputs: ReleaseNotesTask.() -> Unit = {
+    tags.set(encodedTagSnapshots())
+    noteFiles.from(rootProject.fileTree("release-notes") { include("*.md") })
+}
+
+// Version and release notes for the app (ADR-0048).
+val generateAppReleaseInfo by tasks.registering(GenerateAppReleaseInfo::class) {
+    releaseNotesInputs()
+    versionName.set(releaseVersion().name)
+    devBuild.set(releaseVersion().isDev)
+    outputDir.set(layout.buildDirectory.dir("generated/releaseInfo/kotlin"))
+}
+
+// Text document of all releases: ./gradlew :shared:releaseNotes
+tasks.register<WriteReleaseNotesDocument>("releaseNotes") {
+    releaseNotesInputs()
+    outputFile.set(layout.buildDirectory.file("release-notes/Aenderungen.md"))
 }
 
 kotlin {
@@ -79,6 +103,9 @@ kotlin {
         jvmMain.dependencies {
             implementation(libs.gson)
             implementation(libs.firebase.java.sdk)
+        }
+        commonMain {
+            kotlin.srcDir(generateAppReleaseInfo.map { it.outputDir })
         }
         commonMain.dependencies {
             implementation(projects.theming)

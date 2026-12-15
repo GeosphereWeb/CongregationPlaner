@@ -1,3 +1,4 @@
+import de.geosphere.congregationplaner.buildlogic.releaseVersion
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -90,7 +91,9 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "de.geosphere.congregationplaner"
-            packageVersion = "1.0.0"
+            // Release tag vX.Y.Z (ADR-0048); dev builds are never packaged (see below), the placeholder only keeps
+            // the configuration valid for `run`.
+            packageVersion = releaseVersion().takeUnless { it.isDev }?.number ?: "1.0.0"
             // From `suggestRuntimeModules`: the REST client needs java.net.http, the Firestore cache java.sql (SQLite).
             modules(
                 "java.compiler",
@@ -100,6 +103,20 @@ compose.desktop {
                 "java.prefs",
                 "java.sql",
                 "jdk.unsupported",
+            )
+        }
+    }
+}
+
+// An MSI with a -dev version would block the real release update on Windows: package only from a release tag.
+tasks.matching { it.name.startsWith("package") }.configureEach {
+    // A local value, not a script property: the configuration cache cannot serialize script references.
+    val devVersion = releaseVersion().takeIf { it.isDev }?.name
+    doFirst {
+        if (devVersion != null) {
+            throw GradleException(
+                "Packaging needs a release tag vX.Y.Z on a clean checkout; this build is $devVersion. " +
+                    "Install test builds as APK, run the desktop app with :desktopApp:run.",
             )
         }
     }
