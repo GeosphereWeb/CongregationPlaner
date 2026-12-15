@@ -1,0 +1,33 @@
+name: Release
+
+# A pushed tag vX.Y.Z maintains the Jira version: tickets since the previous tag get it as fix version (ADR-0048).
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  jira:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Test release helpers
+        run: node --test scripts/release/lib.test.mjs
+
+      - name: Update Jira
+        run: node scripts/release/jira-release.mjs
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}

@@ -34,5 +34,8 @@ jobs:
       - name: Test build logic (buildSrc)
         run: ./gradlew -p buildSrc test --no-daemon
 
+      - name: Test release helpers
+        run: node --test scripts/release/lib.test.mjs
+
       - name: Build (assemble)
         run: ./gradlew assemble --no-daemon
