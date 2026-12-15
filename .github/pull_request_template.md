@@ -43,6 +43,7 @@ Closes CP-
 - [ ] Code folgt den Projektkonventionen (`CLAUDE.md`)
 - [ ] `./gradlew check` läuft lokal erfolgreich
 - [ ] Neue/geänderte Logik ist durch Tests abgedeckt
+- [ ] Für Nutzer sichtbare Änderung? Notiz in `release-notes/CP-<nr>.md` (`Neu`/`Behoben` + ein Satz)
 - [ ] Architekturrelevante Entscheidung? ADR in `docs/adr/` ergänzt
 - [ ] Dokumentation aktualisiert (falls nötig)
 

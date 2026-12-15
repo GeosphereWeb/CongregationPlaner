@@ -22,6 +22,8 @@ Gradle Wrapper verwenden (`./gradlew`, unter Windows PowerShell `.\gradlew.bat`)
 - Tests (target-spezifisch): `:shared:jvmTest`, `:shared:testAndroidHostTest`, `:shared:iosSimulatorArm64Test`
 - Einzelner Test: `./gradlew :shared:jvmTest --tests "de.geosphere.congregationplaner.MyTest"`
 - Coverage: `./gradlew koverReport` (siehe `KOVER_SETUP.md`)
+- Build-Logik (Version, Änderungsliste) in `buildSrc`: `./gradlew -p buildSrc test`; Release-Helfer: `node --test scripts/release/lib.test.mjs`
+- Änderungsliste als Textdokument: `./gradlew :shared:releaseNotes` (schreibt `shared/build/release-notes/Aenderungen.md`)
 - Firestore-Rules: Alle Firebase-Dateien liegen in `firebase/`. Bei Änderungen an `firebase/firestore.rules` vor dem Commit den Rules-Test gegen den Emulator ausführen: `node firebase/rules-test/run.mjs` (siehe `firebase/rules-test/README.md`)
 
 - Format/Lint: ktlint (`./gradlew ktlintCheck`, `ktlintFormat`) und detekt (`./gradlew detekt`, Regeln in `config/detekt/detekt.yml`); SonarCloud läuft in der CI
@@ -83,6 +85,11 @@ Bei Repository-/DB-Anbindung sind Interface + UseCase-Schicht Pflicht. Repositor
 - Ein Branch wird für einen PR nur freigegeben, wenn er auf den aktuellen `master` gerebased ist (`git fetch` + `git rebase origin/master`, kein Merge von `master` in den Branch). Danach mit `git push --force-with-lease` pushen, nie mit `--force`.
 - PRs bestehen aus wenigen Commits, die je ein Thema oder einen logischen Baustein abbilden (z. B. Fix, Tests, Doku); Korrektur-, Test-Nachzügler- und Review-Commits werden vor der Freigabe per Fixup/Squash in den passenden Commit gefaltet. Dabei die Commit-Regeln (`CP-<nr>:`-Header) einhalten und anschließend mit `--force-with-lease` pushen.
 - Nur auf ausdrückliche Anfrage committen oder pushen. Nie direkt auf `master`.
+
+## Releases und Änderungsliste
+
+- Ein Release ist ein signierter Tag `vX.Y.Z` auf `master` (`git tag -s v1.4.0 -m "1.4.0"`, dann `git push origin v1.4.0`). Daraus entstehen `versionName`, `versionCode` (Major·10000 + Minor·100 + Patch) und die MSI-Version; Builds ohne Tag heißen `-dev` und werden nie als MSI paketiert (ADR-0048).
+- Jeder PR mit einer für Nutzer sichtbaren Änderung bringt eine Notiz `release-notes/CP-<nr>.md` (weitere: `CP-<nr>-2.md`) mit: erste Zeile genau `Neu` oder `Behoben`, danach ein deutscher Satz für die Brüder in der Versammlung (höchstens 300 Zeichen, ohne Technik). Interne Änderungen (CI, Refactoring, Regeln, Skripte) bekommen keine Notiz. Notizen nach einem Release nie löschen oder umbenennen: die App liest sie aus der Arbeitskopie, sonst fehlen sie in „Was ist neu“.
 
 ## Testumgebung und Altdaten
 
