@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.auth.data
 
 import com.google.gson.JsonParser
+import de.geosphere.congregationplaner.auth.domain.model.AuthException
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod
 import de.geosphere.congregationplaner.auth.domain.model.signInMethodsOf
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseAuthRepository
@@ -9,6 +10,7 @@ import de.geosphere.congregationplaner.firestore.DesktopFirestoreCache
 import de.geosphere.congregationplaner.firestore.DesktopLiveFirestore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
@@ -92,6 +94,82 @@ class FirebaseAuthPlatformService(
             if (connection.responseCode in 200..299) connection.inputStream.bufferedReader().readText() else null
         }.getOrNull() ?: return@withContext emptySet()
         signInMethodsOf(providerIdsFromLookup(response))
+    }
+
+    override suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            try {
+                changePasswordRequests(currentPassword, newPassword)
+            } catch (exception: IOException) {
+                Result.failure(AuthException.PasswordChangeFailed(exception))
+            }
+        }
+
+    private fun changePasswordRequests(currentPassword: String, newPassword: String): Result<Unit> {
+        val user = currentUser
+        val email = user?.email
+        val apiKey = apiKeyProvider()
+        if (user == null || email == null || apiKey == null) return Result.failure(AuthException.PasswordChangeFailed())
+        return verifiedToken(email, currentPassword, apiKey)
+            .fold({ token -> setPassword(user, newPassword, token, apiKey) }, { Result.failure(it) })
+    }
+
+    /** A plain check of the current password: unlike a sign-in it keeps the cache and the live session. */
+    private fun verifiedToken(email: String, password: String, apiKey: String): Result<String> {
+        val verify = authRequest("accounts:signInWithPassword", apiKey, credentialsBody(email, password))
+        val token = verify.takeIf { it.isSuccess }?.let { extractJsonString(it.body, "idToken") }
+        return token?.let { Result.success(it) } ?: Result.failure(verifyFailure(verify))
+    }
+
+    private fun setPassword(user: FirebaseUser, password: String, token: String, apiKey: String): Result<Unit> {
+        val update = authRequest("accounts:update", apiKey, passwordUpdateBody(token, password))
+        if (!update.isSuccess) {
+            val weak = "WEAK_PASSWORD" in update.body
+            return Result.failure(if (weak) AuthException.WeakPassword() else AuthException.PasswordChangeFailed())
+        }
+        // Changing the password revokes the old tokens; keep the new one and restart the live listeners.
+        currentUser = user.withIdToken(extractJsonString(update.body, "idToken") ?: token)
+        liveSignIn(user.email.orEmpty(), password)
+        return Result.success(Unit)
+    }
+
+    // Only a rejected password is "wrong"; a lockout or a server error must not tell the user to retype it.
+    private fun verifyFailure(response: AuthResponse): AuthException =
+        if (WRONG_PASSWORD_CODES.any { it in response.body }) {
+            AuthException.WrongCurrentPassword()
+        } else {
+            AuthException.PasswordChangeFailed()
+        }
+
+    private fun credentialsBody(email: String, password: String) = """
+        {
+          "email": "${escapeJson(email)}",
+          "password": "${escapeJson(password)}",
+          "returnSecureToken": true
+        }
+    """.trimIndent()
+
+    private fun passwordUpdateBody(idToken: String, password: String) = """
+        {
+          "idToken": "${escapeJson(idToken)}",
+          "password": "${escapeJson(password)}",
+          "returnSecureToken": true
+        }
+    """.trimIndent()
+
+    private class AuthResponse(val code: Int, val body: String) {
+        val isSuccess: Boolean get() = code in 200..299
+    }
+
+    private fun authRequest(endpoint: String, apiKey: String, body: String): AuthResponse {
+        val connection = connectionFactory(buildDesktopAuthUrl(endpoint, apiKey))
+        connection.requestMethod = "POST"
+        connection.doOutput = true
+        connection.setRequestProperty("Content-Type", "application/json")
+        connection.outputStream.use { stream -> stream.write(body.toByteArray(StandardCharsets.UTF_8)) }
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        return AuthResponse(code, stream?.bufferedReader()?.readText().orEmpty())
     }
 
     private fun performDesktopAuthRequest(endpoint: String, email: String, password: String): FirebaseUser? {
@@ -180,6 +258,17 @@ class FirebaseAuthPlatformService(
         return connection.responseCode in 200..299
     }
 
+    private fun FirebaseUser.withIdToken(token: String): FirebaseUser {
+        val source = this
+        return object : FirebaseUser {
+            override val uid: String = source.uid
+            override val email: String? = source.email
+            override val displayName: String? = source.displayName
+            override val idToken: String? = token
+            override val emailVerified: Boolean = source.emailVerified
+        }
+    }
+
     private fun FirebaseUser.withDisplayName(name: String): FirebaseUser {
         val source = this
         return object : FirebaseUser {
@@ -191,6 +280,8 @@ class FirebaseAuthPlatformService(
         }
     }
 }
+
+private val WRONG_PASSWORD_CODES = listOf("INVALID_LOGIN_CREDENTIALS", "INVALID_PASSWORD", "EMAIL_NOT_FOUND")
 
 /**
  * Liest die Behauptung `email_verified` aus dem ID-Token. Die Desktop-Anmeldung hat keinen Refresh-Token: nach dem
