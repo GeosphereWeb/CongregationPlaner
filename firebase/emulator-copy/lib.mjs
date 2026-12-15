@@ -1,4 +1,4 @@
-// Pure helpers of copy.mjs, kept free of firebase-admin so the tests run without npm install.
+// Pure helpers of copy.mjs and copy-firestore.mjs, kept free of firebase-admin so the tests run without npm install.
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -53,3 +53,34 @@ export function toEmulatorUser(u) {
 }
 
 export const hasPassword = u => u.providerData.some(p => p.providerId === 'password')
+
+/**
+ * Every document below `parent` (a database root or a document name) with its subcollections, as
+ * `{ name, fields }` in REST form. `call(method, path, body)` performs a Firestore REST request. Parents that only
+ * hold subcollections have no createTime: they are walked but not returned.
+ */
+export async function listDocuments(call, parent) {
+    const docs = []
+    for (const id of await paged(token => call('POST', `${parent}:listCollectionIds`, { pageSize: 300, pageToken: token }), 'collectionIds')) {
+        const list = await paged(token => call('GET', `${parent}/${id}?pageSize=300&showMissing=true${token ? `&pageToken=${token}` : ''}`), 'documents')
+        for (const doc of list) {
+            if (doc.createTime) docs.push({ name: doc.name, fields: doc.fields ?? {} })
+            docs.push(...await listDocuments(call, doc.name))
+        }
+    }
+    return docs
+}
+
+async function paged(request, key) {
+    const items = []
+    let token
+    do {
+        const res = await request(token)
+        items.push(...(res[key] ?? []))
+        token = res.nextPageToken
+    } while (token)
+    return items
+}
+
+/** `list` split into pieces of at most `size` items. */
+export const chunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
