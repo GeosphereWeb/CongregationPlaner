@@ -131,7 +131,8 @@ class FirestoreRestUserRepositoryTest {
                 "city":{"stringValue":"Berlin"},
                 "emergencyContacts":{"arrayValue":{"values":[
                     {"mapValue":{"fields":{"name":{"stringValue":"Anna"},"relation":{"stringValue":"Ehefrau"},
-                        "phones":{"arrayValue":{"values":[{"stringValue":"0170 1"},{"stringValue":"030 2"}]}}}}},
+                        "phones":{"arrayValue":{"values":[{"stringValue":"0170 1"},{"stringValue":"030 2"}]}},
+                        "city":{"stringValue":"Potsdam"}}}},
                     {"mapValue":{"fields":{"name":{"stringValue":"Ben"}}}}]}}}}""",
         )
     }) { _, repository ->
@@ -156,7 +157,7 @@ class FirestoreRestUserRepositoryTest {
                 city = "Berlin",
                 // Missing fields of a contact are empty.
                 emergencyContacts = listOf(
-                    EmergencyContact("Anna", "Ehefrau", listOf("0170 1", "030 2")),
+                    EmergencyContact("Anna", "Ehefrau", listOf("0170 1", "030 2"), "Potsdam"),
                     EmergencyContact("Ben", "", emptyList()),
                 ),
             ),
@@ -365,7 +366,10 @@ class FirestoreRestUserRepositoryTest {
                 mobilePhone = "0170",
                 isSpeaker = true,
                 city = "Berlin",
-                emergencyContacts = listOf(EmergencyContact("Ben", "", listOf("030 2"))),
+                emergencyContacts = listOf(
+                    EmergencyContact("Ben", "", listOf("030 2")),
+                    EmergencyContact("Anna", "Ehefrau", listOf("0170 1"), city = "Potsdam"),
+                ),
             ),
         )
 
@@ -386,7 +390,10 @@ class FirestoreRestUserRepositoryTest {
             request.body.contains(
                 """"emergencyContacts":{"arrayValue":{"values":[{"mapValue":{"fields":""" +
                     """{"name":{"stringValue":"Ben"},""" +
-                    """"phones":{"arrayValue":{"values":[{"stringValue":"030 2"}]}}}}}]}}""",
+                    """"phones":{"arrayValue":{"values":[{"stringValue":"030 2"}]}}}}},""" +
+                    """{"mapValue":{"fields":{"name":{"stringValue":"Anna"},"relation":{"stringValue":"Ehefrau"},""" +
+                    """"phones":{"arrayValue":{"values":[{"stringValue":"0170 1"}]}},""" +
+                    """"city":{"stringValue":"Potsdam"}}}}]}}""",
             ),
         )
         assertFalse(request.body.contains("isSpeaker"))

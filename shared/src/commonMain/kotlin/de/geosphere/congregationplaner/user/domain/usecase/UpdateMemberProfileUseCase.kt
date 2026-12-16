@@ -90,11 +90,13 @@ private fun MemberProfile.cleaned(): MemberProfile = copy(
     city = city.trim(),
     emergencyContacts = emergencyContacts
         .map { contact ->
-            EmergencyContact(
+            val phones = contact.phones.map(::formatPhoneNumber).filter(String::isNotEmpty)
+            val formatted = contact.copy(
                 name = contact.name.trim(),
                 relation = contact.relation.trim(),
-                phones = contact.phones.map(::formatPhoneNumber).filter(String::isNotEmpty),
+                phones = phones,
             )
+            formatted.copy(city = contact.city.trim().ifEmpty { formatted.areaName.orEmpty() })
         }
         .filterNot { it.name.isEmpty() && it.relation.isEmpty() && it.phones.isEmpty() },
 )
@@ -113,4 +115,5 @@ private fun MemberProfile.addressError(): MemberProfileException? = when {
 
 private fun EmergencyContact.isValid(): Boolean = name.length <= MemberProfile.MAX_CONTACT_NAME_LENGTH &&
     relation.length <= MemberProfile.MAX_RELATION_LENGTH &&
+    city.length <= MemberProfile.MAX_CITY_LENGTH &&
     phones.all(MemberProfile::isValidPhone)

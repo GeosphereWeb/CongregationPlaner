@@ -167,6 +167,7 @@ private fun toDomain(document: DocumentSnapshot, congregation: CongregationRef):
                     name = contact["name"] as? String ?: "",
                     relation = contact["relation"] as? String ?: "",
                     phones = (contact["phones"] as? List<*>).orEmpty().filterIsInstance<String>(),
+                    city = contact["city"] as? String ?: "",
                 )
             },
         talkNumbers = (document.get("talkNumbers") as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() },
@@ -234,12 +235,13 @@ private fun MemberProfile.toFirestoreFields(): Map<String, Any?> = mapOf(
     "street" to street,
     "postalCode" to postalCode,
     "city" to city,
-    // Eine leere Beziehung wird weggelassen; die Rules erlauben sie nur als optionales Feld.
+    // Eine leere Beziehung oder ein leerer Ort wird weggelassen; die Rules erlauben sie nur als optionales Feld.
     "emergencyContacts" to emergencyContacts.map { contact ->
         buildMap {
             put("name", contact.name)
             if (contact.relation.isNotEmpty()) put("relation", contact.relation)
             put("phones", contact.phones)
+            if (contact.city.isNotEmpty()) put("city", contact.city)
         }
     },
 )

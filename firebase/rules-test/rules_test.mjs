@@ -437,13 +437,13 @@ await expect('Versammlungsadmin liest die Vorlagen eines Mitglieds', api('GET', 
 // ---------- Adresse und Notfallkontakte im Mitgliedsdokument (ADR-0016) ----------
 const ADDRESS_FIELDS = ['street', 'postalCode', 'city', 'emergencyContacts'];
 const phonesValue = (phones) => ({ arrayValue: { values: phones.map((stringValue) => ({ stringValue })) } });
-const emergency = (name, phone, relation, more = []) => ({ mapValue: { fields: { name: { stringValue: name }, phones: phonesValue([phone, ...more]), ...(relation === undefined ? {} : { relation: { stringValue: relation } }) } } });
+const emergency = (name, phone, relation, more = [], city = undefined) => ({ mapValue: { fields: { name: { stringValue: name }, phones: phonesValue([phone, ...more]), ...(relation === undefined ? {} : { relation: { stringValue: relation } }), ...(city === undefined ? {} : { city: { stringValue: city } }) } } });
 const addressBody = (contacts, extra = {}) => ({ fields: { street: { stringValue: 'Hauptstr. 1' }, postalCode: { stringValue: '10115' }, city: { stringValue: 'Berlin' }, emergencyContacts: { arrayValue: { values: contacts } }, ...extra } });
 const putAddress = (uid, body, token, fields = ADDRESS_FIELDS) => api('PATCH', ownName(uid, ...fields), body, token);
 await expect('Mitglied speichert eigene Adresse und Notfallkontakte', putAddress(plain.uid, addressBody([emergency('Anna Muster', '0170 1', 'Ehefrau'), emergency('Ben Muster', '030 2')]), plain.token), true);
 await expect('Notfallkontakt ist kein Eintrag mit Feldern', putAddress(plain.uid, addressBody([emergency('Anna Muster', '0170 1'), { stringValue: 'Ben Muster' }]), plain.token), false);
 // Worst case for the limit of 1000 expressions per request: everything at its maximum.
-const fullContacts = [1, 2, 3, 4, 5].map((i) => emergency(`Kontakt ${i}`, `0170 ${i}`, 'Ehefrau', [`030 ${i}`, `0201 ${i}`]));
+const fullContacts = [1, 2, 3, 4, 5].map((i) => emergency(`Kontakt ${i}`, `0170 ${i}`, 'Ehefrau', [`030 ${i}`, `0201 ${i}`], 'x'.repeat(100)));
 const fullExtras = { emails: { arrayValue: { values: ['a@b.de', 'c@d.de', 'e@f.de'].map((stringValue) => ({ stringValue })) } }, mobilePhone: { stringValue: '0170 123456' }, landlinePhone: { stringValue: '030 123456' } };
 const fullFields = [...ADDRESS_FIELDS, 'emails', 'mobilePhone', 'landlinePhone'];
 await expect('Mitglied speichert fünf Notfallkontakte mit je drei Nummern', putAddress(plain.uid, addressBody(fullContacts, fullExtras), plain.token, fullFields), true);
@@ -453,6 +453,13 @@ await expect('Notfallkontakt ohne Telefon', putAddress(plain.uid, addressBody([{
 await expect('Notfallkontakt mit drei Telefonnummern', putAddress(plain.uid, addressBody([emergency('Anna', '0170 1', 'Ehefrau', ['030 2', '0201 3'])]), plain.token), true);
 await expect('Notfallkontakt mit vier Telefonnummern', putAddress(plain.uid, addressBody([emergency('Anna', '0170 1', undefined, ['030 2', '0201 3', '089 4'])]), plain.token), false);
 await expect('Notfallkontakt mit leerer Telefonliste', putAddress(plain.uid, addressBody([{ mapValue: { fields: { name: { stringValue: 'Anna' }, phones: phonesValue([]) } } }]), plain.token), false);
+await expect('Notfallkontakt mit Ort', putAddress(plain.uid, addressBody([emergency('Anna', '0170 1', 'Ehefrau', [], 'Potsdam')]), plain.token), true);
+await expect('Notfallkontakt mit zu langem Ort', putAddress(plain.uid, addressBody([emergency('Anna', '0170 1', 'Ehefrau', [], 'x'.repeat(101))]), plain.token), false);
+await expect('Notfallkontakt mit Beziehung von 50 Zeichen', putAddress(plain.uid, addressBody([emergency('Anna', '0170 1', 'x'.repeat(50))]), plain.token), true);
+await expect('Notfallkontakt mit zu langer Beziehung', putAddress(plain.uid, addressBody([emergency('Anna', '0170 1', 'x'.repeat(51))]), plain.token), false);
+const emergencyRaw = (extra) => ({ mapValue: { fields: { name: { stringValue: 'Anna' }, phones: phonesValue(['0170 1']), ...extra } } });
+await expect('Notfallkontakt mit Ort ohne Text', putAddress(plain.uid, addressBody([emergencyRaw({ city: { integerValue: '1' } })]), plain.token), false);
+await expect('Notfallkontakt mit Beziehung ohne Text', putAddress(plain.uid, addressBody([emergencyRaw({ relation: { integerValue: '1' } })]), plain.token), false);
 await expect('Notfallkontakt ohne Namen', putAddress(plain.uid, addressBody([emergency('', '0170')]), plain.token), false);
 await expect('Notfallkontakt mit Zusatzfeld', putAddress(plain.uid, addressBody([{ mapValue: { fields: { name: { stringValue: 'Anna' }, phones: phonesValue(['0170']), email: { stringValue: 'a@b.de' } } } }]), plain.token), false);
 await expect('Mitglied speichert ein unbekanntes Feld', putAddress(plain.uid, addressBody([], { iban: { stringValue: 'DE00' } }), plain.token, [...ADDRESS_FIELDS, 'iban']), false);

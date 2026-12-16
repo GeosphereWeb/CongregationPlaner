@@ -140,7 +140,12 @@ class FirestoreUserRepositoryTest {
                     "city" to "Berlin",
                     // Entries that are no map are skipped; a missing relation is empty.
                     "emergencyContacts" to listOf(
-                        mapOf("name" to "Anna", "relation" to "Ehefrau", "phones" to listOf("0170 1", 7)),
+                        mapOf(
+                            "name" to "Anna",
+                            "relation" to "Ehefrau",
+                            "phones" to listOf("0170 1", 7),
+                            "city" to "Potsdam",
+                        ),
                         "kaputt",
                         mapOf("name" to "Ben", "phones" to listOf("030 2")),
                     ),
@@ -170,7 +175,7 @@ class FirestoreUserRepositoryTest {
                 postalCode = "10115",
                 city = "Berlin",
                 emergencyContacts = listOf(
-                    EmergencyContact("Anna", "Ehefrau", listOf("0170 1")),
+                    EmergencyContact("Anna", "Ehefrau", listOf("0170 1"), "Potsdam"),
                     EmergencyContact("Ben", "", listOf("030 2")),
                 ),
             ),
@@ -259,7 +264,7 @@ class FirestoreUserRepositoryTest {
             landlinePhone = "030 1",
             city = "Berlin",
             emergencyContacts = listOf(
-                EmergencyContact("Anna", "Ehefrau", listOf("0171")),
+                EmergencyContact("Anna", "Ehefrau", listOf("0171"), "Potsdam"),
                 EmergencyContact("Ben", "", listOf("030 2")),
             ),
         )
@@ -276,9 +281,9 @@ class FirestoreUserRepositoryTest {
                 "street" to "",
                 "postalCode" to "",
                 "city" to "Berlin",
-                // An empty relation is left out; the rules allow it only as an optional field.
+                // An empty relation or city is left out; the rules allow it only as an optional field.
                 "emergencyContacts" to listOf(
-                    mapOf("name" to "Anna", "relation" to "Ehefrau", "phones" to listOf("0171")),
+                    mapOf("name" to "Anna", "relation" to "Ehefrau", "phones" to listOf("0171"), "city" to "Potsdam"),
                     mapOf("name" to "Ben", "phones" to listOf("030 2")),
                 ),
             ),

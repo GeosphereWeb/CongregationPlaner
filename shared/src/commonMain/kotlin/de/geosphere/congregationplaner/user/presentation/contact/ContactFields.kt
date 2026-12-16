@@ -203,18 +203,18 @@ private fun EmergencyContactCard(
                 outlined = false,
             )
         }
-        // Nur zum Lesen: der Ortsnetzname zur ersten Festnetznummer, nicht gespeichert.
         OutlinedTextField(
-            value = contact.areaName.orEmpty(),
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("Ort (aus der Festnetznummer)") },
-            supportingText = if (contact.areaName == null) {
-                { Text("Erscheint, sobald eine Festnetznummer eingetragen ist.") }
+            value = contact.city,
+            onValueChange = { onChange(contact.copy(city = it)) },
+            label = { Text("Ort (optional)") },
+            placeholder = contact.areaName?.let { suggestion -> { Text(suggestion) } },
+            supportingText = if (contact.areaName != null && contact.city.isEmpty()) {
+                { Text("Leer lassen übernimmt den Ort aus der Festnetznummer.") }
             } else {
                 null
             },
             singleLine = true,
+            enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -282,7 +282,11 @@ private fun ContactFieldsPreview() = PreviewThemeWrapper {
                 street = "Hauptstraße 1",
                 postalCode = "12345",
                 city = "Musterstadt",
-                emergencyContacts = listOf(EmergencyContact("Erika Muster", "Ehefrau", listOf("0171 7654321"))),
+                emergencyContacts = listOf(
+                    EmergencyContact("Erika Muster", "Ehefrau", listOf("0171 7654321")),
+                    EmergencyContact("Karl Muster", "Bruder", listOf("030 1234567"), city = "Potsdam"),
+                    EmergencyContact("Lara Muster", "Schwester", listOf("0201 123456")),
+                ),
             ),
             enabled = true,
             onChange = {},

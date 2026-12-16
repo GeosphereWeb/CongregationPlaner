@@ -23,6 +23,7 @@ class MemberProfileLimitsTest {
                     tooLong(MemberProfile.MAX_CONTACT_NAME_LENGTH),
                     tooLong(MemberProfile.MAX_RELATION_LENGTH),
                     listOf(tooLong(MemberProfile.MAX_PHONE_LENGTH)),
+                    tooLong(MemberProfile.MAX_CITY_LENGTH),
                 ),
             ),
         )
@@ -40,6 +41,7 @@ class MemberProfileLimitsTest {
         assertEquals(MemberProfile.MAX_CONTACT_NAME_LENGTH, contact.name.length)
         assertEquals(MemberProfile.MAX_RELATION_LENGTH, contact.relation.length)
         assertEquals(MemberProfile.MAX_PHONE_LENGTH, contact.phones.single().length)
+        assertEquals(MemberProfile.MAX_CITY_LENGTH, contact.city.length)
     }
 
     @Test
