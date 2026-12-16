@@ -16,6 +16,7 @@ internal fun MemberProfile.withinInputLimits(): MemberProfile = copy(
             name = contact.name.take(MemberProfile.MAX_CONTACT_NAME_LENGTH),
             relation = contact.relation.take(MemberProfile.MAX_RELATION_LENGTH),
             phones = contact.phones.map { it.take(MemberProfile.MAX_PHONE_LENGTH) },
+            city = contact.city.take(MemberProfile.MAX_CITY_LENGTH),
         )
     },
 )

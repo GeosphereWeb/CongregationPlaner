@@ -182,6 +182,7 @@ internal class FirestoreRestUserRepository(
                         name = contact.optionalStringField("name").orEmpty(),
                         relation = contact.optionalStringField("relation").orEmpty(),
                         phones = contact.stringArrayField("phones").filterNotNull(),
+                        city = contact.optionalStringField("city").orEmpty(),
                     )
                 }
             }
@@ -262,13 +263,14 @@ private fun MemberProfile.fields(): JsonObject = JsonObject().apply {
     add("street", firestoreString(street))
     add("postalCode", firestoreString(postalCode))
     add("city", firestoreString(city))
-    // Eine leere Beziehung wird weggelassen; die Rules erlauben sie nur als optionales Feld.
+    // Eine leere Beziehung oder ein leerer Ort wird weggelassen; die Rules erlauben sie nur als optionales Feld.
     val contacts = JsonArray().apply {
         emergencyContacts.forEach { contact ->
             val fields = JsonObject().apply {
                 add("name", firestoreString(contact.name))
                 if (contact.relation.isNotEmpty()) add("relation", firestoreString(contact.relation))
                 add("phones", firestoreStringArray(contact.phones))
+                if (contact.city.isNotEmpty()) add("city", firestoreString(contact.city))
             }
             add(JsonObject().apply { add("mapValue", JsonObject().apply { add("fields", fields) }) })
         }

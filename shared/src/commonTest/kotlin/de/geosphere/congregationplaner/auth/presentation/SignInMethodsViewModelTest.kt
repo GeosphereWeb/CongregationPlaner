@@ -51,8 +51,8 @@ class SignInMethodsViewModelTest {
 
         assertEquals(
             listOf(
-                SignInMethodRow("E-Mail und Passwort", linked = false, status = "nicht verknüpft"),
-                SignInMethodRow("Google", linked = true, status = "verknüpft"),
+                SignInMethodRow(GOOGLE, "Google", linked = true, status = "verknüpft"),
+                SignInMethodRow(PASSWORD, "E-Mail und Passwort", linked = false, status = "nicht verknüpft"),
             ),
             viewModel().uiState.value.rows,
         )

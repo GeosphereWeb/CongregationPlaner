@@ -60,7 +60,7 @@ rules_version = '2';
 //   - emails: list (<= 3) of string (an e-mail address, <= 254 chars): further addresses besides the sign-in `email`
 //   - street (<= 100 chars), postalCode (<= 10 chars), city (<= 100 chars): string
 //   - emergencyContacts: list (<= 5) of maps {name: string (1..100), relation: string (<= 50, optional),
-//     phones: list (1..3) of string; the app checks each number like mobilePhone}
+//     city: string (<= 100, optional), phones: list (1..3) of string; the app checks each number like mobilePhone}
 //
 // Collection: region/.../congregation/{congId}/talkSchedule
 // Document ID: the date as yyyy-MM-dd (one day of the weekend meeting; the weekday
@@ -714,12 +714,15 @@ service cloud.firestore {
 
     // Only the shape is checked; the content of the numbers is validated by the app (like talkNumbers), because
     // checking every number does not fit into the limit of 1000 expressions per request.
+    // relation and city use matches() (a non-string fails there) because that costs fewer expressions than
+    // isShortString and the worst case of five full contacts is at the limit.
     function isValidEmergencyContact(contact) {
       let name = contact.get('name', null);
       let phones = contact.get('phones', null);
-      return contact.keys().hasOnly(['name', 'relation', 'phones']) &&
+      return contact.keys().hasOnly(['name', 'relation', 'phones', 'city']) &&
         name is string && name.size() >= 1 && name.size() <= 100 &&
-        isShortString(contact.get('relation', ''), 50) &&
+        contact.get('relation', '').matches('(?s).{0,50}') &&
+        contact.get('city', '').matches('(?s).{0,100}') &&
         phones is list && phones.size() >= 1 && phones.size() <= 3;
     }
 

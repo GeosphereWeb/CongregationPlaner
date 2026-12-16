@@ -421,8 +421,37 @@ class MemberUseCasesTest {
 
         assertEquals("Hauptstr. 1, 10115, Berlin", listOf(saved.street, saved.postalCode, saved.city).joinToString())
         val contact = saved.emergencyContacts.single()
-        assertEquals(EmergencyContact("Anna Muster", "Ehefrau", listOf("0170 1234567", "0201 123456")), contact)
+        assertEquals(
+            EmergencyContact("Anna Muster", "Ehefrau", listOf("0170 1234567", "0201 123456"), "Essen"),
+            contact,
+        )
         assertEquals("Essen", contact.areaName)
+    }
+
+    @Test
+    fun `normalized keeps a typed city and fills an empty one from the landline`() = runBlocking {
+        val repository = FakeUserRepository()
+        val member = AppUser(uid = "1", approved = true, congregation = testCongregation)
+        val useCase = UpdateOwnProfileUseCase(repository)
+        val landline = EmergencyContact("Anna", "", listOf("030 1234567"))
+        suspend fun savedContact(contact: EmergencyContact) =
+            useCase(member, named(emergencyContacts = listOf(contact))).getOrThrow().profile.emergencyContacts.single()
+
+        assertEquals("Potsdam", savedContact(landline.copy(city = "  Potsdam ")).city)
+        assertEquals(landline.areaName, savedContact(landline).city)
+        assertEquals("Berlin", savedContact(landline).city)
+        assertEquals("", savedContact(EmergencyContact("Anna", "", listOf("0170 1234567"))).city)
+    }
+
+    @Test
+    fun `rejects an emergency contact city longer than 100`(): Unit = runBlocking {
+        val repository = FakeUserRepository()
+        val member = AppUser(uid = "1", approved = true, congregation = testCongregation)
+        val contact = EmergencyContact("Anna", "", listOf("0170"), city = "x".repeat(101))
+
+        val result = UpdateOwnProfileUseCase(repository)(member, named(emergencyContacts = listOf(contact)))
+
+        assertIs<MemberProfileException.InvalidContact>(result.exceptionOrNull())
     }
 
     @Test

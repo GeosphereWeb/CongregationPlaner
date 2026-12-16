@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 
 /** One line of the „Anmeldung“ tab: a sign-in method and whether it is linked. */
 data class SignInMethodRow(
+    val method: SignInMethod,
     val label: String,
     val linked: Boolean,
     val status: String = if (linked) "verknüpft" else "nicht verknüpft",
@@ -47,9 +48,13 @@ data class SignInMethodsUiState(
     /** The repeated password is filled in and matches. */
     val passwordConfirmed: Boolean get() = passwordConfirmation.isNotEmpty() && passwordConfirmation == password
 
+    // Display order (Google first); the enum order stays unchanged.
     val rows: List<SignInMethodRow>
-        get() = options?.let { loaded -> SignInMethod.entries.map { SignInMethodRow(it.label, it in loaded.linked) } }
-            .orEmpty()
+        get() = options?.let { loaded ->
+            listOf(SignInMethod.GOOGLE, SignInMethod.PASSWORD).map { method ->
+                SignInMethodRow(method, method.label, method in loaded.linked)
+            }
+        }.orEmpty()
 }
 
 val SignInMethod.label: String
