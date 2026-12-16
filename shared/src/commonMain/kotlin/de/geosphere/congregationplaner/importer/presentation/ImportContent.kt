@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -15,9 +17,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ic_cp_tray_arrow_down
 import de.geosphere.congregationplaner.importer.di.ImportGraph
 import de.geosphere.congregationplaner.importer.domain.export.ExportKind
 import de.geosphere.congregationplaner.importer.domain.model.ImportError
@@ -34,6 +39,8 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 internal data class ImportActions(
     val onChoose: (ImportSource) -> Unit = {},
@@ -73,9 +80,17 @@ fun ImportSection(currentUser: AppUser, modifier: Modifier = Modifier) {
 }
 
 @Composable
+internal fun IconHeading(icon: DrawableResource, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(text, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+@Composable
 internal fun ImportContent(state: ImportUiState, actions: ImportActions, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Import aus Excel", style = MaterialTheme.typography.titleSmall)
+        IconHeading(Res.drawable.ic_cp_tray_arrow_down, "Import aus Excel")
         Text(
             "Wähle eine Excel-Datei aus dem alten Planungstool oder einem Export. Vor dem Schreiben siehst du, " +
                 "was passiert.",
@@ -100,7 +115,7 @@ internal fun ImportContent(state: ImportUiState, actions: ImportActions, modifie
                 onClick = { actions.onChoose(source) },
                 enabled = !state.isBusy && state.pending == null,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("${source.label} (${source.fileHint})") }
+            ) { Text(source.buttonLabel) }
         }
         if (state.canExportTalkCatalog) {
             OutlinedButton(

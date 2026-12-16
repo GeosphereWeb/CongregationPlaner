@@ -18,6 +18,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ic_cp_square_arrow_up
 import de.geosphere.congregationplaner.importer.di.ImportGraph
 import de.geosphere.congregationplaner.importer.domain.export.ExportKind
 import de.geosphere.congregationplaner.importer.domain.usecase.ImportSource
@@ -78,7 +80,7 @@ internal fun TalkImportExportContent(
 @Composable
 private fun ExportSection(state: ImportUiState, actions: ImportActions, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Export als Excel", style = MaterialTheme.typography.titleSmall)
+        IconHeading(Res.drawable.ic_cp_square_arrow_up, "Export als Excel")
         Text(
             "Die Datei hat dieselben Spalten wie der Import; du kannst sie bearbeiten und wieder importieren.",
             style = MaterialTheme.typography.bodySmall,

@@ -252,7 +252,7 @@ class ImportViewModelTest {
         val model = viewModel(source).apply { onCurrentUserChanged(planner, ImportArea.TALK_PLANNING, today) }
 
         assertEquals(
-            listOf("Wochenplan 2026", "Wochenplan 2027", "Rednerliste"),
+            listOf("Vortragsplanung 2026", "Vortragsplanung 2027", "Rednerliste"),
             model.uiState.value.exportOptions.map { it.label },
         )
         model.export(ExportKind.SCHEDULE, 2027)

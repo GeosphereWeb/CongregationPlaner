@@ -14,6 +14,7 @@ import kotlinx.datetime.LocalDate
 data class CongregationTalkRow(
     val number: Int,
     val title: String,
+    val heading: String,
     val availableInCountry: Boolean,
     val pause: TalkPause?,
     val supporting: String?,
@@ -29,9 +30,11 @@ fun congregationTalkRows(talks: List<Talk>, today: LocalDate, query: String): Li
         .map { talk ->
             val inCountry = talk.isListedOn(today)
             val countryText = talk.pause?.let { "Land: ${it.text()}" }
+            val title = talk.titleOn(today)
             CongregationTalkRow(
                 number = talk.number,
-                title = talk.titleOn(today),
+                title = title,
+                heading = "${talk.number} – $title",
                 availableInCountry = inCountry,
                 pause = talk.congregationPause,
                 supporting = if (inCountry) talk.congregationPause?.text() ?: countryText else countryText,
