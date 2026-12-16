@@ -64,6 +64,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.button.SpeedDialFab
+import de.geosphere.congregationplaner.ui.button.SpeedDialFabEdgePadding
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
 import de.geosphere.congregationplaner.ui.card.DateBadge
 import de.geosphere.congregationplaner.ui.chip.StatusTone
@@ -356,7 +357,7 @@ internal fun TalkScheduleContent(
                                     ),
                                     contentDescription = "Termine anlegen",
                                     enabled = !state.isSaving,
-                                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                                    modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding),
                                 )
                             }
                         }

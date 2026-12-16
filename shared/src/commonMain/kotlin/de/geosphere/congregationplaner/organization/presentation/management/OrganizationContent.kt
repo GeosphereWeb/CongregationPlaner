@@ -46,6 +46,7 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.button.AddFab
 import de.geosphere.congregationplaner.ui.button.FabClearance
+import de.geosphere.congregationplaner.ui.button.SpeedDialFabEdgePadding
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
@@ -222,7 +223,7 @@ internal fun OrganizationContent(
             AddFab(
                 onClick = actions.onCreate,
                 contentDescription = "${level.label} hinzufügen",
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding * 2),
                 enabled = !state.isLoading && !isBusy,
             )
         }

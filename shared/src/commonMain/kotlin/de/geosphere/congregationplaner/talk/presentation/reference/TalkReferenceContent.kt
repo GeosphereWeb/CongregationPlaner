@@ -52,6 +52,7 @@ import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.appbar.NightTabRow
 import de.geosphere.congregationplaner.ui.button.AddFab
 import de.geosphere.congregationplaner.ui.button.FabClearance
+import de.geosphere.congregationplaner.ui.button.SpeedDialFabEdgePadding
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.common.LoadingState
@@ -234,7 +235,7 @@ internal fun ReferenceListDetail(
             AddFab(
                 onClick = onCreate,
                 contentDescription = createLabel,
-                modifier = Modifier.align(Alignment.BottomEnd),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding),
                 enabled = !state.isSaving,
             )
         }

@@ -46,6 +46,7 @@ import de.geosphere.congregationplaner.ui.button.DangerButton
 import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.button.SpeedDialFab
+import de.geosphere.congregationplaner.ui.button.SpeedDialFabEdgePadding
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.common.ErrorBanner
@@ -249,7 +250,7 @@ internal fun UserManagementContent(
                                 ),
                                 contentDescription = "Mitglieder hinzufügen",
                                 enabled = !state.isSaving,
-                                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding),
                             )
                         }
                     }

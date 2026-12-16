@@ -26,6 +26,12 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 /** Platz unter dem letzten Listeneintrag, damit der [SpeedDialFab] ihn nicht verdeckt (FAB 56 dp + 2 × 16 dp Rand). */
 val FabClearance = 88.dp
 
+/**
+ * Abstand eines FABs zum Panel, das selbst 16 dp Rand hat; zusammen 32 dp wie in der Wochenplanung. Liegt der FAB
+ * außerhalb eines solchen Panels, ist er doppelt so groß zu wählen.
+ */
+val SpeedDialFabEdgePadding = 16.dp
+
 /** Ein beschrifteter Knopf im Menü des [SpeedDialFab]. */
 data class SpeedDialItem(val label: String, val onClick: () -> Unit)
 
