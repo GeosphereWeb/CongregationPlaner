@@ -33,6 +33,7 @@ import de.geosphere.congregationplaner.talk.presentation.picker.label
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.AddFab
+import de.geosphere.congregationplaner.ui.button.SpeedDialFabEdgePadding
 import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.common.NoPermissionState
@@ -204,7 +205,7 @@ internal fun ExternalDirectoryContent(
             AddFab(
                 onClick = { actions.add(addAction) },
                 contentDescription = addAction.target.label,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding * 2),
                 enabled = !state.isLoading && !isBusy,
             )
         }

@@ -29,6 +29,7 @@ import de.geosphere.congregationplaner.theming.AppTheme
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.AddFab
+import de.geosphere.congregationplaner.ui.button.SpeedDialFabEdgePadding
 import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
@@ -115,7 +116,7 @@ internal fun CongregationMetadataContent(
             AddFab(
                 onClick = actions.onCreate,
                 contentDescription = "Versammlung hinzufügen",
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding * 2),
                 enabled = !state.isLoading && !isBusy,
             )
         }
