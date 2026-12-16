@@ -28,6 +28,13 @@ class CongregationTalkRowTest {
     }
 
     @Test
+    fun `heading joins the number and today's title`() {
+        val row = congregationTalkRows(listOf(Talk(12, "Gottes Wort ist lebendig")), today, "").single()
+
+        assertEquals("12 – Gottes Wort ist lebendig", row.heading)
+    }
+
+    @Test
     fun `a paused talk shows its period`() {
         val row = congregationTalkRows(talks, today, "13").single()
 
