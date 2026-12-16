@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.first
 
 /** What the talk planner can export; the file names match the import hints, so a file goes back in unchanged. */
 enum class ExportKind(val label: String) {
-    SCHEDULE("Wochenplan"),
+    SCHEDULE("Vortragsplanung"),
     SPEAKERS("Rednerliste"),
 }
 

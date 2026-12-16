@@ -194,4 +194,11 @@ class PrepareImportUseCaseTest {
             ImportReport(1, 2, 3, listOf("x")).description,
         )
     }
+
+    @Test
+    fun `import buttons show the file name only for the admin sources`() {
+        assertEquals("Rednerliste", ImportSource.SPEAKERS.buttonLabel)
+        assertEquals("Vortragsplanung", ImportSource.SCHEDULE.buttonLabel)
+        assertEquals("Wochenereignisse (tblWochenereignis.xlsx)", ImportSource.WEEK_EVENTS.buttonLabel)
+    }
 }

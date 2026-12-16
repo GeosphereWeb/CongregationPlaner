@@ -44,6 +44,10 @@ enum class ImportSource(val label: String, val fileHint: String, val needsGlobal
     TALK_CATALOG("Vortragsliste", "Export_tblVortaege.xlsx", needsGlobalAdmin = true),
     SPEAKERS("Rednerliste", "Export_Kreis-Versl-Redner-Vortraege.xlsx", needsGlobalAdmin = false),
     SCHEDULE("Vortragsplanung", "Export_Vortragsplanung.xlsx", needsGlobalAdmin = false),
+    ;
+
+    /** The file name is only shown where it helps: the admin sources come from the old tool. */
+    val buttonLabel: String get() = if (needsGlobalAdmin) "$label ($fileHint)" else label
 }
 
 /** One line of the preview: how many entries of a kind will be created, updated or left alone. */
