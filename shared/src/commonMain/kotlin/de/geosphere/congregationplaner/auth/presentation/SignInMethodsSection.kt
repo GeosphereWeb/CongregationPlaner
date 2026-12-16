@@ -84,20 +84,20 @@ private fun SignInMethodsContent(
                     color = if (row.linked) NightColors.Lavender else NightColors.OnBackgroundMuted,
                 )
             }
-        }
-        if (state.canLinkGoogle) {
-            SecondaryButton(
-                text = "Google verknüpfen",
-                onClick = actions.onLinkGoogle,
-                enabled = !state.isBusy,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (state.canSetPassword) {
-            PasswordFields(state, actions)
-        }
-        if (state.canChangePassword) {
-            ChangePasswordFields(state, actions)
+            when (row.method) {
+                GOOGLE -> if (state.canLinkGoogle) {
+                    SecondaryButton(
+                        text = "Google verknüpfen",
+                        onClick = actions.onLinkGoogle,
+                        enabled = !state.isBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                PASSWORD -> {
+                    if (state.canSetPassword) PasswordFields(state, actions)
+                    if (state.canChangePassword) ChangePasswordFields(state, actions)
+                }
+            }
         }
         state.message?.let { message ->
             Text(
