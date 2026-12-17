@@ -256,6 +256,7 @@ service cloud.firestore {
         existsAfter(congPath) &&
         getAfter(congPath).data.createdBy == uid &&
         data.get('approved', null) == true &&
+        data.get('demo', null) == false &&
         data.get('roles', []) == ['CONGREGATION_ADMIN'] &&
         data.get('email', null) == request.auth.token.get('email', null) &&
         data.get('hasAccount', null) == true &&
@@ -299,6 +300,24 @@ service cloud.firestore {
 
     // Planners of exactly this congregation: approved members with the role TALK_PLANNER. The role CONGREGATION_ADMIN
     // alone does not grant it, and global admins have no access (ADR-0013).
+    // Demo mode (CP-264, ADR-0051): the member reads like with their roles, but may not write anything in this
+    // congregation. Every write rule below the congregation document checks it.
+    function isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) {
+      let memberPath = /databases/$(database)/documents/region/$(regionId)/subregion/$(subregionId)/branch/$(branchId)/country/$(countryId)/circuit/$(circuitId)/congregation/$(congId)/members/$(request.auth.uid);
+      return exists(memberPath) && get(memberPath).data.get('demo', false) == true;
+    }
+
+    // A congregation admin who is not in demo mode; one lookup instead of isCongregationAdmin and isDemoMember, so the
+    // member update stays below the limit of 1000 expressions.
+    function isWritingCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) {
+      let memberPath = /databases/$(database)/documents/region/$(regionId)/subregion/$(subregionId)/branch/$(branchId)/country/$(countryId)/circuit/$(circuitId)/congregation/$(congId)/members/$(request.auth.uid);
+      let member = get(memberPath).data;
+      return exists(memberPath) &&
+        member.approved == true &&
+        hasRole(member, 'CONGREGATION_ADMIN') &&
+        member.get('demo', false) == false;
+    }
+
     function isApprovedMember(regionId, subregionId, branchId, countryId, circuitId, congId) {
       let memberPath = /databases/$(database)/documents/region/$(regionId)/subregion/$(subregionId)/branch/$(branchId)/country/$(countryId)/circuit/$(circuitId)/congregation/$(congId)/members/$(request.auth.uid);
       return isAuthenticated() &&
@@ -758,7 +777,7 @@ service cloud.firestore {
     }
 
     function accessFields() {
-      return ['approved'].concat(roleFields());
+      return ['approved', 'demo'].concat(roleFields());
     }
 
     // The fields a member maintains in the own document.
@@ -816,14 +835,14 @@ service cloud.firestore {
 
     // Persons without an account never get access to the app.
     function hasNoAccess(data) {
-      return data.approved == false && data.roles.size() == 0;
+      return data.approved == false && data.roles.size() == 0 && data.demo == false;
     }
 
     // Validator for every member document after create or update.
     function isValidMember(data) {
-      return data.keys().hasOnly(['email', 'displayName', 'approved', 'hasAccount'].concat(roleFields())
+      return data.keys().hasOnly(['email', 'displayName', 'approved', 'hasAccount', 'demo'].concat(roleFields())
           .concat(profileFields())) &&
-        data.keys().hasAll(['email', 'displayName', 'approved', 'hasAccount'].concat(roleFields())
+        data.keys().hasAll(['email', 'displayName', 'approved', 'hasAccount', 'demo'].concat(roleFields())
           .concat(profileFields())) &&
         isNullableString(data.email, 320) &&
         isNullableString(data.displayName, 200) &&
@@ -844,6 +863,7 @@ service cloud.firestore {
         exists(congregationDocPath(regionId, subregionId, branchId, countryId, circuitId, congId)) &&
         data.get('approved', null) == false &&
         data.get('roles', []).size() == 0 &&
+        data.get('demo', null) == false &&
         data.get('email', null) == request.auth.token.get('email', null) &&
         data.get('hasAccount', null) == true &&
         hasDefaultProfile(data) &&
@@ -966,17 +986,17 @@ service cloud.firestore {
                 allow read: if true;
                 // Every signed-in user with a confirmed e-mail address may create a congregation (and becomes its admin);
                 // global admins always may.
-                allow create: if (isGlobalAdmin() || isVerifiedEmail()) &&
+                allow create: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && ((isGlobalAdmin() || isVerifiedEmail()) &&
                   exists(circuitDocPath(regionId, subregionId, branchId, countryId, circuitId)) &&
                   !exists(deletedCongregationPath(regionId, subregionId, branchId, countryId, circuitId, congId)) &&
-                  isValidNewCongregation(regionId, subregionId, branchId, countryId, circuitId, congId, request.resource.data);
+                  isValidNewCongregation(regionId, subregionId, branchId, countryId, circuitId, congId, request.resource.data));
                 // The name document goes with the congregation, and the tombstone is written in the same batch.
-                allow delete: if isGlobalAdmin() &&
+                allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isGlobalAdmin() &&
                   !existsAfter(congregationNamePath(regionId, subregionId, branchId, countryId, circuitId, congregationNameKey(resource.data.name))) &&
-                  existsAfter(deletedCongregationPath(regionId, subregionId, branchId, countryId, circuitId, congId));
+                  existsAfter(deletedCongregationPath(regionId, subregionId, branchId, countryId, circuitId, congId)));
                 // Global admins may change the name only; the congregation admin may also change the meeting times of
                 // exactly this congregation (ADR-0013).
-                allow update: if keepsNameDocument(regionId, subregionId, branchId, countryId, circuitId, congId) && (
+                allow update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (keepsNameDocument(regionId, subregionId, branchId, countryId, circuitId, congId) && (
                   (isGlobalAdmin() &&
                     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])) || (
                   isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
@@ -984,7 +1004,7 @@ service cloud.firestore {
                     'name', 'midweek_meeting_time', 'midweek_meeting_weekday',
                     'weekend_meeting_time', 'weekend_meeting_weekday', 'yearly_meeting_times', 'event_horizon']) &&
                   isValidMeetingTimes(request.resource.data)
-                ));
+                )));
 
                 // ---------------------------------------------------------
                 // Members of a congregation
@@ -997,37 +1017,42 @@ service cloud.firestore {
 
                   allow list: if canViewMembers(regionId, subregionId, branchId, countryId, circuitId, congId);
 
-                  allow create: if isValidSelfRegistration(regionId, subregionId, branchId, countryId, circuitId, congId, uid) ||
+                  allow create: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isValidSelfRegistration(regionId, subregionId, branchId, countryId, circuitId, congId, uid) ||
                     isValidMemberWithoutAccount(regionId, subregionId, branchId, countryId, circuitId, congId) ||
-                    isFirstAdminOfNewCongregation(regionId, subregionId, branchId, countryId, circuitId, congId, uid);
+                    isFirstAdminOfNewCongregation(regionId, subregionId, branchId, countryId, circuitId, congId, uid));
 
                   // Admins maintain profiles and roles of every member. In their own document they may change the
                   // roles but neither the approval nor remove their own admin role,
                   // so nobody locks themselves out. The approval of others is set here too.
                   // Every member may change the own contact fields (ownFields(), nothing else).
+                  // Demo mode (ADR-0051): in the own document `resource.data` already tells it, which keeps the
+                  // rule below the limit of 1000 expressions for the largest profiles.
                   allow update: if isAuthenticated() &&
-                    ((isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
-                      (request.auth.uid == uid
-                        ? (onlyFieldsChanged(profileFields().concat(roleFields())) && keepsOwnAdminRole())
-                        : onlyFieldsChanged(accessFields().concat(profileFields())))) ||
-                     (request.auth.uid == uid && onlyFieldsChanged(ownFields()))) &&
+                    (request.auth.uid == uid
+                      ? (resource.data.get('demo', false) == false &&
+                        ((isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                          onlyFieldsChanged(profileFields().concat(roleFields())) && keepsOwnAdminRole()) ||
+                         onlyFieldsChanged(ownFields())))
+                      : (isWritingCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                        onlyFieldsChanged(accessFields().concat(profileFields())) &&
+                        request.resource.data.demo is bool)) &&
                     isValidMember(request.resource.data);
 
                   // A member may leave, but an admin may not delete the own document: the congregation would be
                   // left without an admin (another admin may remove them).
-                  allow delete: if isAuthenticated() && (
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isAuthenticated() && (
                     (request.auth.uid == uid && !hasRole(resource.data, 'CONGREGATION_ADMIN')) ||
                     (request.auth.uid != uid && isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId))
-                  );
+                  ));
 
                   // Personal settings of the member, only for the member: `messageTemplates` holds the WhatsApp
                   // texts {templates: list (1..10) of {name (1..40), text (1..1000)}}; the first one is the default.
                   match /settings/{settingId} {
                     allow read, delete: if isAuthenticated() && request.auth.uid == uid;
-                    allow create, update: if isAuthenticated() && request.auth.uid == uid &&
+                    allow create, update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isAuthenticated() && request.auth.uid == uid &&
                       settingId == 'messageTemplates' &&
                       request.resource.data.keys().hasOnly(['templates']) &&
-                      isValidMessageTemplates(request.resource.data.get('templates', null));
+                      isValidMessageTemplates(request.resource.data.get('templates', null)));
                   }
                 }
 
@@ -1038,13 +1063,13 @@ service cloud.firestore {
                 match /adminContacts/{uid} {
                   allow read: if canReadAdminContacts(regionId, subregionId, branchId, countryId, circuitId, congId);
 
-                  allow create, update: if isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                  allow create, update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
                     isValidAdminContact(request.resource.data) &&
-                    mirrorsAdminMember(/databases/$(database)/documents/region/$(regionId)/subregion/$(subregionId)/branch/$(branchId)/country/$(countryId)/circuit/$(circuitId)/congregation/$(congId)/members/$(uid), request.resource.data);
+                    mirrorsAdminMember(/databases/$(database)/documents/region/$(regionId)/subregion/$(subregionId)/branch/$(branchId)/country/$(countryId)/circuit/$(circuitId)/congregation/$(congId)/members/$(uid), request.resource.data));
 
                   // Admins maintain contacts; everybody may drop their own (e.g. after leaving the congregation).
-                  allow delete: if isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) ||
-                    (isAuthenticated() && request.auth.uid == uid);
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) ||
+                    (isAuthenticated() && request.auth.uid == uid));
                 }
 
                 // ---------------------------------------------------------
@@ -1055,22 +1080,22 @@ service cloud.firestore {
                   allow read: if canViewTalkPlanning(regionId, subregionId, branchId, countryId, circuitId, congId) ||
                     (isApprovedMember(regionId, subregionId, branchId, countryId, circuitId, congId) &&
                       resource.data.get('weekEventId', null) != null);
-                  allow delete: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId);
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId));
 
-                  allow create: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                  allow create: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
                     isValidTalkSlot(date, request.resource.data) &&
-                    isKnownRequest(regionId, subregionId, branchId, countryId, circuitId, congId, request.resource.data.requestId);
+                    isKnownRequest(regionId, subregionId, branchId, countryId, circuitId, congId, request.resource.data.requestId));
 
                   // Planners change the whole slot; a talk helper only `confirmed` (the speaker is informed).
                   // An unchanged requestId is not checked again (saves a read on every slot update).
-                  allow update: if (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                  allow update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && ((canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
                       isValidTalkSlot(date, request.resource.data) &&
                       (request.resource.data.requestId == resource.data.get('requestId', null) ||
                         isKnownRequest(regionId, subregionId, branchId, countryId, circuitId, congId, request.resource.data.requestId))) ||
                     (canViewTalkPlanning(regionId, subregionId, branchId, countryId, circuitId, congId) &&
                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmed']) &&
                       request.resource.data.confirmed is bool &&
-                      resource.data.get('requestId', null) == null);
+                      resource.data.get('requestId', null) == null));
                 }
 
                 // ---------------------------------------------------------
@@ -1079,9 +1104,9 @@ service cloud.firestore {
                 // ---------------------------------------------------------
                 match /talkRequests/{requestId} {
                   allow read: if canViewTalkPlanning(regionId, subregionId, branchId, countryId, circuitId, congId);
-                  allow create, update: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
-                    isValidSpeakerRequest(request.resource.data);
-                  allow delete: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId);
+                  allow create, update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                    isValidSpeakerRequest(request.resource.data));
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId));
                 }
 
                 // ---------------------------------------------------------
@@ -1090,9 +1115,9 @@ service cloud.firestore {
                 match /events/{eventId} {
                   allow read: if isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) ||
                     canSeeEvent(regionId, subregionId, branchId, countryId, circuitId, congId, resource.data);
-                  allow create, update: if isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
-                    isValidSpecialEvent(request.resource.data);
-                  allow delete: if isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId);
+                  allow create, update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                    isValidSpecialEvent(request.resource.data));
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId));
                 }
 
                 // ---------------------------------------------------------
@@ -1101,12 +1126,12 @@ service cloud.firestore {
                 // ---------------------------------------------------------
                 match /eventTypes/{typeId} {
                   allow read: if isApprovedMember(regionId, subregionId, branchId, countryId, circuitId, congId);
-                  allow create: if (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) ||
+                  allow create: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && ((isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) ||
                       canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId)) &&
-                    isValidEventType(request.resource.data);
-                  allow update: if isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
-                    isValidEventType(request.resource.data);
-                  allow delete: if isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId);
+                    isValidEventType(request.resource.data));
+                  allow update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                    isValidEventType(request.resource.data));
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId));
                 }
 
                 // ---------------------------------------------------------
@@ -1116,8 +1141,8 @@ service cloud.firestore {
                 match /notifications/{notificationId} {
                   allow read: if canSeeNotification(regionId, subregionId, branchId, countryId, circuitId, congId, resource.data) ||
                     (isAuthenticated() && resource.data.senderUid == request.auth.uid);
-                  allow create: if isValidNotification(request.resource.data) &&
-                    canSendNotification(regionId, subregionId, branchId, countryId, circuitId, congId, request.resource.data);
+                  allow create: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isValidNotification(request.resource.data) &&
+                    canSendNotification(regionId, subregionId, branchId, countryId, circuitId, congId, request.resource.data));
                 }
 
                 // ---------------------------------------------------------
@@ -1125,17 +1150,17 @@ service cloud.firestore {
                 // ---------------------------------------------------------
                 match /settings/{settingId} {
                   allow read: if canViewTalkPlanning(regionId, subregionId, branchId, countryId, circuitId, congId);
-                  allow create, update: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                  allow create, update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
                     ((settingId == 'talkPlanning' && isValidTalkPlanningSettings(request.resource.data)) ||
-                      (settingId == 'talkNotice' && isValidTalkNoticeSettings(request.resource.data)));
+                      (settingId == 'talkNotice' && isValidTalkNoticeSettings(request.resource.data))));
                 }
 
                 // Logos for the talk notice PDF (CP-197, ADR-0041)
                 match /noticeImages/{imageId} {
                   allow read: if canViewTalkPlanning(regionId, subregionId, branchId, countryId, circuitId, congId);
-                  allow delete: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId);
-                  allow create, update: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
-                    isValidNoticeImage(request.resource.data);
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId));
+                  allow create, update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                    isValidNoticeImage(request.resource.data));
                 }
 
                 // ---------------------------------------------------------
@@ -1143,26 +1168,26 @@ service cloud.firestore {
                 // ---------------------------------------------------------
                 match /externalCircuits/{externalCircuitId} {
                   allow read: if canViewTalkPlanning(regionId, subregionId, branchId, countryId, circuitId, congId);
-                  allow delete: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId);
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId));
 
-                  allow create, update: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
-                    isValidExternalCircuit(request.resource.data);
+                  allow create, update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                    isValidExternalCircuit(request.resource.data));
                 }
 
                 match /externalCongregations/{externalCongregationId} {
                   allow read: if canViewTalkPlanning(regionId, subregionId, branchId, countryId, circuitId, congId);
-                  allow delete: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId);
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId));
 
-                  allow create, update: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
-                    isValidExternalCongregation(request.resource.data);
+                  allow create, update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                    isValidExternalCongregation(request.resource.data));
                 }
 
                 match /visitingSpeakers/{speakerId} {
                   allow read: if canViewTalkPlanning(regionId, subregionId, branchId, countryId, circuitId, congId);
-                  allow delete: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId);
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId));
 
-                  allow create, update: if canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
-                    isValidVisitingSpeaker(request.resource.data);
+                  allow create, update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                    isValidVisitingSpeaker(request.resource.data));
                 }
               }
             }
