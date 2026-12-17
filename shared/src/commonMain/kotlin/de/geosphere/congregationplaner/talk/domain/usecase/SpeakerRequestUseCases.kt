@@ -203,7 +203,7 @@ class AssignRequestToDateUseCase(
         }
 }
 
-private fun planner(user: AppUser, policy: TalkSchedulePermissionPolicy): Result<CongregationRef> {
+internal fun planner(user: AppUser, policy: TalkSchedulePermissionPolicy): Result<CongregationRef> {
     val congregation = user.congregation
     return if (congregation == null || !policy.canPlanTalks(user)) {
         Result.failure(TalkScheduleException.NotAllowed())
@@ -212,7 +212,7 @@ private fun planner(user: AppUser, policy: TalkSchedulePermissionPolicy): Result
     }
 }
 
-private fun TalkSlot.withoutAssignment(): TalkSlot = copy(
+internal fun TalkSlot.withoutAssignment(): TalkSlot = copy(
     talkNumber = null,
     talkTitle = null,
     speakerMemberId = null,

@@ -91,21 +91,8 @@ class RequestChangesHolder(
 ) {
     /** Accepted: the request leaves the list and undo stays offered. */
     fun accept(open: OpenRequest) = session.run({ user -> useCases.accept(user, open) }) { state, _ ->
-        state.withoutRequest(open.request.id).copy(undo = open)
+        state.withoutRequest(open.request.id).copy(undo = RequestUndo.Accepted(open))
     }
-
-    fun undoAccept() {
-        val accepted = session.state.value.undo ?: return
-        // On desktop the slot may still show the old reference; another request's reference stays and makes undo fail.
-        val current = session.state.value.allSlots.firstOrNull { it.date == accepted.slot?.date }
-            ?.let { if (it.requestId == accepted.request.id) it.copy(requestId = null) else it }
-        session.state.update { it.copy(undo = null) }
-        session.run({ user -> useCases.undoAccept(user, accepted, current) }) { state, _ ->
-            state.copy(items = state.items.filterNot { it.request.id == accepted.request.id } + accepted)
-        }
-    }
-
-    fun dismissUndo() = session.state.update { it.copy(undo = null) }
 
     fun askDecline(open: OpenRequest) = session.openDialog(RequestDialog.Decline(open))
 

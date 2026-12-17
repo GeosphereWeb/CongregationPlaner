@@ -86,4 +86,14 @@ class RequestProgressTest {
         assertTrue(open.getValue("a").reminderDue)
         assertFalse(open.getValue("b").reminderDue)
     }
+
+    @Test
+    fun `only done steps before the confirmation can be reverted`() {
+        val both = open(reached, withSlot = true)
+        assertTrue(both.canRevert(RequestStep.CONTACTED))
+        assertTrue(both.canRevert(RequestStep.DATE_ASSIGNED))
+        assertFalse(both.canRevert(RequestStep.CONFIRMED))
+        assertFalse(open(missed, withSlot = false).canRevert(RequestStep.CONTACTED))
+        assertFalse(open(reached, withSlot = false).canRevert(RequestStep.DATE_ASSIGNED))
+    }
 }

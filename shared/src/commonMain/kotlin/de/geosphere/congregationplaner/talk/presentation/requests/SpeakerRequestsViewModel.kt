@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.RequestFilter
+import de.geosphere.congregationplaner.talk.domain.model.RequestStep
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
@@ -21,6 +22,9 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTa
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveOpenRequestsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ReleaseRequestDateUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.RestoreSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.RevertContactedUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.UndoAcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -45,6 +49,9 @@ sealed interface RequestDialog {
 
     data class Decline(val open: OpenRequest) : RequestDialog
 
+    /** Asks before taking a done [step] of [open] back. */
+    data class RevertStep(val open: OpenRequest, val step: RequestStep) : RequestDialog
+
     /**
      * Neue Anfrage ohne Tag; Redner und Vortrag stehen im [draft], damit die Auswahl wie im Termin funktioniert.
      * [opened] ist der Entwurf beim Öffnen; `copy` behält ihn.
@@ -52,6 +59,17 @@ sealed interface RequestDialog {
     data class New(val draft: TalkSlot, val note: String = "", val opened: TalkSlot = draft) : RequestDialog {
         val isDirty: Boolean get() = draft != opened || note.isNotEmpty()
     }
+}
+
+/** The last change that the snackbar still offers to undo; each keeps what undo needs. */
+sealed interface RequestUndo {
+    data class Accepted(val open: OpenRequest) : RequestUndo
+
+    /** [open] as it was before CONTACTED was taken back. */
+    data class ContactReverted(val open: OpenRequest) : RequestUndo
+
+    /** [open] as it was before the day was released; [released] is the request without a day. */
+    data class DateReleased(val open: OpenRequest, val released: SpeakerRequest) : RequestUndo
 }
 
 data class SpeakerRequestsUiState(
@@ -67,8 +85,8 @@ data class SpeakerRequestsUiState(
     val errorMessage: String? = null,
     val isSaving: Boolean = false,
     val filter: RequestFilter = RequestFilter.ALL,
-    /** The request accepted last, while undo is offered. */
-    val undo: OpenRequest? = null,
+    /** The last change while undo is offered. */
+    val undo: RequestUndo? = null,
 ) {
     val assignableSlots: List<TalkSlot> get() = assignableSlots(allSlots, today)
 
@@ -94,7 +112,15 @@ class SpeakerRequestChangeUseCases(
     val accept: AcceptSpeakerRequestUseCase,
     val decline: DeclineSpeakerRequestUseCase,
     val assign: AssignRequestToDateUseCase,
+)
+
+/** The use cases that take a step back or undo the last change. */
+@Inject
+class RequestStepUseCases(
     val undoAccept: UndoAcceptSpeakerRequestUseCase,
+    val revertContacted: RevertContactedUseCase,
+    val restore: RestoreSpeakerRequestUseCase,
+    val releaseDate: ReleaseRequestDateUseCase,
 )
 
 /** Redner und Vorträge für den Dialog „Anfrage ohne Tag“. */
@@ -113,6 +139,7 @@ class RequestReferenceUseCases(
 class SpeakerRequestsViewModel(
     private val observeOpen: ObserveOpenRequestsUseCase,
     changeUseCases: SpeakerRequestChangeUseCases,
+    stepUseCases: RequestStepUseCases,
     private val reference: RequestReferenceUseCases,
     private val policy: TalkSchedulePermissionPolicy,
 ) : ViewModel() {
@@ -121,6 +148,7 @@ class SpeakerRequestsViewModel(
 
     val changes = RequestChangesHolder(session, changeUseCases)
     val contact = RequestContactHolder(session, changeUseCases)
+    val steps = RequestStepHolder(session, changeUseCases, stepUseCases)
     val draft = RequestDraftHolder(session, changeUseCases.save) { loadReference() }
 
     private var observeJob: Job? = null

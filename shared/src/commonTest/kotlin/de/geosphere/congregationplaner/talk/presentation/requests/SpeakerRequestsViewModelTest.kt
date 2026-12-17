@@ -7,11 +7,13 @@ import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.RequestFilter
+import de.geosphere.congregationplaner.talk.domain.model.RequestStep
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
+import de.geosphere.congregationplaner.talk.domain.model.openStep
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.AcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AddContactAttemptUseCase
@@ -24,6 +26,9 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ObserveOpenRequestsUs
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkPlanningSettingsUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ReleaseRequestDateUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.RestoreSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.RevertContactedUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.UndoAcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.testing.FakeExternalSpeakerDirectoryRepository
@@ -106,7 +111,12 @@ class SpeakerRequestsViewModelTest {
                 AcceptSpeakerRequestUseCase(requests, policy),
                 DeclineSpeakerRequestUseCase(requests, policy),
                 AssignRequestToDateUseCase(requests, policy),
+            ),
+            RequestStepUseCases(
                 UndoAcceptSpeakerRequestUseCase(requests, policy),
+                RevertContactedUseCase(requests, policy),
+                RestoreSpeakerRequestUseCase(requests, policy),
+                ReleaseRequestDateUseCase(requests, policy),
             ),
             RequestReferenceUseCases(
                 ObserveTalkMembersUseCase(ObserveMembersUseCase(FakeUserRepository())),
@@ -249,9 +259,9 @@ class SpeakerRequestsViewModelTest {
         val accepted = open("r1")
 
         viewModel.changes.accept(accepted)
-        assertEquals(accepted, state.undo)
+        assertEquals(RequestUndo.Accepted(accepted), state.undo)
 
-        viewModel.changes.undoAccept()
+        viewModel.steps.undo()
 
         assertNull(state.undo)
         assertEquals("r1", schedule.slots.value.first { it.date == requestedSlot.date }.requestId)
@@ -259,11 +269,65 @@ class SpeakerRequestsViewModelTest {
     }
 
     @Test
+    fun `reverting contacted asks first and undo brings the attempt back`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.contact.openContact(open("u1"))
+        saveReached()
+        val reached = open("u1")
+
+        viewModel.steps.askRevert(reached, RequestStep.CONTACTED)
+        assertEquals(RequestDialog.RevertStep(reached, RequestStep.CONTACTED), state.dialog)
+        viewModel.steps.confirmRevert()
+
+        assertNull(state.dialog)
+        assertTrue(requests.requests.value.first { it.id == "u1" }.contactAttempts.isEmpty())
+        assertEquals(RequestStep.CONTACTED, open("u1").openStep)
+        assertEquals(RequestUndo.ContactReverted(reached), state.undo)
+
+        viewModel.steps.undo()
+
+        assertNull(state.undo)
+        assertEquals(
+            ContactResult.REACHED,
+            requests.requests.value.first {
+                it.id == "u1"
+            }.contactAttempts.single().result,
+        )
+    }
+
+    @Test
+    fun `releasing a day frees it and undo assigns it again`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.steps.askRevert(open("r1"), RequestStep.DATE_ASSIGNED)
+        viewModel.steps.confirmRevert()
+
+        assertNull(schedule.slots.value.first { it.date == requestedSlot.date }.requestId)
+        assertNull(open("r1").slot)
+        assertEquals("Gast", open("r1").request.speakerLastName)
+        assertTrue(state.assignableSlots.any { it.date == requestedSlot.date })
+
+        viewModel.steps.undo()
+
+        assertEquals("r1", schedule.slots.value.first { it.date == requestedSlot.date }.requestId)
+        assertEquals(requestedSlot.date, open("r1").slot?.date)
+    }
+
+    @Test
+    fun `a step that is not done cannot be reverted`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.steps.askRevert(open("u1"), RequestStep.CONTACTED)
+
+        assertNull(state.dialog)
+    }
+
+    @Test
     fun `dismissing undo keeps the acceptance`() {
         viewModel.onCurrentUserChanged(planner)
 
         viewModel.changes.accept(open("r1"))
-        viewModel.changes.dismissUndo()
+        viewModel.steps.dismissUndo()
 
         assertNull(state.undo)
         assertNull(schedule.slots.value.first { it.date == requestedSlot.date }.requestId)

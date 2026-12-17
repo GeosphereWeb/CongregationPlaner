@@ -5,6 +5,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.RequestFilter
+import de.geosphere.congregationplaner.talk.domain.model.RequestStep
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
@@ -21,7 +22,10 @@ internal data class SpeakerRequestsActions(
     val onContactFormChange: (ContactForm) -> Unit = {},
     val onSaveContact: () -> Unit = {},
     val onFilter: (RequestFilter) -> Unit = {},
-    val onUndoAccept: () -> Unit = {},
+    val onUndo: () -> Unit = {},
+    /** Asks before taking a done step back. */
+    val onRevertStep: (OpenRequest, RequestStep) -> Unit = { _, _ -> },
+    val onConfirmRevert: () -> Unit = {},
     val onDismissUndo: () -> Unit = {},
     val onAccept: (OpenRequest) -> Unit = {},
     val onAskDecline: (OpenRequest) -> Unit = {},

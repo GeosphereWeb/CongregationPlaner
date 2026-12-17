@@ -30,6 +30,7 @@ import de.geosphere.congregationplaner.talk.domain.model.RequestStep
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.StepState
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.canRevert
 import de.geosphere.congregationplaner.talk.domain.model.openStep
 import de.geosphere.congregationplaner.talk.domain.model.steps
 import de.geosphere.congregationplaner.theming.NightColors
@@ -44,7 +45,12 @@ import kotlinx.datetime.LocalTime
  * The detail under an assigned date is tappable and opens the slot.
  */
 @Composable
-internal fun RequestSteps(open: OpenRequest, onOpenSlot: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+internal fun RequestSteps(
+    open: OpenRequest,
+    onOpenSlot: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    onRevert: ((RequestStep) -> Unit)? = null,
+) {
     val steps = open.steps()
     val current = open.openStep
     Row(modifier.fillMaxWidth()) {
@@ -55,6 +61,7 @@ internal fun RequestSteps(open: OpenRequest, onOpenSlot: (LocalDate) -> Unit, mo
                 isCurrent = state.step == current,
                 isLast = index == steps.lastIndex,
                 onOpenSlot = onOpenSlot,
+                onRevert = onRevert?.takeIf { open.canRevert(state.step) }?.let { revert -> { revert(state.step) } },
                 modifier = Modifier.weight(1f),
             )
         }
@@ -68,6 +75,7 @@ private fun StepColumn(
     isCurrent: Boolean,
     isLast: Boolean,
     onOpenSlot: (LocalDate) -> Unit,
+    onRevert: (() -> Unit)?,
     modifier: Modifier,
 ) {
     val accent = when {
@@ -76,21 +84,31 @@ private fun StepColumn(
         else -> NightColors.OnBackgroundMuted
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            StepDot(done = state.done, isCurrent = isCurrent)
-            if (!isLast) {
-                Box(
-                    Modifier.weight(1f).padding(horizontal = 6.dp).height(2.dp)
-                        .background(if (state.done) NightColors.Mint else NightColors.BorderStrong),
-                )
+        // A tap on a done step offers to take it back.
+        Column(
+            if (onRevert != null) {
+                Modifier.clickable(role = Role.Button, onClickLabel = "Zurücknehmen", onClick = onRevert)
+            } else {
+                Modifier
+            },
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(Modifier.height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                StepDot(done = state.done, isCurrent = isCurrent)
+                if (!isLast) {
+                    Box(
+                        Modifier.weight(1f).padding(horizontal = 6.dp).height(2.dp)
+                            .background(if (state.done) NightColors.Mint else NightColors.BorderStrong),
+                    )
+                }
             }
+            Text(
+                stepLabel(state.step),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                color = if (state.done || isCurrent) accent else NightColors.OnBackgroundMuted,
+            )
         }
-        Text(
-            stepLabel(state.step),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-            color = if (state.done || isCurrent) accent else NightColors.OnBackgroundMuted,
-        )
         stepDetail(open, state)?.let { detail ->
             val slotDate = open.slot?.date?.takeIf { state.done && state.step == RequestStep.DATE_ASSIGNED }
             Text(

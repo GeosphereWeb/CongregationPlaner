@@ -25,6 +25,10 @@ fun OpenRequest.steps(): List<StepState> {
 /** The step to do next. */
 val OpenRequest.openStep: RequestStep get() = steps().first { !it.done }.step
 
+/** A done step can be taken back, except CONFIRMED, which removes the request from the list. */
+fun OpenRequest.canRevert(step: RequestStep): Boolean =
+    step != RequestStep.CONFIRMED && steps().any { it.step == step && it.done }
+
 /** Filters the list by the open step. */
 enum class RequestFilter(val label: String) {
     ALL("Alle"),

@@ -1,14 +1,20 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -18,6 +24,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,7 +42,6 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.icon.checkIcon
 import de.geosphere.congregationplaner.ui.icon.deleteOutlineIcon
 import de.geosphere.congregationplaner.ui.icon.todayIcon
-import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.user.presentation.contact.speakerProfileIcon
 import de.geosphere.congregationplaner.user.presentation.contact.summarizeIcon
 import kotlinx.datetime.LocalDate
@@ -49,43 +56,67 @@ internal fun RequestCard(
     isSaving: Boolean,
     actions: SpeakerRequestsActions,
 ) {
-    // Header icons as in the design: speaker details, message menu and delete side by side.
-    SelectableListCard(
-        selected = false,
-        onSelect = {},
-        onDelete = {},
-        actionsEnabled = !isSaving,
-        canDelete = false,
-        highlight = requestHighlight(open),
+    // Own frame in the look of SelectableListCard: its intrinsic height clips the second line of wrapped actions.
+    val highlight = requestHighlight(open)
+    val shape = RoundedCornerShape(8.dp)
+    Box(
+        Modifier.fillMaxWidth()
+            .then(
+                highlight.border?.let { glow -> Modifier.shadow(8.dp, shape, ambientColor = glow, spotColor = glow) }
+                    ?: Modifier,
+            )
+            .clip(shape)
+            .background(highlight.container ?: NightColors.Surface)
+            .border(1.dp, highlight.border ?: NightColors.Border, shape)
+            .padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 8.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(open.speakerDisplayName ?: "Ohne Redner", fontWeight = FontWeight.SemiBold)
-                    Text(
-                        requestSubtitle(open),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = NightColors.OnBackgroundMuted,
-                    )
-                    open.talkLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                }
-                if (canEdit) RequestHeaderIcons(open, contactEntries, directorySpeakerId, isSaving, actions)
+        Column(
+            Modifier.padding(end = if (canEdit) SIDE_ICONS_WIDTH else 0.dp)
+                .heightIn(min = if (canEdit) SIDE_ICONS_MIN_HEIGHT else 0.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(open.speakerDisplayName ?: "Ohne Redner", fontWeight = FontWeight.SemiBold)
+                Text(
+                    requestSubtitle(open),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = NightColors.OnBackgroundMuted,
+                )
+                open.talkLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
-            RequestSteps(open, actions.onOpenSlot)
+            RequestSteps(
+                open,
+                actions.onOpenSlot,
+                onRevert = if (canEdit) {
+                    { step -> actions.onRevertStep(open, step) }
+                } else {
+                    null
+                },
+            )
             if (canEdit) RequestCardActions(open, isSaving, actions)
         }
+        if (canEdit) RequestSideIcons(open, contactEntries, directorySpeakerId, isSaving, actions)
     }
 }
 
+private val SIDE_ICONS_WIDTH = 48.dp
+
+// Two icons on top, a gap and delete at the bottom.
+private val SIDE_ICONS_MIN_HEIGHT = 160.dp
+
+/**
+ * Speaker details and message menu at the top right, delete at the bottom: stacked on the right edge, with delete
+ * kept apart so it is not tapped by mistake. Deleting still asks first.
+ */
 @Composable
-private fun RequestHeaderIcons(
+private fun BoxScope.RequestSideIcons(
     open: OpenRequest,
     contactEntries: List<ContactMenuEntry>,
     directorySpeakerId: String?,
     isSaving: Boolean,
     actions: SpeakerRequestsActions,
 ) {
-    Row {
+    Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.CenterHorizontally) {
         directorySpeakerId?.let { id ->
             IconButton(onClick = { actions.onOpenSpeaker(id) }, enabled = !isSaving, modifier = Modifier.size(44.dp)) {
                 Icon(speakerProfileIcon, contentDescription = "Redner bearbeiten", tint = NightColors.Lavender)
@@ -94,9 +125,13 @@ private fun RequestHeaderIcons(
         if (contactEntries.isNotEmpty()) {
             SpeakerContactButton(contactEntries, plain = true) { actions.onContactLaunched(open, it) }
         }
-        IconButton(onClick = { actions.onAskDecline(open) }, enabled = !isSaving, modifier = Modifier.size(44.dp)) {
-            Icon(deleteOutlineIcon, contentDescription = "Anfrage löschen", tint = NightColors.Coral)
-        }
+    }
+    IconButton(
+        onClick = { actions.onAskDecline(open) },
+        enabled = !isSaving,
+        modifier = Modifier.align(Alignment.BottomEnd).size(44.dp),
+    ) {
+        Icon(deleteOutlineIcon, contentDescription = "Anfrage löschen", tint = NightColors.Coral)
     }
 }
 
@@ -105,7 +140,9 @@ private fun RequestCardActions(open: OpenRequest, isSaving: Boolean, actions: Sp
     val primary = primaryAction(open)
     // Every action carries a label; on a narrow card the row wraps.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        CardAction("Kontakt", summarizeIcon, !isSaving, primary == RequestAction.CONTACT) { actions.onContact(open) }
+        CardAction("Kontakt eintragen", summarizeIcon, !isSaving, primary == RequestAction.CONTACT) {
+            actions.onContact(open)
+        }
         if (open.slot != null) {
             CardAction("Zugesagt", checkIcon, !isSaving, primary == RequestAction.ACCEPT) { actions.onAccept(open) }
         } else {

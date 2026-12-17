@@ -56,12 +56,12 @@ internal fun SpeakerRequestsContent(
     LaunchedEffect(undo) {
         if (undo != null) {
             val result = snackbar.showSnackbar(
-                acceptedText(undo),
+                undoText(undo),
                 actionLabel = "Rückgängig",
                 withDismissAction = true,
                 duration = SnackbarDuration.Long,
             )
-            if (result == SnackbarResult.ActionPerformed) actions.onUndoAccept() else actions.onDismissUndo()
+            if (result == SnackbarResult.ActionPerformed) actions.onUndo() else actions.onDismissUndo()
         }
     }
     Box(modifier.fillMaxSize()) {

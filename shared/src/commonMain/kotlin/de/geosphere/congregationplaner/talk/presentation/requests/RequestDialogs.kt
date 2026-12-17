@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
+import de.geosphere.congregationplaner.talk.domain.model.RequestStep
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
@@ -62,6 +63,13 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
                 onDismissError = actions.onDismissError,
             )
         is RequestDialog.Decline -> DeclineDialog(dialog, actions.onConfirmDecline, actions.onDismissDialog)
+        is RequestDialog.RevertStep -> ConfirmBar(
+            title = revertTitle(dialog.step),
+            message = revertMessage(dialog.open, dialog.step),
+            confirmText = "Zurücknehmen",
+            onConfirm = actions.onConfirmRevert,
+            onDismiss = actions.onDismissDialog,
+        )
         is RequestDialog.New -> NewRequestDialog(dialog, state, actions)
         null -> Unit
     }
@@ -70,7 +78,7 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
 @Composable
 private fun DeclineDialog(dialog: RequestDialog.Decline, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmBar(
-        title = "Anfrage abgesagt?",
+        title = "Anfrage wirklich löschen?",
         message = declineQuestion(dialog.open),
         confirmText = "Löschen",
         onConfirm = onConfirm,
@@ -159,6 +167,17 @@ private fun DeclineDialogPreview() = PreviewThemeWrapper {
     val slot = TalkSlot(LocalDate(2026, 12, 6), LocalTime(10, 0), speakerLastName = "Muster", requestId = "r1")
     val open = OpenRequest(SpeakerRequest("r1", previewState.today), slot, needsFollowUp = false, datePassed = false)
     RequestDialogs(previewState.copy(dialog = RequestDialog.Decline(open)), SpeakerRequestsActions())
+}
+
+@ThemePreviews
+@Composable
+private fun RevertStepDialogPreview() = PreviewThemeWrapper {
+    val slot = TalkSlot(LocalDate(2026, 12, 6), LocalTime(10, 0), speakerLastName = "Muster", requestId = "r1")
+    val open = OpenRequest(SpeakerRequest("r1", previewState.today), slot, needsFollowUp = false, datePassed = false)
+    RequestDialogs(
+        previewState.copy(dialog = RequestDialog.RevertStep(open, RequestStep.DATE_ASSIGNED)),
+        SpeakerRequestsActions(),
+    )
 }
 
 @ThemePreviews

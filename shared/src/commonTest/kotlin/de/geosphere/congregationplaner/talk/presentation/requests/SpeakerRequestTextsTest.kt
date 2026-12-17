@@ -212,4 +212,29 @@ class SpeakerRequestTextsTest {
         assertEquals(true, opened.copy(note = "ab März").isDirty)
         assertEquals(true, opened.copy(draft = opened.draft.copy(talkNumber = 12)).isDirty)
     }
+
+    @Test
+    fun `revert questions and undo messages name the step and the speaker`() {
+        val huber = slot.copy(
+            date = LocalDate(2027, 1, 17),
+            speakerMemberId = "m1",
+            speakerLastName = "Huber",
+            speakerFirstName = "Stefan",
+        )
+        val open = OpenRequest(request, huber, false, false)
+
+        assertEquals("„Kontaktiert“ zurücknehmen?", revertTitle(RequestStep.CONTACTED))
+        assertEquals("„Termin zugewiesen“ zurücknehmen?", revertTitle(RequestStep.DATE_ASSIGNED))
+        assertEquals(
+            "Der Kontaktversuch mit „Erreicht“ wird gelöscht. Die anderen Versuche bleiben im Verlauf.",
+            revertMessage(open, RequestStep.CONTACTED),
+        )
+        assertEquals(
+            "So, 17.01. wird wieder frei. Redner und Vortrag bleiben in der Anfrage.",
+            revertMessage(open, RequestStep.DATE_ASSIGNED),
+        )
+        assertEquals(acceptedText(open), undoText(RequestUndo.Accepted(open)))
+        assertEquals("„Kontaktiert“ für Huber, Stefan zurückgenommen", undoText(RequestUndo.ContactReverted(open)))
+        assertEquals("Huber, Stefan: So, 17.01. wieder frei", undoText(RequestUndo.DateReleased(open, request)))
+    }
 }

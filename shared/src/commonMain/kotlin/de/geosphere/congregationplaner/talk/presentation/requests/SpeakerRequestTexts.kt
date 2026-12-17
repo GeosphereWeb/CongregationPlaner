@@ -5,7 +5,6 @@ import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
-import de.geosphere.congregationplaner.talk.presentation.common.weekdayShortName
 import de.geosphere.congregationplaner.ui.list.CardHighlight
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
@@ -30,13 +29,6 @@ internal fun contactSubtitle(open: OpenRequest): String {
     val name = open.speakerDisplayName ?: "Ohne Redner"
     val congregation = open.slot?.speakerCongregation ?: open.request.speakerCongregation
     return if (congregation.isNullOrBlank()) name else "$name · $congregation"
-}
-
-/** Message after accepting, e.g. „Huber, Stefan bestätigt für So, 17.01.“. */
-internal fun acceptedText(open: OpenRequest): String {
-    val name = open.speakerDisplayName ?: "Der Redner"
-    val day = open.slot?.date?.let { " für ${it.weekdayShortName()}, ${it.shortText()}" }.orEmpty()
-    return "$name bestätigt$day"
 }
 
 /** Der Entwurf aus dem Dialog „Anfrage ohne Tag“ als Anfrage; die ID vergibt das Speichern. */
@@ -72,5 +64,5 @@ internal fun declineQuestion(open: OpenRequest): String {
 /** Die Notiz eines Kontaktversuchs, gekürzt auf [SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH] Zeichen. */
 internal fun limitAttemptNote(text: String): String = text.take(SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH)
 
-private fun LocalDate.shortText(): String =
+internal fun LocalDate.shortText(): String =
     "${day.toString().padStart(2, '0')}.${month.number.toString().padStart(2, '0')}."

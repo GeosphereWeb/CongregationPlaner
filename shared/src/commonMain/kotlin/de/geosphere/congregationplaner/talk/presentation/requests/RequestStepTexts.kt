@@ -5,8 +5,6 @@ import de.geosphere.congregationplaner.talk.domain.model.RequestStep
 import de.geosphere.congregationplaner.talk.domain.model.StepState
 import de.geosphere.congregationplaner.talk.domain.model.openStep
 import de.geosphere.congregationplaner.talk.presentation.common.weekdayShortName
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.number
 
 /** Name of a step on the card. */
 internal fun stepLabel(step: RequestStep): String = when (step) {
@@ -48,6 +46,3 @@ internal fun primaryAction(open: OpenRequest): RequestAction = when (open.openSt
 }
 
 private const val OPEN = "offen"
-
-private fun LocalDate.shortText(): String =
-    "${day.toString().padStart(2, '0')}.${month.number.toString().padStart(2, '0')}."

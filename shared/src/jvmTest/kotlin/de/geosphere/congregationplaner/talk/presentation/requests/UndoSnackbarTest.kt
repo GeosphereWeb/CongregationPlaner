@@ -26,7 +26,7 @@ class UndoSnackbarTest {
         var dismissed = false
         setContent {
             SpeakerRequestsContent(
-                SpeakerRequestsUiState(today, canEdit = true, isLoading = false, undo = accepted),
+                SpeakerRequestsUiState(today, canEdit = true, isLoading = false, undo = RequestUndo.Accepted(accepted)),
                 SpeakerRequestsActions(onDismissUndo = { dismissed = true }),
             )
         }
