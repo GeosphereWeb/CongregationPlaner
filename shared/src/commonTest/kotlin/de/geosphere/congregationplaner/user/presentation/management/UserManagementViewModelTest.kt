@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
+import de.geosphere.congregationplaner.firestore.DemoModeException
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.Talk
@@ -344,6 +345,17 @@ class UserManagementViewModelTest {
         assertTrue(state.members.isEmpty())
         assertNull(state.inviteLink)
         assertNull(repository.requestedCongregation)
+    }
+
+    @Test
+    fun `in demo mode saving a member shows the demo hint`() {
+        viewModel.onCurrentUserChanged(admin)
+        repository.updateResult = Result.failure(DemoModeException())
+
+        viewModel.access.setApproved(pending, true)
+
+        assertEquals("Demomodus: Änderungen werden nicht gespeichert.", viewModel.uiState.value.errorMessage)
+        assertEquals(pending, viewModel.uiState.value.members.first())
     }
 
     @Test
