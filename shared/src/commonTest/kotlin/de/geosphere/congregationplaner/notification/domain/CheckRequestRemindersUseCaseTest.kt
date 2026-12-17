@@ -1,0 +1,143 @@
+package de.geosphere.congregationplaner.notification.domain
+
+import de.geosphere.congregationplaner.auth.testing.FakeAuthRepository
+import de.geosphere.congregationplaner.auth.testing.FakeAuthUser
+import de.geosphere.congregationplaner.notification.domain.usecase.CheckRequestRemindersUseCase
+import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
+import de.geosphere.congregationplaner.organization.domain.repository.CongregationSelectionStore
+import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
+import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
+import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
+import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
+import de.geosphere.congregationplaner.talk.testing.FakeSpeakerRequestRepository
+import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
+import de.geosphere.congregationplaner.user.domain.model.AppUser
+import de.geosphere.congregationplaner.user.domain.model.CongregationRole
+import de.geosphere.congregationplaner.user.testing.FakeUserRepository
+import de.geosphere.congregationplaner.user.testing.testCongregation
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class CheckRequestRemindersUseCaseTest {
+    private val today = LocalDate(2026, 12, 17)
+    private val burger = SpeakerRequest(
+        id = "r1",
+        createdOn = LocalDate(2026, 11, 29),
+        contactAttempts = listOf(
+            ContactAttempt(LocalDate(2026, 12, 15), ContactKind.CALL, ContactResult.NOT_REACHED),
+        ),
+        speakerMemberId = "m1",
+        speakerLastName = "Burger",
+        speakerFirstName = "Marc",
+        remindOn = today,
+    )
+    private val huber = SpeakerRequest(
+        id = "r2",
+        createdOn = LocalDate(2026, 11, 20),
+        speakerMemberId = "m2",
+        speakerLastName = "Huber",
+        speakerFirstName = "Stefan",
+        remindOn = LocalDate(2026, 12, 10),
+    )
+    private val planner = AppUser(
+        uid = "p",
+        approved = true,
+        roles = setOf(CongregationRole.TALK_PLANNER),
+        congregation = testCongregation,
+    )
+    private val auth = FakeAuthRepository(FakeAuthUser(uid = "p"))
+    private val selection = Selection(SelectedCongregation(testCongregation, "Berlin"))
+    private val users = FakeUserRepository(planner)
+    private val requests = FakeSpeakerRequestRepository(listOf(burger))
+    private val check = CheckRequestRemindersUseCase(
+        auth,
+        selection,
+        users,
+        requests,
+        FakeTalkScheduleRepository(),
+        TalkSchedulePermissionPolicy(),
+    )
+
+    private fun at(date: LocalDate, hour: Int = 9) = LocalDateTime(date, LocalTime(hour, 0))
+
+    @Test
+    fun `planner gets due requests from 8 am once a day`() = runTest {
+        val result = check(at(today), null).getOrThrow()
+        assertEquals(listOf("r1"), result.due.map { it.request.id })
+        assertTrue(result.remindNow)
+        assertEquals("Anfragen nachfassen", result.title)
+
+        assertFalse(check(at(today, hour = 7), null).getOrThrow().remindNow)
+        assertFalse(check(at(today), remindedOn = today).getOrThrow().remindNow)
+        assertTrue(check(at(today), remindedOn = LocalDate(2026, 12, 16)).getOrThrow().remindNow)
+    }
+
+    @Test
+    fun `a request settled on another device is not reminded from a stale cache`() = runTest {
+        requests.serverRequests = emptyList()
+
+        val result = check(at(today), null).getOrThrow()
+
+        assertTrue(result.due.isEmpty())
+        assertFalse(result.remindNow)
+    }
+
+    @Test
+    fun `a helper gets nothing`() = runTest {
+        users.user.value = planner.copy(roles = setOf(CongregationRole.TALK_HELPER))
+
+        val result = check(at(today), null).getOrThrow()
+
+        assertTrue(result.due.isEmpty())
+        assertFalse(result.remindNow)
+    }
+
+    @Test
+    fun `requests not yet due are left out`() = runTest {
+        requests.requests.value = listOf(burger.copy(remindOn = LocalDate(2026, 12, 18)), huber.copy(remindOn = null))
+
+        assertTrue(check(at(today), null).getOrThrow().due.isEmpty())
+    }
+
+    @Test
+    fun `no due requests cancels`() = runTest {
+        // Accepted, declined or deleted: the request is gone, so nothing is due.
+        requests.requests.value = emptyList()
+
+        val result = check(at(today), null).getOrThrow()
+
+        assertTrue(result.due.isEmpty())
+        assertFalse(result.remindNow)
+    }
+
+    @Test
+    fun `body lists last attempt per request`() = runTest {
+        requests.requests.value = listOf(burger, huber)
+
+        val result = check(at(today), null).getOrThrow()
+
+        assertEquals(
+            "Huber, Stefan: noch kein Kontakt\nBurger, Marc: Anruf 15.12. – nicht erreicht",
+            result.body,
+        )
+    }
+
+    private class Selection(var selection: SelectedCongregation?) : CongregationSelectionStore {
+        override fun load(): SelectedCongregation? = selection
+
+        override fun save(selection: SelectedCongregation) {
+            this.selection = selection
+        }
+
+        override fun clear() {
+            selection = null
+        }
+    }
+}

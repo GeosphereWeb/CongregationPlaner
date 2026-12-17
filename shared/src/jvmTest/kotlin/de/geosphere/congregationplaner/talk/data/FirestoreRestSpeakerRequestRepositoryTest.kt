@@ -3,6 +3,7 @@ package de.geosphere.congregationplaner.talk.data
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.repository.ScheduleWrite
@@ -31,11 +32,17 @@ class FirestoreRestSpeakerRequestRepositoryTest {
                     "note":{"stringValue":"Frühjahr"},
                     "speakerLastName":{"stringValue":"Huber"},
                     "talkNumber":{"integerValue":"12"},
+                    "remindOn":{"stringValue":"2026-11-27"},
                     "contactAttempts":{"arrayValue":{"values":[
                         {"mapValue":{"fields":{"date":{"stringValue":"2026-11-12"},
-                            "kind":{"stringValue":"VOICEMAIL"},"note":{"stringValue":"zurückrufen"}}}},
+                            "kind":{"stringValue":"CALL"},"result":{"stringValue":"REACHED"},
+                            "note":{"stringValue":"zurückrufen"}}}},
                         {"mapValue":{"fields":{"date":{"stringValue":"2026-11-20"},"kind":{"stringValue":"CALL"},
-                            "note":{"nullValue":null}}}}
+                            "result":{"stringValue":"NOT_REACHED"},"note":{"nullValue":null}}}},
+                        {"mapValue":{"fields":{"date":{"stringValue":"2026-11-21"},"kind":{"stringValue":"CALL"},
+                            "note":{"nullValue":null}}}},
+                        {"mapValue":{"fields":{"date":{"stringValue":"2026-11-22"},"kind":{"stringValue":"VOICEMAIL"},
+                            "result":{"stringValue":"NOT_REACHED"},"note":{"nullValue":null}}}}
                     ]}}}}
             ]}""",
         )
@@ -50,11 +57,17 @@ class FirestoreRestSpeakerRequestRepositoryTest {
                     createdOn = LocalDate(2026, 11, 10),
                     note = "Frühjahr",
                     contactAttempts = listOf(
-                        ContactAttempt(LocalDate(2026, 11, 12), ContactKind.VOICEMAIL, "zurückrufen"),
-                        ContactAttempt(LocalDate(2026, 11, 20), ContactKind.CALL),
+                        ContactAttempt(
+                            LocalDate(2026, 11, 12),
+                            ContactKind.CALL,
+                            ContactResult.REACHED,
+                            "zurückrufen",
+                        ),
+                        ContactAttempt(LocalDate(2026, 11, 20), ContactKind.CALL, ContactResult.NOT_REACHED),
                     ),
                     speakerLastName = "Huber",
                     talkNumber = 12,
+                    remindOn = LocalDate(2026, 11, 27),
                 ),
             ),
             read,
@@ -76,7 +89,10 @@ class FirestoreRestSpeakerRequestRepositoryTest {
                     SpeakerRequest(
                         "r1",
                         LocalDate(2026, 11, 10),
-                        contactAttempts = listOf(ContactAttempt(LocalDate(2026, 11, 12), ContactKind.EMAIL)),
+                        contactAttempts = listOf(
+                            ContactAttempt(LocalDate(2026, 11, 12), ContactKind.EMAIL, ContactResult.MESSAGE_SENT),
+                        ),
+                        remindOn = LocalDate(2026, 11, 27),
                     ),
                 ),
                 deleteRequestIds = listOf("r0"),
@@ -92,6 +108,8 @@ class FirestoreRestSpeakerRequestRepositoryTest {
         assertTrue(body.contains("${congregation.talkRequestsPath}/r1"))
         assertTrue(body.contains("${congregation.talkRequestsPath}/r0"))
         assertTrue(body.contains(""""kind":{"stringValue":"EMAIL"}"""))
+        assertTrue(body.contains(""""result":{"stringValue":"MESSAGE_SENT"}"""))
+        assertTrue(body.contains(""""remindOn":{"stringValue":"2026-11-27"}"""))
     }
 
     private fun runWithServer(

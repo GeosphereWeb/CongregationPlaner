@@ -2,25 +2,32 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
+import de.geosphere.congregationplaner.talk.domain.model.RequestFilter
+import de.geosphere.congregationplaner.talk.domain.model.RequestStep
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.assignableSlots
+import de.geosphere.congregationplaner.talk.domain.model.filterCounts
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.AcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AddContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AssignRequestToDateUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeclineSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.DeleteContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveOpenRequestsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ReleaseRequestDateUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.RestoreSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.RevertContactedUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.UndoAcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -36,11 +43,15 @@ import kotlin.time.Clock
 
 /** Der offene Dialog der Übersicht; `null` im Zustand heißt: keiner. */
 sealed interface RequestDialog {
-    data class Contact(val request: SpeakerRequest, val initialKind: ContactKind = ContactKind.CALL) : RequestDialog
+    /** Contact form; [request] gives the history, [form] the inputs. */
+    data class Contact(val request: SpeakerRequest, val form: ContactForm) : RequestDialog
 
     data class Assign(val request: SpeakerRequest) : RequestDialog
 
     data class Decline(val open: OpenRequest) : RequestDialog
+
+    /** Asks before taking a done [step] of [open] back. */
+    data class RevertStep(val open: OpenRequest, val step: RequestStep) : RequestDialog
 
     /**
      * Neue Anfrage ohne Tag; Redner und Vortrag stehen im [draft], damit die Auswahl wie im Termin funktioniert.
@@ -49,6 +60,17 @@ sealed interface RequestDialog {
     data class New(val draft: TalkSlot, val note: String = "", val opened: TalkSlot = draft) : RequestDialog {
         val isDirty: Boolean get() = draft != opened || note.isNotEmpty()
     }
+}
+
+/** The last change that the snackbar still offers to undo; each keeps what undo needs. */
+sealed interface RequestUndo {
+    data class Accepted(val open: OpenRequest) : RequestUndo
+
+    /** [open] as it was before CONTACTED was taken back. */
+    data class ContactReverted(val open: OpenRequest) : RequestUndo
+
+    /** [open] as it was before the day was released; [released] is the request without a day. */
+    data class DateReleased(val open: OpenRequest, val released: SpeakerRequest) : RequestUndo
 }
 
 data class SpeakerRequestsUiState(
@@ -63,8 +85,24 @@ data class SpeakerRequestsUiState(
     val dialog: RequestDialog? = null,
     val errorMessage: String? = null,
     val isSaving: Boolean = false,
+    val filter: RequestFilter = RequestFilter.ALL,
+    /** The last change while undo is offered. */
+    val undo: RequestUndo? = null,
 ) {
     val assignableSlots: List<TalkSlot> get() = assignableSlots(allSlots, today)
+
+    val visibleItems: List<OpenRequest> get() = items.filter(filter::matches)
+
+    val counts: Map<RequestFilter, Int> get() = filterCounts(items)
+
+    /** The request whose contact form is open, for name and congregation on the page. */
+    val contactSubject: OpenRequest?
+        get() = (dialog as? RequestDialog.Contact)?.let { contact ->
+            items.firstOrNull {
+                it.request.id ==
+                    contact.request.id
+            }
+        }
 }
 
 /** Die UseCases, die eine Anfrage ändern. */
@@ -75,6 +113,16 @@ class SpeakerRequestChangeUseCases(
     val accept: AcceptSpeakerRequestUseCase,
     val decline: DeclineSpeakerRequestUseCase,
     val assign: AssignRequestToDateUseCase,
+)
+
+/** The use cases that take a step back or undo the last change. */
+@Inject
+class RequestStepUseCases(
+    val undoAccept: UndoAcceptSpeakerRequestUseCase,
+    val revertContacted: RevertContactedUseCase,
+    val restore: RestoreSpeakerRequestUseCase,
+    val releaseDate: ReleaseRequestDateUseCase,
+    val deleteAttempt: DeleteContactAttemptUseCase,
 )
 
 /** Redner und Vorträge für den Dialog „Anfrage ohne Tag“. */
@@ -93,6 +141,7 @@ class RequestReferenceUseCases(
 class SpeakerRequestsViewModel(
     private val observeOpen: ObserveOpenRequestsUseCase,
     changeUseCases: SpeakerRequestChangeUseCases,
+    stepUseCases: RequestStepUseCases,
     private val reference: RequestReferenceUseCases,
     private val policy: TalkSchedulePermissionPolicy,
 ) : ViewModel() {
@@ -100,6 +149,8 @@ class SpeakerRequestsViewModel(
     val uiState = session.uiState
 
     val changes = RequestChangesHolder(session, changeUseCases)
+    val contact = RequestContactHolder(session, changeUseCases, stepUseCases)
+    val steps = RequestStepHolder(session, changeUseCases, stepUseCases)
     val draft = RequestDraftHolder(session, changeUseCases.save) { loadReference() }
 
     private var observeJob: Job? = null
@@ -179,6 +230,8 @@ class SpeakerRequestsViewModel(
             }
         }
     }
+
+    fun selectFilter(filter: RequestFilter) = session.state.update { it.copy(filter = filter) }
 
     fun dismissDialog() {
         if (!session.state.value.isSaving) session.state.update { it.copy(dialog = null) }

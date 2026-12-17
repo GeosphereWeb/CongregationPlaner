@@ -93,8 +93,10 @@ rules_version = '2';
 // Fields:
 //   - createdOn: string 'yyyy-MM-dd' (required)
 //   - note: string | null (<= 500 chars)
-//   - contactAttempts: list (required, <= 20) of maps { date: 'yyyy-MM-dd', kind: 'CALL' | 'VOICEMAIL' | 'MESSAGE' |
-//     'EMAIL' | 'IN_PERSON', note: string | null (<= 200 chars) }; the rules check only list and size, the app each entry
+//   - contactAttempts: list (required, <= 20) of maps { date: 'yyyy-MM-dd', kind: 'CALL' | 'EMAIL' | 'WHATSAPP' |
+//     'IN_PERSON', result: 'REACHED' | 'NOT_REACHED' | 'MESSAGE_SENT' | 'CALLS_BACK', note: string | null (<= 200 chars) };
+//     the rules check only list and size, the app each entry
+//   - remindOn: string 'yyyy-MM-dd' | null (optional, CP-263): from this day the planners are reminded to follow up
 //   - speaker and talk fields with the same shape as on the slot; set only while no slot points to the request
 //
 // Directory of external speakers, kept by the planners of this congregation. Independent of the organization
@@ -603,10 +605,11 @@ service cloud.firestore {
     // slot that points to the request, which the app checks.
     function isValidSpeakerRequest(data) {
       return data.keys().hasOnly(['createdOn', 'note', 'contactAttempts', 'speakerMemberId', 'speakerLastName',
-          'speakerFirstName', 'externalSpeakerId', 'speakerCongregation', 'talkNumber', 'talkTitle']) &&
+          'speakerFirstName', 'externalSpeakerId', 'speakerCongregation', 'talkNumber', 'talkTitle', 'remindOn']) &&
         data.keys().hasAll(['createdOn', 'contactAttempts']) &&
         data.createdOn is string && isValidDateId(data.createdOn) &&
         isNullableString(data.get('note', null), 500) &&
+        (data.get('remindOn', null) == null || (data.remindOn is string && isValidDateId(data.remindOn))) &&
         // Rules have no loops and 20 checked entries exceed the expression limit: the app checks each attempt.
         data.contactAttempts is list && data.contactAttempts.size() <= 20 &&
         isValidTalkFields(data) &&

@@ -2,19 +2,24 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
+import de.geosphere.congregationplaner.talk.domain.model.RequestFilter
+import de.geosphere.congregationplaner.talk.domain.model.RequestStep
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
+import de.geosphere.congregationplaner.talk.domain.model.openStep
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.AcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AddContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AssignRequestToDateUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeclineSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.DeleteContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
@@ -22,7 +27,11 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ObserveOpenRequestsUs
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkPlanningSettingsUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ReleaseRequestDateUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.RestoreSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.RevertContactedUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.UndoAcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.testing.FakeExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.testing.FakeSpeakerRequestRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
@@ -104,6 +113,13 @@ class SpeakerRequestsViewModelTest {
                 DeclineSpeakerRequestUseCase(requests, policy),
                 AssignRequestToDateUseCase(requests, policy),
             ),
+            RequestStepUseCases(
+                UndoAcceptSpeakerRequestUseCase(requests, policy),
+                RevertContactedUseCase(requests, policy),
+                RestoreSpeakerRequestUseCase(requests, policy),
+                ReleaseRequestDateUseCase(requests, policy),
+                DeleteContactAttemptUseCase(requests, policy),
+            ),
             RequestReferenceUseCases(
                 ObserveTalkMembersUseCase(ObserveMembersUseCase(FakeUserRepository())),
                 ObserveExternalSpeakersUseCase(ObserveExternalDirectoryUseCase(externals)),
@@ -122,6 +138,13 @@ class SpeakerRequestsViewModelTest {
     }
 
     private fun open(id: String) = state.items.first { it.request.id == id }
+
+    /** Saves the open contact form with result REACHED. */
+    private fun saveReached() {
+        val form = (state.dialog as RequestDialog.Contact).form
+        viewModel.contact.updateContactForm(form.copy(result = ContactResult.REACHED))
+        viewModel.contact.saveContact()
+    }
 
     @Test
     fun `a planner sees the open requests and may change them`() {
@@ -169,36 +192,174 @@ class SpeakerRequestsViewModelTest {
 
         assertEquals(2, state.items.size)
         assertFalse(state.canEdit)
-        viewModel.changes.openContact(open("u1"))
+        viewModel.contact.openContact(open("u1"))
         assertNull(state.dialog)
     }
 
     @Test
-    fun `a contact attempt is added through the dialog`() {
+    fun `a contact attempt is added through the form with its reminder`() {
         viewModel.onCurrentUserChanged(planner)
+        val remindOn = today.plus(DatePeriod(days = 3))
 
-        viewModel.changes.openContact(open("u1"))
-        viewModel.changes.saveContact(ContactKind.VOICEMAIL, "zurückrufen")
+        viewModel.contact.openContact(open("u1"))
+        val form = (state.dialog as RequestDialog.Contact).form
+        viewModel.contact.updateContactForm(form.copy(note = "zurückrufen"))
+        viewModel.contact.saveContact()
+        assertNotNull(state.dialog, "without a result nothing is saved")
+
+        viewModel.contact.updateContactForm(
+            form.copy(result = ContactResult.NOT_REACHED, note = "zurückrufen", remindOn = remindOn),
+        )
+        viewModel.contact.saveContact()
 
         assertNull(state.dialog)
+        val saved = requests.requests.value.first { it.id == "u1" }
         assertEquals(
-            listOf(ContactAttempt(today, ContactKind.VOICEMAIL, "zurückrufen")),
-            requests.requests.value.first { it.id == "u1" }.contactAttempts,
+            listOf(ContactAttempt(today, ContactKind.CALL, ContactResult.NOT_REACHED, "zurückrufen")),
+            saved.contactAttempts,
+        )
+        assertEquals(remindOn, saved.remindOn)
+    }
+
+    @Test
+    fun `the open contact form knows its request`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.contact.openContact(open("u1"))
+
+        assertEquals(open("u1"), state.contactSubject)
+    }
+
+    @Test
+    fun `launching a contact opens the form with that kind`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.contact.contactLaunched(open("u1"), ContactKind.WHATSAPP)
+
+        val dialog = assertIs<RequestDialog.Contact>(state.dialog)
+        assertEquals(ContactKind.WHATSAPP, dialog.form.kind)
+        assertEquals(today, dialog.form.date)
+        assertFalse(dialog.form.isDirty)
+    }
+
+    @Test
+    fun `the filter narrows the list but keeps the counts`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.selectFilter(RequestFilter.CONTACT)
+
+        assertEquals(RequestFilter.CONTACT, state.filter)
+        assertEquals(2, state.visibleItems.size)
+        assertEquals(2, state.counts[RequestFilter.ALL])
+        viewModel.selectFilter(RequestFilter.CONFIRM)
+        assertTrue(state.visibleItems.isEmpty())
+    }
+
+    @Test
+    fun `accepting offers undo which restores the request`() {
+        viewModel.onCurrentUserChanged(planner)
+        val accepted = open("r1")
+
+        viewModel.changes.accept(accepted)
+        assertEquals(RequestUndo.Accepted(accepted), state.undo)
+
+        viewModel.steps.undo()
+
+        assertNull(state.undo)
+        assertEquals("r1", schedule.slots.value.first { it.date == requestedSlot.date }.requestId)
+        assertTrue(requests.requests.value.any { it.id == "r1" })
+    }
+
+    @Test
+    fun `reverting contacted asks first and undo brings the attempt back`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.contact.openContact(open("u1"))
+        saveReached()
+        val reached = open("u1")
+
+        viewModel.steps.askRevert(reached, RequestStep.CONTACTED)
+        assertEquals(RequestDialog.RevertStep(reached, RequestStep.CONTACTED), state.dialog)
+        viewModel.steps.confirmRevert()
+
+        assertNull(state.dialog)
+        assertTrue(requests.requests.value.first { it.id == "u1" }.contactAttempts.isEmpty())
+        assertEquals(RequestStep.CONTACTED, open("u1").openStep)
+        assertEquals(RequestUndo.ContactReverted(reached), state.undo)
+
+        viewModel.steps.undo()
+
+        assertNull(state.undo)
+        assertEquals(
+            ContactResult.REACHED,
+            requests.requests.value.first {
+                it.id == "u1"
+            }.contactAttempts.single().result,
         )
     }
 
     @Test
-    fun `launching a contact opens the attempt dialog with that kind`() {
+    fun `releasing a day frees it and undo assigns it again`() {
         viewModel.onCurrentUserChanged(planner)
 
-        viewModel.changes.contactLaunched(open("u1"), ContactKind.MESSAGE)
+        viewModel.steps.askRevert(open("r1"), RequestStep.DATE_ASSIGNED)
+        viewModel.steps.confirmRevert()
 
-        assertEquals(RequestDialog.Contact(open("u1").request, ContactKind.MESSAGE), state.dialog)
-        viewModel.changes.saveContact(ContactKind.MESSAGE, "")
-        assertEquals(
-            listOf(ContactKind.MESSAGE),
-            requests.requests.value.first { it.id == "u1" }.contactAttempts.map { it.kind },
-        )
+        assertNull(schedule.slots.value.first { it.date == requestedSlot.date }.requestId)
+        assertNull(open("r1").slot)
+        assertEquals("Gast", open("r1").request.speakerLastName)
+        assertTrue(state.assignableSlots.any { it.date == requestedSlot.date })
+
+        viewModel.steps.undo()
+
+        assertEquals("r1", schedule.slots.value.first { it.date == requestedSlot.date }.requestId)
+        assertEquals(requestedSlot.date, open("r1").slot?.date)
+    }
+
+    @Test
+    fun `deleting an attempt on the contact page updates history and list`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.contact.openContact(open("u1"))
+        saveReached()
+        viewModel.contact.openContact(open("u1"))
+        val attempt = open("u1").request.contactAttempts.single()
+
+        viewModel.contact.deleteAttempt(attempt)
+
+        assertTrue((state.dialog as RequestDialog.Contact).request.contactAttempts.isEmpty())
+        assertTrue(open("u1").request.contactAttempts.isEmpty())
+        assertTrue(requests.requests.value.first { it.id == "u1" }.contactAttempts.isEmpty())
+    }
+
+    @Test
+    fun `a step that is not done cannot be reverted`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.steps.askRevert(open("u1"), RequestStep.CONTACTED)
+
+        assertNull(state.dialog)
+    }
+
+    @Test
+    fun `dismissing undo keeps the acceptance`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.changes.accept(open("r1"))
+        viewModel.steps.dismissUndo()
+
+        assertNull(state.undo)
+        assertNull(schedule.slots.value.first { it.date == requestedSlot.date }.requestId)
+    }
+
+    @Test
+    fun `assigning a day keeps the reminder in the list`() {
+        val remindOn = today.plus(DatePeriod(days = 2))
+        requests.requests.value = listOf(dated, undated.copy(remindOn = remindOn))
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.changes.openAssign(open("u1"))
+        viewModel.changes.assign(freeSlot)
+
+        assertEquals(remindOn, open("u1").request.remindOn)
     }
 
     @Test
@@ -275,13 +436,13 @@ class SpeakerRequestsViewModelTest {
         schedule.frozen = true
         viewModel.onCurrentUserChanged(planner)
 
-        viewModel.changes.openContact(open("u1"))
-        viewModel.changes.saveContact(ContactKind.CALL, "")
-        viewModel.changes.openContact(open("u1"))
-        viewModel.changes.saveContact(ContactKind.VOICEMAIL, "")
+        viewModel.contact.openContact(open("u1"))
+        saveReached()
+        viewModel.contact.openContact(open("u1"))
+        saveReached()
 
         assertEquals(
-            listOf(ContactKind.CALL, ContactKind.VOICEMAIL),
+            listOf(ContactKind.CALL, ContactKind.CALL),
             requests.requests.value.first { it.id == "u1" }.contactAttempts.map { it.kind },
         )
     }
@@ -331,8 +492,8 @@ class SpeakerRequestsViewModelTest {
         viewModel.onCurrentUserChanged(planner)
         requests.commitResult = Result.failure(IllegalStateException("offline"))
 
-        viewModel.changes.openContact(open("u1"))
-        viewModel.changes.saveContact(ContactKind.CALL, "")
+        viewModel.contact.openContact(open("u1"))
+        saveReached()
 
         assertNotNull(state.errorMessage)
         assertNotNull(state.dialog)

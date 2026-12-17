@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.domain.usecase
 
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
@@ -169,11 +170,14 @@ class SpeakerRequestUseCasesTest {
     fun `a contact attempt is appended with a trimmed note`() = runBlocking {
         requests.requests.value = listOf(undated)
 
-        AddContactAttemptUseCase(requests, policy)(planner, undated, ContactAttempt(today, ContactKind.VOICEMAIL, "  "))
+        AddContactAttemptUseCase(
+            requests,
+            policy,
+        )(planner, undated, ContactAttempt(today, ContactKind.CALL, ContactResult.NOT_REACHED, "  "), null)
             .getOrThrow()
 
         assertEquals(
-            listOf(ContactAttempt(today, ContactKind.VOICEMAIL)),
+            listOf(ContactAttempt(today, ContactKind.CALL, ContactResult.NOT_REACHED)),
             requests.requests.value.single().contactAttempts,
         )
     }
@@ -181,14 +185,28 @@ class SpeakerRequestUseCasesTest {
     @Test
     fun `a contact attempt with a long note or beyond the limit fails`() = runBlocking {
         val add = AddContactAttemptUseCase(requests, policy)
-        val longNote = ContactAttempt(today, ContactKind.CALL, "x".repeat(SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH + 1))
+        val longNote = ContactAttempt(
+            today,
+            ContactKind.CALL,
+            ContactResult.NOT_REACHED,
+            "x".repeat(
+                SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH + 1,
+            ),
+        )
         val full = undated.copy(
-            contactAttempts = List(SpeakerRequest.MAX_ATTEMPTS) { ContactAttempt(today, ContactKind.CALL) },
+            contactAttempts = List(SpeakerRequest.MAX_ATTEMPTS) {
+                ContactAttempt(today, ContactKind.CALL, ContactResult.NOT_REACHED)
+            },
         )
 
-        assertIs<TalkScheduleException.InvalidContactAttempt>(add(planner, undated, longNote).exceptionOrNull())
+        assertIs<TalkScheduleException.InvalidContactAttempt>(add(planner, undated, longNote, null).exceptionOrNull())
         assertIs<TalkScheduleException.InvalidContactAttempt>(
-            add(planner, full, ContactAttempt(today, ContactKind.CALL)).exceptionOrNull(),
+            add(
+                planner,
+                full,
+                ContactAttempt(today, ContactKind.CALL, ContactResult.NOT_REACHED),
+                null,
+            ).exceptionOrNull(),
         )
         assertTrue(requests.writes.isEmpty())
     }
@@ -266,6 +284,71 @@ class SpeakerRequestUseCasesTest {
         assertIs<TalkScheduleException.TargetCancelled>(
             assign(planner, undated, free.copy(talkCancelled = true)).exceptionOrNull(),
         )
+        assertTrue(requests.writes.isEmpty())
+    }
+
+    @Test
+    fun `a contact attempt sets and clears the reminder`() = runBlocking {
+        val add = AddContactAttemptUseCase(requests, policy)
+        val attempt = ContactAttempt(today, ContactKind.CALL, ContactResult.NOT_REACHED)
+        requests.requests.value = listOf(undated)
+
+        val reminded = add(planner, undated, attempt, LocalDate(2026, 11, 27)).getOrThrow()
+        assertEquals(LocalDate(2026, 11, 27), requests.requests.value.single().remindOn)
+
+        add(planner, reminded, attempt, null).getOrThrow()
+        assertNull(requests.requests.value.single().remindOn)
+    }
+
+    @Test
+    fun `assigning a day keeps the reminder`() = runBlocking {
+        val reminded = undated.copy(remindOn = LocalDate(2026, 11, 27))
+        requests.requests.value = listOf(reminded)
+
+        AssignRequestToDateUseCase(requests, policy)(planner, reminded, free).getOrThrow()
+
+        assertEquals(LocalDate(2026, 11, 27), requests.requests.value.single().remindOn)
+    }
+
+    @Test
+    fun `undo restores request and slot reference in one batch`() = runBlocking {
+        val accepted = requestedSlot.copy(requestId = null)
+        schedule.slots.value = listOf(accepted)
+
+        UndoAcceptSpeakerRequestUseCase(requests, policy)(planner, openOf(datedRequest, requestedSlot), accepted)
+            .getOrThrow()
+
+        assertEquals("r1", schedule.slots.value.single().requestId)
+        assertEquals(listOf(datedRequest), requests.requests.value)
+        assertEquals(1, requests.writes.size)
+    }
+
+    @Test
+    fun `undo fails when the day changed meanwhile`() = runBlocking {
+        val changed = requestedSlot.copy(requestId = null, speakerLastName = "Anders")
+        schedule.slots.value = listOf(changed)
+
+        val result = UndoAcceptSpeakerRequestUseCase(requests, policy)(
+            planner,
+            openOf(datedRequest, requestedSlot),
+            changed,
+        )
+
+        assertIs<TalkScheduleException.SlotChanged>(result.exceptionOrNull())
+        assertTrue(requests.writes.isEmpty())
+    }
+
+    @Test
+    fun `only planners may undo`() = runBlocking {
+        val accepted = requestedSlot.copy(requestId = null)
+
+        val result = UndoAcceptSpeakerRequestUseCase(requests, policy)(
+            helper,
+            openOf(datedRequest, requestedSlot),
+            accepted,
+        )
+
+        assertIs<TalkScheduleException.NotAllowed>(result.exceptionOrNull())
         assertTrue(requests.writes.isEmpty())
     }
 }

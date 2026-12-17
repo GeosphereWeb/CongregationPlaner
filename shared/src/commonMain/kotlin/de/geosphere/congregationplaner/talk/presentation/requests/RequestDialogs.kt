@@ -2,11 +2,8 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -14,12 +11,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
+import de.geosphere.congregationplaner.talk.domain.model.RequestStep
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
@@ -44,13 +40,15 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
     val error = state.errorMessage
     when (val dialog = state.dialog) {
         is RequestDialog.Contact ->
-            ContactAttemptDialog(
-                dialog.initialKind,
-                state.isSaving,
-                error,
-                actions.onDismissError,
-                actions.onSaveContact,
-                actions.onDismissDialog,
+            ContactAttemptPage(
+                ContactPageState(
+                    subtitle = state.contactSubject?.let(::contactSubtitle),
+                    history = attemptHistory(dialog.request),
+                    form = dialog.form,
+                    isSaving = state.isSaving,
+                    error = error,
+                ),
+                actions,
             )
         is RequestDialog.Assign ->
             AssignDayDialog(
@@ -62,58 +60,22 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
                 onDismissError = actions.onDismissError,
             )
         is RequestDialog.Decline -> DeclineDialog(dialog, actions.onConfirmDecline, actions.onDismissDialog)
+        is RequestDialog.RevertStep -> ConfirmBar(
+            title = revertTitle(dialog.step),
+            message = revertMessage(dialog.open, dialog.step),
+            confirmText = "Zurücknehmen",
+            onConfirm = actions.onConfirmRevert,
+            onDismiss = actions.onDismissDialog,
+        )
         is RequestDialog.New -> NewRequestDialog(dialog, state, actions)
         null -> Unit
     }
 }
 
 @Composable
-private fun ContactAttemptDialog(
-    initialKind: ContactKind,
-    isSaving: Boolean,
-    error: String?,
-    onDismissError: () -> Unit,
-    onSave: (ContactKind, String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var kind by remember { mutableStateOf(initialKind) }
-    var note by remember { mutableStateOf("") }
-    SidePage(
-        title = "Kontaktversuch heute",
-        onDismiss = onDismiss,
-        enabled = !isSaving,
-        errorMessage = error,
-        onDismissError = onDismissError,
-        hasUnsavedChanges = isContactAttemptDirty(initialKind, kind, note),
-        actions = {
-            PageCancelButton(onClick = onDismiss)
-            PageConfirmButton("Eintragen", onClick = { onSave(kind, note) }, enabled = !isSaving)
-        },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ContactKind.entries.forEach { option ->
-                Row(
-                    Modifier.fillMaxWidth().selectable(selected = option == kind, onClick = { kind = option }),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = option == kind, onClick = { kind = option })
-                    Text(option.label)
-                }
-            }
-            OutlinedTextField(
-                value = note,
-                onValueChange = { note = limitAttemptNote(it) },
-                label = { Text("Notiz") },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-@Composable
 private fun DeclineDialog(dialog: RequestDialog.Decline, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmBar(
-        title = "Anfrage abgesagt?",
+        title = "Anfrage wirklich löschen?",
         message = declineQuestion(dialog.open),
         confirmText = "Löschen",
         onConfirm = onConfirm,
@@ -191,13 +153,6 @@ private val previewState = SpeakerRequestsUiState(
 
 @ThemePreviews
 @Composable
-private fun ContactAttemptDialogPreview() = PreviewThemeWrapper {
-    val dialog = RequestDialog.Contact(SpeakerRequest("r1", previewState.today), ContactKind.MESSAGE)
-    RequestDialogs(previewState.copy(dialog = dialog), SpeakerRequestsActions())
-}
-
-@ThemePreviews
-@Composable
 private fun AssignDayDialogPreview() = PreviewThemeWrapper {
     val dialog = RequestDialog.Assign(SpeakerRequest("u1", previewState.today))
     RequestDialogs(previewState.copy(dialog = dialog), SpeakerRequestsActions())
@@ -209,6 +164,17 @@ private fun DeclineDialogPreview() = PreviewThemeWrapper {
     val slot = TalkSlot(LocalDate(2026, 12, 6), LocalTime(10, 0), speakerLastName = "Muster", requestId = "r1")
     val open = OpenRequest(SpeakerRequest("r1", previewState.today), slot, needsFollowUp = false, datePassed = false)
     RequestDialogs(previewState.copy(dialog = RequestDialog.Decline(open)), SpeakerRequestsActions())
+}
+
+@ThemePreviews
+@Composable
+private fun RevertStepDialogPreview() = PreviewThemeWrapper {
+    val slot = TalkSlot(LocalDate(2026, 12, 6), LocalTime(10, 0), speakerLastName = "Muster", requestId = "r1")
+    val open = OpenRequest(SpeakerRequest("r1", previewState.today), slot, needsFollowUp = false, datePassed = false)
+    RequestDialogs(
+        previewState.copy(dialog = RequestDialog.RevertStep(open, RequestStep.DATE_ASSIGNED)),
+        SpeakerRequestsActions(),
+    )
 }
 
 @ThemePreviews

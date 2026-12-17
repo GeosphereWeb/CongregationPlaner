@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.data
 
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.logFirestoreFailure
@@ -22,6 +23,11 @@ internal class FirestoreSpeakerRequestRepository(private val firestore: Firebase
     override fun observeRequests(congregation: CongregationRef): Flow<List<SpeakerRequest>> =
         observeDocuments(firestore.collection(congregation.talkRequestsPath), "speaker request", ::toRequestOrNull)
             .map { it.filterNotNull() }
+
+    // A snapshot listener's first event may come from the cache; the worker has no listener to receive the update.
+    override suspend fun loadRequests(congregation: CongregationRef): List<SpeakerRequest> =
+        firestore.collection(congregation.talkRequestsPath).get(Source.SERVER).awaitResult().documents
+            .mapNotNull(::toRequestOrNull)
 
     override suspend fun commit(congregation: CongregationRef, write: ScheduleWrite): Result<Unit> =
         runFirestoreCatching("commit speaker requests") {
@@ -45,7 +51,12 @@ private fun toRequestOrNull(document: DocumentSnapshot): SpeakerRequest? = runCa
         note = document.getString("note"),
         contactAttempts = (document.get("contactAttempts") as? List<*>).orEmpty().mapNotNull { attempt ->
             (attempt as? Map<*, *>)?.let {
-                contactAttemptOrNull(it["date"] as? String, it["kind"] as? String, it["note"] as? String)
+                contactAttemptOrNull(
+                    it["date"] as? String,
+                    it["kind"] as? String,
+                    it["result"] as? String,
+                    it["note"] as? String,
+                )
             }
         },
         speakerMemberId = document.getString("speakerMemberId"),
@@ -55,6 +66,7 @@ private fun toRequestOrNull(document: DocumentSnapshot): SpeakerRequest? = runCa
         speakerCongregation = document.getString("speakerCongregation"),
         talkNumber = document.getLong("talkNumber")?.toInt(),
         talkTitle = document.getString("talkTitle"),
+        remindOn = document.getString("remindOn")?.let(LocalDate::parse),
     )
 }.onFailure { logFirestoreFailure("parse speaker request ${document.id}", it) }.getOrNull()
 
@@ -62,7 +74,7 @@ private fun SpeakerRequest.toFirestoreFields(): Map<String, Any?> = mapOf(
     "createdOn" to createdOn.toString(),
     "note" to note,
     "contactAttempts" to contactAttempts.map {
-        mapOf("date" to it.date.toString(), "kind" to it.kind.name, "note" to it.note)
+        mapOf("date" to it.date.toString(), "kind" to it.kind.name, "result" to it.result.name, "note" to it.note)
     },
     "speakerMemberId" to speakerMemberId,
     "speakerLastName" to speakerLastName,
@@ -70,5 +82,6 @@ private fun SpeakerRequest.toFirestoreFields(): Map<String, Any?> = mapOf(
     "externalSpeakerId" to externalSpeakerId,
     "speakerCongregation" to speakerCongregation,
     "talkNumber" to talkNumber,
+    "remindOn" to remindOn?.toString(),
     "talkTitle" to talkTitle,
 )

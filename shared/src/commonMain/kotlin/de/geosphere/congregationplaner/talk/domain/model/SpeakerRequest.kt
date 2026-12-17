@@ -9,14 +9,26 @@ import kotlin.random.Random
 /** Wie der Planer den Redner zu erreichen versucht hat. */
 enum class ContactKind(val label: String) {
     CALL("Anruf"),
-    VOICEMAIL("Anrufbeantworter"),
-    MESSAGE("Nachricht"),
     EMAIL("E-Mail"),
+    WHATSAPP("WhatsApp"),
     IN_PERSON("Persönlich"),
 }
 
-/** Ein Kontaktversuch bei einer Anfrage, z. B. „Anrufbeantworter am 12.11.“. */
-data class ContactAttempt(val date: LocalDate, val kind: ContactKind, val note: String? = null)
+/** What the contact attempt came to; only [REACHED] ticks off CONTACTED. */
+enum class ContactResult(val label: String) {
+    REACHED("Erreicht"),
+    NOT_REACHED("Nicht erreicht"),
+    MESSAGE_SENT("Nachricht gesendet"),
+    CALLS_BACK("Meldet sich"),
+}
+
+/** One contact attempt of a request, e.g. call on 12.11., not reached. */
+data class ContactAttempt(
+    val date: LocalDate,
+    val kind: ContactKind,
+    val result: ContactResult,
+    val note: String? = null,
+)
 
 /**
  * Eine offene Anfrage bei einem Redner aus `…/congregation/{id}/talkRequests/{id}` (ADR-0039). Nur Planer und Helfer
@@ -37,7 +49,15 @@ data class SpeakerRequest(
     val speakerCongregation: String? = null,
     val talkNumber: Int? = null,
     val talkTitle: String? = null,
+    /** From this day on the talk planner is reminded to follow up; `null` = no reminder. */
+    val remindOn: LocalDate? = null,
 ) {
+    /** The earliest attempt that reached the speaker. */
+    val reachedAttempt: ContactAttempt?
+        get() = contactAttempts.filter { it.result == ContactResult.REACHED }.minByOrNull { it.date }
+
+    fun reminderDue(today: LocalDate): Boolean = remindOn != null && remindOn <= today
+
     /** Der letzte Kontaktversuch, ohne Versuche der Tag der Anfrage. */
     val lastContact: LocalDate get() = contactAttempts.maxOfOrNull { it.date } ?: createdOn
 
@@ -73,6 +93,8 @@ data class OpenRequest(
     val slot: TalkSlot?,
     val needsFollowUp: Boolean,
     val datePassed: Boolean,
+    /** „Erinnern am“ ist heute oder vorbei. */
+    val reminderDue: Boolean = false,
 ) {
     val speakerDisplayName: String? get() = slot?.speakerDisplayName ?: request.speakerDisplayName
 
@@ -96,6 +118,7 @@ fun openRequestsOf(requests: List<SpeakerRequest>, slots: List<TalkSlot>, today:
                 slot = slot,
                 needsFollowUp = request.lastContact < followUpBefore,
                 datePassed = slot != null && slot.date < today,
+                reminderDue = request.reminderDue(today),
             )
         }
     }.sortedWith(compareBy<OpenRequest> { it.request.lastContact }.thenBy(nullsLast()) { it.slot?.date })

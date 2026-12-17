@@ -15,7 +15,7 @@ class ContactMenuEntriesTest {
 
         assertEquals(listOf("Handy anrufen", "Festnetz anrufen", "WhatsApp", "E-Mail"), entries.map { it.label })
         assertEquals(
-            listOf(ContactKind.CALL, ContactKind.CALL, ContactKind.MESSAGE, ContactKind.EMAIL),
+            listOf(ContactKind.CALL, ContactKind.CALL, ContactKind.WHATSAPP, ContactKind.EMAIL),
             entries.map { it.kind },
         )
         assertEquals("https://wa.me/491701234567", entries[2].uri)

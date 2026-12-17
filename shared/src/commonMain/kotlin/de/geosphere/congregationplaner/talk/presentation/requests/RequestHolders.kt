@@ -44,37 +44,80 @@ class SpeakerRequestsSession(private val scope: CoroutineScope, val today: Local
     internal fun <T> run(
         action: suspend (AppUser) -> Result<T>,
         apply: (SpeakerRequestsUiState, T) -> SpeakerRequestsUiState,
+    ) = run(action, closeDialog = true, apply)
+
+    /** Like [run], but [closeDialog] = false keeps the open page, e.g. after deleting an attempt on it. */
+    internal fun <T> run(
+        action: suspend (AppUser) -> Result<T>,
+        closeDialog: Boolean,
+        apply: (SpeakerRequestsUiState, T) -> SpeakerRequestsUiState,
     ) {
         val user = user ?: return
         if (state.value.isSaving || !state.value.canEdit) return
         state.update { it.copy(isSaving = true, errorMessage = null) }
         scope.launch {
             action(user)
-                .onSuccess { result -> state.update { apply(it, result).copy(isSaving = false, dialog = null) } }
+                .onSuccess { result ->
+                    state.update { current ->
+                        val applied = apply(current, result)
+                        applied.copy(isSaving = false, dialog = if (closeDialog) null else applied.dialog)
+                    }
+                }
                 .onFailure { error -> state.update { it.copy(isSaving = false, errorMessage = messageOf(error)) } }
         }
     }
 }
 
-/** Kontaktversuch, Zusage, Absage und Tag zuweisen für bestehende Anfragen. */
+/** Contact form: open, change and save it as a contact attempt. */
+class RequestContactHolder(
+    private val session: SpeakerRequestsSession,
+    private val useCases: SpeakerRequestChangeUseCases,
+    private val stepUseCases: RequestStepUseCases,
+) {
+    /** Deletes an attempt entered by mistake; the page asks first and keeps the form open. */
+    fun deleteAttempt(attempt: ContactAttempt) {
+        val dialog = session.state.value.dialog as? RequestDialog.Contact ?: return
+        session.run({ user -> stepUseCases.deleteAttempt(user, dialog.request, attempt) }, closeDialog = false) {
+                state,
+                updated,
+            ->
+            val contact = state.dialog as? RequestDialog.Contact
+            state.withRequest(updated).copy(dialog = contact?.copy(request = updated) ?: state.dialog)
+        }
+    }
+
+    fun openContact(open: OpenRequest) = contactLaunched(open, ContactKind.CALL)
+
+    /** After a call, WhatsApp or e-mail from the contact menu: open the form with that kind. */
+    fun contactLaunched(open: OpenRequest, kind: ContactKind) =
+        session.openDialog(RequestDialog.Contact(open.request, ContactForm.opened(kind, session.today)))
+
+    fun updateContactForm(form: ContactForm) = session.state.update { state ->
+        val dialog = state.dialog as? RequestDialog.Contact ?: return@update state
+        state.copy(dialog = dialog.copy(form = form.copy(note = limitAttemptNote(form.note))))
+    }
+
+    fun saveContact() {
+        val dialog = session.state.value.dialog as? RequestDialog.Contact ?: return
+        val form = dialog.form
+        val result = form.result ?: return
+        val attempt = ContactAttempt(form.date, form.kind, result, form.note)
+        session.run(
+            { user -> useCases.addContact(user, dialog.request, attempt, form.remindOn) },
+            SpeakerRequestsUiState::withRequest,
+        )
+    }
+}
+
+/** Accept, decline and assign a day for existing requests. */
 class RequestChangesHolder(
     private val session: SpeakerRequestsSession,
     private val useCases: SpeakerRequestChangeUseCases,
 ) {
-    fun openContact(open: OpenRequest) = session.openDialog(RequestDialog.Contact(open.request))
-
-    /** Nach Anruf, WhatsApp oder E-Mail aus dem Kontaktmenü: das Protokoll mit der passenden Art vorbelegen. */
-    fun contactLaunched(open: OpenRequest, kind: ContactKind) =
-        session.openDialog(RequestDialog.Contact(open.request, kind))
-
-    fun saveContact(kind: ContactKind, note: String) {
-        val dialog = session.state.value.dialog as? RequestDialog.Contact ?: return
-        val attempt = ContactAttempt(session.today, kind, note)
-        session.run({ user -> useCases.addContact(user, dialog.request, attempt) }, SpeakerRequestsUiState::withRequest)
+    /** Accepted: the request leaves the list and undo stays offered. */
+    fun accept(open: OpenRequest) = session.run({ user -> useCases.accept(user, open) }) { state, _ ->
+        state.withoutRequest(open.request.id).copy(undo = RequestUndo.Accepted(open))
     }
-
-    fun accept(open: OpenRequest) =
-        session.run({ user -> useCases.accept(user, open) }) { state, _ -> state.withoutRequest(open.request.id) }
 
     fun askDecline(open: OpenRequest) = session.openDialog(RequestDialog.Decline(open))
 
@@ -159,7 +202,13 @@ internal fun SpeakerRequestsUiState.withAssigned(slot: TalkSlot): SpeakerRequest
             open
         } else {
             val request = open.request
-            val dated = SpeakerRequest(request.id, request.createdOn, request.note, request.contactAttempts)
+            val dated = SpeakerRequest(
+                request.id,
+                request.createdOn,
+                request.note,
+                request.contactAttempts,
+                remindOn = request.remindOn,
+            )
             open.copy(request = dated, slot = slot)
         }
     },

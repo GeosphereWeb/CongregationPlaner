@@ -21,17 +21,18 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * Fragt im Hintergrund nach neuen Benachrichtigungen (ADR-0035) und prüft die Erinnerung „Redner informieren“
- * (CP-167). Der Stand beider Prüfungen liegt nur auf diesem Gerät.
+ * Polls for new notifications in the background (ADR-0035) and checks the reminders „Redner informieren“ (CP-167)
+ * and „Anfragen nachfassen“ (CP-263). The state of these checks lives on this device only.
  */
 class NotificationCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val preferences = applicationContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
         val graph = createNotificationGraph()
-        // Beide Prüfungen laufen unabhängig; die nächste regelmäßige Abfrage versucht Fehlgeschlagenes wieder.
+        // The checks run independently; the next periodic run retries whatever failed.
         val notified = checkNotifications(graph, preferences)
         val reminded = checkSpeakerReminder(graph, preferences)
-        return if (notified && reminded) Result.success() else Result.failure()
+        val followedUp = checkRequestReminder(graph, preferences)
+        return if (notified && reminded && followedUp) Result.success() else Result.failure()
     }
 
     private suspend fun checkNotifications(graph: NotificationGraph, preferences: SharedPreferences): Boolean {
@@ -56,10 +57,26 @@ class NotificationCheckWorker(context: Context, params: WorkerParameters) : Coro
         return true
     }
 
+    private suspend fun checkRequestReminder(graph: NotificationGraph, preferences: SharedPreferences): Boolean {
+        val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+        val remindedOn = preferences.getString(KEY_REQUESTS_REMINDED_ON, null)
+            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val check = graph.checkRequestReminders(now, remindedOn).getOrNull() ?: return false
+        when {
+            check.due.isEmpty() -> NotificationPresenter.cancelRequestReminder(applicationContext)
+            check.remindNow -> {
+                NotificationPresenter.showRequestReminder(applicationContext, check.title, check.body)
+                preferences.edit().putString(KEY_REQUESTS_REMINDED_ON, now.date.toString()).apply()
+            }
+        }
+        return true
+    }
+
     companion object {
         private const val PREFERENCES_NAME = "notifications"
         private const val KEY_SEEN_UNTIL = "seen_until"
         private const val KEY_REMINDED_ON = "speaker_reminded_on"
+        private const val KEY_REQUESTS_REMINDED_ON = "request_reminded_on"
         private const val PERIODIC_WORK = "notification-check"
         private const val IMMEDIATE_WORK = "notification-check-now"
         private const val INTERVAL_MINUTES = 15L // das Minimum von WorkManager

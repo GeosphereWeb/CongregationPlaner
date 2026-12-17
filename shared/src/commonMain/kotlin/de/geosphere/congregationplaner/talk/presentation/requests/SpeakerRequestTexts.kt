@@ -1,6 +1,6 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
-import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -9,18 +9,26 @@ import de.geosphere.congregationplaner.ui.list.CardHighlight
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 
-/** Tag der Anfrage, z. B. „So, 06.12.2026“, „Tag offen“ oder mit „· Termin verstrichen“. */
-internal fun requestDayText(open: OpenRequest): String {
-    val slot = open.slot ?: return "Tag offen"
-    val day = slot.date.toDisplayText()
-    return if (open.datePassed) "$day · Termin verstrichen" else day
+/** Congregation and start, e.g. „Bad Wiessee · seit 29.11.“. */
+internal fun requestSubtitle(open: OpenRequest): String {
+    val since = "seit ${open.request.createdOn.shortText()}"
+    val congregation = open.slot?.speakerCongregation ?: open.request.speakerCongregation
+    return if (congregation.isNullOrBlank()) since else "$congregation · $since"
 }
 
-/** Seit wann die Anfrage läuft und der letzte Kontakt, z. B. „seit 10.11. · Anrufbeantworter 12.11.“. */
-internal fun requestStatusText(request: SpeakerRequest): String {
-    val last = request.contactAttempts.maxByOrNull { it.date }
-    val contact = last?.let { "${it.kind.label} ${it.date.shortText()}" } ?: "noch kein Kontakt"
-    return "seit ${request.createdOn.shortText()} · $contact"
+/** One history entry, e.g. „15.12. · Anruf · nicht erreicht“. */
+internal fun attemptLine(attempt: ContactAttempt): String =
+    "${attempt.date.shortText()} · ${attempt.kind.label} · ${attempt.result.label.lowercase()}"
+
+/** The history on the contact page, newest attempt first. */
+internal fun attemptHistory(request: SpeakerRequest): List<ContactAttempt> =
+    request.contactAttempts.sortedByDescending { it.date }
+
+/** Subtitle of the contact page, e.g. „Burger, Marc · Bad Wiessee“. */
+internal fun contactSubtitle(open: OpenRequest): String {
+    val name = open.speakerDisplayName ?: "Ohne Redner"
+    val congregation = open.slot?.speakerCongregation ?: open.request.speakerCongregation
+    return if (congregation.isNullOrBlank()) name else "$name · $congregation"
 }
 
 /** Der Entwurf aus dem Dialog „Anfrage ohne Tag“ als Anfrage; die ID vergibt das Speichern. */
@@ -37,9 +45,14 @@ internal fun requestFromDraft(draft: TalkSlot, note: String, today: LocalDate): 
     talkTitle = draft.talkTitle,
 )
 
-/** Hervorhebung einer Karte: Nachhaken ist fällig oder der Tag ist schon vorbei. */
-internal fun requestHighlight(open: OpenRequest): CardHighlight =
-    if (open.needsFollowUp || open.datePassed) CardHighlight.Warning else CardHighlight.None
+/**
+ * Card highlight: the reminder is due, the day has passed or, without a reminder of its own, the last contact is
+ * [SpeakerRequest.FOLLOW_UP_DAYS] days ago.
+ */
+internal fun requestHighlight(open: OpenRequest): CardHighlight {
+    val followUp = open.needsFollowUp && open.request.remindOn == null
+    return if (open.reminderDue || open.datePassed || followUp) CardHighlight.Warning else CardHighlight.None
+}
 
 /** Rückfrage vor der Absage; mit Tag wird dieser wieder frei. */
 internal fun declineQuestion(open: OpenRequest): String {
@@ -51,9 +64,5 @@ internal fun declineQuestion(open: OpenRequest): String {
 /** Die Notiz eines Kontaktversuchs, gekürzt auf [SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH] Zeichen. */
 internal fun limitAttemptNote(text: String): String = text.take(SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH)
 
-/** A contact attempt with another kind than offered or with a note would be lost on closing. */
-internal fun isContactAttemptDirty(initialKind: ContactKind, kind: ContactKind, note: String): Boolean =
-    kind != initialKind || note.isNotEmpty()
-
-private fun LocalDate.shortText(): String =
+internal fun LocalDate.shortText(): String =
     "${day.toString().padStart(2, '0')}.${month.number.toString().padStart(2, '0')}."

@@ -7,10 +7,12 @@ import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.WriteBatch
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.repository.ScheduleWrite
@@ -38,8 +40,8 @@ class FirestoreSpeakerRequestRepositoryTest {
         createdOn = LocalDate(2026, 11, 10),
         note = "Frühjahr",
         contactAttempts = listOf(
-            ContactAttempt(LocalDate(2026, 11, 12), ContactKind.VOICEMAIL, "zurückrufen"),
-            ContactAttempt(LocalDate(2026, 11, 20), ContactKind.CALL),
+            ContactAttempt(LocalDate(2026, 11, 12), ContactKind.CALL, ContactResult.REACHED, "zurückrufen"),
+            ContactAttempt(LocalDate(2026, 11, 20), ContactKind.CALL, ContactResult.NOT_REACHED),
         ),
         externalSpeakerId = "e1",
         speakerLastName = "Extern",
@@ -47,6 +49,7 @@ class FirestoreSpeakerRequestRepositoryTest {
         speakerCongregation = "Nord",
         talkNumber = 12,
         talkTitle = "Der Weg zum Glück",
+        remindOn = LocalDate(2026, 11, 27),
     )
 
     init {
@@ -70,6 +73,20 @@ class FirestoreSpeakerRequestRepositoryTest {
         }
 
         val read = runBlocking { FirestoreSpeakerRequestRepository(firestore).observeRequests(congregation).first() }
+
+        assertEquals(listOf(request), read)
+    }
+
+    @Test
+    fun `loadRequests reads from the server and skips invalid documents`(): Unit = withMockedLog {
+        val invalid = mockk<DocumentSnapshot>(relaxed = true) {
+            every { id } returns "bad"
+            every { getString("createdOn") } returns "2026-02-31"
+        }
+        val snapshot = mockk<QuerySnapshot> { every { documents } returns listOf(invalid, requestDocument()) }
+        every { requests.get(Source.SERVER) } returns successTask(snapshot)
+
+        val read = runBlocking { FirestoreSpeakerRequestRepository(firestore).loadRequests(congregation) }
 
         assertEquals(listOf(request), read)
     }
@@ -111,11 +128,12 @@ class FirestoreSpeakerRequestRepositoryTest {
         assertEquals("2026-11-10", written["createdOn"])
         assertEquals(
             listOf(
-                mapOf("date" to "2026-11-12", "kind" to "VOICEMAIL", "note" to "zurückrufen"),
-                mapOf("date" to "2026-11-20", "kind" to "CALL", "note" to null),
+                mapOf("date" to "2026-11-12", "kind" to "CALL", "result" to "REACHED", "note" to "zurückrufen"),
+                mapOf("date" to "2026-11-20", "kind" to "CALL", "result" to "NOT_REACHED", "note" to null),
             ),
             written["contactAttempts"],
         )
+        assertEquals("2026-11-27", written["remindOn"])
         assertEquals(12, written["talkNumber"])
     }
 
@@ -124,9 +142,13 @@ class FirestoreSpeakerRequestRepositoryTest {
         every { getString("createdOn") } returns "2026-11-10"
         every { getString("note") } returns "Frühjahr"
         every { this@mockk.get("contactAttempts") } returns listOf(
-            mapOf("date" to "2026-11-12", "kind" to "VOICEMAIL", "note" to "zurückrufen"),
-            mapOf("date" to "2026-11-20", "kind" to "CALL", "note" to null),
+            mapOf("date" to "2026-11-12", "kind" to "CALL", "result" to "REACHED", "note" to "zurückrufen"),
+            mapOf("date" to "2026-11-20", "kind" to "CALL", "result" to "NOT_REACHED", "note" to null),
+            // Old format without a result or with a dropped kind: skipped.
+            mapOf("date" to "2026-11-21", "kind" to "CALL", "note" to null),
+            mapOf("date" to "2026-11-22", "kind" to "VOICEMAIL", "result" to "NOT_REACHED", "note" to null),
         )
+        every { getString("remindOn") } returns "2026-11-27"
         every { getString("speakerMemberId") } returns null
         every { getString("speakerLastName") } returns "Extern"
         every { getString("speakerFirstName") } returns "Eva"

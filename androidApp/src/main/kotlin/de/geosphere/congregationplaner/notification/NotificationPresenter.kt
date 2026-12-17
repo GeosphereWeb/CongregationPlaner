@@ -24,6 +24,9 @@ internal object NotificationPresenter {
     // Eine einzige Erinnerung „Redner informieren“, die sich täglich ersetzt und verschwindet, sobald alles erledigt ist.
     private const val SPEAKER_REMINDER_TAG = "speaker-reminder"
 
+    // Likewise a single reminder „Anfragen nachfassen“ (CP-263).
+    private const val REQUEST_REMINDER_TAG = "request-reminder"
+
     fun show(context: Context, notification: ReceivedNotification) {
         // Die Dokument-ID als Tag: Wird dieselbe Benachrichtigung doppelt abgefragt, ersetzt sie sich selbst.
         post(
@@ -42,6 +45,14 @@ internal object NotificationPresenter {
 
     fun cancelSpeakerReminder(context: Context) {
         NotificationManagerCompat.from(context).cancel(SPEAKER_REMINDER_TAG, 0)
+    }
+
+    fun showRequestReminder(context: Context, title: String, body: String) {
+        post(context, REQUEST_REMINDER_TAG, NotificationCategory.TALK_PLANNING, title, body, System.currentTimeMillis())
+    }
+
+    fun cancelRequestReminder(context: Context) {
+        NotificationManagerCompat.from(context).cancel(REQUEST_REMINDER_TAG, 0)
     }
 
     @Suppress("LongParameterList") // alles Bestandteile genau einer Benachrichtigung
