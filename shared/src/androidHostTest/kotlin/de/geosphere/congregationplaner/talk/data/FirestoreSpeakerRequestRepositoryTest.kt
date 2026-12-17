@@ -39,7 +39,7 @@ class FirestoreSpeakerRequestRepositoryTest {
         createdOn = LocalDate(2026, 11, 10),
         note = "Frühjahr",
         contactAttempts = listOf(
-            ContactAttempt(LocalDate(2026, 11, 12), ContactKind.CALL, ContactResult.NOT_REACHED, "zurückrufen"),
+            ContactAttempt(LocalDate(2026, 11, 12), ContactKind.CALL, ContactResult.REACHED, "zurückrufen"),
             ContactAttempt(LocalDate(2026, 11, 20), ContactKind.CALL, ContactResult.NOT_REACHED),
         ),
         externalSpeakerId = "e1",
@@ -48,6 +48,7 @@ class FirestoreSpeakerRequestRepositoryTest {
         speakerCongregation = "Nord",
         talkNumber = 12,
         talkTitle = "Der Weg zum Glück",
+        remindOn = LocalDate(2026, 11, 27),
     )
 
     init {
@@ -112,11 +113,12 @@ class FirestoreSpeakerRequestRepositoryTest {
         assertEquals("2026-11-10", written["createdOn"])
         assertEquals(
             listOf(
-                mapOf("date" to "2026-11-12", "kind" to "CALL", "note" to "zurückrufen"),
-                mapOf("date" to "2026-11-20", "kind" to "CALL", "note" to null),
+                mapOf("date" to "2026-11-12", "kind" to "CALL", "result" to "REACHED", "note" to "zurückrufen"),
+                mapOf("date" to "2026-11-20", "kind" to "CALL", "result" to "NOT_REACHED", "note" to null),
             ),
             written["contactAttempts"],
         )
+        assertEquals("2026-11-27", written["remindOn"])
         assertEquals(12, written["talkNumber"])
     }
 
@@ -125,9 +127,13 @@ class FirestoreSpeakerRequestRepositoryTest {
         every { getString("createdOn") } returns "2026-11-10"
         every { getString("note") } returns "Frühjahr"
         every { this@mockk.get("contactAttempts") } returns listOf(
-            mapOf("date" to "2026-11-12", "kind" to "CALL", "note" to "zurückrufen"),
-            mapOf("date" to "2026-11-20", "kind" to "CALL", "note" to null),
+            mapOf("date" to "2026-11-12", "kind" to "CALL", "result" to "REACHED", "note" to "zurückrufen"),
+            mapOf("date" to "2026-11-20", "kind" to "CALL", "result" to "NOT_REACHED", "note" to null),
+            // Old format without a result or with a dropped kind: skipped.
+            mapOf("date" to "2026-11-21", "kind" to "CALL", "note" to null),
+            mapOf("date" to "2026-11-22", "kind" to "VOICEMAIL", "result" to "NOT_REACHED", "note" to null),
         )
+        every { getString("remindOn") } returns "2026-11-27"
         every { getString("speakerMemberId") } returns null
         every { getString("speakerLastName") } returns "Extern"
         every { getString("speakerFirstName") } returns "Eva"

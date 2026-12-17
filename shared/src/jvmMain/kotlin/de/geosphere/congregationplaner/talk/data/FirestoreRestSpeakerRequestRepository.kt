@@ -61,6 +61,7 @@ private fun FirestoreRestDocument.toRequest(): SpeakerRequest = SpeakerRequest(
     speakerCongregation = fields.optionalStringField("speakerCongregation"),
     talkNumber = fields.optionalIntField("talkNumber"),
     talkTitle = fields.optionalStringField("talkTitle"),
+    remindOn = fields.optionalStringField("remindOn")?.let(LocalDate::parse),
 )
 
 private fun JsonObject.contactAttempts(): List<ContactAttempt> = get("contactAttempts")?.takeIf { it.isJsonObject }
@@ -72,6 +73,7 @@ private fun JsonObject.contactAttempts(): List<ContactAttempt> = get("contactAtt
             contactAttemptOrNull(
                 fields.optionalStringField("date"),
                 fields.optionalStringField("kind"),
+                fields.optionalStringField("result"),
                 fields.optionalStringField("note"),
             )
         }
@@ -82,6 +84,7 @@ private fun ContactAttempt.toMapValue(): JsonObject {
     val fields = JsonObject().apply {
         add("date", firestoreString(date.toString()))
         add("kind", firestoreString(kind.name))
+        add("result", firestoreString(result.name))
         add("note", firestoreNullableString(note))
     }
     return JsonObject().apply { add("mapValue", JsonObject().apply { add("fields", fields) }) }
@@ -98,5 +101,6 @@ private fun SpeakerRequest.toFields(): JsonObject = JsonObject().apply {
     add("externalSpeakerId", firestoreNullableString(externalSpeakerId))
     add("speakerCongregation", firestoreNullableString(speakerCongregation))
     add("talkNumber", firestoreNullableInteger(talkNumber))
+    add("remindOn", firestoreNullableString(remindOn?.toString()))
     add("talkTitle", firestoreNullableString(talkTitle))
 }
