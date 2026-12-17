@@ -2,15 +2,16 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
+import de.geosphere.congregationplaner.talk.domain.model.RequestFilter
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.assignableSlots
+import de.geosphere.congregationplaner.talk.domain.model.filterCounts
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.AcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AddContactAttemptUseCase
@@ -37,7 +38,8 @@ import kotlin.time.Clock
 
 /** Der offene Dialog der Übersicht; `null` im Zustand heißt: keiner. */
 sealed interface RequestDialog {
-    data class Contact(val request: SpeakerRequest, val initialKind: ContactKind = ContactKind.CALL) : RequestDialog
+    /** Kontakt eintragen; [request] liefert den Verlauf, [form] die Eingaben. */
+    data class Contact(val request: SpeakerRequest, val form: ContactForm) : RequestDialog
 
     data class Assign(val request: SpeakerRequest) : RequestDialog
 
@@ -64,8 +66,15 @@ data class SpeakerRequestsUiState(
     val dialog: RequestDialog? = null,
     val errorMessage: String? = null,
     val isSaving: Boolean = false,
+    val filter: RequestFilter = RequestFilter.ALL,
+    /** Die zuletzt zugesagte Anfrage, solange „Rückgängig“ angeboten wird. */
+    val undo: OpenRequest? = null,
 ) {
     val assignableSlots: List<TalkSlot> get() = assignableSlots(allSlots, today)
+
+    val visibleItems: List<OpenRequest> get() = items.filter(filter::matches)
+
+    val counts: Map<RequestFilter, Int> get() = filterCounts(items)
 }
 
 /** Die UseCases, die eine Anfrage ändern. */
@@ -102,6 +111,7 @@ class SpeakerRequestsViewModel(
     val uiState = session.uiState
 
     val changes = RequestChangesHolder(session, changeUseCases)
+    val contact = RequestContactHolder(session, changeUseCases)
     val draft = RequestDraftHolder(session, changeUseCases.save) { loadReference() }
 
     private var observeJob: Job? = null
@@ -181,6 +191,8 @@ class SpeakerRequestsViewModel(
             }
         }
     }
+
+    fun selectFilter(filter: RequestFilter) = session.state.update { it.copy(filter = filter) }
 
     fun dismissDialog() {
         if (!session.state.value.isSaving) session.state.update { it.copy(dialog = null) }

@@ -4,6 +4,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
+import de.geosphere.congregationplaner.talk.domain.model.RequestFilter
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
@@ -17,7 +18,11 @@ internal data class SpeakerRequestsActions(
     val onOpenSpeaker: (String) -> Unit = {},
     /** Springt in die Planung am Wochenende zum Termin an diesem Tag. */
     val onOpenSlot: (LocalDate) -> Unit = {},
-    val onSaveContact: (ContactKind, String) -> Unit = { _, _ -> },
+    val onContactFormChange: (ContactForm) -> Unit = {},
+    val onSaveContact: () -> Unit = {},
+    val onFilter: (RequestFilter) -> Unit = {},
+    val onUndoAccept: () -> Unit = {},
+    val onDismissUndo: () -> Unit = {},
     val onAccept: (OpenRequest) -> Unit = {},
     val onAskDecline: (OpenRequest) -> Unit = {},
     val onConfirmDecline: () -> Unit = {},

@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
@@ -45,10 +46,11 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
     when (val dialog = state.dialog) {
         is RequestDialog.Contact ->
             ContactAttemptDialog(
-                dialog.initialKind,
+                dialog.form,
                 state.isSaving,
                 error,
                 actions.onDismissError,
+                actions.onContactFormChange,
                 actions.onSaveContact,
                 actions.onDismissDialog,
             )
@@ -69,40 +71,52 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
 
 @Composable
 private fun ContactAttemptDialog(
-    initialKind: ContactKind,
+    form: ContactForm,
     isSaving: Boolean,
     error: String?,
     onDismissError: () -> Unit,
-    onSave: (ContactKind, String) -> Unit,
+    onChange: (ContactForm) -> Unit,
+    onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var kind by remember { mutableStateOf(initialKind) }
-    var note by remember { mutableStateOf("") }
     SidePage(
-        title = "Kontaktversuch heute",
+        title = "Kontakt eintragen",
         onDismiss = onDismiss,
         enabled = !isSaving,
         errorMessage = error,
         onDismissError = onDismissError,
-        hasUnsavedChanges = isContactAttemptDirty(initialKind, kind, note),
+        hasUnsavedChanges = form.isDirty,
         actions = {
             PageCancelButton(onClick = onDismiss)
-            PageConfirmButton("Eintragen", onClick = { onSave(kind, note) }, enabled = !isSaving)
+            PageConfirmButton("Speichern", onClick = onSave, enabled = form.canSave && !isSaving)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ContactKind.entries.forEach { option ->
                 Row(
-                    Modifier.fillMaxWidth().selectable(selected = option == kind, onClick = { kind = option }),
+                    Modifier.fillMaxWidth().selectable(selected = option == form.kind, onClick = {
+                        onChange(form.copy(kind = option))
+                    }),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(selected = option == kind, onClick = { kind = option })
+                    RadioButton(selected = option == form.kind, onClick = { onChange(form.copy(kind = option)) })
+                    Text(option.label)
+                }
+            }
+            ContactResult.entries.forEach { option ->
+                Row(
+                    Modifier.fillMaxWidth().selectable(selected = option == form.result, onClick = {
+                        onChange(form.copy(result = option))
+                    }),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = option == form.result, onClick = { onChange(form.copy(result = option)) })
                     Text(option.label)
                 }
             }
             OutlinedTextField(
-                value = note,
-                onValueChange = { note = limitAttemptNote(it) },
+                value = form.note,
+                onValueChange = { onChange(form.copy(note = it)) },
                 label = { Text("Notiz") },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -192,7 +206,10 @@ private val previewState = SpeakerRequestsUiState(
 @ThemePreviews
 @Composable
 private fun ContactAttemptDialogPreview() = PreviewThemeWrapper {
-    val dialog = RequestDialog.Contact(SpeakerRequest("r1", previewState.today), ContactKind.WHATSAPP)
+    val dialog = RequestDialog.Contact(
+        SpeakerRequest("r1", previewState.today),
+        ContactForm.opened(ContactKind.WHATSAPP, previewState.today),
+    )
     RequestDialogs(previewState.copy(dialog = dialog), SpeakerRequestsActions())
 }
 

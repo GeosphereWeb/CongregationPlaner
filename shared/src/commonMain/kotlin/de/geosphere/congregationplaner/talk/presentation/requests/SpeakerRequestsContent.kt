@@ -145,9 +145,8 @@ private fun RequestCardBody(
     actions: SpeakerRequestsActions,
 ) {
     Text(open.speakerDisplayName ?: "Ohne Redner", fontWeight = FontWeight.SemiBold)
-    Text(requestDayText(open), style = MaterialTheme.typography.bodyMedium)
+    Text(requestSubtitle(open), style = MaterialTheme.typography.bodyMedium)
     open.talkLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-    Text(requestStatusText(open.request), style = MaterialTheme.typography.bodySmall)
     // Every action carries a label; on a narrow card the row wraps.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         open.slot?.let { slot ->
