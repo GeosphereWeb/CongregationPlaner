@@ -28,6 +28,7 @@ import de.geosphere.congregationplaner.user.domain.usecase.MemberTransferPolicy
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveMembersUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.RemoveMemberUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberApprovalUseCase
+import de.geosphere.congregationplaner.user.domain.usecase.SetMemberDemoUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberRoleUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.UpdateMemberProfileUseCase
 import de.geosphere.congregationplaner.user.testing.FakeUserRepository
@@ -82,6 +83,7 @@ class UserManagementViewModelTest {
             SetMemberApprovalUseCase(repository, policy),
             SetMemberRoleUseCase(repository, policy),
             RemoveMemberUseCase(repository, policy),
+            SetMemberDemoUseCase(repository, policy),
         ),
         MemberEditorUseCases(
             CreateMemberWithoutAccountUseCase(repository, policy),
@@ -237,6 +239,7 @@ class UserManagementViewModelTest {
                 SetMemberApprovalUseCase(repository, policy),
                 SetMemberRoleUseCase(repository, policy),
                 RemoveMemberUseCase(repository, policy),
+                SetMemberDemoUseCase(repository, policy),
             ),
             MemberEditorUseCases(
                 CreateMemberWithoutAccountUseCase(repository, policy),
@@ -379,6 +382,20 @@ class UserManagementViewModelTest {
         )
         assertEquals(pending, viewModel.uiState.value.members.first())
         assertTrue(viewModel.uiState.value.busyMemberIds.isEmpty())
+    }
+
+    @Test
+    fun `admin switches demo mode of a member but never of themselves`() {
+        val member = pending.copy(approved = true)
+        repository.members.value = listOf(admin, member)
+        viewModel.onCurrentUserChanged(admin)
+
+        viewModel.access.setDemo(member, true)
+        viewModel.access.setDemo(admin, true)
+
+        assertEquals(listOf(member.copy(isDemo = true)), repository.updatedMembers)
+        assertTrue(viewModel.uiState.value.members.first { it.uid == member.uid }.isDemo)
+        assertEquals("Dafür fehlt dir die Berechtigung.", viewModel.uiState.value.errorMessage)
     }
 
     @Test

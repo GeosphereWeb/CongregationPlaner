@@ -55,8 +55,11 @@ internal suspend fun <T> runFirestoreCatching(
     Result.success(block())
 } catch (exception: CancellationException) {
     throw exception
+} catch (exception: DemoModeException) {
+    // Demo mode refuses writes on purpose; that is no Firestore failure worth logging.
+    Result.failure(exception)
 } catch (exception: Exception) {
-    if (!isExpected(exception) && exception !is DemoModeException) logFirestoreFailure(operation, exception)
+    if (!isExpected(exception)) logFirestoreFailure(operation, exception)
     Result.failure(exception)
 }
 

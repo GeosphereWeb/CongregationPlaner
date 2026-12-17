@@ -112,29 +112,45 @@ fun AppScaffold(
             navigationRailContainerColor = NightColors.HeaderTop,
         ),
     ) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            AppNavDisplay(state.backStack, onBack = { actions.onBack() }) { route ->
-                when (route) {
-                    AppRoute.Home -> {
-                        HomeContent(firebaseStatus, congregation, home, state.visible, actions)
-                        ReleaseNoticeHost()
-                    }
-                    AppRoute.Settings -> SettingsContent(currentUser, actions.onSignOut)
-                    is AppRoute.Congregation -> CongregationArea(
-                        route = route,
-                        visible = state.visible,
-                        requestTarget = state.requestTarget,
-                        currentUser = currentUser,
-                        isWide = isWide,
-                        congregation = congregation,
-                        pendingApprovals = home.summary.pendingApprovals,
-                        actions = actions,
-                    )
-
-                    is AppRoute.Global ->
-                        GlobalArea(route, state.visible, currentUser, isWide, congregation, actions)
-                }
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            if (currentUser.isDemo) DemoModeBanner()
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                AppContent(state, firebaseStatus, currentUser, congregation, home, isWide, actions)
             }
+        }
+    }
+}
+
+@Composable
+private fun AppContent(
+    state: AppNavigationUiState,
+    firebaseStatus: String,
+    currentUser: AppUser,
+    congregation: SelectedCongregation?,
+    home: HomeUiState,
+    isWide: Boolean,
+    actions: AppNavigationActions,
+) {
+    AppNavDisplay(state.backStack, onBack = { actions.onBack() }) { route ->
+        when (route) {
+            AppRoute.Home -> {
+                HomeContent(firebaseStatus, congregation, home, state.visible, actions)
+                ReleaseNoticeHost()
+            }
+            AppRoute.Settings -> SettingsContent(currentUser, actions.onSignOut)
+            is AppRoute.Congregation -> CongregationArea(
+                route = route,
+                visible = state.visible,
+                requestTarget = state.requestTarget,
+                currentUser = currentUser,
+                isWide = isWide,
+                congregation = congregation,
+                pendingApprovals = home.summary.pendingApprovals,
+                actions = actions,
+            )
+
+            is AppRoute.Global ->
+                GlobalArea(route, state.visible, currentUser, isWide, congregation, actions)
         }
     }
 }

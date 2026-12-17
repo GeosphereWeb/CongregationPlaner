@@ -39,6 +39,14 @@ class MemberRowTextTest {
     }
 
     @Test
+    fun `a member in demo mode is marked in the list but a pending one shows open first`() {
+        val demo = AppUser(uid = "d", approved = true, isDemo = true)
+
+        assertEquals("Demo", memberBadge(demo))
+        assertEquals("offen", memberBadge(demo.copy(approved = false)))
+    }
+
+    @Test
     fun `an unbaptized person without account shows the gender and is never pending`() {
         val person = AppUser(
             uid = "1",

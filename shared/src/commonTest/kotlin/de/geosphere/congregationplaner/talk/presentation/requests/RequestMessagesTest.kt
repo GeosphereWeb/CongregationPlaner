@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 
 class RequestMessagesTest {
     @Test
-    fun `the demo hint and schedule errors keep their text, others get the fallback`() {
+    fun `the demo hint and schedule errors keep their text while others get the fallback`() {
         assertEquals("Demomodus: Änderungen werden nicht gespeichert.", messageOf(DemoModeException()))
         assertEquals(TalkScheduleException.SlotChanged().message, messageOf(TalkScheduleException.SlotChanged()))
         assertEquals("Die Anfrage konnte nicht gespeichert werden.", messageOf(IllegalStateException("HTTP 500")))

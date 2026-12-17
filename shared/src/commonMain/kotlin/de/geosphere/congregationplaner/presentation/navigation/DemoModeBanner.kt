@@ -1,0 +1,34 @@
+package de.geosphere.congregationplaner.presentation.navigation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import de.geosphere.congregationplaner.theming.NightColors
+import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
+import de.geosphere.congregationplaner.theming.ThemePreviews
+
+/** Shown on every page while the signed-in member is in demo mode. */
+@Composable
+internal fun DemoModeBanner(modifier: Modifier = Modifier) {
+    Text(
+        "Demomodus – Änderungen werden nicht gespeichert",
+        modifier = modifier.fillMaxWidth().background(
+            NightColors.GoldContainer,
+        ).padding(horizontal = 16.dp, vertical = 6.dp),
+        color = NightColors.Gold,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+    )
+}
+
+@ThemePreviews
+@Composable
+private fun DemoModeBannerPreview() = PreviewThemeWrapper { DemoModeBanner() }
