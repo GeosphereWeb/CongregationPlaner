@@ -40,6 +40,7 @@ internal fun SpeakerRequestsRoute(
             onSaveContact = viewModel.contact::saveContact,
             onFilter = viewModel::selectFilter,
             onUndo = viewModel.steps::undo,
+            onDeleteAttempt = viewModel.contact::deleteAttempt,
             onDismissUndo = viewModel.steps::dismissUndo,
             onRevertStep = viewModel.steps::askRevert,
             onConfirmRevert = viewModel.steps::confirmRevert,

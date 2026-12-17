@@ -44,13 +44,25 @@ class SpeakerRequestsSession(private val scope: CoroutineScope, val today: Local
     internal fun <T> run(
         action: suspend (AppUser) -> Result<T>,
         apply: (SpeakerRequestsUiState, T) -> SpeakerRequestsUiState,
+    ) = run(action, closeDialog = true, apply)
+
+    /** Like [run], but [closeDialog] = false keeps the open page, e.g. after deleting an attempt on it. */
+    internal fun <T> run(
+        action: suspend (AppUser) -> Result<T>,
+        closeDialog: Boolean,
+        apply: (SpeakerRequestsUiState, T) -> SpeakerRequestsUiState,
     ) {
         val user = user ?: return
         if (state.value.isSaving || !state.value.canEdit) return
         state.update { it.copy(isSaving = true, errorMessage = null) }
         scope.launch {
             action(user)
-                .onSuccess { result -> state.update { apply(it, result).copy(isSaving = false, dialog = null) } }
+                .onSuccess { result ->
+                    state.update { current ->
+                        val applied = apply(current, result)
+                        applied.copy(isSaving = false, dialog = if (closeDialog) null else applied.dialog)
+                    }
+                }
                 .onFailure { error -> state.update { it.copy(isSaving = false, errorMessage = messageOf(error)) } }
         }
     }
@@ -60,7 +72,20 @@ class SpeakerRequestsSession(private val scope: CoroutineScope, val today: Local
 class RequestContactHolder(
     private val session: SpeakerRequestsSession,
     private val useCases: SpeakerRequestChangeUseCases,
+    private val stepUseCases: RequestStepUseCases,
 ) {
+    /** Deletes an attempt entered by mistake; the page asks first and keeps the form open. */
+    fun deleteAttempt(attempt: ContactAttempt) {
+        val dialog = session.state.value.dialog as? RequestDialog.Contact ?: return
+        session.run({ user -> stepUseCases.deleteAttempt(user, dialog.request, attempt) }, closeDialog = false) {
+                state,
+                updated,
+            ->
+            val contact = state.dialog as? RequestDialog.Contact
+            state.withRequest(updated).copy(dialog = contact?.copy(request = updated) ?: state.dialog)
+        }
+    }
+
     fun openContact(open: OpenRequest) = contactLaunched(open, ContactKind.CALL)
 
     /** After a call, WhatsApp or e-mail from the contact menu: open the form with that kind. */

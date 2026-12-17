@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.MemberRef
@@ -21,6 +22,8 @@ internal data class SpeakerRequestsActions(
     val onOpenSlot: (LocalDate) -> Unit = {},
     val onContactFormChange: (ContactForm) -> Unit = {},
     val onSaveContact: () -> Unit = {},
+    /** Deletes one attempt from the history on the contact page. */
+    val onDeleteAttempt: (ContactAttempt) -> Unit = {},
     val onFilter: (RequestFilter) -> Unit = {},
     val onUndo: () -> Unit = {},
     /** Asks before taking a done step back. */

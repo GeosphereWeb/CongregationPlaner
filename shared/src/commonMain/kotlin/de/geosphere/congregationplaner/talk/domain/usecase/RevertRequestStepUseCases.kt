@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.talk.domain.usecase
 
+import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
@@ -24,6 +25,23 @@ class RevertContactedUseCase(
             repository.commit(congregation, ScheduleWrite(saveRequests = listOf(reverted))).getOrThrow()
             reverted
         }
+}
+
+/** Deletes one contact attempt entered by mistake; the others and the reminder stay. */
+@Inject
+class DeleteContactAttemptUseCase(
+    private val repository: SpeakerRequestRepository,
+    private val policy: TalkSchedulePermissionPolicy,
+) {
+    suspend operator fun invoke(
+        user: AppUser,
+        request: SpeakerRequest,
+        attempt: ContactAttempt,
+    ): Result<SpeakerRequest> = planner(user, policy).mapCatching { congregation ->
+        val updated = request.copy(contactAttempts = request.contactAttempts - attempt)
+        repository.commit(congregation, ScheduleWrite(saveRequests = listOf(updated))).getOrThrow()
+        updated
+    }
 }
 
 /** Writes [request] back as it was, e.g. to undo [RevertContactedUseCase]. */

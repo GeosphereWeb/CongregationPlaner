@@ -19,6 +19,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.AcceptSpeakerRequestU
 import de.geosphere.congregationplaner.talk.domain.usecase.AddContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AssignRequestToDateUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeclineSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.DeleteContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
@@ -117,6 +118,7 @@ class SpeakerRequestsViewModelTest {
                 RevertContactedUseCase(requests, policy),
                 RestoreSpeakerRequestUseCase(requests, policy),
                 ReleaseRequestDateUseCase(requests, policy),
+                DeleteContactAttemptUseCase(requests, policy),
             ),
             RequestReferenceUseCases(
                 ObserveTalkMembersUseCase(ObserveMembersUseCase(FakeUserRepository())),
@@ -311,6 +313,21 @@ class SpeakerRequestsViewModelTest {
 
         assertEquals("r1", schedule.slots.value.first { it.date == requestedSlot.date }.requestId)
         assertEquals(requestedSlot.date, open("r1").slot?.date)
+    }
+
+    @Test
+    fun `deleting an attempt on the contact page updates history and list`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.contact.openContact(open("u1"))
+        saveReached()
+        viewModel.contact.openContact(open("u1"))
+        val attempt = open("u1").request.contactAttempts.single()
+
+        viewModel.contact.deleteAttempt(attempt)
+
+        assertTrue((state.dialog as RequestDialog.Contact).request.contactAttempts.isEmpty())
+        assertTrue(open("u1").request.contactAttempts.isEmpty())
+        assertTrue(requests.requests.value.first { it.id == "u1" }.contactAttempts.isEmpty())
     }
 
     @Test

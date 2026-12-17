@@ -18,6 +18,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.AcceptSpeakerRequestU
 import de.geosphere.congregationplaner.talk.domain.usecase.AddContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AssignRequestToDateUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeclineSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.DeleteContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveOpenRequestsUseCase
@@ -121,6 +122,7 @@ class RequestStepUseCases(
     val revertContacted: RevertContactedUseCase,
     val restore: RestoreSpeakerRequestUseCase,
     val releaseDate: ReleaseRequestDateUseCase,
+    val deleteAttempt: DeleteContactAttemptUseCase,
 )
 
 /** Redner und Vorträge für den Dialog „Anfrage ohne Tag“. */
@@ -147,7 +149,7 @@ class SpeakerRequestsViewModel(
     val uiState = session.uiState
 
     val changes = RequestChangesHolder(session, changeUseCases)
-    val contact = RequestContactHolder(session, changeUseCases)
+    val contact = RequestContactHolder(session, changeUseCases, stepUseCases)
     val steps = RequestStepHolder(session, changeUseCases, stepUseCases)
     val draft = RequestDraftHolder(session, changeUseCases.save) { loadReference() }
 

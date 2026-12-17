@@ -112,14 +112,34 @@ class RevertRequestStepUseCasesTest {
     }
 
     @Test
+    fun `deleting one attempt keeps all others and the reminder`() = runBlocking {
+        val updated = DeleteContactAttemptUseCase(requests, policy)(planner, dated, missed).getOrThrow()
+
+        assertEquals(listOf(reached), updated.contactAttempts)
+        assertEquals(dated.remindOn, updated.remindOn)
+        assertEquals(listOf(updated), requests.requests.value)
+    }
+
+    @Test
+    fun `deleting removes only one of two equal attempts`() = runBlocking {
+        val twice = dated.copy(contactAttempts = listOf(missed, missed))
+
+        val updated = DeleteContactAttemptUseCase(requests, policy)(planner, twice, missed).getOrThrow()
+
+        assertEquals(listOf(missed), updated.contactAttempts)
+    }
+
+    @Test
     fun `only planners revert steps`() = runBlocking {
         val contacted = RevertContactedUseCase(requests, policy)(helper, dated)
         val released = ReleaseRequestDateUseCase(requests, policy)(helper, OpenRequest(dated, slot, false, false))
         val restored = RestoreSpeakerRequestUseCase(requests, policy)(helper, dated)
+        val deleted = DeleteContactAttemptUseCase(requests, policy)(helper, dated, missed)
 
         assertIs<TalkScheduleException.NotAllowed>(contacted.exceptionOrNull())
         assertIs<TalkScheduleException.NotAllowed>(released.exceptionOrNull())
         assertIs<TalkScheduleException.NotAllowed>(restored.exceptionOrNull())
+        assertIs<TalkScheduleException.NotAllowed>(deleted.exceptionOrNull())
         assertTrue(requests.writes.isEmpty())
     }
 }

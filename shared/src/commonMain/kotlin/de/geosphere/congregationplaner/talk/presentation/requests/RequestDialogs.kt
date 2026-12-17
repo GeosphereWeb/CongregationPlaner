@@ -48,10 +48,7 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
                     isSaving = state.isSaving,
                     error = error,
                 ),
-                onChange = actions.onContactFormChange,
-                onSave = actions.onSaveContact,
-                onDismiss = actions.onDismissDialog,
-                onDismissError = actions.onDismissError,
+                actions,
             )
         is RequestDialog.Assign ->
             AssignDayDialog(

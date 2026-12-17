@@ -16,6 +16,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -41,6 +42,8 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.icon.checkIcon
+import de.geosphere.congregationplaner.ui.icon.deleteOutlineIcon
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
@@ -52,24 +55,20 @@ import kotlinx.datetime.LocalDate
 
 /** The contact page: history, kind, result, date, optional reminder and note. */
 @Composable
-internal fun ContactAttemptPage(
-    state: ContactPageState,
-    onChange: (ContactForm) -> Unit,
-    onSave: () -> Unit,
-    onDismiss: () -> Unit,
-    onDismissError: () -> Unit,
-) {
+internal fun ContactAttemptPage(state: ContactPageState, actions: SpeakerRequestsActions) {
     val form = state.form
+    val onChange = actions.onContactFormChange
+    val onDismiss = actions.onDismissDialog
     SidePage(
         title = "Kontakt eintragen",
         onDismiss = onDismiss,
         enabled = !state.isSaving,
         errorMessage = state.error,
-        onDismissError = onDismissError,
+        onDismissError = actions.onDismissError,
         hasUnsavedChanges = form.isDirty,
         actions = {
             PageCancelButton(onClick = onDismiss)
-            PageConfirmButton("Speichern", onClick = onSave, enabled = form.canSave && !state.isSaving)
+            PageConfirmButton("Speichern", onClick = actions.onSaveContact, enabled = form.canSave && !state.isSaving)
         },
     ) {
         // The page is taller than a phone screen; the bottom fields must stay reachable.
@@ -77,7 +76,7 @@ internal fun ContactAttemptPage(
             state.subtitle?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = NightColors.OnBackgroundMuted)
             }
-            if (state.history.isNotEmpty()) History(state.history)
+            if (state.history.isNotEmpty()) History(state.history, !state.isSaving, actions.onDeleteAttempt)
             ContactFields(form, onChange)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(checkIcon, contentDescription = null, tint = NightColors.Mint, modifier = Modifier.size(16.dp))
@@ -132,12 +131,12 @@ private fun Label(text: String) {
 }
 
 @Composable
-private fun History(history: List<ContactAttempt>) {
+private fun History(history: List<ContactAttempt>, enabled: Boolean, onDelete: (ContactAttempt) -> Unit) {
+    var toDelete by remember { mutableStateOf<ContactAttempt?>(null) }
     Column(
         Modifier.fillMaxWidth()
             .background(NightColors.Surface, RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(start = 12.dp, top = 10.dp, bottom = 4.dp),
     ) {
         Text(
             "Bisherige Kontakte · ${history.size}",
@@ -147,9 +146,31 @@ private fun History(history: List<ContactAttempt>) {
         history.forEach { attempt ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(attempt.kind.icon, contentDescription = null, modifier = Modifier.size(16.dp))
-                Text(attemptLine(attempt), style = MaterialTheme.typography.bodyMedium)
+                Text(attemptLine(attempt), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                // A mistaken entry can be removed; the page asks first.
+                IconButton(onClick = { toDelete = attempt }, enabled = enabled) {
+                    Icon(
+                        deleteOutlineIcon,
+                        contentDescription = "Kontaktversuch löschen",
+                        tint = NightColors.Coral,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
+    }
+    toDelete?.let { attempt ->
+        ConfirmBar(
+            title = "Kontaktversuch löschen?",
+            message = attemptLine(attempt),
+            confirmText = "Löschen",
+            onConfirm = {
+                onDelete(attempt)
+                toDelete = null
+            },
+            onDismiss = { toDelete = null },
+            isDangerous = true,
+        )
     }
 }
 
@@ -213,10 +234,7 @@ private fun ContactAttemptPageEmptyPreview() = PreviewThemeWrapper {
             isSaving = false,
             error = null,
         ),
-        {},
-        {},
-        {},
-        {},
+        SpeakerRequestsActions(),
     )
 }
 
@@ -232,9 +250,6 @@ private fun ContactAttemptPageHistoryPreview() = PreviewThemeWrapper {
             isSaving = false,
             error = "Die Anfrage konnte nicht gespeichert werden.",
         ),
-        {},
-        {},
-        {},
-        {},
+        SpeakerRequestsActions(),
     )
 }
