@@ -50,3 +50,9 @@ val todayIcon = vectorIcon(
 
 /** Check mark: a done step. */
 val checkIcon = vectorIcon("check", "M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z")
+
+/** Umrandeter Papierkorb: löscht neben anderen umrandeten Symbolen. */
+val deleteOutlineIcon = vectorIcon(
+    "delete_outline",
+    "M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM8,9h8v10H8V9zM15.5,4l-1,-1h-5l-1,1H5v2h14V4z",
+)

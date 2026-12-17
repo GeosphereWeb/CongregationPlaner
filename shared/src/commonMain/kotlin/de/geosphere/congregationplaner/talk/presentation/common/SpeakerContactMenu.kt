@@ -11,6 +11,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -28,10 +29,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.chip.StatusTone
 import de.geosphere.congregationplaner.user.presentation.contact.callIcon
+import de.geosphere.congregationplaner.user.presentation.contact.chatBubbleIcon
 import de.geosphere.congregationplaner.user.presentation.contact.contactPhoneIcon
 import de.geosphere.congregationplaner.user.presentation.contact.mailIcon
 import de.geosphere.congregationplaner.user.presentation.contact.whatsAppIcon
@@ -63,26 +66,38 @@ internal fun SpeakerContactMenu(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        SpeakerContactButton(entries, onLaunched)
+        SpeakerContactButton(entries, onLaunched = onLaunched)
     }
 }
 
 /** Der Kontakt-Knopf allein (z. B. rechts in einer Karte über dem Löschen); öffnet das Menü mit den [entries]. */
 @Composable
-internal fun SpeakerContactButton(entries: List<ContactMenuEntry>, onLaunched: (ContactKind) -> Unit = {}) {
+internal fun SpeakerContactButton(
+    entries: List<ContactMenuEntry>,
+    plain: Boolean = false,
+    onLaunched: (ContactKind) -> Unit = {},
+) {
     val uriHandler = LocalUriHandler.current
     var expanded by remember { mutableStateOf(false) }
     Box {
-        // Gefüllt statt nur ein Symbol, damit er als Knopf erkennbar ist; Farbe wie die Anruf-Aktionen beim Wischen.
-        FilledTonalIconButton(
-            onClick = { expanded = true },
-            modifier = Modifier.size(40.dp),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = StatusTone.Sky.container,
-                contentColor = StatusTone.Sky.content,
-            ),
-        ) {
-            Icon(contactPhoneIcon, contentDescription = "Kontakt")
+        if (plain) {
+            // Request cards: an outlined speech bubble next to the other header icons.
+            IconButton(onClick = { expanded = true }, modifier = Modifier.size(44.dp)) {
+                Icon(chatBubbleIcon, contentDescription = "Nachricht", tint = NightColors.Lavender)
+            }
+        } else {
+            // Gefüllt statt nur ein Symbol, damit er als Knopf erkennbar ist;
+            // Farbe wie die Anruf-Aktionen beim Wischen.
+            FilledTonalIconButton(
+                onClick = { expanded = true },
+                modifier = Modifier.size(40.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = StatusTone.Sky.container,
+                    contentColor = StatusTone.Sky.content,
+                ),
+            ) {
+                Icon(contactPhoneIcon, contentDescription = "Kontakt")
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             entries.forEach { entry ->
@@ -120,5 +135,10 @@ private fun SpeakerContactMenuPreview() = PreviewThemeWrapper {
             ),
         )
         SpeakerContactMenu("Gast (Hamburg)", emptyList())
+        // Request cards use the outlined speech bubble.
+        SpeakerContactButton(
+            listOf(ContactMenuEntry("E-Mail", "mailto:max@example.org", ContactKind.EMAIL)),
+            plain = true,
+        )
     }
 }
