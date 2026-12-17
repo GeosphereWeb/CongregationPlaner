@@ -7,27 +7,27 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 
-/** Shown on every page while the signed-in member is in demo mode. */
+/** A quiet line on every page while the signed-in member is in demo mode. */
 @Composable
 internal fun DemoModeBanner(modifier: Modifier = Modifier) {
     Text(
         "Demomodus – Änderungen werden nicht gespeichert",
-        modifier = modifier.fillMaxWidth().background(
-            NightColors.GoldContainer,
-        ).padding(horizontal = 16.dp, vertical = 6.dp),
-        color = NightColors.Gold,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Bold,
+        modifier = modifier.fillMaxWidth()
+            .background(NightColors.Gold.copy(alpha = HINT_BACKGROUND_ALPHA))
+            .padding(horizontal = 16.dp, vertical = 2.dp),
+        color = NightColors.OnBackgroundMuted,
+        style = MaterialTheme.typography.labelSmall,
         textAlign = TextAlign.Center,
     )
 }
+
+private const val HINT_BACKGROUND_ALPHA = 0.06f
 
 @ThemePreviews
 @Composable
