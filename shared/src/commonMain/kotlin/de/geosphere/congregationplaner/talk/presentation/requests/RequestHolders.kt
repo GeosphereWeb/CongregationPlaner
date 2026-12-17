@@ -71,7 +71,9 @@ class RequestChangesHolder(
     fun saveContact(kind: ContactKind, note: String) {
         val dialog = session.state.value.dialog as? RequestDialog.Contact ?: return
         val attempt = ContactAttempt(session.today, kind, ContactResult.NOT_REACHED, note)
-        session.run({ user -> useCases.addContact(user, dialog.request, attempt) }, SpeakerRequestsUiState::withRequest)
+        session.run({ user ->
+            useCases.addContact(user, dialog.request, attempt, null)
+        }, SpeakerRequestsUiState::withRequest)
     }
 
     fun accept(open: OpenRequest) =

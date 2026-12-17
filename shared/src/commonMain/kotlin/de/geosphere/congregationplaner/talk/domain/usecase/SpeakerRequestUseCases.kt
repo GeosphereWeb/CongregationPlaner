@@ -81,8 +81,8 @@ class SaveSpeakerRequestUseCase(
 }
 
 /**
- * Hängt einen Kontaktversuch an die Anfrage an (Notiz getrimmt, höchstens [SpeakerRequest.MAX_ATTEMPTS]) und liefert
- * die gespeicherte Anfrage.
+ * Appends a contact attempt to the request (note trimmed, at most [SpeakerRequest.MAX_ATTEMPTS]), sets the reminder to
+ * [remindOn] (`null` clears it) and returns the saved request.
  */
 @Inject
 class AddContactAttemptUseCase(
@@ -93,6 +93,7 @@ class AddContactAttemptUseCase(
         user: AppUser,
         request: SpeakerRequest,
         attempt: ContactAttempt,
+        remindOn: LocalDate?,
     ): Result<SpeakerRequest> = planner(user, policy).mapCatching { congregation ->
         val cleaned = attempt.copy(note = attempt.note?.trim()?.ifEmpty { null })
         if ((cleaned.note?.length ?: 0) > SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH ||
@@ -100,7 +101,7 @@ class AddContactAttemptUseCase(
         ) {
             throw TalkScheduleException.InvalidContactAttempt()
         }
-        val updated = request.copy(contactAttempts = request.contactAttempts + cleaned)
+        val updated = request.copy(contactAttempts = request.contactAttempts + cleaned, remindOn = remindOn)
         repository.commit(congregation, ScheduleWrite(saveRequests = listOf(updated))).getOrThrow()
         updated
     }
@@ -120,6 +121,27 @@ class AcceptSpeakerRequestUseCase(
                 deleteRequestIds = listOf(open.request.id),
             )
             repository.commit(congregation, write).getOrThrow()
+        }
+}
+
+/**
+ * Undoes an accept: the request comes back and the slot points to it again. Only while the slot [current] is exactly
+ * as accepting left it; otherwise [TalkScheduleException.SlotChanged].
+ */
+@Inject
+class UndoAcceptSpeakerRequestUseCase(
+    private val repository: SpeakerRequestRepository,
+    private val policy: TalkSchedulePermissionPolicy,
+) {
+    suspend operator fun invoke(user: AppUser, accepted: OpenRequest, current: TalkSlot?): Result<Unit> =
+        planner(user, policy).mapCatching { congregation ->
+            val slot = accepted.slot
+            if (slot == null || current != slot.copy(requestId = null)) throw TalkScheduleException.SlotChanged()
+            repository.commit(
+                congregation,
+                ScheduleWrite(saveSlots = listOf(slot), saveRequests = listOf(accepted.request)),
+            )
+                .getOrThrow()
         }
 }
 
@@ -168,7 +190,13 @@ class AssignRequestToDateUseCase(
                 confirmed = false,
                 requestId = request.id,
             )
-            val dated = SpeakerRequest(request.id, request.createdOn, request.note, request.contactAttempts)
+            val dated = SpeakerRequest(
+                request.id,
+                request.createdOn,
+                request.note,
+                request.contactAttempts,
+                remindOn = request.remindOn,
+            )
             repository.commit(congregation, ScheduleWrite(saveSlots = listOf(slot), saveRequests = listOf(dated)))
                 .getOrThrow()
             slot

@@ -24,6 +24,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUse
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkPlanningSettingsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.UndoAcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.testing.FakeExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.testing.FakeSpeakerRequestRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
@@ -104,6 +105,7 @@ class SpeakerRequestsViewModelTest {
                 AcceptSpeakerRequestUseCase(requests, policy),
                 DeclineSpeakerRequestUseCase(requests, policy),
                 AssignRequestToDateUseCase(requests, policy),
+                UndoAcceptSpeakerRequestUseCase(requests, policy),
             ),
             RequestReferenceUseCases(
                 ObserveTalkMembersUseCase(ObserveMembersUseCase(FakeUserRepository())),

@@ -244,6 +244,9 @@ sealed class TalkScheduleException(message: String) : Exception(message) {
     class InvalidRequest :
         TalkScheduleException("Eine Anfrage braucht einen Redner und einen Tag, an dem der Vortrag stattfindet.")
 
+    class SlotChanged :
+        TalkScheduleException("Der Termin wurde inzwischen geändert; Rückgängig ist nicht mehr möglich.")
+
     class InvalidContactAttempt :
         TalkScheduleException(
             "Der Kontaktversuch ist ungültig: Notiz höchstens ${SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH} Zeichen, " +

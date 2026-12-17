@@ -21,6 +21,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeake
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveOpenRequestsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.UndoAcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -75,6 +76,7 @@ class SpeakerRequestChangeUseCases(
     val accept: AcceptSpeakerRequestUseCase,
     val decline: DeclineSpeakerRequestUseCase,
     val assign: AssignRequestToDateUseCase,
+    val undoAccept: UndoAcceptSpeakerRequestUseCase,
 )
 
 /** Redner und Vorträge für den Dialog „Anfrage ohne Tag“. */
