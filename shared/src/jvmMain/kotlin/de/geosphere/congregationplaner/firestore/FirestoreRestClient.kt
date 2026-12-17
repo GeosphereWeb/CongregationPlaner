@@ -31,6 +31,7 @@ internal class FirestoreRestClient(
 ) {
     /** Sendet die Anfrage und liefert den Body; Antworten außerhalb von 2xx werfen [FirestoreHttpException]. */
     fun request(method: String, url: String, body: String? = null): String {
+        if (isWrite(method, url)) DemoModeGate.checkWritable()
         val token = idTokenProvider()?.takeIf(String::isNotBlank)
         if (token == null && signInRequiredMessage != null) throw IllegalStateException(signInRequiredMessage)
         val request = HttpRequest.newBuilder(URI(url))

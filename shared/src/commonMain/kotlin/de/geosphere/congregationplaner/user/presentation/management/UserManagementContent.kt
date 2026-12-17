@@ -71,6 +71,7 @@ import kotlinx.coroutines.delay
 /** Callbacks der Userverwaltung; gebündelt, damit die Composables überschaubare Signaturen behalten. */
 internal data class UserManagementActions(
     val onApprovedChange: (AppUser, Boolean) -> Unit = { _, _ -> },
+    val onDemoChange: (AppUser, Boolean) -> Unit = { _, _ -> },
     val onToggleRole: (AppUser, CongregationRole) -> Unit = { _, _ -> },
     val onRemove: (AppUser) -> Unit = {},
     val onEditProfile: (AppUser) -> Unit = {},
@@ -107,6 +108,7 @@ fun UserManagementScreen(viewModel: UserManagementViewModel, modifier: Modifier 
         modifier = modifier,
         actions = UserManagementActions(
             onApprovedChange = viewModel.access::setApproved,
+            onDemoChange = viewModel.access::setDemo,
             onToggleRole = viewModel.access::toggleRole,
             onRemove = viewModel.access::remove,
             onEditProfile = { member -> leave { viewModel.editor.edit(member) } },
@@ -395,6 +397,23 @@ private fun MemberAccessCard(
                 enabled = permissions.canEdit && !isBusy,
             )
         }
+        if (member.hasAccount) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Demomodus", color = NightColors.OnBackgroundBody)
+                    Text(
+                        "Alles bedienen, nichts speichern",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NightColors.OnBackgroundMuted,
+                    )
+                }
+                AppSwitch(
+                    checked = member.isDemo,
+                    onCheckedChange = { actions.onDemoChange(member, it) },
+                    enabled = permissions.canEdit && !isBusy,
+                )
+            }
+        }
         AccessSettings(member, permissions, isBusy, actions)
     }
 }
@@ -448,6 +467,13 @@ private fun UserManagementPreview() = PreviewThemeWrapper {
                     ),
                 ),
                 AppUser(
+                    uid = "4",
+                    approved = true,
+                    isDemo = true,
+                    roles = setOf(CongregationRole.TALK_PLANNER),
+                    profile = MemberProfile(lastName = "Gast", firstName = "Jonas", gender = Gender.MALE),
+                ),
+                AppUser(
                     uid = "3",
                     hasAccount = false,
                     profile = MemberProfile(lastName = "Muster", firstName = "Lena", gender = Gender.FEMALE),
@@ -466,8 +492,19 @@ private fun UserManagementPreview() = PreviewThemeWrapper {
                     adminRoleLockReason = "Die eigene Admin-Rolle bleibt bestehen.",
                 ),
                 "3" to MemberPermissions(canEdit = true, canEditProfile = true),
+                "4" to MemberPermissions(canEdit = true, canEditProfile = true),
             ),
         ),
         actions = UserManagementActions(),
     )
+}
+
+@ThemePreviews
+@Composable
+private fun MemberAccessCardPreview() = PreviewThemeWrapper {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val member = AppUser(uid = "4", email = "gast@example.com", approved = true, isDemo = true)
+        MemberAccessCard(member, MemberPermissions(canEdit = true), isBusy = false, UserManagementActions())
+        MemberAccessCard(member.copy(isDemo = false), MemberPermissions(), isBusy = false, UserManagementActions())
+    }
 }

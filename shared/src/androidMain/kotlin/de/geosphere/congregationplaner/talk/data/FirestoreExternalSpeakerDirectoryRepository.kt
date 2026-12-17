@@ -4,7 +4,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.observeDocuments
-import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
@@ -99,7 +99,7 @@ internal class FirestoreExternalSpeakerDirectoryRepository(private val firestore
         id: String,
         fields: Map<String, Any>,
         withId: (String) -> T,
-    ): Result<T> = runFirestoreCatching(operation) {
+    ): Result<T> = runFirestoreWrite(operation) {
         val collection = firestore.collection(path)
         // document() ohne Pfad vergibt eine zufällige ID.
         val document = if (id.isBlank()) collection.document() else collection.document(id)
@@ -108,5 +108,5 @@ internal class FirestoreExternalSpeakerDirectoryRepository(private val firestore
     }
 
     private suspend fun remove(operation: String, path: String, id: String): Result<Unit> =
-        runFirestoreCatching(operation) { firestore.collection(path).document(id).delete().awaitResult() }
+        runFirestoreWrite(operation) { firestore.collection(path).document(id).delete().awaitResult() }
 }

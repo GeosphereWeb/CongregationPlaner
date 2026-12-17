@@ -73,7 +73,7 @@ const fullProfile = {
   isSpeaker: false, talkNumbers: [], familyHeadId: null, relationToHead: null, emails: [], street: '', postalCode: '', city: '', emergencyContacts: [],
 };
 const memberFields = (email, roles, extra = {}) =>
-  ({ email, displayName: email, approved: true, roles, hasAccount: true, ...fullProfile, ...extra });
+  ({ email, displayName: email, approved: true, roles, hasAccount: true, demo: false, ...fullProfile, ...extra });
 const memberDoc = (email, roles, extra = {}) => fields(memberFields(email, roles, extra));
 // Alle Zeitfelder einer Versammlung; die Rules verlangen sie vollständig.
 const fullMeeting = {
@@ -478,7 +478,7 @@ await expect('Aufgabenplaner schreibt keinen Termin', putSlot('2026-11-08', base
 await expect('Versammlungsadmin mit Vortragsplaner-Rolle schreibt Termin', putSlot('2026-11-08', base, adminPlanner.token), true);
 
 // ---------- Selbstregistrierung: ohne Rollen und ohne die veralteten Felder ----------
-const registerFields = (email, extra = {}) => ({ email, displayName: 'n', approved: false, roles: [], hasAccount: true, ...fullProfile, ...extra });
+const registerFields = (email, extra = {}) => ({ email, displayName: 'n', approved: false, roles: [], hasAccount: true, demo: false, ...fullProfile, ...extra });
 const registerBody = (email, extra = {}) => fields(registerFields(email, extra));
 const newcomer = await signUp('newcomer@test.de');
 const newcomer2 = await signUp('newcomer2@test.de');
@@ -538,7 +538,7 @@ await expect('Global Admin ändert ein Mitglied nicht', api('PATCH', `${MEMBERS}
 await expect('Global Admin löscht ein Mitglied nicht', api('DELETE', `${MEMBERS}/${plain.uid}`, undefined, admin.token), false);
 await expect(
   'Global Admin erfasst keine Person ohne Konto',
-  call('POST', `${FS}/${MEMBERS}`, fields({ email: null, displayName: null, approved: false, roles: [], hasAccount: false, lastName: 'Muster', firstName: 'Lena' }), admin.token),
+  call('POST', `${FS}/${MEMBERS}`, fields({ email: null, displayName: null, approved: false, roles: [], hasAccount: false, demo: false, lastName: 'Muster', firstName: 'Lena' }), admin.token),
   false,
 );
 await expect('Global Admin plant keinen Termin', putSlot('2026-12-06', base, admin.token), false);
@@ -645,7 +645,7 @@ const creator = await signUpVerified('creator@test.de');
 const unverified = await signUp('unverified@test.de');
 const intruder = await signUpVerified('intruder@test.de');
 const adminMember = (user, email, extra = {}) => ({
-  ...fullProfile, email, displayName: 'Max Muster', approved: true, roles: ['CONGREGATION_ADMIN'], firstName: 'Max', lastName: 'Muster', hasAccount: true, ...extra,
+  ...fullProfile, email, displayName: 'Max Muster', approved: true, roles: ['CONGREGATION_ADMIN'], firstName: 'Max', lastName: 'Muster', hasAccount: true, demo: false, ...extra,
 });
 const createBatch = (circuit, congId, name, key, user, email, memberExtra = {}, congExtra = {}) => [
   setDoc(`${circuit}/congregation/${congId}`, { name, createdBy: user.uid, ...fullMeeting, ...congExtra }),
@@ -718,7 +718,7 @@ const { emails: _noEmails, ...withoutEmails } = registerFields('noemails@test.de
 await expect('Selbstregistrierung ohne emails', api('PATCH', registerPath(noEmails), fields(withoutEmails), noEmails.token), false);
 
 // Personen ohne Konto: nur der Versammlungsadmin, vollständig und ohne Zugang.
-const accountless = { email: null, displayName: null, hasAccount: false, approved: false, roles: [], ...fullProfile, lastName: 'Muster', firstName: 'Lena' };
+const accountless = { email: null, displayName: null, hasAccount: false, approved: false, roles: [], demo: false, ...fullProfile, lastName: 'Muster', firstName: 'Lena' };
 await expect('Versammlungsadmin erfasst eine Person ohne Konto', call('POST', `${FS}/${MEMBERS}`, fields(accountless), congAdmin.token), true);
 await expect('Person ohne Konto mit Freigabe', call('POST', `${FS}/${MEMBERS}`, fields({ ...accountless, approved: true }), congAdmin.token), false);
 await expect('Person ohne Konto mit Rolle', call('POST', `${FS}/${MEMBERS}`, fields({ ...accountless, roles: ['TALK_PLANNER'] }), congAdmin.token), false);
@@ -1079,6 +1079,38 @@ await expect('Schwester liest die Mitteilung an Schwestern', api('GET', `${NOTES
 await expect('Mitglied liest keine Mitteilung an Aufgabenplaner', api('GET', `${NOTES}/a3`, undefined, plain.token), false);
 await expect('Aufgabenplaner fragt mit seiner Rolle ab', queryNotes(['ALL', 'TASK_PLANNER'], taskPlanner.token), true);
 await expect('Mitglied fragt mit fremder Rolle ab', queryNotes(['TASK_PLANNER'], plain.token), false);
+
+// ---------- Demomodus (CP-264, ADR-0051): alles lesen wie mit den Rollen, nichts schreiben ----------
+const demo = await signUp('demo@test.de');
+await api('PATCH', `${CONG}/members/${demo.uid}`, memberDoc('demo@test.de', ['CONGREGATION_ADMIN', 'TALK_PLANNER', 'NOTIFICATION_SENDER'], { displayName: 'demo', demo: true }), owner);
+const demoMask = (uid) => `${CONG}/members/${uid}?updateMask.fieldPaths=demo`;
+const demoBody = (value) => fields({ demo: value });
+
+await expect('Demo-Planer liest Termine', api('GET', SLOT, undefined, demo.token), true);
+await expect('Demo-Planer liest Anfragen', api('GET', REQ, undefined, demo.token), true);
+await expect('Demo-Admin liest die Mitglieder', api('GET', `${CONG}/members`, undefined, demo.token), true);
+await expect('Demo-Planer schreibt keinen Termin', putSlot('2027-03-07', base, demo.token), false);
+await expect('Demo-Planer löscht keinen Termin', api('DELETE', `${SLOT}/2027-02-07`, undefined, demo.token), false);
+await expect('Demo-Planer schreibt keine Anfrage', putRequest('d1', requestDoc(), demo.token), false);
+await expect('Demo-Planer löscht keine Anfrage', api('DELETE', `${REQ}/r1`, undefined, demo.token), false);
+await expect('Demo-Planer ändert den Aushang nicht', putNotice(noticeSettings, demo.token), false);
+await expect('Demo-Admin legt kein Ereignis an', putEvent('d1', event(['ALL']), demo.token), false);
+await expect('Demo-Admin legt keine Ereignisart an', putType('d1', eventType(), demo.token), false);
+await expect('Demo-Sender sendet keine Mitteilung', sendNote('d1', announce(demo, ['ALL']), demo.token), false);
+await expect('Demo-Mitglied speichert keine Vorlage', putTemplates(demo.uid, [{ name: 'A', text: 'Hallo' }], demo.token), false);
+await expect('Demo-Mitglied ändert das eigene Profil nicht', api('PATCH', `${CONG}/members/${demo.uid}?updateMask.fieldPaths=city`, fields({ city: 'Berlin' }), demo.token), false);
+await expect('Demo-Admin gibt kein Mitglied frei', api('PATCH', `${CONG}/members/${plain.uid}?updateMask.fieldPaths=approved`, fields({ approved: false }), demo.token), false);
+await expect('Demo-Admin schaltet keinen Demomodus', api('PATCH', demoMask(plain.uid), demoBody(true), demo.token), false);
+await expect('Demo-Mitglied löscht sich nicht', api('DELETE', `${CONG}/members/${demo.uid}`, undefined, demo.token), false);
+
+await expect('Admin schaltet ein Mitglied in den Demomodus', api('PATCH', demoMask(plain.uid), demoBody(true), congAdmin.token), true);
+await expect('Admin schaltet den Demomodus wieder aus', api('PATCH', demoMask(plain.uid), demoBody(false), congAdmin.token), true);
+await expect('Demomodus ist kein Wahrheitswert', api('PATCH', demoMask(plain.uid), demoBody('ja'), congAdmin.token), false);
+await expect('Admin schaltet den eigenen Demomodus nicht', api('PATCH', demoMask(selfAdmin.uid), demoBody(true), selfAdmin.token), false);
+await expect('Mitglied schaltet den eigenen Demomodus nicht', api('PATCH', demoMask(plain.uid), demoBody(true), plain.token), false);
+const demoNewcomer = await signUp('demonewcomer@test.de');
+await expect('Selbstregistrierung im Demomodus', api('PATCH', registerPath(demoNewcomer), registerBody('demonewcomer@test.de', { demo: true }), demoNewcomer.token), false);
+await expect('Selbstregistrierung ohne Demo-Feld', api('PATCH', registerPath(demoNewcomer), fields(Object.fromEntries(Object.entries(registerFields('demonewcomer@test.de')).filter(([key]) => key !== 'demo'))), demoNewcomer.token), false);
 
 console.log(`${count} checks, ${failures.length} failures`);
 failures.forEach((failure) => console.log(`FAILURE: ${failure}`));

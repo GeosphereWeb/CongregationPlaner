@@ -6,7 +6,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.logFirestoreFailure
-import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
 import de.geosphere.congregationplaner.user.domain.repository.MessageTemplateRepository
@@ -36,7 +36,7 @@ internal class FirestoreMessageTemplateRepository(private val firestore: Firebas
         congregation: CongregationRef,
         uid: String,
         templates: List<MessageTemplate>,
-    ): Result<Unit> = runFirestoreCatching("save message templates") {
+    ): Result<Unit> = runFirestoreWrite("save message templates") {
         val fields = mapOf("templates" to templates.map { mapOf("name" to it.name, "text" to it.text) })
         document(congregation, uid).set(fields).awaitResult()
         Unit

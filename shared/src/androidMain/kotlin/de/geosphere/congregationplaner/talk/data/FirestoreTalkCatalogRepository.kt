@@ -8,7 +8,7 @@ import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.logFirestoreFailure
 import de.geosphere.congregationplaner.firestore.observeDocuments
-import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
@@ -24,7 +24,7 @@ internal class FirestoreTalkCatalogRepository(private val firestore: FirebaseFir
         observeDocuments(firestore.collection(country.talkCatalogPath), "talk", ::toTalkOrNull)
             .map { it.filterNotNull() }
 
-    override suspend fun save(country: CountryRef, talk: Talk): Result<Talk> = runFirestoreCatching("save talk") {
+    override suspend fun save(country: CountryRef, talk: Talk): Result<Talk> = runFirestoreWrite("save talk") {
         firestore.collection(country.talkCatalogPath).document(talk.number.toString())
             .set(
                 mapOf(
@@ -44,7 +44,7 @@ internal class FirestoreTalkCatalogRepository(private val firestore: FirebaseFir
     }
 
     override suspend fun setPause(country: CountryRef, number: Int, pause: TalkPause?): Result<Unit> =
-        runFirestoreCatching("set talk pause") {
+        runFirestoreWrite("set talk pause") {
             val value: Any = pause?.let {
                 buildMap {
                     it.from?.let { from -> put(PAUSE_FROM_FIELD, from.toString()) }
@@ -56,7 +56,7 @@ internal class FirestoreTalkCatalogRepository(private val firestore: FirebaseFir
                 .awaitResult()
         }
 
-    override suspend fun delete(country: CountryRef, number: Int): Result<Unit> = runFirestoreCatching("delete talk") {
+    override suspend fun delete(country: CountryRef, number: Int): Result<Unit> = runFirestoreWrite("delete talk") {
         firestore.collection(country.talkCatalogPath).document(number.toString()).delete().awaitResult()
     }
 }

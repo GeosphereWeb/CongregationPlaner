@@ -4,7 +4,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.observeDocuments
-import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.repository.TalkPlanningSettingsRepository
@@ -31,7 +31,7 @@ internal class FirestoreTalkPlanningSettingsRepository(private val firestore: Fi
     override suspend fun save(
         congregation: CongregationRef,
         settings: TalkPlanningSettings,
-    ): Result<TalkPlanningSettings> = runFirestoreCatching("save talk planning settings") {
+    ): Result<TalkPlanningSettings> = runFirestoreWrite("save talk planning settings") {
         firestore.collection(congregation.settingsPath).document(TALK_PLANNING_SETTINGS_ID)
             .set(
                 mapOf(

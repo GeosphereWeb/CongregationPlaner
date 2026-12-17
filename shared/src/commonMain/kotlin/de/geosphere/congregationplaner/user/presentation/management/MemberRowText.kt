@@ -34,5 +34,9 @@ private fun MemberProfile.groupLabel(): String? = when {
 internal fun memberLoginEmail(member: AppUser): String? =
     member.email?.takeIf { member.hasAccount && it.isNotBlank() }?.let { "Anmeldung: $it" }
 
-/** Marke am Ende der Zeile: nur bei wartender Freigabe. */
-internal fun memberBadge(member: AppUser): String? = "offen".takeIf { member.isPending }
+/** Marke am Ende der Zeile: „offen“ bei wartender Freigabe, sonst „Demo“ im Demomodus. */
+internal fun memberBadge(member: AppUser): String? = when {
+    member.isPending -> "offen"
+    member.isDemo -> "Demo"
+    else -> null
+}

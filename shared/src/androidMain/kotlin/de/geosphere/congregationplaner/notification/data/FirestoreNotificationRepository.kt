@@ -9,6 +9,7 @@ import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.event.domain.model.EventAudience
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.notification.domain.model.AppNotification
 import de.geosphere.congregationplaner.notification.domain.model.ReceivedNotification
 import de.geosphere.congregationplaner.notification.domain.repository.NotificationRepository
@@ -24,7 +25,7 @@ internal class FirestoreNotificationRepository(private val firestore: FirebaseFi
         congregation: CongregationRef,
         senderUid: String,
         notification: AppNotification,
-    ): Result<Unit> = runFirestoreCatching("send notification") {
+    ): Result<Unit> = runFirestoreWrite("send notification") {
         firestore.collection(congregation.notificationsPath)
             .add(notification.fieldValues(senderUid) + (CREATED_AT_FIELD to FieldValue.serverTimestamp()))
             .awaitResult()

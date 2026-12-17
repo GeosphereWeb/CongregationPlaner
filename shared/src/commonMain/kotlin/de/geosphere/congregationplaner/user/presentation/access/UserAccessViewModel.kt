@@ -3,6 +3,7 @@ package de.geosphere.congregationplaner.user.presentation.access
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
+import de.geosphere.congregationplaner.firestore.DemoModeGate
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.domain.model.UserAccessState
 import de.geosphere.congregationplaner.user.domain.usecase.GetAdminContactsUseCase
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -35,7 +37,10 @@ class UserAccessViewModel(
                 AuthSession.SignedOut -> flowOf(UserAccessState.Unauthenticated)
                 is AuthSession.SignedIn -> observeUserAccess(session.user, session.congregation, session.globalLogin)
             }
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, UserAccessState.Loading)
+        }
+        // Demo mode follows the signed-in member: any other state (signed out, pending, normal member) switches it off.
+        .onEach { state -> DemoModeGate.set((state as? UserAccessState.Authorized)?.user?.isDemo == true) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, UserAccessState.Loading)
 
     /** Die Admins der Versammlung, solange der Nutzer auf seine Freigabe wartet. */
     val adminContacts: StateFlow<AdminContactsState> = combine(accessState, session, contactsRetry) {

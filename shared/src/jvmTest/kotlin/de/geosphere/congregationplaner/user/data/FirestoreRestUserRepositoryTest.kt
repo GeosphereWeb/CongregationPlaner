@@ -1,6 +1,8 @@
 package de.geosphere.congregationplaner.user.data
 
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
+import de.geosphere.congregationplaner.firestore.DemoModeException
+import de.geosphere.congregationplaner.firestore.DemoModeGate
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer.FakeResponse
@@ -71,6 +73,46 @@ class FirestoreRestUserRepositoryTest {
     }
 
     @Test
+    fun `in demo mode writes fail before any request while reads still go out`() = runWithServer({
+        FakeResponse(200, memberDocument(approved = true, roles = emptyList()))
+    }) { server, repository ->
+        DemoModeGate.set(true)
+        try {
+            val member = AppUser(uid = "uid-1", approved = true, congregation = congregation)
+
+            assertIs<DemoModeException>(repository.updateMember(congregation, member).exceptionOrNull())
+            assertTrue(server.requests.isEmpty())
+            assertTrue(repository.getOrCreateUser(authUser, congregation).isSuccess)
+            assertEquals(listOf("GET"), server.requests.map { it.method })
+        } finally {
+            DemoModeGate.set(false)
+        }
+    }
+
+    @Test
+    fun `reads the demo flag of a member`() = runWithServer({
+        FakeResponse(
+            200,
+            """{"name":"x/members/uid-1","fields":{"approved":{"booleanValue":true},"demo":{"booleanValue":true}}}""",
+        )
+    }) { _, repository ->
+        assertTrue(repository.getOrCreateUser(authUser, congregation).getOrThrow().isDemo)
+    }
+
+    @Test
+    fun `updateMember writes the demo flag with the access fields`() = runWithServer({ request ->
+        val fields = request.body.substringAfter("\"fields\":")
+        FakeResponse(200, """{"name":"x/members/uid-1","fields":$fields""")
+    }) { server, repository ->
+        val member = AppUser(uid = "uid-1", approved = true, congregation = congregation, isDemo = true)
+
+        assertTrue(repository.updateMember(congregation, member).getOrThrow().isDemo)
+        val update = server.requests.single()
+        assertTrue(update.query.orEmpty().contains("updateMask.fieldPaths=demo"))
+        assertTrue(update.body.contains(""""demo":{"booleanValue":true}"""))
+    }
+
+    @Test
     fun `getOrCreateUser creates an unapproved member without roles when the document is missing`() =
         runWithServer({ request ->
             if (request.method == "GET") {
@@ -96,6 +138,7 @@ class FirestoreRestUserRepositoryTest {
             assertEquals(membersPath, create.path)
             assertEquals("documentId=uid-1", create.query)
             assertTrue(create.body.contains(""""approved":{"booleanValue":false}"""))
+            assertTrue(create.body.contains(""""demo":{"booleanValue":false}"""))
             assertTrue(create.body.contains(""""roles":{"arrayValue":{"values":[]}}"""))
             assertFalse(create.body.contains("\"role\""))
             assertFalse(create.body.contains("permissions"))
@@ -268,7 +311,7 @@ class FirestoreRestUserRepositoryTest {
         assertEquals("PATCH", request.method)
         assertEquals("$membersPath/uid-1", request.path)
         assertEquals(
-            "updateMask.fieldPaths=approved&updateMask.fieldPaths=roles&currentDocument.exists=true",
+            "updateMask.fieldPaths=approved&updateMask.fieldPaths=roles&updateMask.fieldPaths=demo&currentDocument.exists=true",
             request.query,
         )
         assertFalse(request.body.contains("email"))

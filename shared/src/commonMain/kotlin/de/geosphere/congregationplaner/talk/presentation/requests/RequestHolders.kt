@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import de.geosphere.congregationplaner.firestore.DemoModeException
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
@@ -215,5 +216,7 @@ internal fun SpeakerRequestsUiState.withAssigned(slot: TalkSlot): SpeakerRequest
     allSlots = allSlots.filterNot { it.date == slot.date } + slot,
 )
 
-internal fun messageOf(error: Throwable): String =
-    (error as? TalkScheduleException)?.message ?: "Die Anfrage konnte nicht gespeichert werden."
+internal fun messageOf(error: Throwable): String = when (error) {
+    is TalkScheduleException, is DemoModeException -> error.message
+    else -> null
+} ?: "Die Anfrage konnte nicht gespeichert werden."

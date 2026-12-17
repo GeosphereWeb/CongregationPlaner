@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.event.domain.repository.EventTypeRepository
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.observeDocuments
-import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import kotlinx.coroutines.flow.Flow
 
@@ -19,7 +19,7 @@ internal class FirestoreEventTypeRepository(private val firestore: FirebaseFires
         observeDocuments(firestore.collection(congregation.eventTypesPath), "event type", ::toEventType)
 
     override suspend fun save(congregation: CongregationRef, type: EventType): Result<EventType> =
-        runFirestoreCatching("save event type") {
+        runFirestoreWrite("save event type") {
             val collection = firestore.collection(congregation.eventTypesPath)
             // document() ohne Pfad vergibt eine zufällige ID.
             val document = if (type.id.isBlank()) collection.document() else collection.document(type.id)
@@ -30,7 +30,7 @@ internal class FirestoreEventTypeRepository(private val firestore: FirebaseFires
         }
 
     override suspend fun delete(congregation: CongregationRef, id: String): Result<Unit> =
-        runFirestoreCatching("delete event type") {
+        runFirestoreWrite("delete event type") {
             firestore.collection(congregation.eventTypesPath).document(id).delete().awaitResult()
         }
 }

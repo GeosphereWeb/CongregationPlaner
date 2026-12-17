@@ -29,6 +29,8 @@ data class AppUser(
     val hasAccount: Boolean = true,
     val profile: MemberProfile = MemberProfile(),
     val isMember: Boolean = true,
+    /** Demo mode: the member may use everything their roles allow, but nothing is written to the database. */
+    val isDemo: Boolean = false,
 ) {
     val label: String
         get() = profile.fullName.takeIf(String::isNotBlank)

@@ -4,6 +4,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.domain.model.AdminContact
 import de.geosphere.congregationplaner.user.domain.repository.AdminContactRepository
@@ -18,7 +19,7 @@ internal class FirestoreAdminContactRepository(private val firestore: FirebaseFi
         }
 
     override suspend fun putAdminContact(congregation: CongregationRef, contact: AdminContact): Result<Unit> =
-        runFirestoreCatching("put admin contact") {
+        runFirestoreWrite("put admin contact") {
             firestore.collection(congregation.adminContactsPath).document(contact.uid)
                 .set(mapOf("firstName" to contact.firstName, "lastName" to contact.lastName))
                 .awaitResult()
@@ -26,7 +27,7 @@ internal class FirestoreAdminContactRepository(private val firestore: FirebaseFi
         }
 
     override suspend fun deleteAdminContact(congregation: CongregationRef, uid: String): Result<Unit> =
-        runFirestoreCatching("delete admin contact") {
+        runFirestoreWrite("delete admin contact") {
             firestore.collection(congregation.adminContactsPath).document(uid).delete().awaitResult()
             Unit
         }

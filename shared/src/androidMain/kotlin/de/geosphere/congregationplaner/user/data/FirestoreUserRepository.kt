@@ -5,10 +5,12 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
+import de.geosphere.congregationplaner.firestore.DemoModeGate
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.logFirestoreFailure
 import de.geosphere.congregationplaner.firestore.observeDocuments
 import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.data.mappers.toStoredRoles
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -40,6 +42,7 @@ internal class FirestoreUserRepository(private val firestore: FirebaseFirestore)
                 toDomain(snapshot, congregation)
             } else {
                 authUser.toNewAppUser(congregation).also { newUser ->
+                    DemoModeGate.checkWritable()
                     document.set(newUser.toFirestoreFields()).awaitResult()
                 }
             }
@@ -87,7 +90,7 @@ internal class FirestoreUserRepository(private val firestore: FirebaseFirestore)
     }
 
     override suspend fun updateGlobalAdminProfile(uid: String, profile: MemberProfile): Result<Unit> =
-        runFirestoreCatching("update admin profile") {
+        runFirestoreWrite("update admin profile") {
             firestore.collection(ADMINS_COLLECTION_PATH).document(uid).update(profile.toAdminFields()).awaitResult()
         }
 
@@ -97,7 +100,7 @@ internal class FirestoreUserRepository(private val firestore: FirebaseFirestore)
     override suspend fun createMemberWithoutAccount(
         congregation: CongregationRef,
         profile: MemberProfile,
-    ): Result<AppUser> = runFirestoreCatching("create member without account") {
+    ): Result<AppUser> = runFirestoreWrite("create member without account") {
         // document() ohne Pfad vergibt eine zufällige ID, die nie mit einer Firebase-UID kollidiert.
         val document = firestore.collection(congregation.membersPath).document()
         profile.toNewMemberWithoutAccount(document.id, congregation).also { member ->
@@ -106,7 +109,7 @@ internal class FirestoreUserRepository(private val firestore: FirebaseFirestore)
     }
 
     override suspend fun updateMember(congregation: CongregationRef, member: AppUser): Result<AppUser> =
-        runFirestoreCatching("update member") {
+        runFirestoreWrite("update member") {
             firestore.collection(congregation.membersPath)
                 .document(member.uid)
                 .update(member.toAccessFields())
@@ -115,7 +118,7 @@ internal class FirestoreUserRepository(private val firestore: FirebaseFirestore)
         }
 
     override suspend fun updateMemberProfile(congregation: CongregationRef, member: AppUser): Result<AppUser> =
-        runFirestoreCatching("update member profile") {
+        runFirestoreWrite("update member profile") {
             firestore.collection(congregation.membersPath)
                 .document(member.uid)
                 .update(member.profile.toFirestoreFields())
@@ -124,7 +127,7 @@ internal class FirestoreUserRepository(private val firestore: FirebaseFirestore)
         }
 
     override suspend fun updateOwnProfile(congregation: CongregationRef, member: AppUser): Result<AppUser> =
-        runFirestoreCatching("update own profile") {
+        runFirestoreWrite("update own profile") {
             firestore.collection(congregation.membersPath)
                 .document(member.uid)
                 .update(member.profile.toFirestoreFields().filterKeys { it in OWN_PROFILE_FIELDS })
@@ -133,7 +136,7 @@ internal class FirestoreUserRepository(private val firestore: FirebaseFirestore)
         }
 
     override suspend fun removeMember(congregation: CongregationRef, uid: String): Result<Unit> =
-        runFirestoreCatching("remove member") {
+        runFirestoreWrite("remove member") {
             firestore.collection(congregation.membersPath).document(uid).delete().awaitResult()
         }
 }
@@ -143,6 +146,7 @@ private fun toDomain(document: DocumentSnapshot, congregation: CongregationRef):
     email = document.getString("email"),
     displayName = document.getString("displayName"),
     approved = document.getBoolean("approved") ?: false,
+    isDemo = document.getBoolean("demo") ?: false,
     roles = CongregationRole.fromValues(document.stringList("roles").orEmpty()),
     congregation = congregation,
     hasAccount = document.getBoolean("hasAccount") ?: true,
@@ -217,6 +221,7 @@ internal fun AppUser.toFirestoreFields(): Map<String, Any?> = mapOf(
 private fun AppUser.toAccessFields(): Map<String, Any> = mapOf(
     "approved" to approved,
     "roles" to roles.toStoredRoles(),
+    "demo" to isDemo,
 )
 
 private fun MemberProfile.toFirestoreFields(): Map<String, Any?> = mapOf(

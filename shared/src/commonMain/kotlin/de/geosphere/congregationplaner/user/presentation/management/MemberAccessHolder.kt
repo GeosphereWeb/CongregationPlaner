@@ -5,6 +5,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.usecase.RemoveMemberUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberApprovalUseCase
+import de.geosphere.congregationplaner.user.domain.usecase.SetMemberDemoUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberRoleUseCase
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ class MemberAccessUseCases(
     val setMemberApproval: SetMemberApprovalUseCase,
     val setMemberRole: SetMemberRoleUseCase,
     val removeMember: RemoveMemberUseCase,
+    val setMemberDemo: SetMemberDemoUseCase,
 )
 
 /** Freigabe, Rollen und Entfernen eines Mitglieds; jede Änderung wirkt sofort. */
@@ -27,6 +29,10 @@ class MemberAccessHolder(
 ) {
     fun setApproved(member: AppUser, approved: Boolean) = change(member, "Mitglied konnte nicht gespeichert werden.") {
         useCases.setMemberApproval(it, member, approved).map { saved -> { state -> state.withSavedMember(saved) } }
+    }
+
+    fun setDemo(member: AppUser, demo: Boolean) = change(member, "Mitglied konnte nicht gespeichert werden.") {
+        useCases.setMemberDemo(it, member, demo).map { saved -> { state -> state.withSavedMember(saved) } }
     }
 
     fun toggleRole(member: AppUser, role: CongregationRole) =

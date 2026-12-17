@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.user.presentation.access
 
+import de.geosphere.congregationplaner.firestore.DemoModeGate
 import de.geosphere.congregationplaner.user.domain.model.AdminContact
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -19,6 +20,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -44,6 +47,30 @@ class UserAccessViewModelTest {
     @AfterTest
     fun tearDown() {
         Dispatchers.resetMain()
+        DemoModeGate.set(false)
+    }
+
+    @Test
+    fun `a demo member switches the write gate on until signing out`() {
+        repository.user.value = AppUser(uid = "uid-1", approved = true, isDemo = true)
+
+        viewModel.onSignedIn(authUser, testCongregation)
+
+        assertIs<UserAccessState.Authorized>(viewModel.accessState.value)
+        assertTrue(DemoModeGate.active.value)
+        viewModel.onSignedOut()
+        assertFalse(DemoModeGate.active.value)
+    }
+
+    @Test
+    fun `switching to a normal member switches the write gate off`() {
+        repository.user.value = AppUser(uid = "uid-1", approved = true, isDemo = true)
+        viewModel.onSignedIn(authUser, testCongregation)
+
+        repository.user.value = AppUser(uid = "uid-1", approved = true)
+        viewModel.refresh()
+
+        assertFalse(DemoModeGate.active.value)
     }
 
     @Test
