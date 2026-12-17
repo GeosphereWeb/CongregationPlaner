@@ -1,6 +1,8 @@
 package de.geosphere.congregationplaner.user.data
 
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
+import de.geosphere.congregationplaner.firestore.DemoModeException
+import de.geosphere.congregationplaner.firestore.DemoModeGate
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer
 import de.geosphere.congregationplaner.testing.FakeFirestoreRestServer.FakeResponse
@@ -68,6 +70,23 @@ class FirestoreRestUserRepositoryTest {
         assertEquals("GET", request.method)
         assertEquals("$membersPath/uid-1", request.path)
         assertEquals("Bearer token-123", request.authorization)
+    }
+
+    @Test
+    fun `in demo mode writes fail before any request while reads still go out`() = runWithServer({
+        FakeResponse(200, memberDocument(approved = true, roles = emptyList()))
+    }) { server, repository ->
+        DemoModeGate.set(true)
+        try {
+            val member = AppUser(uid = "uid-1", approved = true, congregation = congregation)
+
+            assertIs<DemoModeException>(repository.updateMember(congregation, member).exceptionOrNull())
+            assertTrue(server.requests.isEmpty())
+            assertTrue(repository.getOrCreateUser(authUser, congregation).isSuccess)
+            assertEquals(listOf("GET"), server.requests.map { it.method })
+        } finally {
+            DemoModeGate.set(false)
+        }
     }
 
     @Test

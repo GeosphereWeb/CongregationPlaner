@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.logFirestoreFailure
 import de.geosphere.congregationplaner.firestore.observeDocuments
-import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.repository.ScheduleWrite
@@ -30,7 +30,7 @@ internal class FirestoreSpeakerRequestRepository(private val firestore: Firebase
             .mapNotNull(::toRequestOrNull)
 
     override suspend fun commit(congregation: CongregationRef, write: ScheduleWrite): Result<Unit> =
-        runFirestoreCatching("commit speaker requests") {
+        runFirestoreWrite("commit speaker requests") {
             val slots = firestore.collection(congregation.talkSchedulePath)
             val requests = firestore.collection(congregation.talkRequestsPath)
             val batch = firestore.batch()

@@ -56,8 +56,18 @@ internal suspend fun <T> runFirestoreCatching(
 } catch (exception: CancellationException) {
     throw exception
 } catch (exception: Exception) {
-    if (!isExpected(exception)) logFirestoreFailure(operation, exception)
+    if (!isExpected(exception) && exception !is DemoModeException) logFirestoreFailure(operation, exception)
     Result.failure(exception)
+}
+
+/** Like [runFirestoreCatching], but for writes: in demo mode it fails before [block] reaches the SDK. */
+internal suspend fun <T> runFirestoreWrite(
+    operation: String,
+    isExpected: (Exception) -> Boolean = { false },
+    block: suspend () -> T,
+): Result<T> = runFirestoreCatching(operation, isExpected) {
+    DemoModeGate.checkWritable()
+    block()
 }
 
 /** Beobachtet alle Dokumente von [query] und bildet sie mit [toDomain] ab; Fehler beenden den Flow. */

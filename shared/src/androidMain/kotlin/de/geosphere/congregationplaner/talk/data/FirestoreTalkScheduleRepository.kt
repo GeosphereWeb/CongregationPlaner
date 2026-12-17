@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.logFirestoreFailure
 import de.geosphere.congregationplaner.firestore.observeDocuments
-import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
@@ -40,7 +40,7 @@ internal class FirestoreTalkScheduleRepository(private val firestore: FirebaseFi
     ).map { slots -> slots.filterNotNull().sortedBy { it.date } }
 
     override suspend fun saveSlot(congregation: CongregationRef, slot: TalkSlot): Result<TalkSlot> =
-        runFirestoreCatching("save talk slot") {
+        runFirestoreWrite("save talk slot") {
             firestore.collection(congregation.talkSchedulePath).document(slot.id)
                 .set(slot.toFirestoreFields())
                 .awaitResult()
@@ -48,7 +48,7 @@ internal class FirestoreTalkScheduleRepository(private val firestore: FirebaseFi
         }
 
     override suspend fun saveSlots(congregation: CongregationRef, slots: List<TalkSlot>): Result<Unit> =
-        runFirestoreCatching("save talk slots") {
+        runFirestoreWrite("save talk slots") {
             val collection = firestore.collection(congregation.talkSchedulePath)
             val batch = firestore.batch()
             slots.forEach { batch.set(collection.document(it.id), it.toFirestoreFields()) }
@@ -59,7 +59,7 @@ internal class FirestoreTalkScheduleRepository(private val firestore: FirebaseFi
     // Die Transaktion liest zuerst alle Tage und schreibt nur die fehlenden; so überschreibt auch ein zweites Gerät
     // nichts, das zwischenzeitlich angelegt wurde.
     override suspend fun createMissingSlots(congregation: CongregationRef, slots: List<TalkSlot>): Result<Int> =
-        runFirestoreCatching("create talk slots") {
+        runFirestoreWrite("create talk slots") {
             val collection = firestore.collection(congregation.talkSchedulePath)
             firestore.runTransaction { transaction ->
                 val missing = slots.filter { !transaction.get(collection.document(it.id)).exists() }
@@ -69,7 +69,7 @@ internal class FirestoreTalkScheduleRepository(private val firestore: FirebaseFi
         }
 
     override suspend fun deleteSlot(congregation: CongregationRef, date: LocalDate): Result<Unit> =
-        runFirestoreCatching("delete talk slot") {
+        runFirestoreWrite("delete talk slot") {
             firestore.collection(congregation.talkSchedulePath).document(date.toString()).delete().awaitResult()
         }
 
@@ -78,7 +78,7 @@ internal class FirestoreTalkScheduleRepository(private val firestore: FirebaseFi
         congregation: CongregationRef,
         date: LocalDate,
         confirmed: Boolean,
-    ): Result<Unit> = runFirestoreCatching("confirm talk slot speaker") {
+    ): Result<Unit> = runFirestoreWrite("confirm talk slot speaker") {
         firestore.collection(congregation.talkSchedulePath).document(date.toString())
             .update(mapOf("confirmed" to confirmed))
             .awaitResult()

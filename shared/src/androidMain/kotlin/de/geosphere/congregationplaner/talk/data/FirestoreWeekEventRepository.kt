@@ -5,7 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.observeDocuments
-import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.talk.domain.repository.WeekEventRepository
@@ -19,7 +19,7 @@ internal class FirestoreWeekEventRepository(private val firestore: FirebaseFires
         observeDocuments(firestore.collection(country.weekEventsPath), "week event", ::toWeekEvent)
 
     override suspend fun save(country: CountryRef, event: WeekEvent): Result<WeekEvent> =
-        runFirestoreCatching("save week event") {
+        runFirestoreWrite("save week event") {
             val collection = firestore.collection(country.weekEventsPath)
             // document() ohne Pfad vergibt eine zufällige ID.
             val document = if (event.id.isBlank()) collection.document() else collection.document(event.id)
@@ -29,7 +29,7 @@ internal class FirestoreWeekEventRepository(private val firestore: FirebaseFires
         }
 
     override suspend fun delete(country: CountryRef, id: String): Result<Unit> =
-        runFirestoreCatching("delete week event") {
+        runFirestoreWrite("delete week event") {
             firestore.collection(country.weekEventsPath).document(id).delete().awaitResult()
         }
 }

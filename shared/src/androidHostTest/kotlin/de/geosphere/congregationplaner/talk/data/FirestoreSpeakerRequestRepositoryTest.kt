@@ -9,6 +9,8 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.WriteBatch
+import de.geosphere.congregationplaner.firestore.DemoModeException
+import de.geosphere.congregationplaner.firestore.DemoModeGate
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
@@ -28,6 +30,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class FirestoreSpeakerRequestRepositoryTest {
@@ -89,6 +92,22 @@ class FirestoreSpeakerRequestRepositoryTest {
         val read = runBlocking { FirestoreSpeakerRequestRepository(firestore).loadRequests(congregation) }
 
         assertEquals(listOf(request), read)
+    }
+
+    @Test
+    fun `commit fails in demo mode before a batch is created`() = runBlocking {
+        DemoModeGate.set(true)
+        try {
+            val result = FirestoreSpeakerRequestRepository(firestore).commit(
+                congregation,
+                ScheduleWrite(saveRequests = listOf(request)),
+            )
+
+            assertIs<DemoModeException>(result.exceptionOrNull())
+            verify(exactly = 0) { firestore.batch() }
+        } finally {
+            DemoModeGate.set(false)
+        }
     }
 
     @Test

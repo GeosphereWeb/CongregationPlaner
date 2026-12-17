@@ -8,7 +8,7 @@ import de.geosphere.congregationplaner.event.domain.model.SpecialEvent
 import de.geosphere.congregationplaner.event.domain.repository.SpecialEventRepository
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.observeDocuments
-import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -29,7 +29,7 @@ internal class FirestoreSpecialEventRepository(private val firestore: FirebaseFi
         ).map { it.filterNotNull() }
 
     override suspend fun save(congregation: CongregationRef, event: SpecialEvent): Result<SpecialEvent> =
-        runFirestoreCatching("save special event") {
+        runFirestoreWrite("save special event") {
             val collection = firestore.collection(congregation.eventsPath)
             // document() ohne Pfad vergibt eine zufällige ID.
             val document = if (event.id.isBlank()) collection.document() else collection.document(event.id)
@@ -45,7 +45,7 @@ internal class FirestoreSpecialEventRepository(private val firestore: FirebaseFi
         }
 
     override suspend fun delete(congregation: CongregationRef, id: String): Result<Unit> =
-        runFirestoreCatching("delete special event") {
+        runFirestoreWrite("delete special event") {
             firestore.collection(congregation.eventsPath).document(id).delete().awaitResult()
         }
 }

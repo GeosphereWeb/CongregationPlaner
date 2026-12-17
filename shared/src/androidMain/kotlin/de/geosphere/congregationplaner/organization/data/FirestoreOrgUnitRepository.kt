@@ -5,7 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.observeDocuments
-import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.firestore.stringField
 import de.geosphere.congregationplaner.organization.domain.model.OrgLevel
 import de.geosphere.congregationplaner.organization.domain.model.OrgUnit
@@ -20,7 +20,7 @@ internal class FirestoreOrgUnitRepository(private val firestore: FirebaseFiresto
         observeDocuments(firestore.collection(level.collectionPath(parentIds)), level.collection, ::toOrgUnit)
 
     override suspend fun create(level: OrgLevel, parentIds: List<String>, unit: OrgUnit): Result<OrgUnit> =
-        runOrgUnitCatching("create ${level.collection}") {
+        runFirestoreWrite("create ${level.collection}", isExpected = ::isOrgUnitError) {
             // document() ohne Pfad vergibt eine zufällige ID.
             val document = firestore.collection(level.collectionPath(parentIds)).document()
             document.set(unit.firestoreFields(level)).awaitResult()
@@ -28,7 +28,7 @@ internal class FirestoreOrgUnitRepository(private val firestore: FirebaseFiresto
         }
 
     override suspend fun update(level: OrgLevel, parentIds: List<String>, unit: OrgUnit): Result<OrgUnit> =
-        runOrgUnitCatching("update ${level.collection}") {
+        runFirestoreWrite("update ${level.collection}", isExpected = ::isOrgUnitError) {
             require(unit.id.isNotBlank()) { "An ID is required to update a ${level.collection}." }
             firestore.collection(level.collectionPath(parentIds)).document(unit.id)
                 .update(unit.firestoreFields(level))
@@ -37,7 +37,7 @@ internal class FirestoreOrgUnitRepository(private val firestore: FirebaseFiresto
         }
 
     override suspend fun delete(level: OrgLevel, parentIds: List<String>, unit: OrgUnit): Result<Unit> =
-        runOrgUnitCatching("delete ${level.collection}") {
+        runFirestoreWrite("delete ${level.collection}", isExpected = ::isOrgUnitError) {
             require(unit.id.isNotBlank()) { "An ID is required to delete a ${level.collection}." }
             val document = firestore.collection(level.collectionPath(parentIds)).document(unit.id)
             // Firestore löscht Subcollections nicht mit; ohne diese Prüfung blieben verwaiste Einheiten zurück.
@@ -50,8 +50,7 @@ internal class FirestoreOrgUnitRepository(private val firestore: FirebaseFiresto
         }
 
     // Fachliche Fehler (OrgUnitException) werden nicht als Firestore-Fehler geloggt.
-    private suspend fun <T> runOrgUnitCatching(operation: String, block: suspend () -> T): Result<T> =
-        runFirestoreCatching(operation, isExpected = { it is OrgUnitException }, block = block)
+    private fun isOrgUnitError(exception: Exception): Boolean = exception is OrgUnitException
 }
 
 private fun toOrgUnit(document: DocumentSnapshot): OrgUnit = OrgUnit(

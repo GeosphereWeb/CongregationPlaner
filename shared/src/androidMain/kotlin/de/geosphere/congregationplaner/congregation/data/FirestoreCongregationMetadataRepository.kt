@@ -14,6 +14,7 @@ import de.geosphere.congregationplaner.congregation.domain.repository.Congregati
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.observeDocuments
 import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.firestore.stringField
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.data.toFirestoreFields
@@ -42,7 +43,7 @@ internal class FirestoreCongregationMetadataRepository(private val firestore: Fi
         congregation: CongregationMetadata,
         createdBy: String,
         firstAdmin: NewCongregationAdmin?,
-    ): Result<CongregationMetadata> = runFirestoreCatching("create congregation") {
+    ): Result<CongregationMetadata> = runFirestoreWrite("create congregation") {
         // document() ohne Pfad vergibt eine zufällige ID.
         val document = firestore.collection(congregationCollectionPath(circuitIds)).document()
         val nameDocument = firestore.collection(uniqueCongregationNamesCollectionPath(circuitIds))
@@ -64,7 +65,7 @@ internal class FirestoreCongregationMetadataRepository(private val firestore: Fi
     override suspend fun save(
         circuitIds: List<String>,
         congregation: CongregationMetadata,
-    ): Result<CongregationMetadata> = runFirestoreCatching("save congregation") {
+    ): Result<CongregationMetadata> = runFirestoreWrite("save congregation") {
         require(congregation.id.isNotBlank()) { "A congregation ID is required to save a congregation." }
         val reference = firestore.collection(congregationCollectionPath(circuitIds)).document(congregation.id)
         val names = firestore.collection(uniqueCongregationNamesCollectionPath(circuitIds))
@@ -84,7 +85,7 @@ internal class FirestoreCongregationMetadataRepository(private val firestore: Fi
     }
 
     override suspend fun delete(circuitIds: List<String>, congregationId: String): Result<Unit> =
-        runFirestoreCatching("delete congregation") {
+        runFirestoreWrite("delete congregation") {
             require(congregationId.isNotBlank()) { "A congregation ID is required to delete a congregation." }
             val reference = firestore.collection(congregationCollectionPath(circuitIds)).document(congregationId)
             val name = reference.get(Source.SERVER).awaitResult().getString("name")

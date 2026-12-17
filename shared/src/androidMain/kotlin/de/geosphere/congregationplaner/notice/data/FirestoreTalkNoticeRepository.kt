@@ -7,6 +7,7 @@ import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.observeDocuments
 import de.geosphere.congregationplaner.firestore.runFirestoreCatching
+import de.geosphere.congregationplaner.firestore.runFirestoreWrite
 import de.geosphere.congregationplaner.firestore.stringField
 import de.geosphere.congregationplaner.notice.domain.model.NoticeColorSet
 import de.geosphere.congregationplaner.notice.domain.model.NoticeImage
@@ -36,7 +37,7 @@ internal class FirestoreTalkNoticeRepository(private val firestore: FirebaseFire
     override suspend fun saveSettings(
         congregation: CongregationRef,
         settings: TalkNoticeSettings,
-    ): Result<TalkNoticeSettings> = runFirestoreCatching("save talk notice settings") {
+    ): Result<TalkNoticeSettings> = runFirestoreWrite("save talk notice settings") {
         firestore.collection(congregation.settingsPath).document(TALK_NOTICE_SETTINGS_ID)
             .set(
                 mapOf(
@@ -68,7 +69,7 @@ internal class FirestoreTalkNoticeRepository(private val firestore: FirebaseFire
         }
 
     override suspend fun addImage(congregation: CongregationRef, name: String, png: ByteArray): Result<NoticeImage> =
-        runFirestoreCatching("add notice image") {
+        runFirestoreWrite("add notice image") {
             val reference = firestore.collection(congregation.noticeImagesPath)
                 .add(mapOf(NOTICE_IMAGE_NAME_FIELD to name, NOTICE_IMAGE_PNG_FIELD to Blob.fromBytes(png)))
                 .awaitResult()
@@ -76,14 +77,14 @@ internal class FirestoreTalkNoticeRepository(private val firestore: FirebaseFire
         }
 
     override suspend fun renameImage(congregation: CongregationRef, id: String, name: String): Result<Unit> =
-        runFirestoreCatching("rename notice image") {
+        runFirestoreWrite("rename notice image") {
             firestore.collection(congregation.noticeImagesPath).document(id)
                 .update(NOTICE_IMAGE_NAME_FIELD, name).awaitResult()
             Unit
         }
 
     override suspend fun deleteImage(congregation: CongregationRef, id: String): Result<Unit> =
-        runFirestoreCatching("delete notice image") {
+        runFirestoreWrite("delete notice image") {
             firestore.collection(congregation.noticeImagesPath).document(id).delete().awaitResult()
             Unit
         }
