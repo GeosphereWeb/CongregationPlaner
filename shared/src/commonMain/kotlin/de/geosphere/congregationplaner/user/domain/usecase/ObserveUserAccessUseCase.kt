@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -57,6 +58,11 @@ class ObserveUserAccessUseCase(private val userRepository: UserRepository) {
         authUser: FirebaseUser,
         congregation: CongregationRef,
     ) {
+        // Only a confirmed e-mail address may ask to join; existing members keep their access.
+        if (!authUser.emailVerified && userRepository.observeUser(congregation, authUser.uid).first() == null) {
+            emit(UserAccessState.EmailVerificationRequired(authUser.email))
+            return
+        }
         val user = userRepository.getOrCreateUser(authUser, congregation).getOrElse { exception ->
             emit(UserAccessState.Error(exception.message ?: DEFAULT_ERROR_MESSAGE))
             return

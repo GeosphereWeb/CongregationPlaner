@@ -36,4 +36,18 @@ class ApprovalMessageTest {
     fun `approval message without an email still reads as a sentence`() {
         assertEquals(true, approvalMessage("").text.startsWith("Dein Konto  wurde angelegt"))
     }
+
+    @Test
+    fun `join verification message names the account and asks to open the link`() {
+        val message = joinVerificationMessage("name@beispiel.de")
+
+        assertEquals(
+            "Dein Konto name@beispiel.de ist noch nicht bestätigt. Wir haben dir eine E-Mail geschickt: Öffne den " +
+                "Link darin, dann kannst du den Beitritt zu deiner Versammlung beantragen. Hast du sie erneut " +
+                "gesendet, gilt nur der Link aus der neuesten Mail.",
+            message.text,
+        )
+        val span = message.spanStyles.single()
+        assertEquals("name@beispiel.de", message.text.substring(span.start, span.end))
+    }
 }

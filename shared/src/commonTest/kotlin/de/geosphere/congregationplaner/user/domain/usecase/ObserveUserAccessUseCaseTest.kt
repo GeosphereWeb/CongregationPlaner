@@ -215,6 +215,30 @@ class ObserveUserAccessUseCaseTest {
     }
 
     @Test
+    fun `an unconfirmed email address may not ask to join a congregation`() = runBlocking {
+        val repository = FakeUserRepository()
+
+        ObserveUserAccessUseCase(repository)(testAuthUser(emailVerified = false), testCongregation).test {
+            assertEquals(UserAccessState.Loading, awaitItem())
+            assertEquals(UserAccessState.EmailVerificationRequired("user@example.com"), awaitItem())
+            awaitComplete()
+        }
+        assertEquals(0, repository.loadCount)
+    }
+
+    @Test
+    fun `an existing member with an unconfirmed email address keeps access`() = runBlocking {
+        val member = AppUser(uid = "uid-1", approved = true)
+
+        ObserveUserAccessUseCase(FakeUserRepository(member))(testAuthUser(emailVerified = false), testCongregation)
+            .test {
+                assertEquals(UserAccessState.Loading, awaitItem())
+                assertEquals(UserAccessState.Authorized(member), awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+    }
+
+    @Test
     fun `repository failures result in error state`() = runBlocking {
         val adminLookupFails = FakeUserRepository(AppUser()).apply {
             globalAdminResult = Result.failure(IllegalStateException("Admin lookup failed"))
