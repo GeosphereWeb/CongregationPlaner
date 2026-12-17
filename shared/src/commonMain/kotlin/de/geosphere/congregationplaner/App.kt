@@ -131,6 +131,8 @@ fun App() {
                     onRefresh = userAccessViewModel::refresh,
                     onChangeCongregation = selectionViewModel::clearSelection,
                     onSignOut = signOut,
+                    onConfirmEmail = sessionViewModel::refreshEmailVerification,
+                    onResendEmail = sessionViewModel::resendVerificationEmail,
                 )
                 return@OverlayHost
             }

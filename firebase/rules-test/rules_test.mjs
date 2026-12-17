@@ -480,12 +480,12 @@ await expect('Versammlungsadmin mit Vortragsplaner-Rolle schreibt Termin', putSl
 // ---------- Selbstregistrierung: ohne Rollen und ohne die veralteten Felder ----------
 const registerFields = (email, extra = {}) => ({ email, displayName: 'n', approved: false, roles: [], hasAccount: true, demo: false, ...fullProfile, ...extra });
 const registerBody = (email, extra = {}) => fields(registerFields(email, extra));
-const newcomer = await signUp('newcomer@test.de');
-const newcomer2 = await signUp('newcomer2@test.de');
-const newcomer3 = await signUp('newcomer3@test.de');
-const newcomer5 = await signUp('newcomer5@test.de');
-const newcomer6 = await signUp('newcomer6@test.de');
-const newcomer7 = await signUp('newcomer7@test.de');
+const newcomer = await signUpVerified('newcomer@test.de');
+const newcomer2 = await signUpVerified('newcomer2@test.de');
+const newcomer3 = await signUpVerified('newcomer3@test.de');
+const newcomer5 = await signUpVerified('newcomer5@test.de');
+const newcomer6 = await signUpVerified('newcomer6@test.de');
+const newcomer7 = await signUpVerified('newcomer7@test.de');
 const registerPath = (user) => `${CONG}/members/${user.uid}`;
 await expect('Selbstregistrierung mit roles []', api('PATCH', registerPath(newcomer), registerBody('newcomer@test.de'), newcomer.token), true);
 await expect('Selbstregistrierung mit Rolle', api('PATCH', registerPath(newcomer2), registerBody('newcomer2@test.de', { roles: ['CONGREGATION_ADMIN'] }), newcomer2.token), false);
@@ -494,6 +494,8 @@ await expect('Selbstregistrierung ohne roles', api('PATCH', registerPath(newcome
 await expect('Selbstregistrierung mit Vor- und Nachname', api('PATCH', registerPath(newcomer6), registerBody('newcomer6@test.de', { firstName: 'Max', lastName: 'Muster' }), newcomer6.token), true);
 await expect('Selbstregistrierung mit Namen und anderen Profilangaben', api('PATCH', registerPath(newcomer7), registerBody('newcomer7@test.de', { firstName: 'Max', lastName: 'Muster', baptized: true }), newcomer7.token), false);
 await expect('Selbstregistrierung mit fremder E-Mail-Adresse', api('PATCH', registerPath(newcomer5), registerBody('other@test.de'), newcomer5.token), false);
+const unconfirmedNewcomer = await signUp('unconfirmednewcomer@test.de');
+await expect('Selbstregistrierung ohne bestätigte E-Mail-Adresse', api('PATCH', registerPath(unconfirmedNewcomer), registerBody('unconfirmednewcomer@test.de'), unconfirmedNewcomer.token), false);
 
 
 // ---------- Admin-Kontakte: Namen der Admins, auch vor der Freigabe lesbar ----------
@@ -706,14 +708,14 @@ await expect('Versammlung ohne Zeitfelder', commit([
 await expect('Versammlung mit ungültiger Uhrzeit', commit(createBatch(CIRCUIT, 'BADTIME', 'Falsche Zeit', 'falsche zeit', intruder, 'intruder@test.de', {}, { weekend_meeting_time: '25:61' }), intruder.token), false);
 await expect('Versammlung mit ungültigem Wochentag', commit(createBatch(CIRCUIT, 'BADDAY', 'Falscher Tag', 'falscher tag', intruder, 'intruder@test.de', {}, { weekend_meeting_weekday: 0 }), intruder.token), false);
 
-const ghostNewcomer = await signUp('ghostnewcomer@test.de');
+const ghostNewcomer = await signUpVerified('ghostnewcomer@test.de');
 await expect('Selbstregistrierung in einer nicht existierenden Versammlung', api('PATCH', `${CIRCUIT}/congregation/NOPE/members/${ghostNewcomer.uid}`, registerBody('ghostnewcomer@test.de'), ghostNewcomer.token), false);
-const incomplete = await signUp('incomplete@test.de');
+const incomplete = await signUpVerified('incomplete@test.de');
 await expect('Selbstregistrierung ohne Profilfelder', api('PATCH', registerPath(incomplete), fields({ email: 'incomplete@test.de', displayName: 'n', approved: false, roles: [], hasAccount: true }), incomplete.token), false);
-const noAccountFlag = await signUp('noaccountflag@test.de');
+const noAccountFlag = await signUpVerified('noaccountflag@test.de');
 const { hasAccount: _omitted, ...withoutHasAccount } = registerFields('noaccountflag@test.de');
 await expect('Selbstregistrierung ohne hasAccount', api('PATCH', registerPath(noAccountFlag), fields(withoutHasAccount), noAccountFlag.token), false);
-const noEmails = await signUp('noemails@test.de');
+const noEmails = await signUpVerified('noemails@test.de');
 const { emails: _noEmails, ...withoutEmails } = registerFields('noemails@test.de');
 await expect('Selbstregistrierung ohne emails', api('PATCH', registerPath(noEmails), fields(withoutEmails), noEmails.token), false);
 
@@ -787,7 +789,7 @@ await expect('Admin-Dokumente lassen sich nicht auflisten', api('GET', 'admins',
 const helper = await signUp('helper@test.de');
 const pendingHelper = await signUp('pendinghelper@test.de');
 const roleTarget = await signUp('roletarget@test.de');
-const helperNewcomer = await signUp('helpernewcomer@test.de');
+const helperNewcomer = await signUpVerified('helpernewcomer@test.de');
 await api('PATCH', `${MEMBERS}/${helper.uid}`, memberDoc('helper@test.de', ['TALK_HELPER']), owner);
 await api('PATCH', `${MEMBERS}/${pendingHelper.uid}`, memberDoc('pendinghelper@test.de', ['TALK_HELPER'], { approved: false }), owner);
 await api('PATCH', `${MEMBERS}/${roleTarget.uid}`, memberDoc('roletarget@test.de', []), owner);
@@ -1108,7 +1110,7 @@ await expect('Admin schaltet den Demomodus wieder aus', api('PATCH', demoMask(pl
 await expect('Demomodus ist kein Wahrheitswert', api('PATCH', demoMask(plain.uid), demoBody('ja'), congAdmin.token), false);
 await expect('Admin schaltet den eigenen Demomodus nicht', api('PATCH', demoMask(selfAdmin.uid), demoBody(true), selfAdmin.token), false);
 await expect('Mitglied schaltet den eigenen Demomodus nicht', api('PATCH', demoMask(plain.uid), demoBody(true), plain.token), false);
-const demoNewcomer = await signUp('demonewcomer@test.de');
+const demoNewcomer = await signUpVerified('demonewcomer@test.de');
 await expect('Selbstregistrierung im Demomodus', api('PATCH', registerPath(demoNewcomer), registerBody('demonewcomer@test.de', { demo: true }), demoNewcomer.token), false);
 await expect('Selbstregistrierung ohne Demo-Feld', api('PATCH', registerPath(demoNewcomer), fields(Object.fromEntries(Object.entries(registerFields('demonewcomer@test.de')).filter(([key]) => key !== 'demo'))), demoNewcomer.token), false);
 

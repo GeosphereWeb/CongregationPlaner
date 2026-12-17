@@ -48,6 +48,8 @@ internal fun UserAccessGateScreen(
     onRefresh: () -> Unit,
     onChangeCongregation: () -> Unit,
     onSignOut: () -> Unit,
+    onConfirmEmail: () -> Unit = {},
+    onResendEmail: () -> Unit = {},
 ) {
     when (state) {
         UserAccessState.Loading,
@@ -74,6 +76,9 @@ internal fun UserAccessGateScreen(
             onChangeCongregation = onChangeCongregation,
             onSignOut = onSignOut,
         )
+
+        is UserAccessState.EmailVerificationRequired ->
+            EmailVerificationGate(state.email, onConfirmEmail, onResendEmail, onChangeCongregation, onSignOut)
 
         is UserAccessState.NotGlobalAdmin -> GateContent(
             current = "Kein globaler Admin",
@@ -107,7 +112,7 @@ internal fun UserAccessGateScreen(
 
 @Composable
 @Suppress("LongParameterList", "LongMethod")
-private fun GateContent(
+internal fun GateContent(
     current: String,
     chipText: String,
     chipTone: StatusTone,
@@ -119,6 +124,7 @@ private fun GateContent(
     onPrimaryAction: () -> Unit,
     onChangeCongregation: (() -> Unit)?,
     onSignOut: () -> Unit,
+    secondaryAction: Pair<String, () -> Unit>? = null,
 ) {
     NightScreen(stepLabel = "ZUGANG", current = current, previous = listOf("Konto angelegt")) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -131,6 +137,7 @@ private fun GateContent(
         Spacer(Modifier.weight(1f))
         Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PrimaryButton(primaryAction, onPrimaryAction, Modifier.fillMaxWidth())
+            secondaryAction?.let { (text, onClick) -> SecondaryButton(text, onClick, Modifier.fillMaxWidth()) }
             if (onChangeCongregation != null) {
                 SecondaryButton("Andere Versammlung wählen", onChangeCongregation, Modifier.fillMaxWidth())
             }

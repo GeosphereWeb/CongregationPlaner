@@ -21,6 +21,14 @@ internal fun globalAdminMessage(email: String): AnnotatedString = accountMessage
         "melde dich ab und wähle sie bei der Anmeldung.",
 )
 
+/** Hinweistext für neue Konten, die ihre E-Mail-Adresse vor dem Beitritt zu einer Versammlung bestätigen müssen. */
+internal fun joinVerificationMessage(email: String): AnnotatedString = accountMessage(
+    email,
+    " ist noch nicht bestätigt. Wir haben dir eine E-Mail geschickt: Öffne den Link darin, dann kannst du den " +
+        "Beitritt zu deiner Versammlung beantragen. Hast du sie erneut gesendet, gilt nur der Link aus der " +
+        "neuesten Mail.",
+)
+
 private fun accountMessage(email: String, rest: String): AnnotatedString = buildAnnotatedString {
     append("Dein Konto ")
     withStyle(SpanStyle(color = NightColors.OnBackground, fontWeight = FontWeight.Medium)) { append(email) }

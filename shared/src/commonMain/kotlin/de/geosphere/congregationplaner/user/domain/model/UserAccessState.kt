@@ -13,6 +13,12 @@ sealed interface UserAccessState {
     /** Der Nutzer ist angemeldet, hat aber noch keine Versammlung gewählt. */
     data object CongregationRequired : UserAccessState
 
+    /**
+     * Der Nutzer möchte einer Versammlung beitreten, hat seine E-Mail-Adresse aber noch nicht bestätigt. Erst danach
+     * wird er als Mitglied angelegt und wartet auf die Freigabe.
+     */
+    data class EmailVerificationRequired(val email: String?) : UserAccessState
+
     /** Der Nutzer ist angemeldet, aber vom Versammlungsadmin noch nicht freigegeben. */
     data class NeedsApproval(val user: AppUser) : UserAccessState
 

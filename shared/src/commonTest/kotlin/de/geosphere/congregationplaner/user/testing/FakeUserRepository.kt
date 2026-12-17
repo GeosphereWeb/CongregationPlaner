@@ -10,13 +10,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 internal val testCongregation = CongregationRef("EMEA", "europe", "central-europe", "de", "609a", "berlin")
 
-internal fun testAuthUser(uid: String = "uid-1", email: String? = "user@example.com"): FirebaseUser =
-    object : FirebaseUser {
-        override val uid: String = uid
-        override val email: String? = email
-        override val displayName: String? = null
-        override val idToken: String? = null
-    }
+internal fun testAuthUser(
+    uid: String = "uid-1",
+    email: String? = "user@example.com",
+    emailVerified: Boolean = true,
+): FirebaseUser = object : FirebaseUser {
+    override val uid: String = uid
+    override val email: String? = email
+    override val displayName: String? = null
+    override val idToken: String? = null
+    override val emailVerified: Boolean = emailVerified
+}
 
 /** In-Memory-[UserRepository]; Fehler lassen sich pro Operation über die `*Result`-Felder einstellen. */
 internal class FakeUserRepository(user: AppUser? = null, members: List<AppUser> = emptyList()) : UserRepository {

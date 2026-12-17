@@ -854,11 +854,11 @@ service cloud.firestore {
     }
 
     // A user may only register themselves in an existing congregation: unapproved, without roles,
-    // with the e-mail address from their auth token. The full validation comes last because rules evaluate at most
-    // 1000 expressions per request.
+    // with the confirmed e-mail address from their auth token. The full validation comes last because rules evaluate
+    // at most 1000 expressions per request.
     function isValidSelfRegistration(regionId, subregionId, branchId, countryId, circuitId, congId, uid) {
       let data = request.resource.data;
-      return isAuthenticated() &&
+      return isVerifiedEmail() &&
         request.auth.uid == uid &&
         exists(congregationDocPath(regionId, subregionId, branchId, countryId, circuitId, congId)) &&
         data.get('approved', null) == false &&
