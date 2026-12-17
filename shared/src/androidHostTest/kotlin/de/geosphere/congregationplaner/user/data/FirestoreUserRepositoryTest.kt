@@ -82,6 +82,15 @@ class FirestoreUserRepositoryTest {
     }
 
     @Test
+    fun `getOrCreateUser reads the demo flag`() = runBlocking {
+        every { document.get(Source.SERVER) } returns successTask(
+            memberSnapshot(approved = true, profile = mapOf("demo" to true)),
+        )
+
+        assertTrue(repository.getOrCreateUser(authUser, congregation).getOrThrow().isDemo)
+    }
+
+    @Test
     fun `getOrCreateUser creates an unapproved member without roles when the document is missing`() = runBlocking {
         val missing = mockk<DocumentSnapshot> { every { exists() } returns false }
         val fields = slot<Any>()
@@ -108,6 +117,7 @@ class FirestoreUserRepositoryTest {
                 "displayName" to "User",
                 "approved" to false,
                 "roles" to emptyList<String>(),
+                "demo" to false,
                 "hasAccount" to true,
             ) + defaultProfileFields + mapOf("firstName" to "User"),
             fields.captured,
@@ -210,6 +220,7 @@ class FirestoreUserRepositoryTest {
                 "displayName" to null,
                 "approved" to false,
                 "roles" to emptyList<String>(),
+                "demo" to false,
                 "hasAccount" to false,
             ) + defaultProfileFields + mapOf("lastName" to "Muster", "firstName" to "Lena", "gender" to "FEMALE"),
             fields.captured,
@@ -441,7 +452,7 @@ class FirestoreUserRepositoryTest {
     }
 
     @Test
-    fun `updateMember writes only approval and roles`() = runBlocking {
+    fun `updateMember writes only approval, roles and demo`() = runBlocking {
         val fields = slot<Map<String, Any>>()
         every { document.update(capture(fields)) } returns successTask<Void?>(null)
         val member =
@@ -457,6 +468,7 @@ class FirestoreUserRepositoryTest {
             mapOf(
                 "approved" to true,
                 "roles" to listOf("CONGREGATION_ADMIN"),
+                "demo" to false,
             ),
             fields.captured,
         )

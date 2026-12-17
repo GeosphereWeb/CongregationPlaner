@@ -143,6 +143,7 @@ private fun toDomain(document: DocumentSnapshot, congregation: CongregationRef):
     email = document.getString("email"),
     displayName = document.getString("displayName"),
     approved = document.getBoolean("approved") ?: false,
+    isDemo = document.getBoolean("demo") ?: false,
     roles = CongregationRole.fromValues(document.stringList("roles").orEmpty()),
     congregation = congregation,
     hasAccount = document.getBoolean("hasAccount") ?: true,
@@ -217,6 +218,7 @@ internal fun AppUser.toFirestoreFields(): Map<String, Any?> = mapOf(
 private fun AppUser.toAccessFields(): Map<String, Any> = mapOf(
     "approved" to approved,
     "roles" to roles.toStoredRoles(),
+    "demo" to isDemo,
 )
 
 private fun MemberProfile.toFirestoreFields(): Map<String, Any?> = mapOf(

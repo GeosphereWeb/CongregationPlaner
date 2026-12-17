@@ -148,6 +148,7 @@ internal class FirestoreRestUserRepository(
         email = fields.optionalStringField("email"),
         displayName = fields.optionalStringField("displayName"),
         approved = fields.booleanField("approved"),
+        isDemo = fields.optionalBooleanField("demo") ?: false,
         roles = CongregationRole.fromValues(fields.stringArrayField("roles")),
         congregation = congregation,
         hasAccount = fields.optionalBooleanField("hasAccount") ?: true,
@@ -189,7 +190,7 @@ internal class FirestoreRestUserRepository(
             .orEmpty()
 
     private companion object {
-        val ACCESS_FIELD_NAMES = listOf("approved", "roles")
+        val ACCESS_FIELD_NAMES = listOf("approved", "roles", "demo")
 
         /** Die Kontaktdaten im Admin-Dokument; die Rules erlauben genau diese fünf Felder. */
         val ADMIN_FIELD_NAMES = listOf("lastName", "firstName", "mobilePhone", "landlinePhone", "emails")
@@ -245,6 +246,7 @@ internal fun AppUser.allFields(): JsonObject = accessFields().apply {
 internal fun AppUser.accessFields(): JsonObject = JsonObject().apply {
     add("approved", firestoreBoolean(approved))
     add("roles", firestoreStringArray(roles.toStoredRoles()))
+    add("demo", firestoreBoolean(isDemo))
 }
 
 private fun MemberProfile.fields(): JsonObject = JsonObject().apply {
