@@ -14,7 +14,7 @@ enum class ContactKind(val label: String) {
     IN_PERSON("Persönlich"),
 }
 
-/** Was der Kontaktversuch ergeben hat; erst [REACHED] hakt „Kontaktiert“ ab. */
+/** What the contact attempt came to; only [REACHED] ticks off CONTACTED. */
 enum class ContactResult(val label: String) {
     REACHED("Erreicht"),
     NOT_REACHED("Nicht erreicht"),
@@ -22,7 +22,7 @@ enum class ContactResult(val label: String) {
     CALLS_BACK("Meldet sich"),
 }
 
-/** Ein Kontaktversuch bei einer Anfrage, z. B. „Anruf am 12.11., nicht erreicht“. */
+/** One contact attempt of a request, e.g. call on 12.11., not reached. */
 data class ContactAttempt(
     val date: LocalDate,
     val kind: ContactKind,
@@ -49,10 +49,10 @@ data class SpeakerRequest(
     val speakerCongregation: String? = null,
     val talkNumber: Int? = null,
     val talkTitle: String? = null,
-    /** Ab diesem Tag wird der Vortragsplaner ans Nachfassen erinnert; `null` = keine Erinnerung. */
+    /** From this day on the talk planner is reminded to follow up; `null` = no reminder. */
     val remindOn: LocalDate? = null,
 ) {
-    /** Der früheste Versuch, bei dem der Redner erreicht wurde. */
+    /** The earliest attempt that reached the speaker. */
     val reachedAttempt: ContactAttempt?
         get() = contactAttempts.filter { it.result == ContactResult.REACHED }.minByOrNull { it.date }
 
@@ -93,6 +93,8 @@ data class OpenRequest(
     val slot: TalkSlot?,
     val needsFollowUp: Boolean,
     val datePassed: Boolean,
+    /** „Erinnern am“ ist heute oder vorbei. */
+    val reminderDue: Boolean = false,
 ) {
     val speakerDisplayName: String? get() = slot?.speakerDisplayName ?: request.speakerDisplayName
 
@@ -116,6 +118,7 @@ fun openRequestsOf(requests: List<SpeakerRequest>, slots: List<TalkSlot>, today:
                 slot = slot,
                 needsFollowUp = request.lastContact < followUpBefore,
                 datePassed = slot != null && slot.date < today,
+                reminderDue = request.reminderDue(today),
             )
         }
     }.sortedWith(compareBy<OpenRequest> { it.request.lastContact }.thenBy(nullsLast()) { it.slot?.date })
