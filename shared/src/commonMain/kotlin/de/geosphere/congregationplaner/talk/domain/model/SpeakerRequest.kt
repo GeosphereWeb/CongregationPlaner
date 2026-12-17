@@ -9,14 +9,26 @@ import kotlin.random.Random
 /** Wie der Planer den Redner zu erreichen versucht hat. */
 enum class ContactKind(val label: String) {
     CALL("Anruf"),
-    VOICEMAIL("Anrufbeantworter"),
-    MESSAGE("Nachricht"),
     EMAIL("E-Mail"),
+    WHATSAPP("WhatsApp"),
     IN_PERSON("Persönlich"),
 }
 
-/** Ein Kontaktversuch bei einer Anfrage, z. B. „Anrufbeantworter am 12.11.“. */
-data class ContactAttempt(val date: LocalDate, val kind: ContactKind, val note: String? = null)
+/** Was der Kontaktversuch ergeben hat; erst [REACHED] hakt „Kontaktiert“ ab. */
+enum class ContactResult(val label: String) {
+    REACHED("Erreicht"),
+    NOT_REACHED("Nicht erreicht"),
+    MESSAGE_SENT("Nachricht gesendet"),
+    CALLS_BACK("Meldet sich"),
+}
+
+/** Ein Kontaktversuch bei einer Anfrage, z. B. „Anruf am 12.11., nicht erreicht“. */
+data class ContactAttempt(
+    val date: LocalDate,
+    val kind: ContactKind,
+    val result: ContactResult,
+    val note: String? = null,
+)
 
 /**
  * Eine offene Anfrage bei einem Redner aus `…/congregation/{id}/talkRequests/{id}` (ADR-0039). Nur Planer und Helfer
@@ -37,7 +49,15 @@ data class SpeakerRequest(
     val speakerCongregation: String? = null,
     val talkNumber: Int? = null,
     val talkTitle: String? = null,
+    /** Ab diesem Tag wird der Vortragsplaner ans Nachfassen erinnert; `null` = keine Erinnerung. */
+    val remindOn: LocalDate? = null,
 ) {
+    /** Der früheste Versuch, bei dem der Redner erreicht wurde. */
+    val reachedAttempt: ContactAttempt?
+        get() = contactAttempts.filter { it.result == ContactResult.REACHED }.minByOrNull { it.date }
+
+    fun reminderDue(today: LocalDate): Boolean = remindOn != null && remindOn <= today
+
     /** Der letzte Kontaktversuch, ohne Versuche der Tag der Anfrage. */
     val lastContact: LocalDate get() = contactAttempts.maxOfOrNull { it.date } ?: createdOn
 

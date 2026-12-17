@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.HostPlatform
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
@@ -180,7 +181,9 @@ private val previewItems = listOf(
         SpeakerRequest(
             "r1",
             LocalDate(2026, 11, 10),
-            contactAttempts = listOf(ContactAttempt(LocalDate(2026, 11, 12), ContactKind.VOICEMAIL)),
+            contactAttempts = listOf(
+                ContactAttempt(LocalDate(2026, 11, 12), ContactKind.CALL, ContactResult.NOT_REACHED),
+            ),
         ),
         TalkSlot(
             LocalDate(2026, 12, 6),

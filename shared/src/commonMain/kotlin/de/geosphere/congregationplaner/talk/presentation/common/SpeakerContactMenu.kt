@@ -102,7 +102,7 @@ internal fun SpeakerContactButton(entries: List<ContactMenuEntry>, onLaunched: (
 
 private val ContactKind.icon: ImageVector
     get() = when (this) {
-        ContactKind.MESSAGE -> whatsAppIcon
+        ContactKind.WHATSAPP -> whatsAppIcon
         ContactKind.EMAIL -> mailIcon
         else -> callIcon
     }
@@ -115,7 +115,7 @@ private fun SpeakerContactMenuPreview() = PreviewThemeWrapper {
             "Muster, Max (Nord)",
             listOf(
                 ContactMenuEntry("Handy anrufen", "tel:+491701234567", ContactKind.CALL),
-                ContactMenuEntry("WhatsApp", "https://wa.me/491701234567", ContactKind.MESSAGE),
+                ContactMenuEntry("WhatsApp", "https://wa.me/491701234567", ContactKind.WHATSAPP),
                 ContactMenuEntry("E-Mail", "mailto:max@example.org", ContactKind.EMAIL),
             ),
         )

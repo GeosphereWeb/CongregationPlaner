@@ -3,6 +3,7 @@ package de.geosphere.congregationplaner.talk.data
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.repository.ScheduleWrite
@@ -33,7 +34,7 @@ class FirestoreRestSpeakerRequestRepositoryTest {
                     "talkNumber":{"integerValue":"12"},
                     "contactAttempts":{"arrayValue":{"values":[
                         {"mapValue":{"fields":{"date":{"stringValue":"2026-11-12"},
-                            "kind":{"stringValue":"VOICEMAIL"},"note":{"stringValue":"zurückrufen"}}}},
+                            "kind":{"stringValue":"CALL"},"note":{"stringValue":"zurückrufen"}}}},
                         {"mapValue":{"fields":{"date":{"stringValue":"2026-11-20"},"kind":{"stringValue":"CALL"},
                             "note":{"nullValue":null}}}}
                     ]}}}}
@@ -50,8 +51,13 @@ class FirestoreRestSpeakerRequestRepositoryTest {
                     createdOn = LocalDate(2026, 11, 10),
                     note = "Frühjahr",
                     contactAttempts = listOf(
-                        ContactAttempt(LocalDate(2026, 11, 12), ContactKind.VOICEMAIL, "zurückrufen"),
-                        ContactAttempt(LocalDate(2026, 11, 20), ContactKind.CALL),
+                        ContactAttempt(
+                            LocalDate(2026, 11, 12),
+                            ContactKind.CALL,
+                            ContactResult.NOT_REACHED,
+                            "zurückrufen",
+                        ),
+                        ContactAttempt(LocalDate(2026, 11, 20), ContactKind.CALL, ContactResult.NOT_REACHED),
                     ),
                     speakerLastName = "Huber",
                     talkNumber = 12,
@@ -76,7 +82,9 @@ class FirestoreRestSpeakerRequestRepositoryTest {
                     SpeakerRequest(
                         "r1",
                         LocalDate(2026, 11, 10),
-                        contactAttempts = listOf(ContactAttempt(LocalDate(2026, 11, 12), ContactKind.EMAIL)),
+                        contactAttempts = listOf(
+                            ContactAttempt(LocalDate(2026, 11, 12), ContactKind.EMAIL, ContactResult.NOT_REACHED),
+                        ),
                     ),
                 ),
                 deleteRequestIds = listOf("r0"),

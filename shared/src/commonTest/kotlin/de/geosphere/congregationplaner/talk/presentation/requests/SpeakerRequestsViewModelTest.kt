@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
@@ -178,11 +179,11 @@ class SpeakerRequestsViewModelTest {
         viewModel.onCurrentUserChanged(planner)
 
         viewModel.changes.openContact(open("u1"))
-        viewModel.changes.saveContact(ContactKind.VOICEMAIL, "zurückrufen")
+        viewModel.changes.saveContact(ContactKind.CALL, "zurückrufen")
 
         assertNull(state.dialog)
         assertEquals(
-            listOf(ContactAttempt(today, ContactKind.VOICEMAIL, "zurückrufen")),
+            listOf(ContactAttempt(today, ContactKind.CALL, ContactResult.NOT_REACHED, "zurückrufen")),
             requests.requests.value.first { it.id == "u1" }.contactAttempts,
         )
     }
@@ -191,12 +192,12 @@ class SpeakerRequestsViewModelTest {
     fun `launching a contact opens the attempt dialog with that kind`() {
         viewModel.onCurrentUserChanged(planner)
 
-        viewModel.changes.contactLaunched(open("u1"), ContactKind.MESSAGE)
+        viewModel.changes.contactLaunched(open("u1"), ContactKind.WHATSAPP)
 
-        assertEquals(RequestDialog.Contact(open("u1").request, ContactKind.MESSAGE), state.dialog)
-        viewModel.changes.saveContact(ContactKind.MESSAGE, "")
+        assertEquals(RequestDialog.Contact(open("u1").request, ContactKind.WHATSAPP), state.dialog)
+        viewModel.changes.saveContact(ContactKind.WHATSAPP, "")
         assertEquals(
-            listOf(ContactKind.MESSAGE),
+            listOf(ContactKind.WHATSAPP),
             requests.requests.value.first { it.id == "u1" }.contactAttempts.map { it.kind },
         )
     }
@@ -278,10 +279,10 @@ class SpeakerRequestsViewModelTest {
         viewModel.changes.openContact(open("u1"))
         viewModel.changes.saveContact(ContactKind.CALL, "")
         viewModel.changes.openContact(open("u1"))
-        viewModel.changes.saveContact(ContactKind.VOICEMAIL, "")
+        viewModel.changes.saveContact(ContactKind.CALL, "")
 
         assertEquals(
-            listOf(ContactKind.CALL, ContactKind.VOICEMAIL),
+            listOf(ContactKind.CALL, ContactKind.CALL),
             requests.requests.value.first { it.id == "u1" }.contactAttempts.map { it.kind },
         )
     }

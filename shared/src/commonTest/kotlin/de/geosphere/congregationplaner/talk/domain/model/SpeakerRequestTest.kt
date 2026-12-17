@@ -15,7 +15,7 @@ class SpeakerRequestTest {
         SpeakerRequest(
             id = id,
             createdOn = createdOn,
-            contactAttempts = attempts.map { ContactAttempt(it, ContactKind.VOICEMAIL) },
+            contactAttempts = attempts.map { ContactAttempt(it, ContactKind.CALL, ContactResult.NOT_REACHED) },
             speakerLastName = speaker,
         )
 
@@ -94,5 +94,28 @@ class SpeakerRequestTest {
         val id = newRequestId()
         assertEquals(20, id.length)
         assertTrue(id.all { it.isLetterOrDigit() && it.code < 128 })
+    }
+
+    @Test
+    fun `reached attempt is the earliest REACHED one`() {
+        val attempts = listOf(
+            ContactAttempt(LocalDate(2026, 11, 16), ContactKind.CALL, ContactResult.REACHED),
+            ContactAttempt(LocalDate(2026, 11, 12), ContactKind.CALL, ContactResult.NOT_REACHED),
+            ContactAttempt(LocalDate(2026, 11, 14), ContactKind.EMAIL, ContactResult.REACHED),
+        )
+        val request = SpeakerRequest("a", LocalDate(2026, 11, 10), contactAttempts = attempts)
+        assertEquals(LocalDate(2026, 11, 14), request.reachedAttempt?.date)
+        assertNull(
+            SpeakerRequest("b", LocalDate(2026, 11, 10), contactAttempts = attempts.drop(1).take(1)).reachedAttempt,
+        )
+    }
+
+    @Test
+    fun `reminder is due on and after its day`() {
+        val request = SpeakerRequest("a", LocalDate(2026, 11, 10), remindOn = LocalDate(2026, 11, 20))
+        assertFalse(request.reminderDue(LocalDate(2026, 11, 19)))
+        assertTrue(request.reminderDue(LocalDate(2026, 11, 20)))
+        assertTrue(request.reminderDue(LocalDate(2026, 11, 25)))
+        assertFalse(request.copy(remindOn = null).reminderDue(LocalDate(2026, 11, 25)))
     }
 }

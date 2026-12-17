@@ -20,7 +20,7 @@ internal fun contactMenuEntries(contact: SpeakerContact?, includeCalls: Boolean)
     } else {
         emptyList()
     }
-    val whatsApp = listOfNotNull(contact.whatsAppUri?.let { ContactMenuEntry("WhatsApp", it, ContactKind.MESSAGE) })
+    val whatsApp = listOfNotNull(contact.whatsAppUri?.let { ContactMenuEntry("WhatsApp", it, ContactKind.WHATSAPP) })
     val mail = listOfNotNull(contact.mailUri?.let { ContactMenuEntry("E-Mail", it, ContactKind.EMAIL) })
     return calls + whatsApp + mail
 }

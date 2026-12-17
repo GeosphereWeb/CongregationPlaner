@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -18,7 +19,7 @@ class SpeakerRequestTextsTest {
     private val request = SpeakerRequest(
         "r1",
         LocalDate(2026, 11, 10),
-        contactAttempts = listOf(ContactAttempt(LocalDate(2026, 11, 12), ContactKind.VOICEMAIL)),
+        contactAttempts = listOf(ContactAttempt(LocalDate(2026, 11, 12), ContactKind.CALL, ContactResult.NOT_REACHED)),
     )
 
     @Test
@@ -34,7 +35,7 @@ class SpeakerRequestTextsTest {
 
     @Test
     fun `the status line shows since when and the last contact`() {
-        assertEquals("seit 10.11. · Anrufbeantworter 12.11.", requestStatusText(request))
+        assertEquals("seit 10.11. · Anruf 12.11.", requestStatusText(request))
         assertEquals("seit 10.11. · noch kein Kontakt", requestStatusText(request.copy(contactAttempts = emptyList())))
     }
 
@@ -110,7 +111,7 @@ class SpeakerRequestTextsTest {
     @Test
     fun `a contact attempt is unsaved once kind or note differ from the offer`() {
         assertEquals(false, isContactAttemptDirty(ContactKind.CALL, ContactKind.CALL, ""))
-        assertEquals(true, isContactAttemptDirty(ContactKind.CALL, ContactKind.VOICEMAIL, ""))
+        assertEquals(true, isContactAttemptDirty(ContactKind.CALL, ContactKind.EMAIL, ""))
         assertEquals(true, isContactAttemptDirty(ContactKind.CALL, ContactKind.CALL, "Rückruf"))
     }
 

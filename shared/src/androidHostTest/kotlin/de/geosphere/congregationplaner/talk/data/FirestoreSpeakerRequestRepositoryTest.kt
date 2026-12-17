@@ -11,6 +11,7 @@ import com.google.firebase.firestore.WriteBatch
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.repository.ScheduleWrite
@@ -38,8 +39,8 @@ class FirestoreSpeakerRequestRepositoryTest {
         createdOn = LocalDate(2026, 11, 10),
         note = "Frühjahr",
         contactAttempts = listOf(
-            ContactAttempt(LocalDate(2026, 11, 12), ContactKind.VOICEMAIL, "zurückrufen"),
-            ContactAttempt(LocalDate(2026, 11, 20), ContactKind.CALL),
+            ContactAttempt(LocalDate(2026, 11, 12), ContactKind.CALL, ContactResult.NOT_REACHED, "zurückrufen"),
+            ContactAttempt(LocalDate(2026, 11, 20), ContactKind.CALL, ContactResult.NOT_REACHED),
         ),
         externalSpeakerId = "e1",
         speakerLastName = "Extern",
@@ -111,7 +112,7 @@ class FirestoreSpeakerRequestRepositoryTest {
         assertEquals("2026-11-10", written["createdOn"])
         assertEquals(
             listOf(
-                mapOf("date" to "2026-11-12", "kind" to "VOICEMAIL", "note" to "zurückrufen"),
+                mapOf("date" to "2026-11-12", "kind" to "CALL", "note" to "zurückrufen"),
                 mapOf("date" to "2026-11-20", "kind" to "CALL", "note" to null),
             ),
             written["contactAttempts"],
@@ -124,7 +125,7 @@ class FirestoreSpeakerRequestRepositoryTest {
         every { getString("createdOn") } returns "2026-11-10"
         every { getString("note") } returns "Frühjahr"
         every { this@mockk.get("contactAttempts") } returns listOf(
-            mapOf("date" to "2026-11-12", "kind" to "VOICEMAIL", "note" to "zurückrufen"),
+            mapOf("date" to "2026-11-12", "kind" to "CALL", "note" to "zurückrufen"),
             mapOf("date" to "2026-11-20", "kind" to "CALL", "note" to null),
         )
         every { getString("speakerMemberId") } returns null

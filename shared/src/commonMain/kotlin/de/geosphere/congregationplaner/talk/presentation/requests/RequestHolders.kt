@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
@@ -69,7 +70,7 @@ class RequestChangesHolder(
 
     fun saveContact(kind: ContactKind, note: String) {
         val dialog = session.state.value.dialog as? RequestDialog.Contact ?: return
-        val attempt = ContactAttempt(session.today, kind, note)
+        val attempt = ContactAttempt(session.today, kind, ContactResult.NOT_REACHED, note)
         session.run({ user -> useCases.addContact(user, dialog.request, attempt) }, SpeakerRequestsUiState::withRequest)
     }
 

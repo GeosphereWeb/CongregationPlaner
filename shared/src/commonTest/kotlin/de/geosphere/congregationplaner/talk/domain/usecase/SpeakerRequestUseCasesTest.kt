@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.domain.usecase
 
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
+import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
@@ -169,11 +170,14 @@ class SpeakerRequestUseCasesTest {
     fun `a contact attempt is appended with a trimmed note`() = runBlocking {
         requests.requests.value = listOf(undated)
 
-        AddContactAttemptUseCase(requests, policy)(planner, undated, ContactAttempt(today, ContactKind.VOICEMAIL, "  "))
+        AddContactAttemptUseCase(
+            requests,
+            policy,
+        )(planner, undated, ContactAttempt(today, ContactKind.CALL, ContactResult.NOT_REACHED, "  "))
             .getOrThrow()
 
         assertEquals(
-            listOf(ContactAttempt(today, ContactKind.VOICEMAIL)),
+            listOf(ContactAttempt(today, ContactKind.CALL, ContactResult.NOT_REACHED)),
             requests.requests.value.single().contactAttempts,
         )
     }
@@ -181,14 +185,23 @@ class SpeakerRequestUseCasesTest {
     @Test
     fun `a contact attempt with a long note or beyond the limit fails`() = runBlocking {
         val add = AddContactAttemptUseCase(requests, policy)
-        val longNote = ContactAttempt(today, ContactKind.CALL, "x".repeat(SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH + 1))
+        val longNote = ContactAttempt(
+            today,
+            ContactKind.CALL,
+            ContactResult.NOT_REACHED,
+            "x".repeat(
+                SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH + 1,
+            ),
+        )
         val full = undated.copy(
-            contactAttempts = List(SpeakerRequest.MAX_ATTEMPTS) { ContactAttempt(today, ContactKind.CALL) },
+            contactAttempts = List(SpeakerRequest.MAX_ATTEMPTS) {
+                ContactAttempt(today, ContactKind.CALL, ContactResult.NOT_REACHED)
+            },
         )
 
         assertIs<TalkScheduleException.InvalidContactAttempt>(add(planner, undated, longNote).exceptionOrNull())
         assertIs<TalkScheduleException.InvalidContactAttempt>(
-            add(planner, full, ContactAttempt(today, ContactKind.CALL)).exceptionOrNull(),
+            add(planner, full, ContactAttempt(today, ContactKind.CALL, ContactResult.NOT_REACHED)).exceptionOrNull(),
         )
         assertTrue(requests.writes.isEmpty())
     }

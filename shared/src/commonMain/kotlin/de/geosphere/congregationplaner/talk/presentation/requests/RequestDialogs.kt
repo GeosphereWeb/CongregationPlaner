@@ -192,7 +192,7 @@ private val previewState = SpeakerRequestsUiState(
 @ThemePreviews
 @Composable
 private fun ContactAttemptDialogPreview() = PreviewThemeWrapper {
-    val dialog = RequestDialog.Contact(SpeakerRequest("r1", previewState.today), ContactKind.MESSAGE)
+    val dialog = RequestDialog.Contact(SpeakerRequest("r1", previewState.today), ContactKind.WHATSAPP)
     RequestDialogs(previewState.copy(dialog = dialog), SpeakerRequestsActions())
 }
 
