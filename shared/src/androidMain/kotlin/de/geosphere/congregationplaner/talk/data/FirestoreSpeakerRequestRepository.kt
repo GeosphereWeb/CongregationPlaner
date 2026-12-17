@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.data
 
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.logFirestoreFailure
@@ -22,6 +23,11 @@ internal class FirestoreSpeakerRequestRepository(private val firestore: Firebase
     override fun observeRequests(congregation: CongregationRef): Flow<List<SpeakerRequest>> =
         observeDocuments(firestore.collection(congregation.talkRequestsPath), "speaker request", ::toRequestOrNull)
             .map { it.filterNotNull() }
+
+    // A snapshot listener's first event may come from the cache; the worker has no listener to receive the update.
+    override suspend fun loadRequests(congregation: CongregationRef): List<SpeakerRequest> =
+        firestore.collection(congregation.talkRequestsPath).get(Source.SERVER).awaitResult().documents
+            .mapNotNull(::toRequestOrNull)
 
     override suspend fun commit(congregation: CongregationRef, write: ScheduleWrite): Result<Unit> =
         runFirestoreCatching("commit speaker requests") {

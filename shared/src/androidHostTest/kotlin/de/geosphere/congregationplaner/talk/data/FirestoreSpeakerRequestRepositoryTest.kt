@@ -7,6 +7,7 @@ import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.WriteBatch
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
@@ -72,6 +73,20 @@ class FirestoreSpeakerRequestRepositoryTest {
         }
 
         val read = runBlocking { FirestoreSpeakerRequestRepository(firestore).observeRequests(congregation).first() }
+
+        assertEquals(listOf(request), read)
+    }
+
+    @Test
+    fun `loadRequests reads from the server and skips invalid documents`(): Unit = withMockedLog {
+        val invalid = mockk<DocumentSnapshot>(relaxed = true) {
+            every { id } returns "bad"
+            every { getString("createdOn") } returns "2026-02-31"
+        }
+        val snapshot = mockk<QuerySnapshot> { every { documents } returns listOf(invalid, requestDocument()) }
+        every { requests.get(Source.SERVER) } returns successTask(snapshot)
+
+        val read = runBlocking { FirestoreSpeakerRequestRepository(firestore).loadRequests(congregation) }
 
         assertEquals(listOf(request), read)
     }

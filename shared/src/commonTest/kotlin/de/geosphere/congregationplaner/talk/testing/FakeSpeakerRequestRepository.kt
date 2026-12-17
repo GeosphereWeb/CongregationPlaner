@@ -26,6 +26,12 @@ internal class FakeSpeakerRequestRepository(
     override fun observeRequests(congregation: CongregationRef): Flow<List<SpeakerRequest>> =
         if (frozen) flowOf(requests.value) else requests
 
+    /** What the server holds when it differs from the local cache [requests]; `null` = same as [requests]. */
+    var serverRequests: List<SpeakerRequest>? = null
+
+    override suspend fun loadRequests(congregation: CongregationRef): List<SpeakerRequest> =
+        serverRequests ?: requests.value
+
     // Termine schreiben folgt den Einstellungen von [schedule] (saveResult, saveGate) und zeichnet dort mit auf, damit
     // bestehende Tests des Editors gleich bleiben.
     override suspend fun commit(congregation: CongregationRef, write: ScheduleWrite): Result<Unit> {
