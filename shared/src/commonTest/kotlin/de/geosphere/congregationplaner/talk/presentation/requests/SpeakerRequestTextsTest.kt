@@ -103,7 +103,7 @@ class SpeakerRequestTextsTest {
         val none = OpenRequest(request.copy(contactAttempts = emptyList()), null, false, false)
         assertEquals("offen", stepDetail(none, open))
         assertEquals("offen", stepDetail(none, StepState(RequestStep.DATE_ASSIGNED, done = false)))
-        // „Bestätigt“ only says „offen“ while it is the open step.
+        // CONFIRMED only shows „offen“ while it is the open step.
         assertEquals(null, stepDetail(none, StepState(RequestStep.CONFIRMED, done = false)))
     }
 
@@ -127,6 +127,37 @@ class SpeakerRequestTextsTest {
             speakerFirstName = "Stefan",
         )
         assertEquals("Huber, Stefan bestätigt für So, 17.01.", acceptedText(OpenRequest(request, huber, false, false)))
+    }
+
+    @Test
+    fun `the button of the open step is the primary one`() {
+        val reached = request.copy(
+            contactAttempts = listOf(ContactAttempt(today, ContactKind.CALL, ContactResult.REACHED)),
+        )
+        assertEquals(RequestAction.CONTACT, primaryAction(OpenRequest(request, null, false, false)))
+        // Skipped contact: contacting stays primary although a day is assigned.
+        assertEquals(RequestAction.CONTACT, primaryAction(OpenRequest(request, slot, false, false)))
+        assertEquals(RequestAction.ASSIGN, primaryAction(OpenRequest(reached, null, false, false)))
+        assertEquals(RequestAction.ACCEPT, primaryAction(OpenRequest(reached, slot, false, false)))
+    }
+
+    @Test
+    fun `the history shows the newest attempt first`() {
+        val older = ContactAttempt(LocalDate(2026, 12, 15), ContactKind.CALL, ContactResult.NOT_REACHED)
+        val newer = ContactAttempt(LocalDate(2026, 12, 16), ContactKind.WHATSAPP, ContactResult.MESSAGE_SENT)
+        assertEquals(listOf(newer, older), attemptHistory(request.copy(contactAttempts = listOf(older, newer))))
+    }
+
+    @Test
+    fun `the contact page names speaker and congregation`() {
+        val burger = slot.copy(
+            speakerMemberId = "m1",
+            speakerLastName = "Burger",
+            speakerFirstName = "Marc",
+            speakerCongregation = "Bad Wiessee",
+        )
+        assertEquals("Burger, Marc · Bad Wiessee", contactSubtitle(OpenRequest(request, burger, false, false)))
+        assertEquals("Gast", contactSubtitle(OpenRequest(request, slot, false, false)))
     }
 
     @Test

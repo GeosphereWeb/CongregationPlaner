@@ -38,7 +38,7 @@ import kotlin.time.Clock
 
 /** Der offene Dialog der Übersicht; `null` im Zustand heißt: keiner. */
 sealed interface RequestDialog {
-    /** Kontakt eintragen; [request] liefert den Verlauf, [form] die Eingaben. */
+    /** Contact form; [request] gives the history, [form] the inputs. */
     data class Contact(val request: SpeakerRequest, val form: ContactForm) : RequestDialog
 
     data class Assign(val request: SpeakerRequest) : RequestDialog
@@ -67,7 +67,7 @@ data class SpeakerRequestsUiState(
     val errorMessage: String? = null,
     val isSaving: Boolean = false,
     val filter: RequestFilter = RequestFilter.ALL,
-    /** Die zuletzt zugesagte Anfrage, solange „Rückgängig“ angeboten wird. */
+    /** The request accepted last, while undo is offered. */
     val undo: OpenRequest? = null,
 ) {
     val assignableSlots: List<TalkSlot> get() = assignableSlots(allSlots, today)
@@ -75,6 +75,15 @@ data class SpeakerRequestsUiState(
     val visibleItems: List<OpenRequest> get() = items.filter(filter::matches)
 
     val counts: Map<RequestFilter, Int> get() = filterCounts(items)
+
+    /** The request whose contact form is open, for name and congregation on the page. */
+    val contactSubject: OpenRequest?
+        get() = (dialog as? RequestDialog.Contact)?.let { contact ->
+            items.firstOrNull {
+                it.request.id ==
+                    contact.request.id
+            }
+        }
 }
 
 /** Die UseCases, die eine Anfrage ändern. */

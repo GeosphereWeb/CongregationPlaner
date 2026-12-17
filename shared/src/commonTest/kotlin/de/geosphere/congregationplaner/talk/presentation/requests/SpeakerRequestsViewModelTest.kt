@@ -127,7 +127,7 @@ class SpeakerRequestsViewModelTest {
 
     private fun open(id: String) = state.items.first { it.request.id == id }
 
-    /** Speichert das offene Kontaktformular mit Ergebnis „Erreicht“. */
+    /** Saves the open contact form with result REACHED. */
     private fun saveReached() {
         val form = (state.dialog as RequestDialog.Contact).form
         viewModel.contact.updateContactForm(form.copy(result = ContactResult.REACHED))
@@ -207,6 +207,15 @@ class SpeakerRequestsViewModelTest {
             saved.contactAttempts,
         )
         assertEquals(remindOn, saved.remindOn)
+    }
+
+    @Test
+    fun `the open contact form knows its request`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.contact.openContact(open("u1"))
+
+        assertEquals(open("u1"), state.contactSubject)
     }
 
     @Test

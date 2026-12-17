@@ -2,11 +2,8 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -14,11 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import de.geosphere.congregationplaner.talk.domain.model.ContactKind
-import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
@@ -45,14 +39,18 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
     val error = state.errorMessage
     when (val dialog = state.dialog) {
         is RequestDialog.Contact ->
-            ContactAttemptDialog(
-                dialog.form,
-                state.isSaving,
-                error,
-                actions.onDismissError,
-                actions.onContactFormChange,
-                actions.onSaveContact,
-                actions.onDismissDialog,
+            ContactAttemptPage(
+                ContactPageState(
+                    subtitle = state.contactSubject?.let(::contactSubtitle),
+                    history = attemptHistory(dialog.request),
+                    form = dialog.form,
+                    isSaving = state.isSaving,
+                    error = error,
+                ),
+                onChange = actions.onContactFormChange,
+                onSave = actions.onSaveContact,
+                onDismiss = actions.onDismissDialog,
+                onDismissError = actions.onDismissError,
             )
         is RequestDialog.Assign ->
             AssignDayDialog(
@@ -66,61 +64,6 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
         is RequestDialog.Decline -> DeclineDialog(dialog, actions.onConfirmDecline, actions.onDismissDialog)
         is RequestDialog.New -> NewRequestDialog(dialog, state, actions)
         null -> Unit
-    }
-}
-
-@Composable
-private fun ContactAttemptDialog(
-    form: ContactForm,
-    isSaving: Boolean,
-    error: String?,
-    onDismissError: () -> Unit,
-    onChange: (ContactForm) -> Unit,
-    onSave: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    SidePage(
-        title = "Kontakt eintragen",
-        onDismiss = onDismiss,
-        enabled = !isSaving,
-        errorMessage = error,
-        onDismissError = onDismissError,
-        hasUnsavedChanges = form.isDirty,
-        actions = {
-            PageCancelButton(onClick = onDismiss)
-            PageConfirmButton("Speichern", onClick = onSave, enabled = form.canSave && !isSaving)
-        },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ContactKind.entries.forEach { option ->
-                Row(
-                    Modifier.fillMaxWidth().selectable(selected = option == form.kind, onClick = {
-                        onChange(form.copy(kind = option))
-                    }),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = option == form.kind, onClick = { onChange(form.copy(kind = option)) })
-                    Text(option.label)
-                }
-            }
-            ContactResult.entries.forEach { option ->
-                Row(
-                    Modifier.fillMaxWidth().selectable(selected = option == form.result, onClick = {
-                        onChange(form.copy(result = option))
-                    }),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = option == form.result, onClick = { onChange(form.copy(result = option)) })
-                    Text(option.label)
-                }
-            }
-            OutlinedTextField(
-                value = form.note,
-                onValueChange = { onChange(form.copy(note = it)) },
-                label = { Text("Notiz") },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
     }
 }
 
@@ -202,16 +145,6 @@ private val previewState = SpeakerRequestsUiState(
     externalSpeakers = listOf(ExternalSpeaker("e1", "Extern", "Eva", "Nord")),
     talks = listOf(Talk(12, "Der Weg zum Glück")),
 )
-
-@ThemePreviews
-@Composable
-private fun ContactAttemptDialogPreview() = PreviewThemeWrapper {
-    val dialog = RequestDialog.Contact(
-        SpeakerRequest("r1", previewState.today),
-        ContactForm.opened(ContactKind.WHATSAPP, previewState.today),
-    )
-    RequestDialogs(previewState.copy(dialog = dialog), SpeakerRequestsActions())
-}
 
 @ThemePreviews
 @Composable

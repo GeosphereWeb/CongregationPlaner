@@ -1,22 +1,33 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
+import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.calendar.MonthCalendar
@@ -51,13 +62,29 @@ internal fun AssignDayDialog(
             if (slots.isEmpty()) Text("Es gibt keinen freien Tag. Lege zuerst Termine an.")
             when (view) {
                 AssignView.LIST ->
-                    slots.forEach { slot ->
-                        TextButton(onClick = { onPick(slot) }) { Text(slot.date.toDisplayText()) }
+                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        slots.forEach { slot -> DayRow(slot, onPick) }
                     }
                 AssignView.CALENDAR -> AssignCalendar(slots, today, onPick)
             }
         }
     }
+}
+
+/** One free day as a full-width row; a tap assigns it. */
+@Composable
+private fun DayRow(slot: TalkSlot, onPick: (TalkSlot) -> Unit) {
+    Text(
+        slot.date.toDisplayText(),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(NightColors.Surface)
+            .border(1.dp, NightColors.Border, RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button) { onPick(slot) }
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+    )
 }
 
 @Composable
