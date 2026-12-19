@@ -17,6 +17,7 @@ import de.geosphere.congregationplaner.organization.presentation.selection.Invit
 import de.geosphere.congregationplaner.organization.presentation.selection.NewCongregationScreen
 import de.geosphere.congregationplaner.presentation.navigation.AppNavigationActions
 import de.geosphere.congregationplaner.presentation.navigation.AppNavigationGraph
+import de.geosphere.congregationplaner.presentation.navigation.AppRoute
 import de.geosphere.congregationplaner.presentation.navigation.AppScaffold
 import de.geosphere.congregationplaner.presentation.navigation.rememberGuarded
 import de.geosphere.congregationplaner.theming.AppTheme
@@ -139,6 +140,8 @@ fun App() {
 
             val navigationState by navigationViewModel.uiState.collectAsState()
             val homeState by homeViewModel.uiState.collectAsState()
+            val homeShown = navigationState.backStack.lastOrNull() == AppRoute.Home
+            LaunchedEffect(homeShown) { if (homeShown) homeViewModel.onShown() }
             AppScaffold(
                 state = navigationState,
                 firebaseStatus = authState.firebaseStatus,
