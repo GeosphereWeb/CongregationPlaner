@@ -348,7 +348,7 @@ Bericht lesen. Vor der Bestätigung wird nichts geschrieben.
 3. APK (`./gradlew :androidApp:assembleRelease`) und MSI (`./gradlew :desktopApp:packageMsi`) lokal auf dem Tag bauen; ohne Tag oder mit lokalen Änderungen bricht das MSI ab.
 4. Die Änderungsliste als Text: `./gradlew :shared:releaseNotes` → `shared/build/release-notes/Aenderungen.md`.
 
-Einmalig nötig: In Jira muss das Feld „Lösungsversionen“ im Layout des Vorgangstyps Task stehen (Bereichseinstellungen → Vorgangstypen), und in GitHub müssen die Secrets `JIRA_BASE_URL`, `JIRA_EMAIL` und `JIRA_API_TOKEN` angelegt sein. Zum Abhaken: [Release-Checkliste](docs/release-checklist.md); Hintergrund: [ADR-0048](docs/adr/0048-release-versions-from-git-tags.md).
+Einmalig nötig: In Jira muss das Feld „Lösungsversionen“ im Layout des Vorgangstyps Task stehen (Bereichseinstellungen → Vorgangstypen), und in GitHub müssen die Secrets `JIRA_BASE_URL`, `JIRA_EMAIL` und `JIRA_API_TOKEN` angelegt sein. Zum Abhaken: [Release-Checkliste](docs/release-checklist.md); ausführlich mit Dev-Version: [Anleitung](docs/build-versions.md); Hintergrund: [ADR-0048](docs/adr/0048-release-versions-from-git-tags.md).
 
 ## 🤝 Workflow & Konventionen
 
