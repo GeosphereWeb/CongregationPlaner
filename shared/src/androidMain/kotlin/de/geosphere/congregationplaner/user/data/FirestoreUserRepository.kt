@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.user.data
 
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
 import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
@@ -48,15 +49,18 @@ internal class FirestoreUserRepository(private val firestore: FirebaseFirestore)
             }
         }
 
+    // Only states the server has confirmed: a pending own write (e.g. a new role) would start queries the server still
+    // checks against the old roles and denies (CP-267). INCLUDE delivers the confirmation, which has no data change.
     override fun observeUser(congregation: CongregationRef, uid: String): Flow<AppUser?> = callbackFlow {
         val registration = firestore.collection(congregation.membersPath)
             .document(uid)
-            .addSnapshotListener { snapshot, error ->
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                 if (error != null) {
                     logFirestoreFailure("observe user", error)
                     close(error)
                     return@addSnapshotListener
                 }
+                if (snapshot?.metadata?.hasPendingWrites() == true) return@addSnapshotListener
                 if (snapshot == null || !snapshot.exists()) {
                     trySend(null)
                     return@addSnapshotListener

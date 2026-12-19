@@ -7,7 +7,9 @@ import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
@@ -410,8 +412,26 @@ class FirestoreUserRepositoryTest {
         emitSnapshot(null, null)
         assertNull(repository.observeUser(congregation, "uid-1").first())
 
-        emitSnapshot(mockk { every { exists() } returns false }, null)
+        val missing = mockk<DocumentSnapshot> {
+            every { exists() } returns false
+            every { metadata } returns metadata(false)
+        }
+        emitSnapshot(missing, null)
         assertNull(repository.observeUser(congregation, "uid-1").first())
+    }
+
+    @Test
+    fun `observeUser skips own pending writes until the server confirms them`() = runBlocking {
+        // A pending new role must not reach the app: the server would still deny queries for it (CP-267).
+        val pending = memberSnapshot(approved = true, roles = listOf("TALK_PLANNER"), pending = true)
+        val confirmed = memberSnapshot(approved = true, roles = listOf("CONGREGATION_ADMIN"))
+        emitSnapshots(pending, confirmed)
+
+        assertEquals(
+            setOf(CongregationRole.CONGREGATION_ADMIN),
+            repository.observeUser(congregation, "uid-1").first()?.roles,
+        )
+        verify(exactly = 0) { pending.exists() }
     }
 
     @Test
@@ -423,6 +443,7 @@ class FirestoreUserRepositoryTest {
 
         val broken = mockk<DocumentSnapshot> {
             every { exists() } returns true
+            every { metadata } returns metadata(false)
             every { id } returns "uid-1"
             every { getString("email") } throws RuntimeException("Field 'email' is not a String")
         }
@@ -506,11 +527,21 @@ class FirestoreUserRepositoryTest {
 
     private fun emitSnapshot(snapshot: DocumentSnapshot?, error: FirebaseFirestoreException?) {
         val listener = slot<EventListener<DocumentSnapshot>>()
-        every { document.addSnapshotListener(capture(listener)) } answers {
+        every { document.addSnapshotListener(MetadataChanges.INCLUDE, capture(listener)) } answers {
             listener.captured.onEvent(snapshot, error)
             registration
         }
     }
+
+    private fun emitSnapshots(vararg snapshots: DocumentSnapshot) {
+        val listener = slot<EventListener<DocumentSnapshot>>()
+        every { document.addSnapshotListener(MetadataChanges.INCLUDE, capture(listener)) } answers {
+            snapshots.forEach { listener.captured.onEvent(it, null) }
+            registration
+        }
+    }
+
+    private fun metadata(pending: Boolean): SnapshotMetadata = mockk { every { hasPendingWrites() } returns pending }
 
     private fun memberSnapshot(
         approved: Boolean?,
@@ -518,7 +549,9 @@ class FirestoreUserRepositoryTest {
         permissions: List<Any>? = null,
         profile: Map<String, Any> = emptyMap(),
         roles: List<Any>? = null,
+        pending: Boolean = false,
     ): DocumentSnapshot = mockk {
+        every { metadata } returns metadata(pending)
         every { exists() } returns true
         every { id } returns "uid-1"
         // Später definierte, konkretere Stubs haben in MockK Vorrang vor diesen Profil-Defaults.
