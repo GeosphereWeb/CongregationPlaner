@@ -80,8 +80,8 @@ private fun ReleaseSectionView(section: ReleaseSection) {
         if (section.isInternalOnly) {
             Text("Nur interne Verbesserungen.", style = MaterialTheme.typography.bodyMedium)
         }
-        NoteGroup("Neu", section.newNotes)
-        NoteGroup("Behoben", section.fixedNotes)
+        NoteGroup("Neue Funktionen", section.newNotes)
+        NoteGroup("Bugfix", section.fixedNotes)
     }
 }
 
