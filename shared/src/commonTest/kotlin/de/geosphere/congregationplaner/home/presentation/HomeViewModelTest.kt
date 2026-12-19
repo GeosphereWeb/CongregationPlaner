@@ -129,4 +129,28 @@ class HomeViewModelTest {
 
         assertEquals("permission denied", state.errorMessage)
     }
+
+    @Test
+    fun `showing home again after an error starts the observation anew`() {
+        schedule.observeError = IllegalStateException("permission denied")
+        viewModel.onCurrentUserChanged(planner, today)
+
+        schedule.observeError = null
+        viewModel.onShown()
+
+        assertNull(state.errorMessage)
+        assertNotNull(state.summary.talk)
+    }
+
+    @Test
+    fun `showing home without an error or user changes nothing`() {
+        viewModel.onShown()
+        assertNull(state.errorMessage)
+
+        viewModel.onCurrentUserChanged(planner, today)
+        schedule.observeError = IllegalStateException("permission denied")
+        viewModel.onShown()
+
+        assertNull(state.errorMessage)
+    }
 }

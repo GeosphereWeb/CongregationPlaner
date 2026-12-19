@@ -26,6 +26,7 @@ class HomeViewModel(private val observeSummary: ObserveHomeSummaryUseCase) : Vie
     val uiState = mutableUiState.asStateFlow()
 
     private var observeJob: Job? = null
+    private var observed: Pair<AppUser, LocalDate>? = null
 
     /**
      * Beginnt die Beobachtung für [user] neu, z. B. nach der Anmeldung oder einem Rollenwechsel; ohne Nutzer wird
@@ -35,6 +36,7 @@ class HomeViewModel(private val observeSummary: ObserveHomeSummaryUseCase) : Vie
     fun onCurrentUserChanged(user: AppUser?, today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())) {
         observeJob?.cancel()
         mutableUiState.value = HomeUiState()
+        observed = user?.let { it to today }
         if (user == null) return
         observeJob = viewModelScope.launch {
             observeSummary(user, today)
@@ -43,5 +45,11 @@ class HomeViewModel(private val observeSummary: ObserveHomeSummaryUseCase) : Vie
                     mutableUiState.update { it.copy(errorMessage = message) }
                 }.collect { summary -> mutableUiState.update { HomeUiState(summary) } }
         }
+    }
+
+    /** Die Startseite wird (wieder) angezeigt: Nach einem Fehler beginnt die Beobachtung neu (CP-267). */
+    fun onShown() {
+        val (user, today) = observed ?: return
+        if (uiState.value.errorMessage != null) onCurrentUserChanged(user, today)
     }
 }
