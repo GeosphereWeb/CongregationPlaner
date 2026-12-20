@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import de.geosphere.congregationplaner.congregation.domain.usecase.ObserveOwnCongregationUseCase
 import de.geosphere.congregationplaner.event.domain.usecase.ObserveEventTypesUseCase
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildWhatsAppMessagesUseCase
@@ -34,6 +35,7 @@ class ScheduleReferenceUseCases(
     val userPolicy: UserPermissionPolicy,
     val observeMessageTemplates: ObserveMessageTemplatesUseCase,
     val buildWhatsAppMessages: BuildWhatsAppMessagesUseCase,
+    val observeOwnCongregation: ObserveOwnCongregationUseCase,
     val checkSlotTalk: CheckSlotTalkUseCase,
 )
 
@@ -56,6 +58,7 @@ class ScheduleReferenceDataLoader(
         PLANNING_SETTINGS("Stichtage"),
         ALL_SLOTS("Termine für die Vorschläge"),
         MESSAGE_TEMPLATES("WhatsApp-Vorlagen"),
+        CONGREGATION("Versammlung"),
     }
 
     fun observe(user: AppUser) {
@@ -82,6 +85,10 @@ class ScheduleReferenceDataLoader(
         }
         keep(Source.MESSAGE_TEMPLATES, canView, { useCases.observeMessageTemplates(user) }) { state, templates ->
             state.copy(messageTemplates = templates)
+        }
+        // Name and hall address go into the calendar file of a WhatsApp message.
+        keep(Source.CONGREGATION, canView, { useCases.observeOwnCongregation(user) }) { state, congregation ->
+            state.copy(congregation = congregation)
         }
     }
 

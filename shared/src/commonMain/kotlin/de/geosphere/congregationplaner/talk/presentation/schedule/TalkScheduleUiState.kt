@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.talk.domain.model.Chairman
@@ -60,6 +61,8 @@ data class TalkScheduleUiState(
     val messageSender: MessageSender = MessageSender(),
     /** Die ausgefüllten WhatsApp-Vorlagen je Termin-ID (vom ViewModel über den UseCase abgeleitet). */
     val whatsAppMessages: Map<String, List<WhatsAppMessage>> = emptyMap(),
+    /** Die eigene Versammlung für den Kalendertermin der WhatsApp-Nachrichten; `null`, bis sie geladen ist. */
+    val congregation: CongregationMetadata? = null,
     val isLoading: Boolean = true,
     val canView: Boolean = false,
     val canPlan: Boolean = false,

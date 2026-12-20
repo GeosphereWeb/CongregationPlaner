@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
+import de.geosphere.congregationplaner.congregation.domain.usecase.ObserveOwnCongregationUseCase
 import de.geosphere.congregationplaner.congregation.testing.FakeCongregationMetadataRepository
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.event.domain.permission.EventTypePolicy
@@ -24,6 +25,7 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
+import de.geosphere.congregationplaner.talk.domain.usecase.BuildTalkCalendarFileUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildWhatsAppMessagesUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ChangeYearSlotTimesUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.CheckSlotTalkUseCase
@@ -207,7 +209,8 @@ class TalkScheduleViewModelTest {
                 policy,
                 UserPermissionPolicy(),
                 ObserveMessageTemplatesUseCase(templates),
-                BuildWhatsAppMessagesUseCase(),
+                BuildWhatsAppMessagesUseCase(BuildTalkCalendarFileUseCase()),
+                ObserveOwnCongregationUseCase(congregations),
                 CheckSlotTalkUseCase(),
             ),
             policy,
@@ -261,7 +264,7 @@ class TalkScheduleViewModelTest {
         repository.slots.value = listOf(planned, november1)
 
         assertEquals(
-            listOf(WhatsAppMessage("Kurz", "https://wa.me/491701234567?text=Hallo%20Eva")),
+            listOf(WhatsAppMessage("Kurz", "https://wa.me/491701234567?text=Hallo%20Eva", "Hallo Eva", "491701234567")),
             state.whatsAppMessages[planned.id],
         )
         assertEquals(emptyList(), state.whatsAppMessages[november1.id])

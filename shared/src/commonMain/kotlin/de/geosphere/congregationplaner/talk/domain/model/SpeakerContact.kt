@@ -14,8 +14,11 @@ data class SpeakerContact(val mobilePhone: String = "", val landlinePhone: Strin
     /** `tel:`-Link der Festnetznummer; `null` ohne wählbare Festnetznummer. */
     val landlineCallUri: String? get() = callUri(landlinePhone)
 
+    /** Die Handynummer international ohne `+`, wie WhatsApp sie erwartet; `null` ohne wählbare Handynummer. */
+    val whatsAppNumber: String? get() = internationalNumber(mobilePhone)?.removePrefix("+")
+
     /** `wa.me`-Link der Handynummer; `null` ohne wählbare Handynummer. */
-    val whatsAppUri: String? get() = internationalNumber(mobilePhone)?.let { "https://wa.me/${it.removePrefix("+")}" }
+    val whatsAppUri: String? get() = whatsAppNumber?.let { "https://wa.me/$it" }
 
     /** `mailto:`-Link; `null` ohne Adresse mit `@`. */
     val mailUri: String? get() = email.trim().takeIf { '@' in it }?.let { "mailto:$it" }
