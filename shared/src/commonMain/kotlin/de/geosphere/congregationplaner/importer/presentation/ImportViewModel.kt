@@ -35,8 +35,11 @@ import kotlin.time.Clock
  */
 enum class ImportArea { SETTINGS, TALK_PLANNING }
 
-/** One export button: the schedule once per offered year, the lists once ([year] then only names the request). */
-data class ExportOption(val kind: ExportKind, val year: Int, val label: String)
+/**
+ * One export button: the schedule once per offered year and once for all years ([year] null),
+ * the lists once ([year] then only names the request).
+ */
+data class ExportOption(val kind: ExportKind, val year: Int?, val label: String)
 
 /** A parsed file waiting for the user's confirmation. */
 class PendingImport(val source: ImportSource, val prepared: PreparedImport)
@@ -76,7 +79,8 @@ data class ImportUiState(
     val exportOptions: List<ExportOption>
         get() = exportKinds.flatMap { kind ->
             if (kind == ExportKind.SCHEDULE) {
-                exportYears.map { ExportOption(kind, it, "${kind.label} $it") }
+                exportYears.map { ExportOption(kind, it, "${kind.label} $it") } +
+                    ExportOption(kind, null, "${kind.label} alle Jahre")
             } else {
                 exportYears.take(1).map { ExportOption(kind, it, kind.label) }
             }
@@ -141,8 +145,8 @@ class ImportViewModel(
         if (mutableUiState.value.needsCountry) countries.load(user.congregation)
     }
 
-    /** Saves [kind] (for the schedule: the slots of [year]) as an `.xlsx` file the user picks. */
-    fun export(kind: ExportKind, year: Int) {
+    /** Saves [kind] (schedule: the slots of [year], all years if null) as an `.xlsx` file the user picks. */
+    fun export(kind: ExportKind, year: Int?) {
         val user = currentUser
         if (user == null || kind !in mutableUiState.value.exportKinds) return
         mutableUiState.saveExport(viewModelScope, fileSource) { exports.table(user, kind, year) }

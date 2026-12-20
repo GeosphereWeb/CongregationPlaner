@@ -15,6 +15,7 @@ import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class ExportTableUseCaseTest {
     private val planner = AppUser(
@@ -45,5 +46,29 @@ class ExportTableUseCaseTest {
         assertEquals(2026, schedule.requestedYear)
         assertEquals(setOf("Datum"), file.dateHeaders)
         assertEquals(1, file.table.rows.size)
+    }
+
+    @Test
+    fun `schedule export without a year reads all years in date order`() = runTest {
+        val allYears = FakeTalkScheduleRepository(
+            listOf(
+                TalkSlot(LocalDate(2026, 3, 8), LocalTime(10, 0)),
+                TalkSlot(LocalDate(2023, 1, 1), LocalTime(10, 0)),
+            ),
+        )
+        val exportAll = ExportTableUseCase(
+            TalkSchedulePermissionPolicy(),
+            allYears,
+            ObserveExternalDirectoryUseCase(FakeExternalSpeakerDirectoryRepository()),
+        )
+
+        val file = exportAll(planner, ExportKind.SCHEDULE, null).getOrThrow()
+
+        assertEquals("Export_Vortragsplanung_alle_Jahre.xlsx", file.fileName)
+        assertEquals(1, allYears.observeAllCalls)
+        assertEquals(null, allYears.requestedYear)
+        assertEquals(setOf("Datum"), file.dateHeaders)
+        assertEquals(2, file.table.rows.size)
+        assertTrue(file.table.rows[0].text("Datum")!!.toDouble() < file.table.rows[1].text("Datum")!!.toDouble())
     }
 }
