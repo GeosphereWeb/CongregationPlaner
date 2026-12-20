@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import de.geosphere.congregationplaner.talk.data.createWhatsAppAttachmentSender
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerContact
 import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
@@ -59,12 +60,14 @@ internal fun SwipeableSlotItem(
         onRevealedChange(false)
         runCatching { uriHandler.openUri(uri) }
     }
+    val attachmentSender = remember { createWhatsAppAttachmentSender() }
+    val sendMessage: (WhatsAppMessage) -> Unit = { sendWhatsApp(it, attachmentSender, open) }
     val accessibilityActions = listOfNotNull(
         accessibilityAction(MOBILE_LABEL, contact.mobileCallUri, open),
         accessibilityAction(LANDLINE_LABEL, contact.landlineCallUri, open),
     ) + whatsAppMessages.map { message ->
         CustomAccessibilityAction("$WHATSAPP_LABEL: ${message.name}") {
-            open(message.uri)
+            sendMessage(message)
             true
         }
     }
@@ -75,7 +78,7 @@ internal fun SwipeableSlotItem(
         startActions = if (contact.isReachable) ({ CallActions(contact, open) }) else null,
         endActions = whatsAppMessages.takeIf {
             it.isNotEmpty()
-        }?.let { messages -> { WhatsAppAction(messages, open) } },
+        }?.let { messages -> { WhatsAppAction(messages, sendMessage) } },
         content = content,
     )
 }
@@ -101,14 +104,14 @@ private fun RowScope.CallActions(contact: SpeakerContact, onOpen: (String) -> Un
 
 /** Nach links gewischt: WhatsApp mit der Standardvorlage; langes Drücken zeigt alle Vorlagen. */
 @Composable
-private fun RowScope.WhatsAppAction(messages: List<WhatsAppMessage>, onOpen: (String) -> Unit) {
+private fun RowScope.WhatsAppAction(messages: List<WhatsAppMessage>, onSend: (WhatsAppMessage) -> Unit) {
     var choosing by remember { mutableStateOf(false) }
     Box {
         SwipeActionButton(
             whatsAppIcon,
             "$WHATSAPP_LABEL: ${messages.first().name}",
             StatusTone.Mint,
-            onClick = { onOpen(messages.first().uri) },
+            onClick = { onSend(messages.first()) },
             onLongClick = { choosing = true }.takeIf { messages.size > 1 },
             longClickLabel = "Vorlage wählen",
         )
@@ -118,7 +121,7 @@ private fun RowScope.WhatsAppAction(messages: List<WhatsAppMessage>, onOpen: (St
                     text = { Text(message.name) },
                     onClick = {
                         choosing = false
-                        onOpen(message.uri)
+                        onSend(message)
                     },
                 )
             }
