@@ -44,7 +44,7 @@ import org.jetbrains.compose.resources.painterResource
 
 internal data class ImportActions(
     val onChoose: (ImportSource) -> Unit = {},
-    val onExport: (ExportKind, Int) -> Unit = { _, _ -> },
+    val onExport: (ExportKind, Int?) -> Unit = { _, _ -> },
     val onExportTalkCatalog: () -> Unit = {},
     val onDismissSaved: () -> Unit = {},
     val onConfirm: () -> Unit = {},

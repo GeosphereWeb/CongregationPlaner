@@ -20,7 +20,7 @@ enum class ExportKind(val label: String) {
 class ExportFile(val fileName: String, val table: ImportTable, val dateHeaders: Set<String> = emptySet())
 
 /**
- * Reads the current data of the own congregation (slots of [year], speaker list) and turns it
+ * Reads the current data of the own congregation (slots of [year], all years if null; speaker list) and turns it
  * into an [ExportFile] in the columns of the import. Only talk planners may export.
  */
 @Inject
@@ -29,14 +29,17 @@ class ExportTableUseCase(
     private val schedule: TalkScheduleRepository,
     private val directory: ObserveExternalDirectoryUseCase,
 ) {
-    suspend operator fun invoke(user: AppUser, kind: ExportKind, year: Int): Result<ExportFile> = try {
+    suspend operator fun invoke(user: AppUser, kind: ExportKind, year: Int?): Result<ExportFile> = try {
         val congregation = user.congregation
         if (!policy.canPlanTalks(user) || congregation == null) throw TalkScheduleException.NotAllowed()
         Result.success(
             when (kind) {
                 ExportKind.SCHEDULE -> ExportFile(
-                    "Export_Vortragsplanung_$year.xlsx",
-                    exportTalkSchedule(schedule.observeYear(congregation, year).first()),
+                    "Export_Vortragsplanung_${year ?: "alle_Jahre"}.xlsx",
+                    exportTalkSchedule(
+                        (year?.let { schedule.observeYear(congregation, it) } ?: schedule.observeAll(congregation))
+                            .first(),
+                    ),
                     setOf(SCHEDULE_DATE),
                 )
                 ExportKind.SPEAKERS -> ExportFile(
