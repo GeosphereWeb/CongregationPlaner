@@ -143,6 +143,7 @@ internal class FirestoreRestCongregationMetadataRepository(
         weekendMeetingWeekday = fields.intField("weekend_meeting_weekday"),
         yearlyMeetingTimes = fields.stringArrayField("yearly_meeting_times").decodeYearlyMeetingTimes(),
         eventHorizon = EventHorizon.decode(fields.optionalStringField(EVENT_HORIZON_FIELD)),
+        hallAddress = fields.optionalStringField(HALL_ADDRESS_FIELD).orEmpty(),
     )
 
     private fun CongregationMetadata.toFirestoreFields(): JsonObject = JsonObject().apply {
@@ -153,6 +154,7 @@ internal class FirestoreRestCongregationMetadataRepository(
         add("weekend_meeting_weekday", firestoreInteger(weekendMeetingWeekday))
         add("yearly_meeting_times", firestoreStringArray(yearlyMeetingTimes.encodeYearlyMeetingTimes()))
         add(EVENT_HORIZON_FIELD, firestoreString(eventHorizon.encode()))
+        add(HALL_ADDRESS_FIELD, firestoreString(hallAddress))
     }
 
     private fun firestoreInteger(value: Int): JsonObject = JsonObject().apply {
@@ -191,6 +193,7 @@ internal class FirestoreRestCongregationMetadataRepository(
             "weekend_meeting_weekday",
             "yearly_meeting_times",
             EVENT_HORIZON_FIELD,
+            HALL_ADDRESS_FIELD,
         )
     }
 }

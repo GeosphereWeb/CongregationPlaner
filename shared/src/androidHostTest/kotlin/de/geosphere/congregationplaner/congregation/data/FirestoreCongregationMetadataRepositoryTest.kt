@@ -124,6 +124,19 @@ class FirestoreCongregationMetadataRepositoryTest {
     }
 
     @Test
+    fun `observeAll maps the hall address and reads a missing one as empty`() = runBlocking {
+        emitSnapshot(
+            querySnapshot(
+                document("1", "Berlin", "19:00", 3L, "10:00", 7L, hallAddress = "Hauptstr. 1"),
+                document("2", "Hamburg", "19:00", 3L, "10:00", 7L),
+            ),
+            null,
+        )
+
+        assertEquals(listOf("Hauptstr. 1", ""), repository.observeAll(circuit).first().map { it.hallAddress })
+    }
+
+    @Test
     fun `create writes the congregation name document and first admin in one batch`() = runBlocking {
         val reference = mockk<DocumentReference>()
         val nameReference = mockk<DocumentReference>()
@@ -156,6 +169,7 @@ class FirestoreCongregationMetadataRepositoryTest {
                 "weekend_meeting_weekday" to 7,
                 "yearly_meeting_times" to emptyList<String>(),
                 "event_horizon" to "3M",
+                "hall_address" to "",
                 "createdBy" to "uid-1",
             ),
             fields.captured,
@@ -335,6 +349,7 @@ class FirestoreCongregationMetadataRepositoryTest {
         weekendWeekday: Any?,
         yearlyMeetingTimes: Any? = null,
         eventHorizon: String? = null,
+        hallAddress: String? = null,
     ): DocumentSnapshot {
         val snapshot = mockk<DocumentSnapshot>()
         every { snapshot.id } returns id
@@ -345,6 +360,7 @@ class FirestoreCongregationMetadataRepositoryTest {
         every { snapshot.get("weekend_meeting_weekday") } returns weekendWeekday
         every { snapshot.get("yearly_meeting_times") } returns yearlyMeetingTimes
         every { snapshot.getString("event_horizon") } returns eventHorizon
+        every { snapshot.getString("hall_address") } returns hallAddress
         return snapshot
     }
 }

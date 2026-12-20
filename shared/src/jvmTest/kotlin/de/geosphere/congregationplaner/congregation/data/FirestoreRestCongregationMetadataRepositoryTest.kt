@@ -56,6 +56,16 @@ class FirestoreRestCongregationMetadataRepositoryTest {
     }
 
     @Test
+    fun `observeAll maps the hall address`() = runWithServer(
+        FakeResponse(
+            200,
+            documentsJson(congregationDocument("a", "Berlin", "19:00", 3, "10:00", 7, hallAddress = "Hauptstr. 1")),
+        ),
+    ) { _, repository ->
+        assertEquals(listOf("Hauptstr. 1"), repository.observeAll(circuit).first().map { it.hallAddress })
+    }
+
+    @Test
     fun `observeAll returns empty list when collection has no documents`() = runWithServer(
         FakeResponse(200, "{}"),
     ) { _, repository ->
@@ -104,7 +114,11 @@ class FirestoreRestCongregationMetadataRepositoryTest {
 
         val created = repository.create(
             circuit,
-            CongregationMetadata(name = " Grafing Süd".trim(), weekendMeetingTime = LocalTime(10, 0)),
+            CongregationMetadata(
+                name = " Grafing Süd".trim(),
+                weekendMeetingTime = LocalTime(10, 0),
+                hallAddress = "Hauptstr. 1",
+            ),
             "uid-1",
             admin,
         ).getOrThrow()
@@ -131,6 +145,10 @@ class FirestoreRestCongregationMetadataRepositoryTest {
         assertEquals(
             "3M",
             writes[0].getAsJsonObject("fields").getAsJsonObject("event_horizon").get("stringValue").asString,
+        )
+        assertEquals(
+            "Hauptstr. 1",
+            writes[0].getAsJsonObject("fields").getAsJsonObject("hall_address").get("stringValue").asString,
         )
         assertEquals(
             "$prefix/${uniqueCongregationNamesCollectionPath(circuit)}/grafing süd",
@@ -212,6 +230,7 @@ class FirestoreRestCongregationMetadataRepositoryTest {
             assertTrue(patch.query.orEmpty().contains("updateMask.fieldPaths=name"))
             assertTrue(patch.query.orEmpty().contains("updateMask.fieldPaths=weekend_meeting_weekday"))
             assertTrue(patch.query.orEmpty().contains("updateMask.fieldPaths=event_horizon"))
+            assertTrue(patch.query.orEmpty().contains("updateMask.fieldPaths=hall_address"))
         }
     }
 
@@ -350,8 +369,10 @@ class FirestoreRestCongregationMetadataRepositoryTest {
         weekendTime: String,
         weekendWeekday: Int,
         eventHorizon: String = "3M",
+        hallAddress: String = "",
     ): String = """{"name":"projects/p/databases/(default)/documents/congregation/$id","fields":{
         "name":{"stringValue":"$name"},
+        "hall_address":{"stringValue":"$hallAddress"},
         "event_horizon":{"stringValue":"$eventHorizon"},
         "midweek_meeting_time":{"stringValue":"$midweekTime"},
         "midweek_meeting_weekday":{"integerValue":"$midweekWeekday"},
