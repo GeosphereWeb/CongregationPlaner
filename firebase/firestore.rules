@@ -777,9 +777,10 @@ service cloud.firestore {
     function isValidMessageTemplate(template) {
       let name = template.get('name', null);
       let text = template.get('text', null);
-      return template.keys().hasOnly(['name', 'text']) &&
+      return template.keys().hasOnly(['name', 'text', 'attachCalendar']) &&
         name is string && name.size() >= 1 && name.size() <= 40 &&
-        text is string && text.size() >= 1 && text.size() <= 1000;
+        text is string && text.size() >= 1 && text.size() <= 1000 &&
+        template.get('attachCalendar', false) is bool;
     }
 
     function roleFields() {
@@ -1057,7 +1058,8 @@ service cloud.firestore {
                   ));
 
                   // Personal settings of the member, only for the member: `messageTemplates` holds the WhatsApp
-                  // texts {templates: list (1..10) of {name (1..40), text (1..1000)}}; the first one is the default.
+                  // texts {templates: list (1..10) of {name (1..40), text (1..1000), attachCalendar (bool, optional:
+                  // send a calendar file with the message)}}; the first one is the default.
                   match /settings/{settingId} {
                     allow read, delete: if isAuthenticated() && request.auth.uid == uid;
                     allow create, update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isAuthenticated() && request.auth.uid == uid &&

@@ -19,6 +19,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,47 +50,164 @@ class MessageTemplatesViewModelTest {
 
     @Test
     fun `the defaults are shown until own templates are saved`() {
-        assertEquals(DEFAULT_MESSAGE_TEMPLATES, state.form)
+        assertEquals(DEFAULT_MESSAGE_TEMPLATES, state.saved)
         assertTrue(state.canAdd && state.canRemove)
-        assertFalse(state.canSave)
+        assertNull(state.draft)
+        assertFalse(state.canSaveDraft)
     }
 
     @Test
-    fun `edits go through the use case and save stores the order`() {
-        viewModel.edit(MessageTemplateEdit.MakeDefault(2))
-        assertEquals(DEFAULT_MESSAGE_TEMPLATES[2], state.form.first())
-        assertTrue(state.canSave)
+    fun `an unchanged template page cannot be saved`() {
+        viewModel.openTemplate(1)
 
-        viewModel.save()
+        assertEquals(DEFAULT_MESSAGE_TEMPLATES[1], state.draft?.template)
+        assertFalse(state.canSaveDraft)
+    }
 
-        assertEquals(DEFAULT_MESSAGE_TEMPLATES[2], repository.saved.single().second.first())
+    @Test
+    fun `saving a template page writes the list and closes the page`() {
+        viewModel.openTemplate(1)
+        viewModel.editDraft(MessageTemplate("Erinnerung", "Neu", attachCalendar = false))
+        assertTrue(state.canSaveDraft)
+
+        viewModel.saveDraft()
+
+        val stored = repository.saved.single().second
+        assertEquals(MessageTemplate("Erinnerung", "Neu", attachCalendar = false), stored[1])
+        assertEquals(DEFAULT_MESSAGE_TEMPLATES[0], stored[0])
+        assertNull(state.draft)
         assertEquals("Gespeichert.", state.message)
-        assertFalse(state.isDirty)
     }
 
     @Test
-    fun `the flags follow the use case limits`() {
-        repeat(7) { viewModel.edit(MessageTemplateEdit.Add) }
-        assertEquals(10, state.form.size)
-        assertFalse(state.canAdd)
+    fun `a new template is added on save`() {
+        viewModel.openNewTemplate()
+        assertTrue(assertNotNull(state.draft).isNew)
+        assertTrue(state.canSaveDraft)
 
-        repeat(10) { viewModel.edit(MessageTemplateEdit.Remove(0)) }
-        assertEquals(1, state.form.size)
-        assertFalse(state.canRemove)
+        viewModel.saveDraft()
 
-        viewModel.edit(MessageTemplateEdit.Change(0, MessageTemplate("A", "")))
-        assertFalse(state.canSave)
+        assertEquals(MessageTemplate("Vorlage 4", "Hallo {Vorname},"), repository.saved.single().second.last())
+        assertNull(state.draft)
     }
 
     @Test
-    fun `unsaved edits survive a new saved state and failures are shown`() {
-        viewModel.edit(MessageTemplateEdit.Change(0, MessageTemplate("Neu", "Text")))
-        repository.templates.value = listOf(MessageTemplate("Fremd", "Gerät"))
-        assertEquals("Neu", state.form.first().name)
+    fun `an invalid draft cannot be saved`() {
+        viewModel.openTemplate(0)
+        viewModel.editDraft(MessageTemplate("A", ""))
 
+        assertFalse(state.canSaveDraft)
+        viewModel.saveDraft()
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun `a failed save keeps the page open with the draft`() {
         repository.saveResult = Result.failure(IllegalStateException("offline"))
-        viewModel.save()
+        viewModel.openTemplate(0)
+        viewModel.editDraft(MessageTemplate("Neu", "Text"))
+
+        viewModel.saveDraft()
+
+        assertEquals(MessageTemplate("Neu", "Text"), state.draft?.template)
         assertEquals("offline", state.message)
         assertTrue(state.isError)
+        assertFalse(state.isSaving)
+    }
+
+    @Test
+    fun `closing the page drops the draft`() {
+        viewModel.openTemplate(0)
+        viewModel.editDraft(MessageTemplate("Neu", "Text"))
+
+        viewModel.closeDraft()
+
+        assertNull(state.draft)
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun `remove saves right away`() {
+        viewModel.openTemplate(2)
+
+        viewModel.edit(MessageTemplateEdit.Remove(2))
+
+        assertEquals(DEFAULT_MESSAGE_TEMPLATES.take(2), repository.saved.single().second)
+        assertNull(state.draft)
+    }
+
+    @Test
+    fun `make default saves right away`() {
+        viewModel.edit(MessageTemplateEdit.MakeDefault(2))
+
+        assertEquals(DEFAULT_MESSAGE_TEMPLATES[2], repository.saved.single().second.first())
+    }
+
+    @Test
+    fun `move saves right away`() {
+        viewModel.edit(MessageTemplateEdit.Move(0, 2))
+
+        assertEquals(DEFAULT_MESSAGE_TEMPLATES[0], repository.saved.single().second.last())
+    }
+
+    @Test
+    fun `the last template cannot be removed`() {
+        repository.templates.value = listOf(MessageTemplate("Einzig", "Text"))
+
+        viewModel.edit(MessageTemplateEdit.Remove(0))
+
+        assertFalse(state.canRemove)
+        assertTrue(repository.saved.isEmpty())
+    }
+
+    @Test
+    fun `actions are ignored while saving`() {
+        repository.suspendSaves = true
+        viewModel.edit(MessageTemplateEdit.Move(0, 2))
+        assertTrue(state.isSaving)
+
+        viewModel.edit(MessageTemplateEdit.MakeDefault(1))
+        viewModel.openTemplate(0)
+
+        assertEquals(1, repository.saveCalls)
+        assertNull(state.draft)
+    }
+
+    @Test
+    fun `make default is offered only for an unchanged page`() {
+        viewModel.openTemplate(2)
+        assertTrue(assertNotNull(state.draft).canMakeDefault)
+
+        viewModel.editDraft(MessageTemplate("Dank", "Neu"))
+
+        assertFalse(assertNotNull(state.draft).canMakeDefault)
+        viewModel.edit(MessageTemplateEdit.MakeDefault(2))
+        assertTrue(repository.saved.isEmpty())
+        assertEquals(MessageTemplate("Dank", "Neu"), state.draft?.template)
+    }
+
+    @Test
+    fun `saving does not overwrite a template that moved on another device`() {
+        viewModel.openTemplate(1)
+        viewModel.editDraft(MessageTemplate("Erinnerung", "Neu", attachCalendar = true))
+        repository.templates.value = listOf(DEFAULT_MESSAGE_TEMPLATES[0], DEFAULT_MESSAGE_TEMPLATES[2])
+
+        viewModel.saveDraft()
+
+        assertTrue(repository.saved.isEmpty())
+        assertTrue(state.isError)
+        assertEquals(MessageTemplate("Erinnerung", "Neu", attachCalendar = true), state.draft?.template)
+    }
+
+    @Test
+    fun `a new template is not lost when the list filled up on another device`() {
+        viewModel.openNewTemplate()
+        repository.templates.value = (1..10).map { MessageTemplate("V$it", "Text") }
+
+        viewModel.saveDraft()
+
+        assertTrue(repository.saved.isEmpty())
+        assertTrue(state.isError)
+        assertTrue(assertNotNull(state.draft).isNew)
     }
 }

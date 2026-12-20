@@ -434,6 +434,8 @@ await expect('Mitglied speichert keine Vorlage', putTemplates(plain.uid, [], pla
 await expect('Vorlage ohne Text', putTemplates(plain.uid, [{ name: 'Anfrage', text: '' }], plain.token), false);
 await expect('Vorlage mit zu langem Namen', putTemplates(plain.uid, [{ name: 'x'.repeat(41), text: 'T' }], plain.token), false);
 await expect('Vorlage mit zu langem Text', putTemplates(plain.uid, [{ name: 'A', text: 'x'.repeat(1001) }], plain.token), false);
+await expect('Vorlage mit Kalendertermin', putTemplates(plain.uid, [{ name: 'Erinnerung', text: 'Hallo', attachCalendar: true }, { name: 'Dank', text: 'Danke', attachCalendar: false }], plain.token), true);
+await expect('Kalendertermin keine Wahrheitsangabe', putTemplates(plain.uid, [{ name: 'A', text: 'T', attachCalendar: 'ja' }], plain.token), false);
 await expect('Vorlage mit Zusatzfeld', putTemplates(plain.uid, [{ name: 'A', text: 'T', isDefault: true }], plain.token), false);
 await expect('Vorlagen-Dokument mit Zusatzfeld', api('PATCH', templatesPath(plain.uid), fields({ templates: [{ name: 'A', text: 'T' }], extra: 1 }), plain.token), false);
 await expect('Anderes Einstellungs-Dokument', putTemplates(plain.uid, [{ name: 'A', text: 'T' }], plain.token, 'other'), false);

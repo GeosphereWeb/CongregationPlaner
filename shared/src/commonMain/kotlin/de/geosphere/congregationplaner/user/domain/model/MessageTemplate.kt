@@ -2,9 +2,10 @@ package de.geosphere.congregationplaner.user.domain.model
 
 /**
  * Eine eigene WhatsApp-Vorlage aus `…/members/{uid}/settings/messageTemplates`. Platzhalter wie `{Vorname}` füllt die
- * Vortragsplanung beim Öffnen von WhatsApp aus; in einer Liste ist die erste Vorlage der Standard.
+ * Vortragsplanung beim Öffnen von WhatsApp aus; in einer Liste ist die erste Vorlage der Standard. Mit [attachCalendar]
+ * geht ein Kalendertermin des Vortrags als Datei mit.
  */
-data class MessageTemplate(val name: String, val text: String) {
+data class MessageTemplate(val name: String, val text: String, val attachCalendar: Boolean = false) {
     companion object {
         const val MAX_TEMPLATES = 10
         const val MAX_NAME_LENGTH = 40
@@ -38,6 +39,7 @@ val DEFAULT_MESSAGE_TEMPLATES = listOf(
         "Erinnerung",
         "Hallo {Vorname}, ich möchte dich an deinen Vortrag „{Vortrag}“ am {Wochentag}, {Datum} um {Uhrzeit} Uhr " +
             "erinnern. Wir freuen uns auf dich! Viele Grüße, {MeinVorname}",
+        attachCalendar = true,
     ),
     MessageTemplate(
         "Dank",
