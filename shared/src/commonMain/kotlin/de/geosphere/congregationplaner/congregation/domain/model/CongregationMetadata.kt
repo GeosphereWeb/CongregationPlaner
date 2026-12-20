@@ -28,6 +28,8 @@ data class CongregationMetadata(
     val yearlyMeetingTimes: Map<Int, MeetingTimes> = emptyMap(),
     /** Wie weit die Startseite die Termine mit Wochenereignis zeigt (ADR-0037). */
     val eventHorizon: EventHorizon = EventHorizon(),
+    /** Adresse des Königreichssaals, als Ort im Kalendertermin für Redner; leer, wenn nicht gepflegt. */
+    val hallAddress: String = "",
 ) {
     val defaultMeetingTimes: MeetingTimes
         get() = MeetingTimes(midweekMeetingWeekday, midweekMeetingTime, weekendMeetingWeekday, weekendMeetingTime)
@@ -36,6 +38,10 @@ data class CongregationMetadata(
 
     /** Noch nicht gespeichert; die ID vergibt erst das Anlegen. */
     val isNew: Boolean get() = id.isBlank()
+
+    companion object {
+        const val MAX_HALL_ADDRESS_LENGTH = 200
+    }
 }
 
 /**
