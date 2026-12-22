@@ -34,7 +34,8 @@ fun recencyBadgeOf(lastHeld: LocalDate?, count: Int, today: LocalDate): RecencyB
 }
 
 /** Text einer Kachel für Screenreader und ohne Farbsehen, z. B. „Vortrag 31, vor 5 J. · 2×“. */
-fun RecencyBadge.tileDescription(number: Int): String = "Vortrag $number, $label"
+fun RecencyBadge.tileDescription(number: Int, blocked: Boolean = false): String =
+    "Vortrag $number, $label" + if (blocked) ", gesperrt" else ""
 
 /** Die Legende der Skala: je Stufe der Bereich in Worten, in der Reihenfolge von [RecencyLevel]. */
 fun recencyLegend(): List<RecencyBadge> = listOf(

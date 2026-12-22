@@ -53,5 +53,9 @@ class RecencyBadgeTest {
     @Test
     fun `a tile describes its talk and recency in words`() {
         assertEquals("Vortrag 31, vor 5 J. · 2×", badge(LocalDate(2021, 11, 2), 2).tileDescription(31))
+        assertEquals(
+            "Vortrag 31, vor 5 J. · 2×, gesperrt",
+            badge(LocalDate(2021, 11, 2), 2).tileDescription(31, blocked = true),
+        )
     }
 }

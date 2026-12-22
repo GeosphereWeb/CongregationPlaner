@@ -30,7 +30,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
@@ -38,6 +37,8 @@ import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.usecase.TalkHistoryRow
+import de.geosphere.congregationplaner.talk.presentation.common.BlockedNotice
+import de.geosphere.congregationplaner.talk.presentation.common.LockBadge
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyChip
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyStripe
 import de.geosphere.congregationplaner.talk.presentation.common.rememberToday
@@ -229,7 +230,7 @@ private fun TalkRowCard(row: TalkHistoryRow, state: TalkHistoryUiState, actions:
     ) {
         val badge = row.badge(today)
         Row(
-            modifier = Modifier.height(IntrinsicSize.Min).alpha(historyRowAlpha(row.talk, today)),
+            modifier = Modifier.height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -239,6 +240,7 @@ private fun TalkRowCard(row: TalkHistoryRow, state: TalkHistoryUiState, actions:
                 val last = row.entry?.lastHeldOn
                 Text(if (last == null) "noch nie gehalten" else "zuletzt ${last.toDisplayText()}")
             }
+            if (isInactive(row.talk, today)) LockBadge()
             RecencyChip(badge)
         }
     }
@@ -260,11 +262,17 @@ private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: Tal
                 actionsEnabled = true,
                 canDelete = false,
             ) {
-                Column(Modifier.alpha(historyRowAlpha(held.talk, today))) {
-                    Text(
-                        "${held.talkNumber} – ${held.talk?.titleOn(today).orEmpty()}",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+                Column {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "${held.talkNumber} – ${held.talk?.titleOn(today).orEmpty()}",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        if (isInactive(held.talk, today)) LockBadge()
+                    }
                     Text(held.daysText())
                 }
             }
@@ -283,6 +291,7 @@ private fun TalkHistoryDetail(state: TalkHistoryUiState, onCreateRequest: (Reque
     Card(modifier = Modifier.fillMaxWidth(), colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("${row.talk.number} – ${row.talk.titleOn(today)}", style = MaterialTheme.typography.titleMedium)
+            blockedReason(row.talk, today)?.let { BlockedNotice(it) }
             val days = row.entry?.heldOn.orEmpty()
             if (days.isEmpty()) Text("Noch nie gehalten.")
             days.reversed().forEach { day ->
