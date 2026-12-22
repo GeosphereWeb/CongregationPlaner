@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +40,7 @@ import de.geosphere.congregationplaner.talk.presentation.schedule.TalkDateInput
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.ui.icon.checkIcon
 import de.geosphere.congregationplaner.ui.icon.deleteOutlineIcon
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
@@ -96,7 +96,7 @@ private fun ContactFields(form: ContactForm, onChange: (ContactForm) -> Unit) {
     Label("Art")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         ContactKind.entries.forEach { kind ->
-            FilterChip(
+            AppFilterChip(
                 selected = kind == form.kind,
                 onClick = { onChange(form.copy(kind = kind)) },
                 label = { Text(kind.label) },
@@ -107,7 +107,7 @@ private fun ContactFields(form: ContactForm, onChange: (ContactForm) -> Unit) {
     Label("Ergebnis")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         ContactResult.entries.forEach { result ->
-            FilterChip(
+            AppFilterChip(
                 selected = result == form.result,
                 onClick = { onChange(form.copy(result = result)) },
                 label = { Text(result.label) },

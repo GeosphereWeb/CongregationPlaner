@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +47,7 @@ import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.button.SpeedDialFab
 import de.geosphere.congregationplaner.ui.button.SpeedDialFabEdgePadding
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
+import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.common.LoadingState
@@ -432,7 +432,7 @@ private fun AccessSettings(
             modifier = Modifier.align(Alignment.CenterVertically),
         )
         CongregationRole.entries.forEach { role ->
-            FilterChip(
+            AppFilterChip(
                 selected = role in member.roles,
                 onClick = { actions.onToggleRole(member, role) },
                 label = { Text(role.label) },

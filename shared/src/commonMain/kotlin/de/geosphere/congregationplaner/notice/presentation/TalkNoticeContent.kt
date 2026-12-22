@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +20,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.PrimaryButton
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
+import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import kotlinx.datetime.LocalDate
 
@@ -57,13 +57,13 @@ private fun CreateSection(state: TalkNoticeUiState, actions: TalkNoticeActions) 
         }
         Text("Grafik", style = MaterialTheme.typography.bodyMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+            AppFilterChip(
                 selected = state.selectedImageId == null,
                 onClick = { actions.onSelectImage(null) },
                 label = { Text("Keine Grafik") },
             )
             state.images.forEach { image ->
-                FilterChip(
+                AppFilterChip(
                     selected = state.selectedImageId == image.id,
                     onClick = { actions.onSelectImage(image.id) },
                     label = { Text(image.name) },

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import de.geosphere.congregationplaner.talk.presentation.directory.TalkNumbersIn
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
+import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.Appointment
@@ -55,7 +55,7 @@ internal fun MemberEditor(
 
             ChipGroup("Geschlecht") {
                 Gender.entries.forEach { gender ->
-                    FilterChip(
+                    AppFilterChip(
                         selected = profile.gender == gender,
                         onClick = { onChange(profile.copy(gender = gender)) },
                         label = { Text(gender.label) },
@@ -72,7 +72,7 @@ internal fun MemberEditor(
             if (profile.canHaveAppointment) {
                 ChipGroup("Dienstamt") {
                     Appointment.entries.forEach { appointment ->
-                        FilterChip(
+                        AppFilterChip(
                             selected = profile.appointment == appointment,
                             onClick = { onChange(profile.copy(appointment = appointment)) },
                             label = { Text(appointment.label) },

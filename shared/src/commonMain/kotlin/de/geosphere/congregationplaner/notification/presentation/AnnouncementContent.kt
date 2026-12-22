@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -27,6 +26,7 @@ import de.geosphere.congregationplaner.talk.presentation.reference.ErrorRow
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
+import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -97,7 +97,7 @@ private fun AnnouncementForm(
             Text("An Gruppen", style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EventAudience.entries.forEach { group ->
-                    FilterChip(
+                    AppFilterChip(
                         selected = group in draft.groups,
                         onClick = { onDraftChange(draft.toggled(group)) },
                         label = { Text(group.label) },
@@ -108,7 +108,7 @@ private fun AnnouncementForm(
             Text("An Rollen", style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CongregationRole.entries.forEach { role ->
-                    FilterChip(
+                    AppFilterChip(
                         selected = role in draft.roles,
                         onClick = { onDraftChange(draft.toggled(role)) },
                         label = { Text(role.label) },

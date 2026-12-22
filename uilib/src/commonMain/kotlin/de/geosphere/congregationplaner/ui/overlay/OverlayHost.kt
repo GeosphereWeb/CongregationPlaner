@@ -52,19 +52,22 @@ val LocalOverlayHost: ProvidableCompositionLocal<OverlayHostState?> = staticComp
 
 /**
  * Zeichnet [content] und darüber alle offenen Seiten und Leisten in der Reihenfolge des Öffnens. Liegt an der Wurzel
- * der App, damit eine Seite nie nur in einer Spalte oder einem Pane landet.
+ * der App, damit eine Seite nie nur in einer Spalte oder einem Pane landet. Hier schließt sich auch die Tastatur, wenn
+ * man daneben tippt, per Touch scrollt oder „Fertig“ drückt.
  */
 @Composable
 fun OverlayHost(content: @Composable () -> Unit) {
     val state = remember { OverlayHostState() }
     val unsavedChanges = remember { UnsavedChangesState() }
     CompositionLocalProvider(LocalOverlayHost provides state, LocalUnsavedChanges provides unsavedChanges) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            content()
-            UnsavedChangesPrompt(unsavedChanges)
-            val wide = maxWidth >= WIDE_BREAKPOINT
-            state.entries.forEach { entry ->
-                key(entry.id) { OverlayLayer(entry, wide, state) }
+        ClearFocusOnKeyboardHide {
+            BoxWithConstraints(Modifier.fillMaxSize().clearFocusOnTapOrScroll()) {
+                content()
+                UnsavedChangesPrompt(unsavedChanges)
+                val wide = maxWidth >= WIDE_BREAKPOINT
+                state.entries.forEach { entry ->
+                    key(entry.id) { OverlayLayer(entry, wide, state) }
+                }
             }
         }
     }

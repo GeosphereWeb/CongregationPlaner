@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +66,7 @@ import de.geosphere.congregationplaner.ui.button.SpeedDialFab
 import de.geosphere.congregationplaner.ui.button.SpeedDialFabEdgePadding
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
 import de.geosphere.congregationplaner.ui.card.DateBadge
+import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.ui.chip.StatusTone
 import de.geosphere.congregationplaner.ui.chip.VerticalStatusTag
 import de.geosphere.congregationplaner.ui.common.ErrorBanner
@@ -458,7 +458,7 @@ private fun StatusFilterRow(slots: List<TalkSlot>, filter: Set<SlotStatus>, onTo
         FILTER_STATUSES.forEach { status ->
             val selected = status in filter
             val (container, border) = filterChipColors(status)
-            FilterChip(
+            AppFilterChip(
                 selected = selected,
                 onClick = { onToggle(status) },
                 label = { Text("${statusLabel(status)} ${counts[status] ?: 0}", fontSize = 11.sp) },
