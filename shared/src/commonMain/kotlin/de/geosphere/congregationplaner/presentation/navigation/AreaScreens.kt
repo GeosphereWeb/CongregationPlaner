@@ -276,6 +276,7 @@ private fun CongregationSectionContent(
                 requestTarget,
                 actions.onConsumeRequestTarget,
                 actions.onOpenScheduleDate,
+                route.focusRequestId,
             )
         CongregationSection.CONGREGATION_TALKS -> CongregationTalksRoute(currentUser)
         CongregationSection.EXTERNAL_SPEAKERS -> ExternalDirectoryRoute(currentUser, route.directorySpeakerId)

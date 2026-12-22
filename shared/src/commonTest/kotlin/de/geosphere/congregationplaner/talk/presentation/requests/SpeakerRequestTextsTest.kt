@@ -68,6 +68,12 @@ class SpeakerRequestTextsTest {
     }
 
     @Test
+    fun `a focused request is highlighted as info even when it needs follow up`() {
+        assertEquals(CardHighlight.Info, requestHighlight(OpenRequest(request, slot, true, true), focused = true))
+        assertEquals(CardHighlight.Info, requestHighlight(OpenRequest(request, slot, false, false), focused = true))
+    }
+
+    @Test
     fun `steps carry their labels and details`() {
         val reached = ContactAttempt(LocalDate(2026, 12, 15), ContactKind.CALL, ContactResult.REACHED)
         val done =

@@ -18,6 +18,7 @@ internal fun SpeakerRequestsRoute(
     initialTarget: RequestTarget? = null,
     onTargetConsumed: () -> Unit = {},
     onOpenScheduleDate: (LocalDate) -> Unit = {},
+    focusRequestId: String? = null,
 ) {
     val viewModel = rememberScopedViewModel { createGraph<SpeakerRequestsGraph>().speakerRequestsViewModel }
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
@@ -27,6 +28,8 @@ internal fun SpeakerRequestsRoute(
             onTargetConsumed()
         }
     }
+    // A jump from a requested slot highlights its request.
+    LaunchedEffect(viewModel, focusRequestId) { focusRequestId?.let(viewModel::focusRequest) }
     val state by viewModel.uiState.collectAsState()
     SpeakerRequestsContent(
         state = state,
