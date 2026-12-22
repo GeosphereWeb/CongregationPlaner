@@ -1,6 +1,8 @@
 package de.geosphere.congregationplaner.user.presentation.access
 
 import de.geosphere.congregationplaner.firestore.DemoModeGate
+import de.geosphere.congregationplaner.notification.domain.usecase.CleanUpOldNotificationsUseCase
+import de.geosphere.congregationplaner.notification.testing.FakeNotificationRepository
 import de.geosphere.congregationplaner.user.domain.model.AdminContact
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -30,6 +32,7 @@ class UserAccessViewModelTest {
     private val pending = AppUser(uid = "uid-1", approved = false)
 
     private val contacts = FakeAdminContactRepository()
+    private val notifications = FakeNotificationRepository()
     private lateinit var repository: FakeUserRepository
     private lateinit var viewModel: UserAccessViewModel
 
@@ -41,6 +44,7 @@ class UserAccessViewModelTest {
             UserAccessViewModel(
                 ObserveUserAccessUseCase(repository),
                 GetAdminContactsUseCase(contacts),
+                CleanUpOldNotificationsUseCase(notifications),
             )
     }
 
@@ -48,6 +52,48 @@ class UserAccessViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
         DemoModeGate.set(false)
+    }
+
+    @Test
+    fun `an authorized congregation admin cleans up old notifications once`() {
+        val admin = AppUser(
+            uid = "uid-1",
+            approved = true,
+            roles = setOf(CongregationRole.CONGREGATION_ADMIN),
+            congregation = testCongregation,
+        )
+        repository.user.value = admin
+
+        viewModel.onSignedIn(authUser, testCongregation)
+        repository.user.value = admin.copy(displayName = "Neuer Name")
+
+        assertEquals(listOf(testCongregation), notifications.deletes.map { it.first })
+    }
+
+    @Test
+    fun `a plain member does not clean up notifications`() {
+        repository.user.value = AppUser(uid = "uid-1", approved = true, congregation = testCongregation)
+
+        viewModel.onSignedIn(authUser, testCongregation)
+
+        assertIs<UserAccessState.Authorized>(viewModel.accessState.value)
+        assertTrue(notifications.deletes.isEmpty())
+    }
+
+    @Test
+    fun `a failed cleanup keeps the admin authorized`() {
+        notifications.deleteResult = Result.failure(IllegalStateException("offline"))
+        repository.user.value = AppUser(
+            uid = "uid-1",
+            approved = true,
+            roles = setOf(CongregationRole.CONGREGATION_ADMIN),
+            congregation = testCongregation,
+        )
+
+        viewModel.onSignedIn(authUser, testCongregation)
+
+        assertIs<UserAccessState.Authorized>(viewModel.accessState.value)
+        assertEquals(1, notifications.deletes.size)
     }
 
     @Test
