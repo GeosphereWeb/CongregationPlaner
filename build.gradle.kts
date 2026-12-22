@@ -146,6 +146,9 @@ val sonarExclusions = listOf(
     // Reiner Compose-Abschnitt „Mögliche Redner“; Liste, Rechte und Texte sind in FindPotentialSpeakersUseCaseTest,
     // TalkHistoryViewModelTest und PotentialSpeakerTextsTest getestet
     "**/PotentialSpeakersSection.kt",
+    // Reine Compose-Bausteine der Skala „wie lange her“ (Streifen, Chip, Kachel, Schloss, Legende); Farben und Texte
+    // sind in RecencyColorsTest, RecencyBadgeTest und TalkHistoryTextsTest getestet
+    "**/RecencyDecorations.kt",
     // Exclude theming and ui modules from coverage
     "theming/**",
     "ui/**"

@@ -43,11 +43,12 @@ internal fun TalkHistoryTiles(
         item(key = "legend", span = { GridItemSpan(maxLineSpan) }) { RecencyLegend() }
         items(state.rows, key = { it.talk.number }) { row ->
             val badge = row.badge(today)
+            val blocked = isInactive(row.talk, today)
             RecencyTile(
                 number = row.talk.number,
                 level = badge.level,
-                description = badge.tileDescription(row.talk.number),
-                dimmed = isInactive(row.talk, today),
+                description = badge.tileDescription(row.talk.number, blocked),
+                blocked = blocked,
                 selected = state.selectedNumber == row.talk.number,
                 onClick = { actions.onSelect(row.talk) },
             )
