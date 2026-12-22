@@ -14,10 +14,16 @@ internal fun TalkScheduleRoute(
     onOpenHistory: (Int) -> Unit = {},
     onOpenSpeaker: (String) -> Unit = {},
     focusDate: LocalDate? = null,
+    onOpenRequest: (String) -> Unit = {},
 ) {
     val viewModel = rememberScopedViewModel { createGraph<TalkScheduleGraph>().talkScheduleViewModel }
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
     // Ein Sprung von der Startseite zeigt den Termin an diesem Tag.
     LaunchedEffect(viewModel, focusDate) { focusDate?.let(viewModel::showDate) }
-    TalkScheduleScreen(viewModel, onOpenHistory = onOpenHistory, onOpenSpeaker = onOpenSpeaker)
+    TalkScheduleScreen(
+        viewModel,
+        onOpenHistory = onOpenHistory,
+        onOpenSpeaker = onOpenSpeaker,
+        onOpenRequest = onOpenRequest,
+    )
 }

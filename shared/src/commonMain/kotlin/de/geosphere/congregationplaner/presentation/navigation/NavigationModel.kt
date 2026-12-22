@@ -106,6 +106,7 @@ data class AppNavigationActions(
     val onOpenExternalSpeaker: (String) -> Unit = {},
     val onOpenScheduleDate: (LocalDate) -> Unit = {},
     val onOpenRequestDraft: (RequestTarget) -> Unit = {},
+    val onOpenRequest: (String) -> Unit = {},
     val onConsumeRequestTarget: () -> Unit = {},
     val onSignOut: () -> Unit = {},
     val onBack: () -> Unit = {},
@@ -120,6 +121,7 @@ fun AppNavigationActions.guardedBy(leave: (() -> Unit) -> Unit): AppNavigationAc
     onOpenExternalSpeaker = { id -> leave { onOpenExternalSpeaker(id) } },
     onOpenScheduleDate = { date -> leave { onOpenScheduleDate(date) } },
     onOpenRequestDraft = { target -> leave { onOpenRequestDraft(target) } },
+    onOpenRequest = { id -> leave { onOpenRequest(id) } },
     onSignOut = { leave(onSignOut) },
     onBack = { leave(onBack) },
 )

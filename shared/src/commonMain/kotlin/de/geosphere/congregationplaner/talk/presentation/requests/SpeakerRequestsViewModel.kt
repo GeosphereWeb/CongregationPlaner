@@ -31,6 +31,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.UndoAcceptSpeakerRequ
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -88,7 +89,20 @@ data class SpeakerRequestsUiState(
     val filter: RequestFilter = RequestFilter.ALL,
     /** The last change while undo is offered. */
     val undo: RequestUndo? = null,
+    /** The request a jump from the schedule points at; highlighted for a few seconds. */
+    val focusedRequestId: String? = null,
 ) {
+    /** Position of the focused card in the list (the error banner above counts); `null` while it is not shown. */
+    val focusedIndex: Int?
+        get() {
+            val index = visibleItems.indexOfFirst { it.request.id == focusedRequestId }
+            if (focusedRequestId == null || index < 0) return null
+            return index + if (showsErrorBanner) 1 else 0
+        }
+
+    /** The error shows above the list, not on an open dialog. */
+    val showsErrorBanner: Boolean get() = errorMessage != null && dialog == null
+
     val assignableSlots: List<TalkSlot> get() = assignableSlots(allSlots, today)
 
     val visibleItems: List<OpenRequest> get() = items.filter(filter::matches)
@@ -154,6 +168,7 @@ class SpeakerRequestsViewModel(
     val draft = RequestDraftHolder(session, changeUseCases.save) { loadReference() }
 
     private var observeJob: Job? = null
+    private var focusJob: Job? = null
     private var referenceJob: Job? = null
     private var referenceLoaded = false
 
@@ -165,7 +180,9 @@ class SpeakerRequestsViewModel(
         session.user = user
         val canEdit = policy.canPlanTalks(user)
         val today = session.today
-        session.state.value = SpeakerRequestsUiState(today, canEdit = canEdit)
+        // A jump that arrived before the user keeps its highlight.
+        val focused = session.state.value.focusedRequestId
+        session.state.value = SpeakerRequestsUiState(today, canEdit = canEdit, focusedRequestId = focused)
         observeJob?.cancel()
         referenceJob?.cancel()
         referenceLoaded = false
@@ -233,9 +250,24 @@ class SpeakerRequestsViewModel(
 
     fun selectFilter(filter: RequestFilter) = session.state.update { it.copy(filter = filter) }
 
+    /** Shows all requests and highlights [requestId] for [FOCUS_MILLIS] once the list is loaded (jump from a slot). */
+    fun focusRequest(requestId: String) {
+        session.state.update { it.copy(filter = RequestFilter.ALL, focusedRequestId = requestId) }
+        focusJob?.cancel()
+        focusJob = viewModelScope.launch {
+            session.state.first { !it.isLoading }
+            delay(FOCUS_MILLIS)
+            session.state.update { it.copy(focusedRequestId = null) }
+        }
+    }
+
     fun dismissDialog() {
         if (!session.state.value.isSaving) session.state.update { it.copy(dialog = null) }
     }
 
     fun dismissError() = session.state.update { it.copy(errorMessage = null) }
+
+    companion object {
+        const val FOCUS_MILLIS = 3_000L
+    }
 }

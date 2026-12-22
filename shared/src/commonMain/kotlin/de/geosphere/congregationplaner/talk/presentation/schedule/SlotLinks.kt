@@ -20,6 +20,13 @@ internal fun TalkSlotEditorState.historyTalkNumber(isSaving: Boolean): Int? =
 internal fun TalkSlotEditorState.directorySpeakerId(isSaving: Boolean): String? =
     slot.externalSpeakerId.takeUnless { isDirty || isSaving }
 
+/**
+ * Die offene Anfrage, zu der der Editor springen kann; `null` ohne Anfrage und solange Änderungen ungespeichert sind
+ * oder gespeichert werden.
+ */
+internal fun TalkSlotEditorState.openRequestId(isSaving: Boolean): String? =
+    slot.requestId.takeUnless { isDirty || isSaving }
+
 /** Der Zusatz einer Feldkarte samt Hinweis auf den Sprung; `null`, wenn beides fehlt. */
 internal fun withLinkHint(supporting: String?, linkHint: String?): String? =
     listOfNotNull(supporting, linkHint).joinToString("\n").ifEmpty { null }

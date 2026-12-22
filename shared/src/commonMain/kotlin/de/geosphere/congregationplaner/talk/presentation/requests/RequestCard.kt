@@ -34,6 +34,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
+import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.presentation.common.ContactMenuEntry
 import de.geosphere.congregationplaner.talk.presentation.common.SpeakerContactButton
 import de.geosphere.congregationplaner.theming.NightColors
@@ -45,6 +46,7 @@ import de.geosphere.congregationplaner.ui.icon.todayIcon
 import de.geosphere.congregationplaner.user.presentation.contact.speakerProfileIcon
 import de.geosphere.congregationplaner.user.presentation.contact.summarizeIcon
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 /** One open request: header icons, steps and the actions that move it forward. */
 @Composable
@@ -55,9 +57,10 @@ internal fun RequestCard(
     canEdit: Boolean,
     isSaving: Boolean,
     actions: SpeakerRequestsActions,
+    focused: Boolean = false,
 ) {
     // Own frame in the look of SelectableListCard: its intrinsic height clips the second line of wrapped actions.
-    val highlight = requestHighlight(open)
+    val highlight = requestHighlight(open, focused)
     val shape = RoundedCornerShape(8.dp)
     Box(
         Modifier.fillMaxWidth()
@@ -143,8 +146,10 @@ private fun RequestCardActions(open: OpenRequest, isSaving: Boolean, actions: Sp
         CardAction("Kontakt eintragen", summarizeIcon, !isSaving, primary == RequestAction.CONTACT) {
             actions.onContact(open)
         }
-        if (open.slot != null) {
+        val slot = open.slot
+        if (slot != null) {
             CardAction("Zugesagt", checkIcon, !isSaving, primary == RequestAction.ACCEPT) { actions.onAccept(open) }
+            CardAction("Zum Termin", todayIcon, enabled = true, isPrimary = false) { actions.onOpenSlot(slot.date) }
         } else {
             CardAction("Tag zuweisen", todayIcon, !isSaving, primary == RequestAction.ASSIGN) { actions.onAssign(open) }
         }
@@ -191,6 +196,16 @@ private fun RequestCardPreview() = PreviewThemeWrapper {
             canEdit = true,
             isSaving = false,
             actions = SpeakerRequestsActions(),
+        )
+        // After a jump from the schedule; a card with a date offers "Zum Termin".
+        RequestCard(
+            previewCardRequest.copy(slot = TalkSlot(LocalDate(2027, 1, 10), LocalTime(10, 0), requestId = "r1")),
+            emptyList(),
+            directorySpeakerId = null,
+            canEdit = true,
+            isSaving = false,
+            actions = SpeakerRequestsActions(),
+            focused = true,
         )
         // Helper view: no header icons and no actions.
         RequestCard(previewCardRequest, emptyList(), null, canEdit = false, isSaving = false, SpeakerRequestsActions())

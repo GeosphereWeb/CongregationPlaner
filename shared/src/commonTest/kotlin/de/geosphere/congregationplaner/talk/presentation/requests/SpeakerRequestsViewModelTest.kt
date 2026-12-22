@@ -45,7 +45,10 @@ import de.geosphere.congregationplaner.user.testing.testCongregation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalTime
@@ -153,6 +156,65 @@ class SpeakerRequestsViewModelTest {
         assertEquals(setOf("r1", "u1"), state.items.map { it.request.id }.toSet())
         assertTrue(state.canEdit)
         assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun `focusing a request shows all requests and highlights it`() = runTest {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.selectFilter(RequestFilter.CONTACT)
+
+        viewModel.focusRequest("u1")
+
+        assertEquals(RequestFilter.ALL, state.filter)
+        assertEquals("u1", state.focusedRequestId)
+        assertEquals(state.visibleItems.indexOfFirst { it.request.id == "u1" }, state.focusedIndex)
+    }
+
+    @Test
+    fun `the highlight ends after a few seconds`() = runTest {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.focusRequest("r1")
+        advanceTimeBy(SpeakerRequestsViewModel.FOCUS_MILLIS - 1)
+        runCurrent()
+        assertEquals("r1", state.focusedRequestId)
+
+        advanceTimeBy(2)
+        runCurrent()
+        assertNull(state.focusedRequestId)
+    }
+
+    @Test
+    fun `the highlight waits for the list and survives loading the user`() = runTest {
+        viewModel.focusRequest("r1")
+        advanceTimeBy(SpeakerRequestsViewModel.FOCUS_MILLIS * 2)
+        runCurrent()
+        assertEquals("r1", state.focusedRequestId)
+
+        viewModel.onCurrentUserChanged(planner)
+        assertEquals("r1", state.focusedRequestId)
+
+        advanceTimeBy(SpeakerRequestsViewModel.FOCUS_MILLIS + 1)
+        runCurrent()
+        assertNull(state.focusedRequestId)
+    }
+
+    @Test
+    fun `an error banner above the list moves the focused index down`() = runTest {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.focusRequest("r1")
+        val withoutBanner = assertNotNull(state.focusedIndex)
+
+        assertEquals(withoutBanner + 1, state.copy(errorMessage = "Fehler").focusedIndex)
+    }
+
+    @Test
+    fun `focusing a request that is gone highlights nothing visible`() = runTest {
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.focusRequest("gone")
+
+        assertNull(state.focusedIndex)
     }
 
     @Test

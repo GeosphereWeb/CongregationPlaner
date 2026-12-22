@@ -268,7 +268,13 @@ private fun CongregationSectionContent(
         CongregationSection.MIDWEEK_PLANNING ->
             Text("leben_und_dienst \n Schätze \n uns verbessern \n leben als christ", Modifier.padding(16.dp))
         CongregationSection.WEEKEND_TALKS ->
-            TalkScheduleRoute(currentUser, actions.onOpenTalkHistory, actions.onOpenExternalSpeaker, route.scheduleDate)
+            TalkScheduleRoute(
+                currentUser,
+                actions.onOpenTalkHistory,
+                actions.onOpenExternalSpeaker,
+                route.scheduleDate,
+                actions.onOpenRequest,
+            )
         CongregationSection.TALK_REQUESTS ->
             SpeakerRequestsRoute(
                 currentUser,
@@ -276,6 +282,7 @@ private fun CongregationSectionContent(
                 requestTarget,
                 actions.onConsumeRequestTarget,
                 actions.onOpenScheduleDate,
+                route.focusRequestId,
             )
         CongregationSection.CONGREGATION_TALKS -> CongregationTalksRoute(currentUser)
         CongregationSection.EXTERNAL_SPEAKERS -> ExternalDirectoryRoute(currentUser, route.directorySpeakerId)

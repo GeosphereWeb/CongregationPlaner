@@ -11,6 +11,7 @@ class GuardedNavigationActionsTest {
         onOpenGlobalSection = { done += "global" },
         onOpenTalkHistory = { done += "history" },
         onOpenExternalSpeaker = { done += "speaker" },
+        onOpenRequest = { done += "request" },
         onSignOut = { done += "signOut" },
         onBack = { done += "back" },
     )
@@ -25,10 +26,11 @@ class GuardedNavigationActionsTest {
         guarded.onOpenGlobalSection(null)
         guarded.onOpenTalkHistory(1)
         guarded.onOpenExternalSpeaker("s1")
+        guarded.onOpenRequest("r1")
         guarded.onSignOut()
         guarded.onBack()
 
-        assertEquals(7, asked)
+        assertEquals(8, asked)
         assertEquals(emptyList(), done)
     }
 

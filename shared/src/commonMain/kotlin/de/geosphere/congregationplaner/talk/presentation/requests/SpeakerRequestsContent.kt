@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.SnackbarDuration
@@ -102,13 +103,16 @@ private fun FilterRow(selected: RequestFilter, counts: Map<RequestFilter, Int>, 
 
 @Composable
 private fun RequestList(state: SpeakerRequestsUiState, actions: SpeakerRequestsActions) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.focusedIndex) { state.focusedIndex?.let { listState.animateScrollToItem(it) } }
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
+        state = listState,
         // Platz unter der letzten Anfrage, damit der FAB sie nicht verdeckt.
         contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FabClearance),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        state.errorMessage?.takeIf { state.dialog == null }?.let { message ->
+        state.errorMessage?.takeIf { state.showsErrorBanner }?.let { message ->
             item {
                 ErrorBanner(message, actions.onDismissError)
             }
@@ -126,7 +130,8 @@ private fun RequestList(state: SpeakerRequestsUiState, actions: SpeakerRequestsA
             val contact = requestContact(open, state.speakers, state.externalSpeakers).takeIf { state.canEdit }
             val entries = contactMenuEntries(contact, includeCalls = !HostPlatform.isDesktop)
             val directorySpeakerId = requestDirectorySpeakerId(open).takeIf { state.canEdit }
-            RequestCard(open, entries, directorySpeakerId, state.canEdit, state.isSaving, actions)
+            val focused = open.request.id == state.focusedRequestId
+            RequestCard(open, entries, directorySpeakerId, state.canEdit, state.isSaving, actions, focused)
         }
     }
 }

@@ -63,6 +63,7 @@ internal fun TalkSlotEditor(
     onOpenHistory: (Int) -> Unit,
     onOpenSpeaker: (String) -> Unit,
     onDelete: () -> Unit,
+    onOpenRequest: (String) -> Unit = {},
 ) {
     val slot = editor.slot
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -128,7 +129,7 @@ internal fun TalkSlotEditor(
             onRemove = { onSelectChairman(null) },
         )
 
-        RequestSwitch(slot, onRequestedChange)
+        RequestSwitch(slot, onRequestedChange, editor.openRequestId(isSaving), onOpenRequest)
 
         SwitchRow(
             label = "Informiert",

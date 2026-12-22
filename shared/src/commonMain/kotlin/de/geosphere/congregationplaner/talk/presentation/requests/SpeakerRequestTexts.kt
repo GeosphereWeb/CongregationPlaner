@@ -47,9 +47,10 @@ internal fun requestFromDraft(draft: TalkSlot, note: String, today: LocalDate): 
 
 /**
  * Card highlight: the reminder is due, the day has passed or, without a reminder of its own, the last contact is
- * [SpeakerRequest.FOLLOW_UP_DAYS] days ago.
+ * [SpeakerRequest.FOLLOW_UP_DAYS] days ago. A card the user jumped to ([focused]) shows as info instead.
  */
-internal fun requestHighlight(open: OpenRequest): CardHighlight {
+internal fun requestHighlight(open: OpenRequest, focused: Boolean = false): CardHighlight {
+    if (focused) return CardHighlight.Info
     val followUp = open.needsFollowUp && open.request.remindOn == null
     return if (open.reminderDue || open.datePassed || followUp) CardHighlight.Warning else CardHighlight.None
 }

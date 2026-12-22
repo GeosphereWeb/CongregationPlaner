@@ -39,6 +39,9 @@ data class AppNavigationUiState(
     /** Der Tag, zu dem die Planung am Wochenende springt (Sprung von der Startseite). */
     val scheduleDate: LocalDate? get() = congregationTop?.scheduleDate
 
+    /** Die Anfrage, die in „Anfragen“ hervorgehoben wird (Sprung aus der Planung). */
+    val focusRequestId: String? get() = congregationTop?.focusRequestId
+
     /** Auf Home liegt nichts mehr darunter; dort greift das System-Zurück. */
     val canGoBack: Boolean get() = backStack.size > 1
 }
@@ -48,7 +51,11 @@ data class AppNavigationUiState(
  * auf, damit Zurück dorthin führt, wo man herkam. Jeder Bereich steht höchstens einmal im Stapel.
  */
 @Inject
-class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel() {
+// One small open function per jump target keeps App.kt wiring and tests simple; splitting would only scatter them.
+@Suppress("TooManyFunctions")
+class AppNavigationViewModel(
+    private val access: NavigationAccess,
+) : ViewModel() {
     private val mutableState = MutableStateFlow(AppNavigationUiState())
     val uiState = mutableState.asStateFlow()
 
@@ -112,6 +119,12 @@ class AppNavigationViewModel(private val access: NavigationAccess) : ViewModel()
     /** Öffnet die Planung am Wochenende beim Termin am [date] (aus „Besondere Ereignisse“ der Startseite). */
     fun openScheduleDate(date: LocalDate) {
         val route = AppRoute.Congregation(CongregationSection.WEEKEND_TALKS, scheduleDate = date)
+        mutableState.update { it.jumpedTo(route) }
+    }
+
+    /** Öffnet „Anfragen“ bei der Anfrage [requestId] (aus einem angefragten Termin der Planung). */
+    fun openRequest(requestId: String) {
+        val route = AppRoute.Congregation(CongregationSection.TALK_REQUESTS, focusRequestId = requestId)
         mutableState.update { it.jumpedTo(route) }
     }
 
