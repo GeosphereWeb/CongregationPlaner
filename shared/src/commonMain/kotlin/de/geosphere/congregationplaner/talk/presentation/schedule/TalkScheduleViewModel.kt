@@ -48,6 +48,8 @@ class TalkScheduleViewModel(
                         slotContact(slot, state.speakers, state.externalSpeakers),
                         state.messageTemplates,
                         state.messageSender,
+                        state.congregation,
+                        today,
                     )
                 },
             )

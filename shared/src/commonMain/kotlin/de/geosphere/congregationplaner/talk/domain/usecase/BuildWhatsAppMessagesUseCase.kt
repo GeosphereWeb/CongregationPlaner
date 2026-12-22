@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.talk.domain.usecase
 
+import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.talk.domain.model.MessageSender
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerContact
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -8,6 +9,7 @@ import de.geosphere.congregationplaner.talk.domain.model.talkLabel
 import de.geosphere.congregationplaner.user.domain.model.MessagePlaceholder
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
 import dev.zacsweers.metro.Inject
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
 
@@ -16,20 +18,27 @@ private val WEEKDAYS = listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "F
 /**
  * Je Vorlage der WhatsApp-Link mit ausgefülltem Text, die Standardvorlage zuerst; leer, wenn sich der Redner nicht per
  * WhatsApp erreichen lässt. Unbekannte Platzhalter bleiben stehen, fehlende Werte (z. B. der Vorname eines frei
- * eingetragenen Redners) sind leer.
+ * eingetragenen Redners) sind leer. Vorlagen mit Kalender-Schalter bekommen den Termin als Datei dazu.
  */
 @Inject
-class BuildWhatsAppMessagesUseCase {
+class BuildWhatsAppMessagesUseCase(private val buildCalendarFile: BuildTalkCalendarFileUseCase) {
+    @Suppress("LongParameterList") // the slot, its people and the congregation all feed the message
     operator fun invoke(
         slot: TalkSlot,
         contact: SpeakerContact?,
         templates: List<MessageTemplate>,
         sender: MessageSender,
+        congregation: CongregationMetadata?,
+        stamp: LocalDate,
     ): List<WhatsAppMessage> {
-        if (contact?.whatsAppUri == null) return emptyList()
+        val phone = contact?.whatsAppNumber ?: return emptyList()
         val values = values(slot, sender)
+        val calendar by lazy { buildCalendarFile(slot, congregation, stamp) }
         return templates.mapNotNull { template ->
-            contact.whatsAppUri(fill(template.text, values))?.let { WhatsAppMessage(template.name, it) }
+            val text = fill(template.text, values)
+            contact.whatsAppUri(text)?.let { uri ->
+                WhatsAppMessage(template.name, uri, text, phone, calendar.takeIf { template.attachCalendar })
+            }
         }
     }
 

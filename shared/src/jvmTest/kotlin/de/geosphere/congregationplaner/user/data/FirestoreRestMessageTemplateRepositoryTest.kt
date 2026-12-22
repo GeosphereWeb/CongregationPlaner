@@ -25,11 +25,13 @@ class FirestoreRestMessageTemplateRepositoryTest {
             200,
             """{"name":"x/settings/messageTemplates","fields":{"templates":{"arrayValue":{"values":[
                 {"mapValue":{"fields":{"name":{"stringValue":"Kurz"},"text":{"stringValue":"Hallo {Vorname}"}}}},
+                {"mapValue":{"fields":{"name":{"stringValue":"Termin"},"text":{"stringValue":"Bis bald"},
+                    "attachCalendar":{"booleanValue":true}}}},
                 {"mapValue":{"fields":{"name":{"stringValue":"Ohne Text"}}}}]}}}}""",
         )
     }) { server, repository ->
         assertEquals(
-            listOf(MessageTemplate("Kurz", "Hallo {Vorname}")),
+            listOf(MessageTemplate("Kurz", "Hallo {Vorname}"), MessageTemplate("Termin", "Bis bald", true)),
             repository.observeTemplates(congregation, "u1").first(),
         )
         assertEquals(documentPath, server.requests.single().path)
@@ -44,13 +46,14 @@ class FirestoreRestMessageTemplateRepositoryTest {
     fun `saveTemplates replaces the document with the list`() = runWithServer({
         FakeResponse(200, "{}")
     }) { server, repository ->
-        repository.saveTemplates(congregation, "u1", listOf(MessageTemplate("Kurz", "Hallo"))).getOrThrow()
+        repository.saveTemplates(congregation, "u1", listOf(MessageTemplate("Kurz", "Hallo", true))).getOrThrow()
 
         val request = server.requests.single()
         assertEquals("PATCH", request.method)
         assertEquals(documentPath, request.path)
         assertTrue(""""name":{"stringValue":"Kurz"}""" in request.body)
         assertTrue(""""text":{"stringValue":"Hallo"}""" in request.body)
+        assertTrue(""""attachCalendar":{"booleanValue":true}""" in request.body)
     }
 
     @Test

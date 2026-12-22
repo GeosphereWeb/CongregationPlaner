@@ -122,7 +122,10 @@ class CongregationMetadataViewModel(
 
     fun updateEditor(congregation: CongregationMetadata) {
         if (!mutableUiState.value.permissions.canEditSelection) return
-        updateState { it.copy(editor = congregation, errorMessage = null) }
+        val limited = congregation.copy(
+            hallAddress = congregation.hallAddress.take(CongregationMetadata.MAX_HALL_ADDRESS_LENGTH),
+        )
+        updateState { it.copy(editor = limited, errorMessage = null) }
     }
 
     fun cancelEditing() {

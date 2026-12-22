@@ -12,13 +12,31 @@ class EditMessageTemplatesUseCaseTest {
     private val three = DEFAULT_MESSAGE_TEMPLATES
 
     @Test
-    fun `add appends a prefilled template until ten`() {
-        val ten = (4..10).fold(three) { list, _ -> edit(list, MessageTemplateEdit.Add) }
+    fun `add appends the given template until ten`() {
+        val ten = (4..10).fold(three) { list, _ -> edit(list, MessageTemplateEdit.Add(edit.newTemplate(list))) }
 
         assertEquals(10, ten.size)
         assertEquals(MessageTemplate("Vorlage 10", "Hallo {Vorname}, "), ten.last())
         assertFalse(edit.canAdd(ten))
-        assertEquals(ten, edit(ten, MessageTemplateEdit.Add))
+        assertEquals(ten, edit(ten, MessageTemplateEdit.Add(MessageTemplate("Elf", "Text"))))
+    }
+
+    @Test
+    fun `a new template is numbered and attaches no calendar`() {
+        assertEquals(MessageTemplate("Vorlage 4", "Hallo {Vorname}, ", attachCalendar = false), edit.newTemplate(three))
+    }
+
+    @Test
+    fun `changes keep the calendar switch`() {
+        val changed = edit(three, MessageTemplateEdit.Change(0, MessageTemplate("A", "B", attachCalendar = true)))
+
+        assertTrue(changed.first().attachCalendar)
+        assertTrue(edit.isValid(changed))
+    }
+
+    @Test
+    fun `only the reminder attaches the calendar by default`() {
+        assertEquals(listOf(false, true, false), DEFAULT_MESSAGE_TEMPLATES.map { it.attachCalendar })
     }
 
     @Test

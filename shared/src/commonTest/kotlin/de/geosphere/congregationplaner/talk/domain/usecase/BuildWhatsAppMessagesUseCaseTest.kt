@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.talk.domain.usecase
 
+import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.talk.domain.model.MessageSender
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerContact
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -10,10 +11,14 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BuildWhatsAppMessagesUseCaseTest {
-    private val build = BuildWhatsAppMessagesUseCase()
+    private val build = BuildWhatsAppMessagesUseCase(BuildTalkCalendarFileUseCase())
+    private val congregation = CongregationMetadata(id = "cong1", name = "Musterstadt", hallAddress = "Hauptstr. 1")
+    private val stamp = LocalDate(2026, 11, 1)
     private val slot = TalkSlot(
         LocalDate(2026, 11, 15),
         LocalTime(9, 5),
@@ -55,7 +60,7 @@ class BuildWhatsAppMessagesUseCaseTest {
     fun `messages follow the template order and carry the encoded text`() {
         val templates = listOf(MessageTemplate("Kurz", "Hallo {Vorname}!"), MessageTemplate("Dank", "Danke & tschüß"))
 
-        val messages = build(slot, contact, templates, sender)
+        val messages = build(slot, contact, templates, sender, congregation, stamp)
 
         assertEquals(listOf("Kurz", "Dank"), messages.map { it.name })
         assertEquals("https://wa.me/491701234567?text=Hallo%20Eva%21", messages[0].uri)
@@ -65,7 +70,36 @@ class BuildWhatsAppMessagesUseCaseTest {
     @Test
     fun `no messages without a mobile number`() {
         val landline = SpeakerContact(landlinePhone = "089 123456")
-        assertTrue(build(slot, landline, DEFAULT_MESSAGE_TEMPLATES, sender).isEmpty())
-        assertTrue(build(slot, null, DEFAULT_MESSAGE_TEMPLATES, sender).isEmpty())
+        assertTrue(build(slot, landline, DEFAULT_MESSAGE_TEMPLATES, sender, congregation, stamp).isEmpty())
+        assertTrue(build(slot, null, DEFAULT_MESSAGE_TEMPLATES, sender, congregation, stamp).isEmpty())
+    }
+
+    @Test
+    fun `the calendar is attached only to flagged templates`() {
+        val templates = listOf(MessageTemplate("Anfrage", "Hallo"), MessageTemplate("Termin", "Bis bald", true))
+
+        val messages = build(slot, contact, templates, sender, congregation, stamp)
+
+        assertNull(messages[0].calendar)
+        val calendar = assertNotNull(messages[1].calendar)
+        assertEquals("Vortrag-2026-11-15.ics", calendar.fileName)
+        assertTrue("SUMMARY:Öffentlicher Vortrag – Musterstadt" in calendar.content)
+        assertTrue("LOCATION:Hauptstr. 1" in calendar.content)
+    }
+
+    @Test
+    fun `messages carry the filled text and the phone number`() {
+        val message = build(slot, contact, listOf(MessageTemplate("Kurz", "Hallo {Vorname}!")), sender, null, stamp)
+            .single()
+
+        assertEquals("Hallo Eva!", message.text)
+        assertEquals("491701234567", message.phone)
+    }
+
+    @Test
+    fun `the calendar is attached without a congregation`() {
+        val message = build(slot, contact, listOf(MessageTemplate("Termin", "Hi", true)), sender, null, stamp).single()
+
+        assertTrue("SUMMARY:Öffentlicher Vortrag\r\n" in assertNotNull(message.calendar).content)
     }
 }

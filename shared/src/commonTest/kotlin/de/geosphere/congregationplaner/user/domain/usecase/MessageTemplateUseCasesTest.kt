@@ -49,6 +49,15 @@ class MessageTemplateUseCasesTest {
     }
 
     @Test
+    fun `saving keeps the calendar switch`() = runBlocking {
+        val repository = FakeMessageTemplateRepository()
+
+        val saved = SaveMessageTemplatesUseCase(repository)(member, listOf(MessageTemplate(" A ", " B ", true)))
+
+        assertEquals(listOf(MessageTemplate("A", "B", attachCalendar = true)), saved.getOrThrow())
+    }
+
+    @Test
     fun `saving trims and stores valid templates`() = runBlocking {
         val repository = FakeMessageTemplateRepository()
 

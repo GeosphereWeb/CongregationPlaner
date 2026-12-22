@@ -35,13 +35,13 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
-import de.geosphere.congregationplaner.ui.button.PrimaryButton
+import de.geosphere.congregationplaner.ui.form.SwitchRow
 import de.geosphere.congregationplaner.ui.icon.dragHandleIcon
 import de.geosphere.congregationplaner.ui.list.ReorderableColumn
+import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
-import de.geosphere.congregationplaner.ui.overlay.rememberUnsavedForm
 import de.geosphere.congregationplaner.user.di.OwnProfileGraph
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.DEFAULT_MESSAGE_TEMPLATES
@@ -59,16 +59,17 @@ internal fun MessageTemplatesSection(user: AppUser, modifier: Modifier = Modifie
     val viewModel = rememberScopedViewModel { createGraph<OwnProfileGraph>().messageTemplatesViewModel }
     LaunchedEffect(viewModel, user) { viewModel.onUserChanged(user) }
     val state by viewModel.uiState.collectAsState()
-    rememberUnsavedForm(state.isDirty)
     MessageTemplatesForm(
         state = state,
         actions = MessageTemplatesActions(
-            onChange = { index, template -> viewModel.edit(MessageTemplateEdit.Change(index, template)) },
-            onAdd = { viewModel.edit(MessageTemplateEdit.Add) },
+            onOpen = viewModel::openTemplate,
+            onAdd = viewModel::openNewTemplate,
+            onEditDraft = viewModel::editDraft,
+            onCloseDraft = viewModel::closeDraft,
+            onSaveDraft = viewModel::saveDraft,
             onRemove = { viewModel.edit(MessageTemplateEdit.Remove(it)) },
             onMakeDefault = { viewModel.edit(MessageTemplateEdit.MakeDefault(it)) },
             onMove = { from, to -> viewModel.edit(MessageTemplateEdit.Move(from, to)) },
-            onSave = viewModel::save,
         ),
         modifier = modifier,
         scrollState = scrollState,
@@ -76,16 +77,18 @@ internal fun MessageTemplatesSection(user: AppUser, modifier: Modifier = Modifie
 }
 
 /**
- * Callbacks der Vorlagen; [onChange], [onRemove] und [onMakeDefault] bekommen die Stelle in der Liste, [onMove] die
- * alte und die neue Stelle.
+ * Callbacks der Vorlagen; [onOpen], [onRemove] und [onMakeDefault] bekommen die Stelle in der Liste, [onMove] die
+ * alte und die neue Stelle. Alles außer [onEditDraft] und [onCloseDraft] speichert sofort.
  */
 internal data class MessageTemplatesActions(
-    val onChange: (Int, MessageTemplate) -> Unit = { _, _ -> },
+    val onOpen: (Int) -> Unit = {},
     val onAdd: () -> Unit = {},
+    val onEditDraft: (MessageTemplate) -> Unit = {},
+    val onCloseDraft: () -> Unit = {},
+    val onSaveDraft: () -> Unit = {},
     val onRemove: (Int) -> Unit = {},
     val onMakeDefault: (Int) -> Unit = {},
     val onMove: (Int, Int) -> Unit = { _, _ -> },
-    val onSave: () -> Unit = {},
 )
 
 @Composable
@@ -96,13 +99,11 @@ private fun MessageTemplatesForm(
     scrollState: ScrollState? = null,
 ) {
     val enabled = !state.isSaving
-    // Stelle der Vorlage, deren Seite offen ist; verschwindet die Stelle, ist die Seite zu.
-    var openIndex by remember { mutableStateOf<Int?>(null) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("WhatsApp-Vorlagen", style = MaterialTheme.typography.titleMedium)
         Text(
             "Beim Wischen eines Termins nach links öffnet WhatsApp mit der Standardvorlage; langes Drücken zeigt " +
-                "alle Vorlagen.",
+                "alle Vorlagen. Änderungen gelten sofort.",
             style = MaterialTheme.typography.bodySmall,
             color = NightColors.OnBackgroundMuted,
         )
@@ -119,33 +120,24 @@ private fun MessageTemplatesForm(
             )
         }
         ReorderableColumn(
-            count = state.form.size,
+            count = state.saved.size,
             onMove = actions.onMove,
             scrollState = scrollState,
             enabled = enabled,
         ) { index, handle, _ ->
-            TemplateRow(index, state.form[index], enabled, handle, onOpen = { openIndex = index })
+            TemplateRow(index, state.saved[index], enabled, handle, onOpen = { actions.onOpen(index) })
         }
         if (state.canAdd) TextButton(onClick = actions.onAdd) { Text("Vorlage hinzufügen") }
-        state.message?.let { message ->
+        // Errors of an open page show on the page itself.
+        state.message?.takeIf { state.draft == null }?.let { message ->
             Text(
                 message,
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (state.isError) MaterialTheme.colorScheme.error else NightColors.OnBackgroundMuted,
             )
         }
-        PrimaryButton(
-            text = if (state.isSaving) "Speichert …" else "Vorlagen speichern",
-            onClick = actions.onSave,
-            enabled = state.canSave,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
-    openIndex?.let { index ->
-        state.form.getOrNull(index)?.let { template ->
-            TemplatePage(index, template, enabled, state.canRemove, actions, onClose = { openIndex = null })
-        }
-    }
+    state.draft?.let { draft -> TemplatePage(draft, state, actions) }
 }
 
 /** Eine Vorlage als kompakte Zeile, damit beim Ziehen viele zu sehen sind; Antippen öffnet [TemplatePage]. */
@@ -184,66 +176,93 @@ private fun TemplateRow(index: Int, template: MessageTemplate, enabled: Boolean,
     }
 }
 
-/** Eine Vorlage bearbeiten; „Als Standard“ und „Entfernen“ schließen die Seite, weil sich die Stelle ändert. */
+/** Eine Vorlage bearbeiten; „Speichern“, „Als Standard“ und „Entfernen“ speichern sofort und schließen die Seite. */
 @Composable
-@Suppress("LongParameterList")
-private fun TemplatePage(
-    index: Int,
-    template: MessageTemplate,
-    enabled: Boolean,
-    canRemove: Boolean,
-    actions: MessageTemplatesActions,
-    onClose: () -> Unit,
-) {
-    // Mit Cursor, damit Platzhalter dort eingefügt werden; Änderungen von außen (Kürzen) werden übernommen.
-    var textValue by remember(index) { mutableStateOf(TextFieldValue(template.text, TextRange(template.text.length))) }
-    textValue = textValue.syncedWith(template.text)
+private fun TemplatePage(draft: TemplateDraft, state: MessageTemplatesUiState, actions: MessageTemplatesActions) {
+    val enabled = !state.isSaving
+    var confirmRemove by remember { mutableStateOf(false) }
     SidePage(
-        title = "Vorlage bearbeiten",
-        onDismiss = onClose,
+        title = if (draft.isNew) "Neue Vorlage" else "Vorlage bearbeiten",
+        onDismiss = actions.onCloseDraft,
         enabled = enabled,
+        errorMessage = state.message?.takeIf { state.isError },
+        hasUnsavedChanges = draft.isDirty,
         actions = {
-            if (canRemove) {
-                PageCancelButton(text = "Entfernen", enabled = enabled, onClick = {
-                    actions.onRemove(index)
-                    onClose()
-                })
+            val index = draft.index
+            if (index != null && state.canRemove) {
+                PageCancelButton(text = "Entfernen", enabled = enabled, onClick = { confirmRemove = true })
             }
             Spacer(Modifier.weight(1f))
-            if (index == 0) {
-                Text("Standard", color = NightColors.Mint)
-            } else {
-                PageConfirmButton("Als Standard", enabled = enabled, onClick = {
-                    actions.onMakeDefault(index)
-                    onClose()
-                })
+            if (index != null && draft.canMakeDefault) {
+                PageCancelButton(text = "Als Standard", enabled = enabled, onClick = { actions.onMakeDefault(index) })
             }
+            PageConfirmButton(
+                if (state.isSaving) "Speichert …" else "Speichern",
+                enabled = state.canSaveDraft,
+                onClick = actions.onSaveDraft,
+            )
         },
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProfileField(template.name, "Name", enabled, { actions.onChange(index, template.copy(name = it)) })
-            OutlinedTextField(
-                value = textValue,
-                onValueChange = {
-                    textValue = it
-                    actions.onChange(index, template.copy(text = it.text))
-                },
-                label = { Text("Text") },
-                enabled = enabled,
-                minLines = 6,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text("Platzhalter (antippen zum Einfügen)", style = MaterialTheme.typography.titleSmall)
-            MessagePlaceholder.entries.forEach { placeholder ->
-                Row(
-                    Modifier.fillMaxWidth().clickable(enabled = enabled) {
-                        textValue = textValue.withPlaceholder(placeholder.key)
-                        actions.onChange(index, template.copy(text = textValue.text))
-                    }.padding(vertical = 4.dp),
-                ) {
-                    Text(placeholder.key, color = NightColors.Mint, modifier = Modifier.width(PLACEHOLDER_KEY_WIDTH))
-                    Text(placeholder.description, color = NightColors.OnBackgroundMuted)
-                }
+        TemplateFields(draft, enabled, actions.onEditDraft)
+    }
+    val index = draft.index
+    if (confirmRemove && index != null) {
+        ConfirmBar(
+            title = "Vorlage entfernen?",
+            message = "„${draft.original.name}“ wird endgültig gelöscht.",
+            onConfirm = {
+                confirmRemove = false
+                actions.onRemove(index)
+            },
+            onDismiss = { confirmRemove = false },
+            confirmText = "Entfernen",
+            isDangerous = true,
+            enabled = enabled,
+        )
+    }
+}
+
+/** Name, Text mit Platzhaltern zum Einfügen und der Schalter für den Kalendertermin. */
+@Composable
+private fun TemplateFields(draft: TemplateDraft, enabled: Boolean, onEdit: (MessageTemplate) -> Unit) {
+    val template = draft.template
+    // Mit Cursor, damit Platzhalter dort eingefügt werden; Änderungen von außen (Kürzen) werden übernommen.
+    var textValue by remember(draft.index) {
+        mutableStateOf(TextFieldValue(template.text, TextRange(template.text.length)))
+    }
+    textValue = textValue.syncedWith(template.text)
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (draft.index == 0) Text("Standard", color = NightColors.Mint)
+        ProfileField(template.name, "Name", enabled, { onEdit(template.copy(name = it)) })
+        OutlinedTextField(
+            value = textValue,
+            onValueChange = {
+                textValue = it
+                onEdit(template.copy(text = it.text))
+            },
+            label = { Text("Text") },
+            enabled = enabled,
+            minLines = 6,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SwitchRow("Kalendertermin anhängen", template.attachCalendar, enabled) {
+            onEdit(template.copy(attachCalendar = it))
+        }
+        Text(
+            "Der Redner bekommt den Termin als Datei und übernimmt ihn mit einem Tipp in seinen Kalender.",
+            style = MaterialTheme.typography.bodySmall,
+            color = NightColors.OnBackgroundMuted,
+        )
+        Text("Platzhalter (antippen zum Einfügen)", style = MaterialTheme.typography.titleSmall)
+        MessagePlaceholder.entries.forEach { placeholder ->
+            Row(
+                Modifier.fillMaxWidth().clickable(enabled = enabled) {
+                    textValue = textValue.withPlaceholder(placeholder.key)
+                    onEdit(template.copy(text = textValue.text))
+                }.padding(vertical = 4.dp),
+            ) {
+                Text(placeholder.key, color = NightColors.Mint, modifier = Modifier.width(PLACEHOLDER_KEY_WIDTH))
+                Text(placeholder.description, color = NightColors.OnBackgroundMuted)
             }
         }
     }
@@ -252,10 +271,30 @@ private fun TemplatePage(
 /** Breite der Platzhalter-Spalte, damit die Erklärungen bündig untereinander stehen. */
 private val PLACEHOLDER_KEY_WIDTH = 150.dp
 
+private val previewSaved = DEFAULT_MESSAGE_TEMPLATES
+
 @ThemePreviews
 @Composable
-private fun TemplatePagePreview() = PreviewThemeWrapper {
-    TemplatePage(1, DEFAULT_MESSAGE_TEMPLATES[0], true, true, MessageTemplatesActions(), onClose = {})
+private fun TemplatePageChangedPreview() = PreviewThemeWrapper {
+    val changed = previewSaved[0].copy(text = "Hallo {Vorname}!", attachCalendar = true)
+    val draft = TemplateDraft(0, previewSaved[0], changed, isValid = true)
+    TemplatePage(draft, MessageTemplatesUiState(previewSaved, draft, true, true), MessageTemplatesActions())
+}
+
+@ThemePreviews
+@Composable
+private fun TemplatePageNewPreview() = PreviewThemeWrapper {
+    val template = MessageTemplate("Vorlage 4", "Hallo {Vorname}, ")
+    val draft = TemplateDraft(null, template, template, isValid = true)
+    TemplatePage(draft, MessageTemplatesUiState(previewSaved, draft, true, true), MessageTemplatesActions())
+}
+
+@ThemePreviews
+@Composable
+private fun TemplatePageErrorPreview() = PreviewThemeWrapper {
+    val draft = TemplateDraft(2, previewSaved[2], previewSaved[2].copy(name = "Danke"), isValid = true)
+    val state = MessageTemplatesUiState(previewSaved, draft, true, true, message = "offline", isError = true)
+    TemplatePage(draft, state, MessageTemplatesActions())
 }
 
 @ThemePreviews
@@ -263,26 +302,15 @@ private fun TemplatePagePreview() = PreviewThemeWrapper {
 private fun MessageTemplatesFormPreview() = PreviewThemeWrapper {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         MessageTemplatesForm(
-            state = MessageTemplatesUiState(
-                form = DEFAULT_MESSAGE_TEMPLATES.take(2),
-                saved = DEFAULT_MESSAGE_TEMPLATES,
-            ),
+            state = MessageTemplatesUiState(saved = previewSaved, canAddTemplate = true, canRemoveTemplate = true),
             actions = MessageTemplatesActions(),
         )
         MessageTemplatesForm(
-            state = MessageTemplatesUiState(
-                form = DEFAULT_MESSAGE_TEMPLATES.take(1),
-                saved = DEFAULT_MESSAGE_TEMPLATES.take(1),
-                message = "Gespeichert.",
-            ),
+            state = MessageTemplatesUiState(saved = previewSaved.take(1), message = "Gespeichert."),
             actions = MessageTemplatesActions(),
         )
         MessageTemplatesForm(
-            state = MessageTemplatesUiState(
-                form = DEFAULT_MESSAGE_TEMPLATES.take(2),
-                saved = DEFAULT_MESSAGE_TEMPLATES,
-                isSaving = true,
-            ),
+            state = MessageTemplatesUiState(saved = previewSaved, isSaving = true),
             actions = MessageTemplatesActions(),
         )
     }

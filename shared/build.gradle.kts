@@ -92,6 +92,8 @@ kotlin {
         androidMain.dependencies {
             // System file dialog for the Excel import and export (Activity Result API).
             implementation(libs.androidx.activity.compose)
+            // FileProvider for the calendar file shared with WhatsApp.
+            implementation(libs.androidx.core.ktx)
             implementation(libs.firebase.firestore)
             implementation("com.google.firebase:firebase-analytics-ktx:22.3.0")
             implementation("com.google.firebase:firebase-auth-ktx:23.1.0")

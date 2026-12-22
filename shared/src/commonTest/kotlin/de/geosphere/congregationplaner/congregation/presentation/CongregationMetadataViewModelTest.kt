@@ -95,6 +95,16 @@ class CongregationMetadataViewModelTest {
     }
 
     @Test
+    fun `hall address is cut to its maximum length`() {
+        val viewModel = createViewModel(admin)
+
+        viewModel.editCongregation(berlin)
+        viewModel.updateEditor(berlin.copy(hallAddress = "x".repeat(CongregationMetadata.MAX_HALL_ADDRESS_LENGTH + 5)))
+
+        assertEquals(CongregationMetadata.MAX_HALL_ADDRESS_LENGTH, viewModel.uiState.value.editor?.hallAddress?.length)
+    }
+
+    @Test
     fun `admin updates an existing congregation in place`() {
         val viewModel = createViewModel(admin)
 

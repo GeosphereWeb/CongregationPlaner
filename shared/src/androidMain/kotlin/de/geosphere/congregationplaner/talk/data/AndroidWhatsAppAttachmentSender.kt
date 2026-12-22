@@ -1,0 +1,58 @@
+package de.geosphere.congregationplaner.talk.data
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import androidx.core.content.FileProvider
+import de.geosphere.congregationplaner.auth.data.FirebaseAndroidContextHolder
+import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
+import java.io.File
+
+actual fun createWhatsAppAttachmentSender(): WhatsAppAttachmentSender = AndroidWhatsAppAttachmentSender
+
+/** WhatsApp, dann WhatsApp Business. */
+internal val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
+
+private const val CALENDAR_MIME = "text/calendar"
+private const val CALENDAR_CACHE_DIRECTORY = "calendar"
+
+/**
+ * Teilt Text und Kalenderdatei mit WhatsApp. Zuerst direkt in den Chat des Redners über das inoffizielle Extra `jid`
+ * (WhatsApp, dann WhatsApp Business); ist keins installiert, öffnet der Teilen-Dialog des Systems (ADR-0052). Ob
+ * WhatsApp `jid` still übergeht, lässt sich nicht erkennen.
+ */
+internal object AndroidWhatsAppAttachmentSender : WhatsAppAttachmentSender {
+    override fun send(message: WhatsAppMessage): SendOutcome {
+        val activity = FirebaseAndroidContextHolder.activity ?: return SendOutcome.OPEN_LINK
+        val calendar = message.calendar ?: return SendOutcome.OPEN_LINK
+        return runCatching {
+            val directory = File(activity.cacheDir, CALENDAR_CACHE_DIRECTORY).apply { mkdirs() }
+            val file = File(directory, calendar.fileName).apply { writeText(calendar.content, Charsets.UTF_8) }
+            val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
+            val share = Intent(Intent.ACTION_SEND).apply {
+                type = CALENDAR_MIME
+                putExtra(Intent.EXTRA_TEXT, message.text)
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val direct = launchFirst(WHATSAPP_PACKAGES) { pkg ->
+                activity.tryStart(Intent(share).setPackage(pkg).putExtra("jid", whatsAppJid(message.phone)))
+            }
+            if (!direct) activity.startActivity(Intent.createChooser(share, null))
+            SendOutcome.SENT
+        }.getOrDefault(SendOutcome.OPEN_LINK)
+    }
+
+    private fun Activity.tryStart(intent: Intent): Boolean = try {
+        startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
+}
+
+/** Die Chat-Adresse, die WhatsApp im Extra `jid` erwartet. */
+internal fun whatsAppJid(phone: String): String = "$phone@s.whatsapp.net"
+
+/** Startet das erste Paket, das sich starten lässt; `false`, wenn keins klappt. */
+internal fun launchFirst(packages: List<String>, tryStart: (String) -> Boolean): Boolean = packages.any(tryStart)

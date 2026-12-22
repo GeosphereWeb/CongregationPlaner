@@ -5,7 +5,9 @@ import com.google.gson.JsonObject
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
 import de.geosphere.congregationplaner.firestore.DesktopLiveSource
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
+import de.geosphere.congregationplaner.firestore.booleanField
 import de.geosphere.congregationplaner.firestore.desktopLiveSource
+import de.geosphere.congregationplaner.firestore.firestoreBoolean
 import de.geosphere.congregationplaner.firestore.firestoreFields
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.observeDocument
@@ -43,6 +45,7 @@ internal class FirestoreRestMessageTemplateRepository(
                 val fields = JsonObject().apply {
                     add("name", firestoreString(template.name))
                     add("text", firestoreString(template.text))
+                    add("attachCalendar", firestoreBoolean(template.attachCalendar))
                 }
                 add(JsonObject().apply { add("mapValue", JsonObject().apply { add("fields", fields) }) })
             }
@@ -66,6 +69,7 @@ private fun JsonObject.templates(): List<MessageTemplate> = get("templates")?.ta
         val fields = value.asJsonObject.getAsJsonObject("mapValue")?.getAsJsonObject("fields")
         val name = fields?.optionalStringField("name")
         val text = fields?.optionalStringField("text")
-        if (name != null && text != null) MessageTemplate(name, text) else null
+        val attachCalendar = fields?.booleanField("attachCalendar") ?: false
+        if (name != null && text != null) MessageTemplate(name, text, attachCalendar) else null
     }
     .orEmpty()

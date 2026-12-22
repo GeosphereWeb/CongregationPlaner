@@ -78,7 +78,7 @@ const memberDoc = (email, roles, extra = {}) => fields(memberFields(email, roles
 // Alle Zeitfelder einer Versammlung; die Rules verlangen sie vollständig.
 const fullMeeting = {
   midweek_meeting_time: '19:00', midweek_meeting_weekday: 3, weekend_meeting_time: '17:30', weekend_meeting_weekday: 7,
-  yearly_meeting_times: [], event_horizon: '3M',
+  yearly_meeting_times: [], event_horizon: '3M', hall_address: '',
 };
 
 // ---------- Nutzer und Daten (Seeding mit dem Owner-Token umgeht die Rules) ----------
@@ -362,6 +362,14 @@ await expect('Versammlungsadmin setzt Zeitraum 0 Tage', horizon('0D'), false);
 await expect('Versammlungsadmin setzt Zeitraum ohne Einheit', horizon('3'), false);
 await expect('Versammlungsadmin löscht den Zeitraum', api('PATCH', `${CONG}${mask('event_horizon')}`, { fields: {} }, congAdmin.token), false);
 await expect('Global Admin setzt den Zeitraum', api('PATCH', `${CONG}${mask('event_horizon')}`, { fields: { event_horizon: { stringValue: '1M' } } }, admin.token), false);
+const hallAddress = (value, token = congAdmin.token) => api('PATCH', `${CONG}${mask('hall_address')}`, { fields: { hall_address: value } }, token);
+await expect('Versammlungsadmin speichert die Saaladresse', hallAddress({ stringValue: 'Hauptstr. 1, 12345 Berlin' }), true);
+await expect('Versammlungsadmin speichert eine Saaladresse mit 200 Zeichen', hallAddress({ stringValue: 'x'.repeat(200) }), true);
+await expect('Saaladresse mit 201 Zeichen', hallAddress({ stringValue: 'x'.repeat(201) }), false);
+await expect('Saaladresse keine Zeichenkette', hallAddress({ integerValue: '1' }), false);
+await expect('Versammlungsadmin löscht die Saaladresse', api('PATCH', `${CONG}${mask('hall_address')}`, { fields: {} }, congAdmin.token), false);
+await expect('Globaler Admin ändert die Saaladresse', hallAddress({ stringValue: 'Nebenstr. 2' }, admin.token), false);
+await expect('Planer ändert die Saaladresse', hallAddress({ stringValue: 'Nebenstr. 2' }, planner.token), false);
 await expect('Versammlungsadmin ändert fremdes Feld der eigenen Versammlung', api('PATCH', `${CONG}${mask('secret')}`, { fields: { secret: { stringValue: 'x' } } }, congAdmin.token), false);
 await expect('Versammlungsadmin ändert Zeiten einer fremden Versammlung', api('PATCH', `${OTHER_CONG}${mask('midweek_meeting_time')}`, time('18:30'), congAdmin.token), false);
 await expect('Versammlungsadmin löscht die eigene Versammlung', api('DELETE', CONG, undefined, congAdmin.token), false);
@@ -426,6 +434,8 @@ await expect('Mitglied speichert keine Vorlage', putTemplates(plain.uid, [], pla
 await expect('Vorlage ohne Text', putTemplates(plain.uid, [{ name: 'Anfrage', text: '' }], plain.token), false);
 await expect('Vorlage mit zu langem Namen', putTemplates(plain.uid, [{ name: 'x'.repeat(41), text: 'T' }], plain.token), false);
 await expect('Vorlage mit zu langem Text', putTemplates(plain.uid, [{ name: 'A', text: 'x'.repeat(1001) }], plain.token), false);
+await expect('Vorlage mit Kalendertermin', putTemplates(plain.uid, [{ name: 'Erinnerung', text: 'Hallo', attachCalendar: true }, { name: 'Dank', text: 'Danke', attachCalendar: false }], plain.token), true);
+await expect('Kalendertermin keine Wahrheitsangabe', putTemplates(plain.uid, [{ name: 'A', text: 'T', attachCalendar: 'ja' }], plain.token), false);
 await expect('Vorlage mit Zusatzfeld', putTemplates(plain.uid, [{ name: 'A', text: 'T', isDefault: true }], plain.token), false);
 await expect('Vorlagen-Dokument mit Zusatzfeld', api('PATCH', templatesPath(plain.uid), fields({ templates: [{ name: 'A', text: 'T' }], extra: 1 }), plain.token), false);
 await expect('Anderes Einstellungs-Dokument', putTemplates(plain.uid, [{ name: 'A', text: 'T' }], plain.token, 'other'), false);
@@ -657,6 +667,13 @@ const createBatch = (circuit, congId, name, key, user, email, memberExtra = {}, 
 
 await expect('Neue Versammlung mit Namensdokument und Admin-Mitglied', commit(createBatch(CIRCUIT, 'GRAFING', 'Grafing Süd', 'grafing süd', creator, 'creator@test.de'), creator.token), true);
 await expect('Der Ersteller ist danach freigegebener Admin', api('GET', `${CIRCUIT}/congregation/GRAFING/members/${creator.uid}`, undefined, creator.token), true);
+const { hall_address: _hall, ...meetingWithoutHall } = fullMeeting;
+await expect('Neue Versammlung ohne Saaladresse', commit([
+  setDoc(`${CIRCUIT}/congregation/NOHALL`, { name: 'Ohne Saal', createdBy: intruder.uid, ...meetingWithoutHall }),
+  setDoc(`${CIRCUIT}/uniqueCongregationNames/ohne saal`, { congregationId: 'NOHALL' }),
+  setDoc(`${CIRCUIT}/congregation/NOHALL/members/${intruder.uid}`, adminMember(intruder, 'intruder@test.de')),
+], intruder.token), false);
+await expect('Neue Versammlung mit Saaladresse als Zahl', commit(createBatch(CIRCUIT, 'HALLNUM', 'Saal Zahl', 'saal zahl', intruder, 'intruder@test.de', {}, { hall_address: 7 }), intruder.token), false);
 await expect('Neue Versammlung ohne bestätigte E-Mail-Adresse', commit(createBatch(CIRCUIT, 'UNV', 'Unbestätigt', 'unbestätigt', unverified, 'unverified@test.de'), unverified.token), false);
 await expect('Gleicher Name im selben Kreis (Groß-/Kleinschreibung egal)', commit(createBatch(CIRCUIT, 'DUP', 'GRAFING Süd', 'grafing süd', intruder, 'intruder@test.de'), intruder.token), false);
 await expect('Gleicher Name in einem anderen Kreis', commit(createBatch(CIRCUIT_2, 'GRAFING2', 'Grafing Süd', 'grafing süd', intruder, 'intruder@test.de'), intruder.token), true);

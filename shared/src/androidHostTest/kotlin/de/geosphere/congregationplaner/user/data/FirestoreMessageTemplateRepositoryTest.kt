@@ -44,6 +44,7 @@ class FirestoreMessageTemplateRepositoryTest {
             every { exists() } returns true
             every { this@mockk.get("templates") } returns listOf(
                 mapOf("name" to "Kurz", "text" to "Hallo {Vorname}"),
+                mapOf("name" to "Termin", "text" to "Bis bald", "attachCalendar" to true),
                 mapOf("name" to "Ohne Text"),
                 "kein Eintrag",
             )
@@ -51,7 +52,7 @@ class FirestoreMessageTemplateRepositoryTest {
         emitSnapshot(snapshot, null)
 
         assertEquals(
-            listOf(MessageTemplate("Kurz", "Hallo {Vorname}")),
+            listOf(MessageTemplate("Kurz", "Hallo {Vorname}"), MessageTemplate("Termin", "Bis bald", true)),
             repository.observeTemplates(congregation, "u1").first(),
         )
         verify { registration.remove() }
@@ -72,9 +73,13 @@ class FirestoreMessageTemplateRepositoryTest {
     fun `saveTemplates stores the list and reports failures`(): Unit = withMockedLog {
         every { document.set(any()) } returns successTask<Void?>(null)
         runBlocking {
-            repository.saveTemplates(congregation, "u1", listOf(MessageTemplate("Kurz", "Hallo"))).getOrThrow()
+            repository.saveTemplates(congregation, "u1", listOf(MessageTemplate("Kurz", "Hallo", true))).getOrThrow()
         }
-        verify { document.set(mapOf("templates" to listOf(mapOf("name" to "Kurz", "text" to "Hallo")))) }
+        verify {
+            document.set(
+                mapOf("templates" to listOf(mapOf("name" to "Kurz", "text" to "Hallo", "attachCalendar" to true))),
+            )
+        }
 
         val error = IllegalStateException("permission-denied")
         every { document.set(any()) } returns failedTask(error)

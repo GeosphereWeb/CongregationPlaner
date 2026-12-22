@@ -111,6 +111,7 @@ private fun toDomain(document: DocumentSnapshot): CongregationMetadata = Congreg
     yearlyMeetingTimes = (document.get("yearly_meeting_times") as? List<*>).orEmpty()
         .map { it as? String }.decodeYearlyMeetingTimes(),
     eventHorizon = EventHorizon.decode(document.getString(EVENT_HORIZON_FIELD)),
+    hallAddress = document.getString(HALL_ADDRESS_FIELD).orEmpty(),
 )
 
 private fun weekdayMessage(name: String) = "Firestore field '$name' must be an integer from 1 (Monday) to 7 (Sunday)."
@@ -143,4 +144,5 @@ private fun CongregationMetadata.toFirestoreFields(): Map<String, Any> = mapOf(
     "weekend_meeting_weekday" to weekendMeetingWeekday,
     "yearly_meeting_times" to yearlyMeetingTimes.encodeYearlyMeetingTimes(),
     EVENT_HORIZON_FIELD to eventHorizon.encode(),
+    HALL_ADDRESS_FIELD to hallAddress,
 )

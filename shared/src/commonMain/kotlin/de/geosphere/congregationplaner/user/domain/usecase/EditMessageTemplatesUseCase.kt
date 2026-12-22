@@ -6,7 +6,7 @@ import dev.zacsweers.metro.Inject
 
 /** Eine Änderung an der Liste der eigenen WhatsApp-Vorlagen; [index] ist die Stelle in der Liste. */
 sealed interface MessageTemplateEdit {
-    data object Add : MessageTemplateEdit
+    data class Add(val template: MessageTemplate) : MessageTemplateEdit
 
     data class Change(val index: Int, val template: MessageTemplate) : MessageTemplateEdit
 
@@ -27,7 +27,7 @@ sealed interface MessageTemplateEdit {
 class EditMessageTemplatesUseCase {
     operator fun invoke(templates: List<MessageTemplate>, edit: MessageTemplateEdit): List<MessageTemplate> =
         when (edit) {
-            MessageTemplateEdit.Add -> if (canAdd(templates)) templates + newTemplate(templates.size + 1) else templates
+            is MessageTemplateEdit.Add -> if (canAdd(templates)) templates + edit.template.withinLimits() else templates
             is MessageTemplateEdit.Change ->
                 templates.mapIndexed { i, current -> if (i == edit.index) edit.template.withinLimits() else current }
             is MessageTemplateEdit.Remove ->
@@ -49,10 +49,12 @@ class EditMessageTemplatesUseCase {
 
     /** Lassen sich die Vorlagen so speichern (siehe [SaveMessageTemplatesUseCase])? */
     fun isValid(templates: List<MessageTemplate>): Boolean =
-        templates.map { MessageTemplate(it.name.trim(), it.text.trim()) }.isValidTemplateList()
+        templates.map { it.copy(name = it.name.trim(), text = it.text.trim()) }.isValidTemplateList()
 
-    private fun newTemplate(number: Int) = MessageTemplate("Vorlage $number", "Hallo {Vorname}, ")
+    /** Die vorbelegte Vorlage, die „Vorlage hinzufügen“ öffnet; nummeriert nach den vorhandenen. */
+    fun newTemplate(templates: List<MessageTemplate>): MessageTemplate =
+        MessageTemplate("Vorlage ${templates.size + 1}", "Hallo {Vorname}, ")
 
     private fun MessageTemplate.withinLimits() =
-        MessageTemplate(name.take(MessageTemplate.MAX_NAME_LENGTH), text.take(MessageTemplate.MAX_TEXT_LENGTH))
+        copy(name = name.take(MessageTemplate.MAX_NAME_LENGTH), text = text.take(MessageTemplate.MAX_TEXT_LENGTH))
 }

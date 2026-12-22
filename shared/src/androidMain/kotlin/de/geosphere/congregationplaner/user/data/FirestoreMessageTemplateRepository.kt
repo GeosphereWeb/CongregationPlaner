@@ -37,7 +37,11 @@ internal class FirestoreMessageTemplateRepository(private val firestore: Firebas
         uid: String,
         templates: List<MessageTemplate>,
     ): Result<Unit> = runFirestoreWrite("save message templates") {
-        val fields = mapOf("templates" to templates.map { mapOf("name" to it.name, "text" to it.text) })
+        val fields = mapOf(
+            "templates" to templates.map {
+                mapOf("name" to it.name, "text" to it.text, "attachCalendar" to it.attachCalendar)
+            },
+        )
         document(congregation, uid).set(fields).awaitResult()
         Unit
     }
@@ -52,5 +56,6 @@ private fun DocumentSnapshot.toTemplates(): List<MessageTemplate> = (get("templa
     .mapNotNull { template ->
         val name = template["name"] as? String
         val text = template["text"] as? String
-        if (name != null && text != null) MessageTemplate(name, text) else null
+        val attachCalendar = template["attachCalendar"] as? Boolean ?: false
+        if (name != null && text != null) MessageTemplate(name, text, attachCalendar) else null
     }

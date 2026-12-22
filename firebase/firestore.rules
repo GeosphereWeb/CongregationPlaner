@@ -24,7 +24,8 @@ rules_version = '2';
 //             congregation/{congId}    - name: string, createdBy: uid, midweek_meeting_time / weekend_meeting_time
 //               ('HH:mm'), midweek_meeting_weekday / weekend_meeting_weekday (1 Monday .. 7 Sunday),
 //               yearly_meeting_times (list, <= 100 entries), event_horizon (how far home shows the weeks with a week
-//               event: '<1..365>D' or '<1..24>M', ADR-0037); all of them are required. A congregation is only created
+//               event: '<1..365>D' or '<1..24>M', ADR-0037), hall_address (Kingdom Hall address for the calendar
+//               invitation, string <= 200, may be empty); all of them are required. A congregation is only created
 //               in an existing circuit.
 //             uniqueCongregationNames/{key}    - congregationId: string; one per congregation name of the circuit
 //               (key = name trimmed, lower case, blanks collapsed); makes the name unique within the circuit
@@ -220,16 +221,19 @@ service cloud.firestore {
         isMeetingTime(data.weekend_meeting_time) && isMeetingWeekday(data.weekend_meeting_weekday) &&
         data.yearly_meeting_times is list && data.yearly_meeting_times.size() <= 100 &&
         data.event_horizon is string &&
-        data.event_horizon.matches('^(([1-9]|[1-9][0-9]|[12][0-9][0-9]|3[0-5][0-9]|36[0-5])D|([1-9]|1[0-9]|2[0-4])M)$');
+        data.event_horizon.matches('^(([1-9]|[1-9][0-9]|[12][0-9][0-9]|3[0-5][0-9]|36[0-5])D|([1-9]|1[0-9]|2[0-4])M)$') &&
+        data.hall_address is string && data.hall_address.size() <= 200;
     }
 
     // A new congregation carries its creator and comes together with the name document of its circuit, so that a
     // name is taken at most once per circuit.
     function isValidNewCongregation(regionId, subregionId, branchId, countryId, circuitId, congId, data) {
       return data.keys().hasOnly(['name', 'createdBy', 'midweek_meeting_time', 'midweek_meeting_weekday',
-          'weekend_meeting_time', 'weekend_meeting_weekday', 'yearly_meeting_times', 'event_horizon']) &&
+          'weekend_meeting_time', 'weekend_meeting_weekday', 'yearly_meeting_times', 'event_horizon',
+          'hall_address']) &&
         data.keys().hasAll(['name', 'createdBy', 'midweek_meeting_time', 'midweek_meeting_weekday',
-          'weekend_meeting_time', 'weekend_meeting_weekday', 'yearly_meeting_times', 'event_horizon']) &&
+          'weekend_meeting_time', 'weekend_meeting_weekday', 'yearly_meeting_times', 'event_horizon',
+          'hall_address']) &&
         data.createdBy == request.auth.uid &&
         isValidMeetingTimes(data) &&
         isValidCongregationName(data.name) &&
@@ -773,9 +777,10 @@ service cloud.firestore {
     function isValidMessageTemplate(template) {
       let name = template.get('name', null);
       let text = template.get('text', null);
-      return template.keys().hasOnly(['name', 'text']) &&
+      return template.keys().hasOnly(['name', 'text', 'attachCalendar']) &&
         name is string && name.size() >= 1 && name.size() <= 40 &&
-        text is string && text.size() >= 1 && text.size() <= 1000;
+        text is string && text.size() >= 1 && text.size() <= 1000 &&
+        template.get('attachCalendar', false) is bool;
     }
 
     function roleFields() {
@@ -1008,7 +1013,8 @@ service cloud.firestore {
                   isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
                   request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                     'name', 'midweek_meeting_time', 'midweek_meeting_weekday',
-                    'weekend_meeting_time', 'weekend_meeting_weekday', 'yearly_meeting_times', 'event_horizon']) &&
+                    'weekend_meeting_time', 'weekend_meeting_weekday', 'yearly_meeting_times', 'event_horizon',
+          'hall_address']) &&
                   isValidMeetingTimes(request.resource.data)
                 )));
 
@@ -1052,7 +1058,8 @@ service cloud.firestore {
                   ));
 
                   // Personal settings of the member, only for the member: `messageTemplates` holds the WhatsApp
-                  // texts {templates: list (1..10) of {name (1..40), text (1..1000)}}; the first one is the default.
+                  // texts {templates: list (1..10) of {name (1..40), text (1..1000), attachCalendar (bool, optional:
+                  // send a calendar file with the message)}}; the first one is the default.
                   match /settings/{settingId} {
                     allow read, delete: if isAuthenticated() && request.auth.uid == uid;
                     allow create, update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isAuthenticated() && request.auth.uid == uid &&

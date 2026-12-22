@@ -14,6 +14,7 @@ expect fun createCongregationMetadataRepository(): CongregationMetadataRepositor
 
 /** Firestore-Feld des Zeitraums der Startseite (ADR-0037). */
 internal const val EVENT_HORIZON_FIELD = "event_horizon"
+internal const val HALL_ADDRESS_FIELD = "hall_address"
 
 /** Die Namensdokumente der Versammlungen unter dem Kreis [circuitIds] (siehe `CongregationName`). */
 internal fun uniqueCongregationNamesCollectionPath(circuitIds: List<String>): String =

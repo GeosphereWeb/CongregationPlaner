@@ -35,7 +35,7 @@ class ObserveMessageTemplatesUseCase(private val repository: MessageTemplateRepo
 class SaveMessageTemplatesUseCase(private val repository: MessageTemplateRepository) {
     suspend operator fun invoke(user: AppUser, templates: List<MessageTemplate>): Result<List<MessageTemplate>> {
         val congregation = user.congregation
-        val cleaned = templates.map { MessageTemplate(it.name.trim(), it.text.trim()) }
+        val cleaned = templates.map { it.copy(name = it.name.trim(), text = it.text.trim()) }
         return when {
             !user.canKeepMessageTemplates || congregation == null ->
                 Result.failure(MessageTemplateException.NotAllowed())

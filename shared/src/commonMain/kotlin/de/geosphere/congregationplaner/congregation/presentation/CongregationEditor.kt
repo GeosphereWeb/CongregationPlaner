@@ -54,11 +54,14 @@ internal fun CongregationEditor(
 @ThemePreviews
 @Composable
 private fun CongregationEditorPreview() = PreviewThemeWrapper {
-    CongregationEditor(
-        congregation = previewCongregations.first(),
-        canEditMeetingTimes = true,
-        onChange = {},
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        CongregationEditor(
+            congregation = previewCongregations.first().copy(hallAddress = "Hauptstr. 1, 12345 Musterstadt"),
+            canEditMeetingTimes = true,
+            onChange = {},
+        )
+        CongregationEditor(congregation = previewCongregations.first(), canEditMeetingTimes = true, onChange = {})
+    }
 }
 
 @Composable
@@ -90,5 +93,13 @@ private fun MeetingTimesFields(congregation: CongregationMetadata, onChange: (Co
         )
         YearlyMeetingTimesEditor(congregation, onChange)
         EventHorizonInput(congregation.eventHorizon) { onChange(congregation.copy(eventHorizon = it)) }
+        OutlinedTextField(
+            value = congregation.hallAddress,
+            onValueChange = { onChange(congregation.copy(hallAddress = it)) },
+            label = { Text("Adresse des Königreichssaals") },
+            supportingText = { Text("Steht als Ort im Kalendertermin für Redner, z. B. für die Navigation.") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
     }
 }
