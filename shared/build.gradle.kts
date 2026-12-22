@@ -14,13 +14,37 @@ plugins {
     alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.aboutlibraries)
     id("dev.zacsweers.metro") version "1.2.1"
 }
 
 apply(from = "${rootProject.projectDir}/gradle/kover.gradle.kts")
 
+// Library list with licenses for "Verwendete Bibliotheken", generated on every build (not checked in).
+val libraryDefinitionsDir = layout.buildDirectory.dir("generated/libraryDefinitions")
+
+aboutLibraries {
+    collect {
+        // Missing license texts (e.g. the Go license of re2j) are added in shared/aboutlibraries/licenses.
+        configPath.set(file("aboutlibraries"))
+        // Only what ships in the Android and desktop apps, not test or iOS dependencies.
+        filterVariants.addAll("android", "jvm")
+    }
+    export {
+        outputFile.set(libraryDefinitionsDir.map { it.file("files/aboutlibraries.json") })
+        excludeFields.addAll("developers", "funding")
+    }
+}
+
 compose.resources {
     publicResClass = true
+    // commonMain keeps its own resources; the shipped targets get the generated list as their resource directory.
+    customDirectory(sourceSetName = "androidMain", directoryProvider = libraryDefinitionsDir)
+    customDirectory(sourceSetName = "jvmMain", directoryProvider = libraryDefinitionsDir)
+}
+// The custom resource directories are the plugin's output, so their resource tasks must run the export first.
+tasks.matching { it.name.endsWith("ForAndroidMain") || it.name.endsWith("ForJvmMain") }.configureEach {
+    dependsOn("exportLibraryDefinitions")
 }
 
 val releaseNotesInputs: ReleaseNotesTask.() -> Unit = {
@@ -90,6 +114,8 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
+            // Also used by androidApp; declared here so the library list of "Verwendete Bibliotheken" includes it.
+            implementation(libs.androidx.work.runtime)
             // System file dialog for the Excel import and export (Activity Result API).
             implementation(libs.androidx.activity.compose)
             // FileProvider for the calendar file shared with WhatsApp.
@@ -103,6 +129,9 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
         }
         jvmMain.dependencies {
+            // Also used by desktopApp; declared here so the library list of "Verwendete Bibliotheken" includes them.
+            implementation(compose.desktop.currentOs)
+            implementation(libs.kotlinx.coroutinesSwing)
             implementation(libs.gson)
             implementation(libs.firebase.java.sdk)
         }
@@ -111,6 +140,7 @@ kotlin {
         }
         commonMain.dependencies {
             implementation(projects.theming)
+            implementation(libs.aboutlibraries.compose.m3)
             implementation(projects.uilib)
             implementation(libs.kotlinx.coroutinesCore)
             implementation(libs.compose.runtime)

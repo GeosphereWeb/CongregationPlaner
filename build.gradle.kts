@@ -1,6 +1,7 @@
 plugins {
     // this is necessary to avoid the plugins to be loaded multiple times
     // in each subproject's classloader
+    alias(libs.plugins.aboutlibraries) apply false
     alias(libs.plugins.androidApplication) apply false
     alias(libs.plugins.androidMultiplatformLibrary) apply false
     alias(libs.plugins.composeMultiplatform) apply false
@@ -149,6 +150,8 @@ val sonarExclusions = listOf(
     // Reine Compose-Bausteine der Skala „wie lange her“ (Streifen, Chip, Kachel, Schloss, Legende); Farben und Texte
     // sind in RecencyColorsTest, RecencyBadgeTest und TalkHistoryTextsTest getestet
     "**/RecencyDecorations.kt",
+    // Seite „Verwendete Bibliotheken“ (reine Compose-Anzeige); das Laden der Liste prüft LibraryDefinitionsTest
+    "**/OpenSourceLicenses.kt",
     // Exclude theming and ui modules from coverage
     "theming/**",
     "ui/**"

@@ -11,6 +11,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
@@ -27,8 +30,10 @@ import dev.zacsweers.metro.createGraph
 fun ReleaseVersionSection(modifier: Modifier = Modifier) {
     val viewModel = rememberScopedViewModel { createGraph<ReleaseGraph>().releaseNotesViewModel }
     val state by viewModel.state.collectAsState()
-    VersionInfo(state.versionLabel, viewModel::openHistory, modifier)
+    var showLibraries by remember { mutableStateOf(false) }
+    VersionInfo(state.versionLabel, viewModel::openHistory, { showLibraries = true }, modifier)
     if (state.showHistory) ReleaseNotesPage("Was ist neu", state.history, viewModel::closeHistory)
+    if (showLibraries) OpenSourceLicensesPage(onDismiss = { showLibraries = false })
 }
 
 /** Home page: once after an update, the notes of every release since the last confirmed one. */
@@ -40,11 +45,17 @@ fun ReleaseNoticeHost() {
 }
 
 @Composable
-private fun VersionInfo(label: String, onOpenHistory: () -> Unit, modifier: Modifier = Modifier) {
+private fun VersionInfo(
+    label: String,
+    onOpenHistory: () -> Unit,
+    onOpenLibraries: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("App", style = MaterialTheme.typography.titleSmall)
         Text(label, style = MaterialTheme.typography.bodyMedium)
         TextButton(onClick = onOpenHistory) { Text("Was ist neu") }
+        TextButton(onClick = onOpenLibraries) { Text("Verwendete Bibliotheken") }
     }
 }
 
@@ -105,7 +116,7 @@ private val previewSections = listOf(
 @ThemePreviews
 @Composable
 private fun VersionInfoPreview() = PreviewThemeWrapper {
-    VersionInfo("Version 1.2.0", onOpenHistory = {})
+    VersionInfo("Version 1.2.0", onOpenHistory = {}, onOpenLibraries = {})
 }
 
 @ThemePreviews
