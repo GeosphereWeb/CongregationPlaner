@@ -1082,6 +1082,35 @@ await expect('Mitglied liest keine Mitteilung an Aufgabenplaner', api('GET', `${
 await expect('Aufgabenplaner fragt mit seiner Rolle ab', queryNotes(['ALL', 'TASK_PLANNER'], taskPlanner.token), true);
 await expect('Mitglied fragt mit fremder Rolle ab', queryNotes(['TASK_PLANNER'], plain.token), false);
 
+// ---------- Alte Benachrichtigungen aufräumen (CP-272): nur der Admin, nur älter als 30 Tage ----------
+const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+const seedNote = (cong, id, days) => api('PATCH', `${cong}/notifications/${id}`, {
+  fields: { ...fields(note(helper)).fields, createdAt: { timestampValue: daysAgo(days) } },
+}, owner);
+await seedNote(CONG, 'old1', 40);
+await seedNote(CONG, 'old2', 40);
+await seedNote(CONG, 'old3', 40);
+await seedNote(CONG, 'young1', 5);
+await seedNote(OTHER_CONG, 'old1', 40);
+// Wie die App: nur nach `createdAt` unter der Grenze (31 Tage), höchstens 200.
+const cleanupQuery = (token, cong = CONG) => call('POST', `${FS}/${cong}:runQuery`, {
+  structuredQuery: {
+    from: [{ collectionId: 'notifications' }],
+    where: { fieldFilter: { field: { fieldPath: 'createdAt' }, op: 'LESS_THAN', value: { timestampValue: daysAgo(31) } } },
+    limit: 200,
+  },
+}, token);
+
+await expect('Admin fragt alte Benachrichtigungen ab', cleanupQuery(congAdmin.token), true);
+await expect('Admin fragt nicht ohne Zeitgrenze ab', api('GET', NOTES, undefined, congAdmin.token), false);
+await expect('Admin löscht eine alte Benachrichtigung', api('DELETE', `${NOTES}/old1`, undefined, congAdmin.token), true);
+await expect('Admin löscht keine junge Benachrichtigung', api('DELETE', `${NOTES}/young1`, undefined, congAdmin.token), false);
+await expect('Planer löscht keine alte Benachrichtigung', api('DELETE', `${NOTES}/old2`, undefined, planner.token), false);
+await expect('Mitglied fragt alte Benachrichtigungen nicht ab', cleanupQuery(plain.token), false);
+await expect('Mitglied löscht keine alte Benachrichtigung', api('DELETE', `${NOTES}/old2`, undefined, plain.token), false);
+await expect('Admin fragt in einer fremden Versammlung nicht ab', cleanupQuery(congAdmin.token, OTHER_CONG), false);
+await expect('Admin löscht nicht in einer fremden Versammlung', api('DELETE', `${OTHER_CONG}/notifications/old1`, undefined, congAdmin.token), false);
+
 // ---------- Demomodus (CP-264, ADR-0051): alles lesen wie mit den Rollen, nichts schreiben ----------
 const demo = await signUp('demo@test.de');
 await api('PATCH', `${CONG}/members/${demo.uid}`, memberDoc('demo@test.de', ['CONGREGATION_ADMIN', 'TALK_PLANNER', 'NOTIFICATION_SENDER'], { displayName: 'demo', demo: true }), owner);
@@ -1104,6 +1133,7 @@ await expect('Demo-Mitglied ändert das eigene Profil nicht', api('PATCH', `${CO
 await expect('Demo-Admin gibt kein Mitglied frei', api('PATCH', `${CONG}/members/${plain.uid}?updateMask.fieldPaths=approved`, fields({ approved: false }), demo.token), false);
 await expect('Demo-Admin schaltet keinen Demomodus', api('PATCH', demoMask(plain.uid), demoBody(true), demo.token), false);
 await expect('Demo-Mitglied löscht sich nicht', api('DELETE', `${CONG}/members/${demo.uid}`, undefined, demo.token), false);
+await expect('Demo-Admin löscht keine alte Benachrichtigung', api('DELETE', `${NOTES}/old3`, undefined, demo.token), false);
 
 await expect('Admin schaltet ein Mitglied in den Demomodus', api('PATCH', demoMask(plain.uid), demoBody(true), congAdmin.token), true);
 await expect('Admin schaltet den Demomodus wieder aus', api('PATCH', demoMask(plain.uid), demoBody(false), congAdmin.token), true);

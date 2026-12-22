@@ -130,7 +130,8 @@ rules_version = '2';
 // Collection: region/.../congregation/{congId}/notifications (ADR-0035)
 // Document ID: free (auto id). Fields: category: string, title: string (1..100), body: string (<= 500),
 //   audience: list<string> (groups of ADR-0033 and roles, 1..20), senderUid: string (the sender), createdAt: timestamp
-//   (server time). Created only; readable by the addressed approved members and the sender. TALK_PLANNING may be sent
+//   (server time). Never changed; readable by the addressed approved members and the sender. The congregation admin
+//   (not in demo mode) lists and deletes notifications older than 30 days (CP-272). TALK_PLANNING may be sent
 //   by planners and talk helpers, only to ['TALK_PLANNER', 'TALK_HELPER']; ANNOUNCEMENT by members with the role
 //   'NOTIFICATION_SENDER', to any groups and roles.
 //
@@ -385,6 +386,11 @@ service cloud.firestore {
           data.audience.toSet().hasOnly(['ALL', 'BROTHERS', 'SISTERS', 'ELDERS', 'MINISTERIAL_SERVANTS',
             'CONGREGATION_ADMIN', 'TALK_PLANNER', 'TALK_HELPER', 'TASK_PLANNER', 'NOTIFICATION_SENDER']) &&
           canSendAnnouncements(regionId, subregionId, branchId, countryId, circuitId, congId));
+    }
+
+    // Older than the 30 days a notification is kept; the congregation admin's app deletes these (CP-272).
+    function isOldNotification(data) {
+      return data.createdAt < request.time - duration.value(30, 'd');
     }
 
     function canSendAnnouncements(regionId, subregionId, branchId, countryId, circuitId, congId) {
@@ -1136,13 +1142,17 @@ service cloud.firestore {
 
                 // ---------------------------------------------------------
                 // Notifications of a congregation (CP-163, ADR-0035): created by permitted senders, read by the
-                // addressed groups and roles and by the sender; never changed or deleted
+                // addressed groups and roles and by the sender; never changed. The congregation admin lists and
+                // deletes those older than 30 days (CP-272)
                 // ---------------------------------------------------------
                 match /notifications/{notificationId} {
                   allow read: if canSeeNotification(regionId, subregionId, branchId, countryId, circuitId, congId, resource.data) ||
-                    (isAuthenticated() && resource.data.senderUid == request.auth.uid);
+                    (isAuthenticated() && resource.data.senderUid == request.auth.uid) ||
+                    (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) && isOldNotification(resource.data));
                   allow create: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isValidNotification(request.resource.data) &&
                     canSendNotification(regionId, subregionId, branchId, countryId, circuitId, congId, request.resource.data));
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                    isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) && isOldNotification(resource.data);
                 }
 
                 // ---------------------------------------------------------
