@@ -109,6 +109,7 @@ internal data class TalkScheduleActions(
     val onSelectChairman: (Chairman?) -> Unit = {},
     val onOpenHistory: (Int) -> Unit = {},
     val onOpenSpeaker: (String) -> Unit = {},
+    val onOpenRequest: (String) -> Unit = {},
     val onSave: () -> Unit = {},
     val onDelete: (TalkSlot) -> Unit = {},
     val onCancelEditing: () -> Unit = {},
@@ -137,6 +138,7 @@ fun TalkScheduleScreen(
     modifier: Modifier = Modifier,
     onOpenHistory: (Int) -> Unit = {},
     onOpenSpeaker: (String) -> Unit = {},
+    onOpenRequest: (String) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsState()
     val isDirty = state.editor?.isDirty == true
@@ -163,6 +165,7 @@ fun TalkScheduleScreen(
             onSelectChairman = viewModel.picker::selectChairman,
             onOpenHistory = onOpenHistory,
             onOpenSpeaker = onOpenSpeaker,
+            onOpenRequest = onOpenRequest,
             onSave = viewModel.changes::save,
             onDelete = viewModel.changes::delete,
             onCancelEditing = viewModel.editor::cancel,

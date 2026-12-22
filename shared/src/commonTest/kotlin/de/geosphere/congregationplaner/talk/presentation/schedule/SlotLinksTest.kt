@@ -53,6 +53,16 @@ class SlotLinksTest {
     }
 
     @Test
+    fun `a saved requested slot links to its request`() {
+        val requested = slot.copy(requestId = "r1")
+
+        assertEquals("r1", TalkSlotEditorState(requested, requested).openRequestId(isSaving = false))
+        assertNull(TalkSlotEditorState(slot, slot).openRequestId(isSaving = false))
+        assertNull(TalkSlotEditorState(requested.copy(note = "neu"), requested).openRequestId(isSaving = false))
+        assertNull(TalkSlotEditorState(requested, requested).openRequestId(isSaving = true))
+    }
+
+    @Test
     fun `the link hint is added below an existing supporting text`() {
         assertEquals("Hinweis\n$TALK_LINK_HINT", withLinkHint("Hinweis", TALK_LINK_HINT))
         assertEquals(SPEAKER_LINK_HINT, withLinkHint(null, SPEAKER_LINK_HINT))

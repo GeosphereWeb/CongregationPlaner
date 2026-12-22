@@ -55,6 +55,7 @@ internal fun SlotDetailContent(
             onOpenHistory = actions.onOpenHistory,
             onOpenSpeaker = actions.onOpenSpeaker,
             onDelete = { editor.original?.let(actions.onDelete) },
+            onOpenRequest = actions.onOpenRequest,
         )
     }
 }
