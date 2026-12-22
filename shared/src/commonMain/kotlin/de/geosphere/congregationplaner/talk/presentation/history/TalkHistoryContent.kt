@@ -219,6 +219,8 @@ private fun TalkHistoryList(
     }
 }
 
+private val LIST_LOCK_SIZE = 24.dp
+
 @Composable
 private fun TalkRowCard(row: TalkHistoryRow, state: TalkHistoryUiState, actions: TalkHistoryActions, today: LocalDate) {
     SelectableListCard(
@@ -235,13 +237,24 @@ private fun TalkRowCard(row: TalkHistoryRow, state: TalkHistoryUiState, actions:
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RecencyStripe(badge.level)
+            // The title takes the full width; lock and chip sit at the end of the date line.
             Column(Modifier.weight(1f)) {
                 Text("${row.talk.number} – ${row.talk.titleOn(today)}", style = MaterialTheme.typography.titleMedium)
-                val last = row.entry?.lastHeldOn
-                Text(if (last == null) "noch nie gehalten" else "zuletzt ${last.toDisplayText()}")
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val last = row.entry?.lastHeldOn
+                    Text(
+                        if (last == null) "noch nie gehalten" else "zuletzt ${last.toDisplayText()}",
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (isInactive(row.talk, today)) {
+                        LockBadge(size = LIST_LOCK_SIZE, contentDescription = "gesperrt")
+                    }
+                    RecencyChip(badge)
+                }
             }
-            if (isInactive(row.talk, today)) LockBadge()
-            RecencyChip(badge)
         }
     }
 }
@@ -271,7 +284,9 @@ private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: Tal
                             "${held.talkNumber} – ${held.talk?.titleOn(today).orEmpty()}",
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        if (isInactive(held.talk, today)) LockBadge()
+                        if (isInactive(held.talk, today)) {
+                            LockBadge(size = LIST_LOCK_SIZE, contentDescription = "gesperrt")
+                        }
                     }
                     Text(held.daysText())
                 }

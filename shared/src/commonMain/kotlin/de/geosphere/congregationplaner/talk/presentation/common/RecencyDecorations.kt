@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.talk.domain.model.RecencyLevel
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
@@ -60,6 +61,7 @@ internal fun rememberToday(): LocalDate {
 }
 
 private const val CHIP_FILL_ALPHA = 0.18f
+private const val LOCK_ICON_SCALE = 0.7f
 
 /** Schmaler Farbstreifen links an einer Zeile; „nie gehalten“ nur als Umriss. */
 @Composable
@@ -130,18 +132,21 @@ internal fun RecencyTile(
     }
 }
 
-/** Kleines Schloss auf einem Kreis in Hintergrundfarbe, damit es auf jeder Stufe der Skala lesbar ist. */
+/**
+ * Schloss auf einem Kreis in Hintergrundfarbe, damit es auf jeder Stufe der Skala lesbar ist; [contentDescription]
+ * nur, wo kein Text daneben „gesperrt“ sagt.
+ */
 @Composable
-internal fun LockBadge(modifier: Modifier = Modifier) {
+internal fun LockBadge(modifier: Modifier = Modifier, size: Dp = 16.dp, contentDescription: String? = null) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.size(16.dp).background(MaterialTheme.colorScheme.background, CircleShape),
+        modifier = modifier.size(size).background(MaterialTheme.colorScheme.background, CircleShape),
     ) {
         Icon(
             lockIcon,
-            contentDescription = null,
+            contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.size(11.dp),
+            modifier = Modifier.size(size * LOCK_ICON_SCALE),
         )
     }
 }
