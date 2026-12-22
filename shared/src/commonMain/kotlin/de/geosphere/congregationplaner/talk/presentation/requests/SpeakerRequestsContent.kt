@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -41,6 +40,7 @@ import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.button.SpeedDialFab
 import de.geosphere.congregationplaner.ui.button.SpeedDialFabEdgePadding
 import de.geosphere.congregationplaner.ui.button.SpeedDialItem
+import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import kotlinx.datetime.LocalDate
@@ -92,7 +92,7 @@ private fun FilterRow(selected: RequestFilter, counts: Map<RequestFilter, Int>, 
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         RequestFilter.entries.forEach { filter ->
-            FilterChip(
+            AppFilterChip(
                 selected = filter == selected,
                 onClick = { onSelect(filter) },
                 label = { Text("${filter.label} ${counts[filter] ?: 0}") },

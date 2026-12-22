@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
@@ -43,7 +43,7 @@ internal fun MemberFamilyFields(
         if (profile.familyHeadId != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FamilyRelation.entries.forEach { relation ->
-                    FilterChip(
+                    AppFilterChip(
                         selected = profile.relationToHead == relation,
                         onClick = { onChange(profile.copy(relationToHead = relation)) },
                         label = { Text(relation.label) },

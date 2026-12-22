@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +36,7 @@ import de.geosphere.congregationplaner.talk.presentation.schedule.TalkDateInput
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
+import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.common.NoPermissionState
@@ -187,7 +187,7 @@ private fun SpecialEventEditorCard(
             Text("Sichtbar für", style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EventAudience.entries.forEach { group ->
-                    FilterChip(
+                    AppFilterChip(
                         selected = group in event.audience,
                         onClick = { actions.onEditorChange(editor.toggled(group)) },
                         label = { Text(group.label) },
@@ -209,14 +209,14 @@ private fun EventTypeChips(
 ) {
     Text("Art", style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(
+        AppFilterChip(
             selected = selectedId == null,
             onClick = { onSelect(null) },
             label = { Text("Ohne Art") },
             enabled = enabled,
         )
         eventTypes.forEach { type ->
-            FilterChip(
+            AppFilterChip(
                 selected = selectedId == type.id,
                 onClick = { onSelect(type) },
                 label = { Text(type.name) },

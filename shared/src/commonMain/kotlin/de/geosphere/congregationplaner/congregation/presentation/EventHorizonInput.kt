@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -17,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.congregation.domain.model.EventHorizon
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 
 private const val HORIZON_HINT =
     "Startseite: Termine mit Wochenereignis von heute an so weit im Voraus zeigen " +
@@ -38,7 +38,7 @@ internal fun EventHorizonInput(horizon: EventHorizon, onChange: (EventHorizon) -
                 modifier = Modifier.width(120.dp),
             )
             EventHorizon.Unit.entries.forEach { unit ->
-                FilterChip(
+                AppFilterChip(
                     selected = horizon.unit == unit,
                     onClick = { onChange(horizon.copy(unit = unit)) },
                     label = { Text(unit.label) },

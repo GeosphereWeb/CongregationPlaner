@@ -26,13 +26,10 @@ import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
@@ -60,7 +57,6 @@ import de.geosphere.congregationplaner.ui.list.isAtStart
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
-import kotlinx.coroutines.flow.filter
 import kotlinx.datetime.LocalDate
 
 /** Callbacks der Historie; gebündelt, damit die Composables überschaubare Signaturen behalten. */
@@ -199,13 +195,6 @@ private fun TalkHistoryList(
     listState: LazyListState,
     today: LocalDate,
 ) {
-    // Scrolling the search results closes the keyboard, so the list gets the screen.
-    val focusManager = LocalFocusManager.current
-    LaunchedEffect(listState, state.isSearching) {
-        if (state.isSearching) {
-            snapshotFlow { listState.isScrollInProgress }.filter { it }.collect { focusManager.clearFocus() }
-        }
-    }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
