@@ -26,10 +26,13 @@ import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
@@ -57,6 +60,7 @@ import de.geosphere.congregationplaner.ui.list.isAtStart
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
+import kotlinx.coroutines.flow.filter
 import kotlinx.datetime.LocalDate
 
 /** Callbacks der Historie; gebündelt, damit die Composables überschaubare Signaturen behalten. */
@@ -158,16 +162,22 @@ internal fun TalkHistoryContent(
 
 @Composable
 private fun TalkHistoryHeader(state: TalkHistoryUiState, actions: TalkHistoryActions) {
+    val extras = state.showsHeaderExtras
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("${state.neverHeldCount} von ${state.rows.size} Vorträgen wurden noch nie gehalten.")
+        if (extras) Text("${state.neverHeldCount} von ${state.rows.size} Vorträgen wurden noch nie gehalten.")
         OutlinedTextField(
             value = state.query,
             onValueChange = actions.onSearch,
             label = { Text("Redner suchen") },
-            supportingText = { Text("Ab dem zweiten Buchstaben: zeigt seine Vorträge und wann er sie gehalten hat") },
+            supportingText = if (extras) {
+                { Text("Ab dem zweiten Buchstaben: zeigt seine Vorträge und wann er sie gehalten hat") }
+            } else {
+                null
+            },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (!extras) return@Column
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppSwitch(checked = state.showTiles, onCheckedChange = actions.onShowTiles)
             Text("Als Kacheln")
@@ -189,6 +199,13 @@ private fun TalkHistoryList(
     listState: LazyListState,
     today: LocalDate,
 ) {
+    // Scrolling the search results closes the keyboard, so the list gets the screen.
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(listState, state.isSearching) {
+        if (state.isSearching) {
+            snapshotFlow { listState.isScrollInProgress }.filter { it }.collect { focusManager.clearFocus() }
+        }
+    }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),

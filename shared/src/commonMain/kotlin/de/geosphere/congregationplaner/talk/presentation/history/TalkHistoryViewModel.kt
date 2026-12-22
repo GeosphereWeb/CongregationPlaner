@@ -74,6 +74,9 @@ data class TalkHistoryUiState(
 
     /** Die Kacheln stehen nur ohne aktive Rednersuche; die Suche zeigt immer ihre Ergebnisliste. */
     val showsTiles: Boolean get() = showTiles && !isSearching
+
+    /** Statistik, Hinweis und Schalter stehen nur ohne Suche im Kopf; beim Suchen braucht die Liste den Platz. */
+    val showsHeaderExtras: Boolean get() = !isSearching
 }
 
 /** Übersicht, wann welcher Vortrag in der Versammlung gehalten wurde (nur lesend). */

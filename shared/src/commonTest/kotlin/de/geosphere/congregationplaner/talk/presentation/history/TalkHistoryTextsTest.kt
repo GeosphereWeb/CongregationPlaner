@@ -40,6 +40,12 @@ class TalkHistoryTextsTest {
     }
 
     @Test
+    fun `while searching the header shows only the search field`() {
+        assertTrue(TalkHistoryUiState().showsHeaderExtras)
+        assertFalse(TalkHistoryUiState(isSearching = true).showsHeaderExtras)
+    }
+
+    @Test
     fun `a free talk or one outside the list has no blocked reason`() {
         assertNull(blockedReason(Talk(1, "Eins"), LocalDate(2026, 12, 6)))
         assertNull(blockedReason(null, LocalDate(2026, 12, 6)))
