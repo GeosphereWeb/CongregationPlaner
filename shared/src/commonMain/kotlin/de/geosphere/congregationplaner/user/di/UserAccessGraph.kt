@@ -1,5 +1,7 @@
 package de.geosphere.congregationplaner.user.di
 
+import de.geosphere.congregationplaner.notification.data.createNotificationRepository
+import de.geosphere.congregationplaner.notification.domain.repository.NotificationRepository
 import de.geosphere.congregationplaner.user.data.createAdminContactRepository
 import de.geosphere.congregationplaner.user.data.createUserRepository
 import de.geosphere.congregationplaner.user.domain.repository.AdminContactRepository
@@ -17,4 +19,8 @@ interface UserAccessGraph {
 
     @Provides
     fun provideAdminContactRepository(): AdminContactRepository = createAdminContactRepository()
+
+    // Deletes old notifications when the congregation admin signs in (CP-272).
+    @Provides
+    fun provideNotificationRepository(): NotificationRepository = createNotificationRepository()
 }

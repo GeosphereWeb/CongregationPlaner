@@ -10,12 +10,14 @@ import kotlin.time.Instant
 
 /**
  * Merkt sich die gesendeten Benachrichtigungen mit Absender und die Abfragen; [result] steuert Erfolg oder Fehler
- * beim Senden, [fetchResult] die Antwort auf Abfragen.
+ * beim Senden, [fetchResult] die Antwort auf Abfragen, [deleteResult] die auf das Löschen alter Benachrichtigungen.
  */
 internal class FakeNotificationRepository(var result: Result<Unit> = Result.success(Unit)) : NotificationRepository {
     val sent = mutableListOf<Pair<String, AppNotification>>()
     var fetchResult: Result<List<ReceivedNotification>> = Result.success(emptyList())
     val fetches = mutableListOf<Triple<Set<EventAudience>, Set<CongregationRole>, Instant>>()
+    var deleteResult: Result<Unit> = Result.success(Unit)
+    val deletes = mutableListOf<Pair<CongregationRef, Instant>>()
 
     override suspend fun send(
         congregation: CongregationRef,
@@ -31,5 +33,10 @@ internal class FakeNotificationRepository(var result: Result<Unit> = Result.succ
     ): Result<List<ReceivedNotification>> {
         fetches += Triple(groups, roles, since)
         return fetchResult
+    }
+
+    override suspend fun deleteCreatedBefore(congregation: CongregationRef, cutoff: Instant): Result<Unit> {
+        deletes += congregation to cutoff
+        return deleteResult
     }
 }

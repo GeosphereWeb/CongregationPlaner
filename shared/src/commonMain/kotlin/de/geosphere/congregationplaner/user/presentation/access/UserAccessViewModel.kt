@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import de.geosphere.congregationplaner.firestore.DemoModeGate
+import de.geosphere.congregationplaner.notification.domain.usecase.CleanUpOldNotificationsUseCase
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.domain.model.UserAccessState
 import de.geosphere.congregationplaner.user.domain.usecase.GetAdminContactsUseCase
@@ -14,18 +15,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Inject
 class UserAccessViewModel(
     private val observeUserAccess: ObserveUserAccessUseCase,
     private val getAdminContacts: GetAdminContactsUseCase,
+    private val cleanUpOldNotifications: CleanUpOldNotificationsUseCase,
 ) : ViewModel() {
     private val session = MutableStateFlow<AuthSession>(AuthSession.Unknown)
     private val contactsRetry = MutableStateFlow(0)
@@ -41,6 +47,16 @@ class UserAccessViewModel(
         // Demo mode follows the signed-in member: any other state (signed out, pending, normal member) switches it off.
         .onEach { state -> DemoModeGate.set((state as? UserAccessState.Authorized)?.user?.isDemo == true) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, UserAccessState.Loading)
+
+    init {
+        // Once per signed-in member and congregation, on Android and desktop alike; the use case acts only for the
+        // congregation admin (CP-272). A failure is ignored on purpose: the next start tries again.
+        accessState
+            .mapNotNull { (it as? UserAccessState.Authorized)?.user }
+            .distinctUntilChangedBy { it.uid to it.congregation }
+            .onEach { cleanUpOldNotifications(it, Clock.System.now()) }
+            .launchIn(viewModelScope)
+    }
 
     /** Die Admins der Versammlung, solange der Nutzer auf seine Freigabe wartet. */
     val adminContacts: StateFlow<AdminContactsState> = combine(accessState, session, contactsRetry) {

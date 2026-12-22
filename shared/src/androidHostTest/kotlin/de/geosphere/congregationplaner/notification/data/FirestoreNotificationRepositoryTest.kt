@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.WriteBatch
 import de.geosphere.congregationplaner.event.domain.model.EventAudience
 import de.geosphere.congregationplaner.notification.domain.model.AppNotification
 import de.geosphere.congregationplaner.notification.domain.model.NotificationCategory
@@ -23,6 +24,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -114,6 +116,54 @@ class FirestoreNotificationRepositoryTest {
         runBlocking {
             assertFailure(error, repository.fetchSince(congregation, groups, roles, since))
         }
+    }
+
+    @Test
+    fun `deleteCreatedBefore deletes the notifications below the cutoff in one batch`(): Unit = withMockedLog {
+        val cutoff = Instant.parse("2026-11-21T10:00:00.5Z")
+        val query = mockk<Query>()
+        val batch = mockk<WriteBatch>()
+        val first = mockk<DocumentReference>()
+        val second = mockk<DocumentReference>()
+        every { firestore.collection(congregation.notificationsPath) } returns collection
+        val cutoffTimestamp = Timestamp(cutoff.epochSeconds, cutoff.nanosecondsOfSecond)
+        every { collection.whereLessThan("createdAt", cutoffTimestamp) } returns query
+        every { query.limit(200) } returns query
+        every { query.get() } returns successTask(
+            mockk<QuerySnapshot> {
+                every { documents } returns listOf(
+                    mockk<DocumentSnapshot> { every { reference } returns first },
+                    mockk<DocumentSnapshot> { every { reference } returns second },
+                )
+            },
+        )
+        every { firestore.batch() } returns batch
+        every { batch.delete(any()) } returns batch
+        every { batch.commit() } returns successTask<Void?>(null)
+
+        runBlocking { assertEquals(Unit, repository.deleteCreatedBefore(congregation, cutoff).getOrThrow()) }
+
+        verify { batch.delete(first) }
+        verify { batch.delete(second) }
+        verify(exactly = 1) { batch.commit() }
+
+        val error = IllegalStateException("permission denied")
+        every { query.get() } returns failedTask(error)
+        runBlocking { assertFailure(error, repository.deleteCreatedBefore(congregation, cutoff)) }
+    }
+
+    @Test
+    fun `deleteCreatedBefore without old notifications writes nothing`(): Unit = withMockedLog {
+        val query = mockk<Query>()
+        every { firestore.collection(congregation.notificationsPath) } returns collection
+        every { collection.whereLessThan("createdAt", any<Timestamp>()) } returns query
+        every { query.limit(200) } returns query
+        every { query.get() } returns successTask(mockk<QuerySnapshot> { every { documents } returns emptyList() })
+
+        val cutoff = Instant.parse("2026-11-21T10:00:00Z")
+        runBlocking { assertEquals(Unit, repository.deleteCreatedBefore(congregation, cutoff).getOrThrow()) }
+
+        verify(exactly = 0) { firestore.batch() }
     }
 
     private fun document(id: String, category: String, createdAt: Timestamp?): DocumentSnapshot = mockk {

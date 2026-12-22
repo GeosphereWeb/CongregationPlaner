@@ -1,7 +1,7 @@
 # ADR-0035: Benachrichtigungen als Firestore-Sammlung, Abruf durch die App
 
 ## Status
-Accepted
+Accepted (ergänzt durch ADR-0053)
 
 ## Context
 Vortragsplaner und Helfer sollen erfahren, wenn der andere bei einem Termin „Informiert“ ändert. Später sollen weitere Benachrichtigungen an alle oder an Gruppen gehen, und das Senden soll eine eigene, später je Art einschränkbare Berechtigung haben. Echter Push (FCM) braucht einen Server mit Dienstkonto; Cloud Functions gibt es nur im kostenpflichtigen Blaze-Tarif. Die App soll ohne Kosten im Spark-Tarif bleiben.

@@ -59,6 +59,52 @@ class FirestoreRestNotificationRepositoryTest {
         assertTrue(result.exceptionOrNull() is UnsupportedOperationException)
     }
 
+    @Test
+    fun `deleteCreatedBefore queries below the cutoff and deletes the results in one commit`() = runWithServer({
+        if (it.path.endsWith(":runQuery")) {
+            val rows = listOf("n1", "n2").joinToString(",") { id -> """{"document":${restDocument(id)}}""" }
+            FakeResponse(200, """[$rows,{"readTime":"x"}]""")
+        } else {
+            FakeResponse(200, "{}")
+        }
+    }) { server ->
+        val cutoff = Instant.parse("2026-11-21T10:00:00Z")
+
+        assertTrue(repository.deleteCreatedBefore(congregation, cutoff).isSuccess)
+
+        val (query, commit) = server.requests
+        assertEquals("${FakeFirestoreRestServer.DOCUMENTS_PATH}/${congregation.documentPath}:runQuery", query.path)
+        assertTrue(query.body.contains(""""from":[{"collectionId":"notifications"}]"""))
+        assertTrue(
+            query.body.contains(
+                """"fieldFilter":{"field":{"fieldPath":"createdAt"},"op":"LESS_THAN",""" +
+                    """"value":{"timestampValue":"2026-11-21T10:00:00Z"}}""",
+            ),
+        )
+        assertTrue(query.body.contains(""""limit":200"""))
+        assertEquals("${FakeFirestoreRestServer.DOCUMENTS_PATH}:commit", commit.path)
+        assertTrue(commit.body.contains("""/${congregation.notificationsPath}/n1""""))
+        assertTrue(commit.body.contains("""/${congregation.notificationsPath}/n2""""))
+        assertEquals(2, Regex(""""delete":""").findAll(commit.body).count())
+    }
+
+    @Test
+    fun `deleteCreatedBefore without old notifications does not commit`() = runWithServer({
+        FakeResponse(200, """[{"readTime":"x"}]""")
+    }) { server ->
+        assertTrue(repository.deleteCreatedBefore(congregation, Instant.DISTANT_PAST).isSuccess)
+
+        assertTrue(server.requests.single().path.endsWith(":runQuery"))
+    }
+
+    @Test
+    fun `deleteCreatedBefore reports a refused query`() = runWithServer({ FakeResponse(403) }) {
+        assertTrue(repository.deleteCreatedBefore(congregation, Instant.DISTANT_PAST).isFailure)
+    }
+
+    private fun restDocument(id: String): String =
+        """{"name":"projects/p/databases/(default)/documents/${congregation.notificationsPath}/$id","fields":{}}"""
+
     private fun runWithServer(
         responder: (RecordedRequest) -> FakeResponse,
         block: suspend (FakeFirestoreRestServer) -> Unit,

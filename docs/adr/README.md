@@ -97,3 +97,4 @@ Numbers are sequential and permanent. Never reuse or renumber an existing ADR, e
 - [ADR-0047: Grabstein für gelöschte Versammlungen](0047-tombstone-for-deleted-congregations.md) — Accepted
 - [ADR-0049: Passwort-Richtlinie fest in der App, nur als Hinweis](0049-password-policy-in-the-app.md) — Accepted
 - [ADR-0050: Rückfrage bei ungespeicherten Änderungen über eine zentrale Wache](0050-unsaved-changes-warning.md) — Accepted (Nachtrag CP-259)
+- [ADR-0053: Die App des Versammlungs-Admins löscht alte Benachrichtigungen](0053-admin-app-deletes-old-notifications.md) — Accepted

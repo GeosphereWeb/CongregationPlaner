@@ -2,12 +2,14 @@ package de.geosphere.congregationplaner.notification.data
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
 import de.geosphere.congregationplaner.event.domain.model.EventAudience
 import de.geosphere.congregationplaner.firestore.FirestoreRestClient
 import de.geosphere.congregationplaner.firestore.firestoreString
 import de.geosphere.congregationplaner.firestore.firestoreStringArray
 import de.geosphere.congregationplaner.firestore.newDocumentId
+import de.geosphere.congregationplaner.firestore.parseDocument
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.notification.domain.model.AppNotification
 import de.geosphere.congregationplaner.notification.domain.model.ReceivedNotification
@@ -54,7 +56,7 @@ internal class FirestoreRestNotificationRepository(
         client.commit(listOf(write))
     }
 
-    // Der Desktop sendet nur und zeigt keine Benachrichtigungen an (ADR-0035).
+    // Der Desktop sendet und räumt auf (CP-272), zeigt aber keine Benachrichtigungen an (ADR-0035).
     override suspend fun fetchSince(
         congregation: CongregationRef,
         groups: Set<EventAudience>,
@@ -62,4 +64,40 @@ internal class FirestoreRestNotificationRepository(
         since: Instant,
     ): Result<List<ReceivedNotification>> =
         Result.failure(UnsupportedOperationException("The desktop app does not show notifications."))
+
+    // Only `createdAt` below the cutoff: the rules let the admin list nothing else (CP-272).
+    override suspend fun deleteCreatedBefore(congregation: CongregationRef, cutoff: Instant): Result<Unit> =
+        runCatchingIo {
+            val url = "${client.collectionUrl(congregation.documentPath)}:runQuery"
+            // Each result row holds a document, except the row that only reports the read time.
+            val ids = JsonParser.parseString(client.request("POST", url, oldNotificationsQuery(cutoff)))
+                .asJsonArray
+                .mapNotNull { row -> row.asJsonObject.getAsJsonObject("document") }
+                .map { parseDocument(it).id }
+            if (ids.isNotEmpty()) client.commit(ids.map { client.writeDelete("${congregation.notificationsPath}/$it") })
+        }
 }
+
+private fun oldNotificationsQuery(cutoff: Instant): String = JsonObject().apply {
+    add(
+        "structuredQuery",
+        JsonObject().apply {
+            val collection = JsonObject().apply { addProperty("collectionId", NOTIFICATIONS_SUBCOLLECTION) }
+            add("from", JsonArray().apply { add(collection) })
+            add(
+                "where",
+                JsonObject().apply {
+                    add(
+                        "fieldFilter",
+                        JsonObject().apply {
+                            add("field", JsonObject().apply { addProperty("fieldPath", CREATED_AT_FIELD) })
+                            addProperty("op", "LESS_THAN")
+                            add("value", JsonObject().apply { addProperty("timestampValue", cutoff.toString()) })
+                        },
+                    )
+                },
+            )
+            addProperty("limit", DELETE_LIMIT)
+        },
+    )
+}.toString()
