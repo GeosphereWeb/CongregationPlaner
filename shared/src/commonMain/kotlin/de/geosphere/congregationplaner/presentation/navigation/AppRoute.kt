@@ -20,6 +20,7 @@ sealed interface AppRoute {
         val historyTalkNumber: Int? = null,
         val directorySpeakerId: String? = null,
         val scheduleDate: LocalDate? = null,
+        val focusRequestId: String? = null,
     ) : AppRoute {
         override val destination: TopLevelDestination get() = TopLevelDestination.CONGREGATION
     }

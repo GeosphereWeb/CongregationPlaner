@@ -183,6 +183,16 @@ class AppNavigationViewModelTest {
     }
 
     @Test
+    fun `opening a request jumps to the requests with that request`() {
+        viewModel.onUserChanged(planner)
+
+        viewModel.openRequest("r1")
+
+        assertEquals(CongregationSection.TALK_REQUESTS, state.congregationSection)
+        assertEquals("r1", state.focusRequestId)
+    }
+
+    @Test
     fun `the schedule date is dropped when another section is opened`() {
         viewModel.onUserChanged(planner)
         viewModel.openScheduleDate(LocalDate(2027, 1, 10))
