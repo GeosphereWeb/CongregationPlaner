@@ -26,5 +26,7 @@ class UnavailableNotificationRepositoryTest {
         assertEquals("Firestore is not configured for iOS.", send.message)
         val fetch = repository.fetchSince(congregation, setOf(EventAudience.ALL), emptySet(), Instant.DISTANT_PAST)
         assertIs<UnsupportedOperationException>(fetch.exceptionOrNull())
+        val delete = repository.deleteCreatedBefore(congregation, Instant.DISTANT_PAST)
+        assertIs<UnsupportedOperationException>(delete.exceptionOrNull())
     }
 }

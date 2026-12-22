@@ -18,6 +18,9 @@ internal const val CREATED_AT_FIELD = "createdAt"
 /** Höchstens so viele Benachrichtigungen je Abfrage; mehr zeigt das Gerät auf einmal ohnehin nicht sinnvoll an. */
 internal const val FETCH_LIMIT = 20L
 
+/** Höchstens so viele alte Benachrichtigungen löscht ein Aufruf; der Rest folgt beim nächsten Start (CP-272). */
+internal const val DELETE_LIMIT = 200L
+
 internal val CongregationRef.notificationsPath: String get() = "$documentPath/$NOTIFICATIONS_SUBCOLLECTION"
 
 /**
@@ -74,4 +77,7 @@ fun unavailableNotificationRepository(platform: String): NotificationRepository 
         roles: Set<CongregationRole>,
         since: Instant,
     ): Result<List<ReceivedNotification>> = unavailable()
+
+    override suspend fun deleteCreatedBefore(congregation: CongregationRef, cutoff: Instant): Result<Unit> =
+        unavailable()
 }

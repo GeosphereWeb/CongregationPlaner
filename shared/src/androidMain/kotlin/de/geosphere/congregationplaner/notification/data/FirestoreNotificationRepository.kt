@@ -48,6 +48,9 @@ internal class FirestoreNotificationRepository(private val firestore: FirebaseFi
             .documents
             .mapNotNull(::toReceivedNotification)
     }
+
+    override suspend fun deleteCreatedBefore(congregation: CongregationRef, cutoff: Instant): Result<Unit> =
+        Result.failure(NotImplementedError())
 }
 
 private fun toReceivedNotification(document: DocumentSnapshot): ReceivedNotification? = receivedNotificationOf(

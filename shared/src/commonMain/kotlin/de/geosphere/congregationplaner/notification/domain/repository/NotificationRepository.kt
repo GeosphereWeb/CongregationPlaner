@@ -22,4 +22,10 @@ interface NotificationRepository {
         roles: Set<CongregationRole>,
         since: Instant,
     ): Result<List<ReceivedNotification>>
+
+    /**
+     * Löscht höchstens `DELETE_LIMIT` Benachrichtigungen, die vor [cutoff] angelegt wurden. Nur der
+     * Versammlungs-Admin darf das, und nur für Benachrichtigungen älter als 30 Tage (CP-272).
+     */
+    suspend fun deleteCreatedBefore(congregation: CongregationRef, cutoff: Instant): Result<Unit>
 }

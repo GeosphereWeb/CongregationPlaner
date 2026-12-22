@@ -62,4 +62,7 @@ internal class FirestoreRestNotificationRepository(
         since: Instant,
     ): Result<List<ReceivedNotification>> =
         Result.failure(UnsupportedOperationException("The desktop app does not show notifications."))
+
+    override suspend fun deleteCreatedBefore(congregation: CongregationRef, cutoff: Instant): Result<Unit> =
+        Result.failure(NotImplementedError())
 }
