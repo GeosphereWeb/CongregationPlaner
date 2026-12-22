@@ -38,9 +38,14 @@ class CheckNewNotificationsUseCaseTest {
     private val repository = FakeNotificationRepository()
     private val check = CheckNewNotificationsUseCase(auth, selection, users, repository)
 
-    private fun received(id: String, sender: String, minute: Int) = ReceivedNotification(
+    private fun received(
+        id: String,
+        sender: String,
+        minute: Int,
+        category: NotificationCategory = NotificationCategory.TALK_PLANNING,
+    ) = ReceivedNotification(
         id = id,
-        category = NotificationCategory.TALK_PLANNING,
+        category = category,
         title = "Redner informiert",
         body = "Vortrag am 22.11.2026",
         senderUid = sender,
@@ -66,6 +71,18 @@ class CheckNewNotificationsUseCaseTest {
             Triple(setOf(EventAudience.ALL, EventAudience.BROTHERS), setOf(CongregationRole.TALK_PLANNER), seenUntil),
             repository.fetches.single(),
         )
+    }
+
+    @Test
+    fun `an own announcement is shown but an own talk planning notification is not`() = runTest {
+        val ownAnnouncement = received("d", "planner", 30, NotificationCategory.ANNOUNCEMENT)
+        repository.fetchResult = Result.success(
+            listOf(received("a", "helper", 10), received("b", "planner", 20), ownAnnouncement),
+        )
+
+        val result = check(seenUntil, now).getOrThrow()
+
+        assertEquals(listOf(received("a", "helper", 10), ownAnnouncement), result.notifications)
     }
 
     @Test

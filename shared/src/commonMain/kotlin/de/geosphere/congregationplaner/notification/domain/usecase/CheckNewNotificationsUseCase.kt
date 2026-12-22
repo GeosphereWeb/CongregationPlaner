@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.notification.domain.usecase
 
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseAuthRepository
 import de.geosphere.congregationplaner.event.domain.model.eventGroups
+import de.geosphere.congregationplaner.notification.domain.model.NotificationCategory
 import de.geosphere.congregationplaner.notification.domain.model.NotificationCheck
 import de.geosphere.congregationplaner.notification.domain.repository.NotificationRepository
 import de.geosphere.congregationplaner.organization.domain.repository.CongregationSelectionStore
@@ -12,8 +13,9 @@ import kotlin.time.Instant
 
 /**
  * Holt die Benachrichtigungen nach [seenUntil] für das angemeldete, freigegebene Mitglied der gewählten Versammlung
- * (ADR-0035): alles an seine Gruppen und Rollen, ohne die eigenen Meldungen. Der neue Stand ist die Zeit der neuesten
- * gelesenen Benachrichtigung.
+ * (ADR-0035): alles an seine Gruppen und Rollen, ohne die eigenen Meldungen. Eigene Mitteilungen bleiben drin: Der
+ * Absender sieht so, dass sie angekommen ist (CP-273). Der neue Stand ist die Zeit der neuesten gelesenen
+ * Benachrichtigung.
  *
  * Beim ersten Aufruf ([seenUntil] ist `null`) und solange niemand Berechtigtes angemeldet ist, gibt es nichts, und der
  * Stand springt auf [now]: Alte Benachrichtigungen kommen so nicht nachträglich auf einmal.
@@ -37,7 +39,9 @@ class CheckNewNotificationsUseCase(
                 .fetchSince(congregation, approvedUser.profile.eventGroups(), approvedUser.roles, seenUntil)
                 .getOrThrow()
             NotificationCheck(
-                notifications = fetched.filter { it.senderUid != approvedUser.uid },
+                notifications = fetched.filter {
+                    it.senderUid != approvedUser.uid || it.category == NotificationCategory.ANNOUNCEMENT
+                },
                 seenUntil = fetched.maxOfOrNull { it.createdAt } ?: seenUntil,
             )
         }
