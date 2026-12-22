@@ -2,7 +2,11 @@ package de.geosphere.congregationplaner.talk.data
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import de.geosphere.congregationplaner.auth.data.FirebaseAndroidContextHolder
 import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
@@ -15,11 +19,13 @@ internal val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
 
 private const val CALENDAR_MIME = "text/calendar"
 private const val CALENDAR_CACHE_DIRECTORY = "calendar"
+internal const val PASTE_TEXT_HINT = "Text kopiert – in WhatsApp lange drücken und einfügen"
 
 /**
  * Teilt Text und Kalenderdatei mit WhatsApp. Zuerst direkt in den Chat des Redners über das inoffizielle Extra `jid`
  * (WhatsApp, dann WhatsApp Business); ist keins installiert, öffnet der Teilen-Dialog des Systems (ADR-0052). Ob
- * WhatsApp `jid` still übergeht, lässt sich nicht erkennen.
+ * WhatsApp `jid` still übergeht, lässt sich nicht erkennen. Den Text eines Dokuments übernimmt WhatsApp nicht; er liegt
+ * deshalb zusätzlich in der Zwischenablage.
  */
 internal object AndroidWhatsAppAttachmentSender : WhatsAppAttachmentSender {
     override fun send(message: WhatsAppMessage): SendOutcome {
@@ -35,12 +41,20 @@ internal object AndroidWhatsAppAttachmentSender : WhatsAppAttachmentSender {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
+            activity.copyTextForPasting(message.text)
             val direct = launchFirst(WHATSAPP_PACKAGES) { pkg ->
                 activity.tryStart(Intent(share).setPackage(pkg).putExtra("jid", whatsAppJid(message.phone)))
             }
             if (!direct) activity.startActivity(Intent.createChooser(share, null))
             SendOutcome.SENT
         }.getOrDefault(SendOutcome.OPEN_LINK)
+    }
+
+    /** A toast, because it stays visible above WhatsApp; a hint inside the app would be covered. */
+    private fun Activity.copyTextForPasting(text: String) {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(null, text))
+        Toast.makeText(this, PASTE_TEXT_HINT, Toast.LENGTH_LONG).show()
     }
 
     private fun Activity.tryStart(intent: Intent): Boolean = try {
