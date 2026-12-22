@@ -49,8 +49,22 @@ internal class FirestoreNotificationRepository(private val firestore: FirebaseFi
             .mapNotNull(::toReceivedNotification)
     }
 
+    // Only `createdAt` below the cutoff: the rules let the admin list nothing else (CP-272).
     override suspend fun deleteCreatedBefore(congregation: CongregationRef, cutoff: Instant): Result<Unit> =
-        Result.failure(NotImplementedError())
+        runFirestoreWrite("delete old notifications") {
+            val old = firestore.collection(congregation.notificationsPath)
+                .whereLessThan(CREATED_AT_FIELD, Timestamp(cutoff.epochSeconds, cutoff.nanosecondsOfSecond))
+                .limit(DELETE_LIMIT)
+                .get()
+                .awaitResult()
+                .documents
+            if (old.isNotEmpty()) {
+                val batch = firestore.batch()
+                old.forEach { batch.delete(it.reference) }
+                batch.commit().awaitResult()
+            }
+            Unit
+        }
 }
 
 private fun toReceivedNotification(document: DocumentSnapshot): ReceivedNotification? = receivedNotificationOf(
