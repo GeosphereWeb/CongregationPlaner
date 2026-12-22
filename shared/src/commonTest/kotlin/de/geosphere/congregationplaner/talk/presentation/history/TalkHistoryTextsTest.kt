@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.presentation.history
 
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildTalkHistoryOverviewUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.FrequencyGroup
@@ -11,6 +12,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TalkHistoryTextsTest {
@@ -38,16 +40,59 @@ class TalkHistoryTextsTest {
     }
 
     @Test
-    fun `an inactive talk is dimmed in the history`() {
-        assertEquals(1f, historyRowAlpha(Talk(1, "Eins"), LocalDate(2026, 12, 6)))
-        assertEquals(1f, historyRowAlpha(null, LocalDate(2026, 12, 6)))
-        assertEquals(
-            0.5f,
-            historyRowAlpha(
-                Talk(2, listOf(TalkVersion("Zwei", validTo = LocalDate(2000, 1, 1)))),
-                LocalDate(2026, 12, 6),
+    fun `a free talk or one outside the list has no blocked reason`() {
+        assertNull(blockedReason(Talk(1, "Eins"), LocalDate(2026, 12, 6)))
+        assertNull(blockedReason(null, LocalDate(2026, 12, 6)))
+    }
+
+    @Test
+    fun `a congregation pause names the congregation and the period`() {
+        val talk = Talk(1, "Eins").copy(congregationPause = TalkPause(LocalDate(2027, 1, 1), LocalDate(2027, 5, 31)))
+
+        assertEquals("Versammlung: inaktiv 01.01.2027 – 31.05.2027", blockedReason(talk, LocalDate(2027, 2, 1)))
+    }
+
+    @Test
+    fun `a country pause comes before the congregation pause`() {
+        val talk = Talk(1, "Eins").copy(
+            pause = TalkPause(to = LocalDate(2027, 5, 31)),
+            congregationPause = TalkPause(LocalDate(2027, 1, 1), LocalDate(2027, 5, 31)),
+        )
+
+        assertEquals("Land: inaktiv bis 31.05.2027", blockedReason(talk, LocalDate(2027, 2, 1)))
+    }
+
+    @Test
+    fun `a title that starts later names the start`() {
+        val talk = Talk(1, listOf(TalkVersion("Eins", validFrom = LocalDate(2027, 3, 1))))
+
+        assertEquals("Titel gültig ab 01.03.2027", blockedReason(talk, LocalDate(2027, 1, 5)))
+    }
+
+    @Test
+    fun `a title that ended names the first day without it`() {
+        val talk = Talk(1, listOf(TalkVersion("Eins", validTo = LocalDate(2026, 12, 31))))
+
+        assertEquals("Titel nicht mehr gültig seit 01.01.2027", blockedReason(talk, LocalDate(2027, 1, 5)))
+        assertNull(blockedReason(talk, LocalDate(2026, 12, 31)))
+    }
+
+    @Test
+    fun `a talk without any title is not in the list`() {
+        assertEquals("nicht in der Vortragsliste", blockedReason(Talk(1, emptyList()), LocalDate(2027, 1, 5)))
+    }
+
+    @Test
+    fun `a gap between two titles names the next start`() {
+        val talk = Talk(
+            1,
+            listOf(
+                TalkVersion("Alt", validTo = LocalDate(2026, 12, 31)),
+                TalkVersion("Neu", validFrom = LocalDate(2027, 3, 1)),
             ),
         )
+
+        assertEquals("Titel gültig ab 01.03.2027", blockedReason(talk, LocalDate(2027, 1, 5)))
     }
 
     @Test
