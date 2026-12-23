@@ -84,8 +84,8 @@ class MemberRowTextTest {
     fun `the own member is marked`() {
         val member = AppUser(uid = "1", approved = true, profile = brother)
 
-        assertEquals("Max Muster (du)", memberTitle(member, isCurrentUser = true))
-        assertEquals("Max Muster", memberTitle(member, isCurrentUser = false))
+        assertEquals("Muster Max (du)", memberTitle(member, isCurrentUser = true))
+        assertEquals("Muster Max", memberTitle(member, isCurrentUser = false))
     }
 
     @Test

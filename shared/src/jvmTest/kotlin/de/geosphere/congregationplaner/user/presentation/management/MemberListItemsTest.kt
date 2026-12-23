@@ -38,7 +38,7 @@ class MemberListItemsTest {
     fun `the family view lists waiting members then families then the others`() = runComposeUiTest {
         showList(state)
 
-        val order = listOf("neu@example.com", "Familie Muster", "Max Muster", "Anna Muster", "Ohne Familie", "Lea")
+        val order = listOf("neu@example.com", "Familie Muster", "Muster Max", "Muster Anna", "Ohne Familie", "Lea")
         assertEquals(order, order.sortedBy { top(it) })
         onNodeWithText("Ansprechpartner").assertIsDisplayed()
         onNodeWithText("Ehepartner").assertIsDisplayed()
@@ -48,7 +48,7 @@ class MemberListItemsTest {
     fun `a tapped person opens only with the right`() = runComposeUiTest {
         showList(state)
 
-        onNodeWithText("Anna Muster").performClick()
+        onNodeWithText("Muster Anna").performClick()
         onNodeWithText("Lea").performClick()
 
         assertEquals(listOf("2"), opened)
@@ -59,7 +59,7 @@ class MemberListItemsTest {
         showList(state.copy(listView = MemberListView.PERSONS))
 
         onNodeWithText("Familie Muster").assertDoesNotExist()
-        onNodeWithText("Anna Muster").assertIsDisplayed()
+        onNodeWithText("Muster Anna").assertIsDisplayed()
     }
 
     @Test

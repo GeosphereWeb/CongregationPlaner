@@ -57,12 +57,12 @@ class FamilyOverviewTest {
     }
 
     @Test
-    fun `families and singles keep the order of the member list`() {
+    fun `families are sorted by the name of the head and singles keep their order`() {
         val zoe = member("zoe", "Zoe", lastName = "Alt")
         val paul = member("paul", "Paul", head = "zoe", relation = FamilyRelation.SPOUSE)
         val kai = member("kai", "Kai")
 
-        val overview = familyOverview(listOf(lea, zoe, kai, paul, max, anna))
+        val overview = familyOverview(listOf(lea, max, kai, paul, zoe, anna))
 
         assertEquals(listOf("zoe", "max"), overview.families.map { it.head.uid })
         assertEquals(listOf(lea, kai), overview.singles)

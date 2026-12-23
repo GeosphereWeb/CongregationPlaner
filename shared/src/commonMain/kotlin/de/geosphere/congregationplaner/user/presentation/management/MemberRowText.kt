@@ -2,13 +2,14 @@ package de.geosphere.congregationplaner.user.presentation.management
 
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.listName
 
 /** Wartet ein Nutzer mit Konto noch auf die Freigabe? Personen ohne Konto werden nie freigegeben. */
 internal val AppUser.isPending: Boolean get() = hasAccount && !approved
 
 /** Titel einer Zeile der Mitgliederliste; das eigene Mitglied ist mit „(du)“ markiert. */
 internal fun memberTitle(member: AppUser, isCurrentUser: Boolean): String =
-    if (isCurrentUser) "${member.label} (du)" else member.label
+    if (isCurrentUser) "${member.listName} (du)" else member.listName
 
 /**
  * Zweite Zeile: Bruder oder Schwester (ungetauft: männlich oder weiblich), dazu der Zugang („Ohne Konto“, „Wartet
