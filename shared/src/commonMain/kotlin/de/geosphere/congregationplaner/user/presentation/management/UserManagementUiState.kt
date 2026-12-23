@@ -6,9 +6,11 @@ import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.presentation.directory.toText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
+import de.geosphere.congregationplaner.user.domain.model.Family
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.familyHeadCandidates
 import de.geosphere.congregationplaner.user.domain.model.familyOf
+import de.geosphere.congregationplaner.user.domain.model.familyOverview
 
 /**
  * Die gerade bearbeiteten persönlichen Angaben; [member] ist `null`, solange eine neue Person ohne Konto entsteht.
@@ -35,7 +37,17 @@ data class EditorFamily(
 ) {
     val isHead: Boolean get() = relatives.isNotEmpty()
     val relativesText: String get() = relatives.joinToString(", ") { it.label }
+
+    /** The phone numbers of the head, who is the contact person of the family. */
+    val headPhones: List<String>
+        get() = listOfNotNull(
+            head?.profile?.mobilePhone?.takeIf(String::isNotBlank)?.let { "Handy: $it" },
+            head?.profile?.landlinePhone?.takeIf(String::isNotBlank)?.let { "Festnetz: $it" },
+        )
 }
+
+/** The family view: whoever is [waiting] for approval and has no family stays on top, like in the list of persons. */
+data class FamilyList(val waiting: List<AppUser>, val families: List<Family>, val withoutFamily: List<AppUser>)
 
 /** Was der angemeldete Nutzer mit einem Mitglied tun darf; standardmäßig nichts. */
 data class MemberPermissions(
@@ -49,6 +61,7 @@ data class MemberPermissions(
 
 data class UserManagementUiState(
     val members: List<AppUser> = emptyList(),
+    val listView: MemberListView = MemberListView.PERSONS,
     val currentUserId: String? = null,
     val inviteLink: String? = null,
     val isLoading: Boolean = true,
@@ -76,6 +89,13 @@ data class UserManagementUiState(
     val selectedMember: AppUser?
         get() = editor?.member?.let { selected -> members.firstOrNull { it.uid == selected.uid } ?: selected }
 
+    val familyList: FamilyList
+        get() {
+            val overview = familyOverview(members)
+            val (waiting, others) = overview.singles.partition { it.isPending }
+            return FamilyList(waiting, overview.families, others)
+        }
+
     val editorFamily: EditorFamily
         get() {
             val uid = editor?.member?.uid
@@ -87,6 +107,9 @@ data class UserManagementUiState(
         }
 
     fun permissionsOf(member: AppUser): MemberPermissions = memberPermissions[member.uid] ?: MemberPermissions()
+
+    /** A member opens for editing unless the right is missing or a change is being saved. */
+    fun canOpen(member: AppUser): Boolean = permissionsOf(member).canEditProfile && member.uid !in busyMemberIds
 
     /** „Mit Person ohne Konto verknüpfen“ gibt es nur für Konten und nur, wenn es eine solche Person gibt. */
     fun canLink(member: AppUser): Boolean = canTransfer && member.hasAccount && linkCandidates.isNotEmpty()

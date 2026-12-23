@@ -45,4 +45,30 @@ class EditorFamilyTest {
         assertEquals(listOf(max), family.candidates)
         assertFalse(family.isHead)
     }
+
+    @Test
+    fun `the phone numbers of the head are shown with their kind`() {
+        val head = max.copy(profile = max.profile.copy(mobilePhone = "+49 170 1", landlinePhone = "+49 30 2"))
+
+        assertEquals(listOf("Handy: +49 170 1", "Festnetz: +49 30 2"), EditorFamily(head = head).headPhones)
+    }
+
+    @Test
+    fun `a head without phone numbers shows none`() {
+        assertTrue(EditorFamily(head = max).headPhones.isEmpty())
+        assertTrue(EditorFamily().headPhones.isEmpty())
+    }
+
+    @Test
+    fun `members waiting for approval are listed apart from the others without family`() {
+        val waiting = AppUser(uid = "new", email = "neu@example.com")
+        val lea = AppUser(uid = "lea", approved = true)
+        // Without an account nobody waits for an approval.
+        val child = AppUser(uid = "kai", hasAccount = false)
+        val list = UserManagementUiState(members = listOf(waiting, max, anna, lea, child)).familyList
+
+        assertEquals(listOf(waiting), list.waiting)
+        assertEquals(listOf("max"), list.families.map { it.head.uid })
+        assertEquals(listOf(lea, child), list.withoutFamily)
+    }
 }

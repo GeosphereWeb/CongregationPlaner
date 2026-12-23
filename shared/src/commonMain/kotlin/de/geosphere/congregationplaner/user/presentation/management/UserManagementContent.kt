@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +54,6 @@ import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
-import de.geosphere.congregationplaner.ui.nav.NavCardRow
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
@@ -70,6 +68,7 @@ import kotlinx.coroutines.delay
 
 /** Callbacks der Userverwaltung; gebündelt, damit die Composables überschaubare Signaturen behalten. */
 internal data class UserManagementActions(
+    val onShowList: (MemberListView) -> Unit = {},
     val onApprovedChange: (AppUser, Boolean) -> Unit = { _, _ -> },
     val onDemoChange: (AppUser, Boolean) -> Unit = { _, _ -> },
     val onToggleRole: (AppUser, CongregationRole) -> Unit = { _, _ -> },
@@ -107,6 +106,7 @@ fun UserManagementScreen(viewModel: UserManagementViewModel, modifier: Modifier 
         state = state,
         modifier = modifier,
         actions = UserManagementActions(
+            onShowList = viewModel::showList,
             onApprovedChange = viewModel.access::setApproved,
             onDemoChange = viewModel.access::setDemo,
             onToggleRole = viewModel.access::toggleRole,
@@ -225,24 +225,11 @@ internal fun UserManagementContent(
                                 // Platz unter dem letzten Mitglied, damit der FAB es nicht verdeckt.
                                 contentPadding = PaddingValues(bottom = FabClearance),
                             ) {
+                                item(key = "list-view") { ListViewChips(state.listView, actions.onShowList) }
                                 if (state.members.isEmpty()) {
                                     item { EmptyState("Noch keine Mitglieder.") }
                                 }
-                                items(state.members, key = { it.uid }) { member ->
-                                    NavCardRow(
-                                        title = memberTitle(member, member.uid == state.currentUserId),
-                                        onClick = {
-                                            if (state.permissionsOf(member).canEditProfile &&
-                                                member.uid !in state.busyMemberIds
-                                            ) {
-                                                actions.onEditProfile(member)
-                                            }
-                                        },
-                                        supportingText = memberSubtitle(member),
-                                        selected = editor?.member?.uid == member.uid,
-                                        badge = memberBadge(member),
-                                    )
-                                }
+                                memberItems(state, actions.onEditProfile)
                             }
                             SpeedDialFab(
                                 items = listOfNotNull(
@@ -494,6 +481,21 @@ private fun UserManagementPreview() = PreviewThemeWrapper {
                 "3" to MemberPermissions(canEdit = true, canEditProfile = true),
                 "4" to MemberPermissions(canEdit = true, canEditProfile = true),
             ),
+        ),
+        actions = UserManagementActions(),
+    )
+}
+
+@ThemePreviews
+@Composable
+private fun UserManagementFamiliesPreview() = PreviewThemeWrapper {
+    UserManagementContent(
+        state = UserManagementUiState(
+            members = listOf(AppUser(uid = "9", email = "neu@example.com"), previewFamily.head) +
+                previewFamily.relatives,
+            listView = MemberListView.FAMILIES,
+            isLoading = false,
+            canManage = true,
         ),
         actions = UserManagementActions(),
     )

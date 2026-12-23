@@ -30,6 +30,10 @@ private fun MemberProfile.groupLabel(): String? = when {
     else -> "getauft".takeIf { baptized }
 }
 
+/** The place of [member] in the family: the contact person or the relation to them; `null` without a family. */
+internal fun familyRole(member: AppUser, isHead: Boolean): String? =
+    if (isHead) "Ansprechpartner" else member.profile.relationToHead?.label
+
 /** „Anmeldung: name@beispiel.de“; `null` für Personen ohne Konto oder ohne bekannte Adresse. */
 internal fun memberLoginEmail(member: AppUser): String? =
     member.email?.takeIf { member.hasAccount && it.isNotBlank() }?.let { "Anmeldung: $it" }
