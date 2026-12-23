@@ -364,3 +364,15 @@ Einmalig nötig: In Jira muss das Feld „Lösungsversionen“ im Layout des Vor
 - **Dateiname = Klassenname**, keine Plattform-Suffixe wie `.android.kt`
 - Abhängigkeiten und Versionen ausschließlich über `gradle/libs.versions.toml`
 - Code in `commonMain` nutzt nur KMP-kompatible APIs (keine `java.*`- oder Android-Klassen)
+
+## ©️ Urheberrecht
+
+© 2026 Werner Schröter. Alle Rechte vorbehalten.
+
+Der Quellcode ist öffentlich einsehbar, steht aber derzeit unter keiner Open-Source-Lizenz. Für eine Nutzung, Änderung
+oder Weitergabe bitte vorher anfragen. Bibliotheken, Schriften und Daten von Dritten stehen unter ihren eigenen Lizenzen.
+
+**English:** © 2026 Werner Schröter. All rights reserved.
+
+The source code is publicly viewable but is currently not released under an open-source license. Please ask for permission
+before using, modifying or redistributing it. Third-party libraries, fonts and data remain under their own licenses.
