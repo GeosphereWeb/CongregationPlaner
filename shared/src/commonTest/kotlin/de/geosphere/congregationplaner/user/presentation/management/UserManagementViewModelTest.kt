@@ -710,4 +710,28 @@ class UserManagementViewModelTest {
         assertTrue(CongregationRole.CONGREGATION_ADMIN in permissionsOf(unapproved).toggleableRoles)
         assertNull(permissionsOf(pending).adminRoleLockReason)
     }
+
+    @Test
+    fun `switching the list keeps the open editor with its changes`() {
+        viewModel.onCurrentUserChanged(admin)
+        viewModel.editor.edit(pending)
+        viewModel.editor.update(pending.profile.copy(city = "Potsdam"))
+
+        viewModel.showList(MemberListView.FAMILIES)
+
+        val state = viewModel.uiState.value
+        assertEquals(MemberListView.FAMILIES, state.listView)
+        assertEquals("Potsdam", state.editor?.profile?.city)
+        assertEquals(true, state.editor?.isDirty)
+    }
+
+    @Test
+    fun `a member opens only with the right and while nothing is being saved`() {
+        val permissions = MemberPermissions(canEditProfile = true)
+        val allowed = UserManagementUiState(memberPermissions = mapOf("neu" to permissions))
+
+        assertTrue(allowed.canOpen(pending))
+        assertFalse(allowed.copy(busyMemberIds = setOf("neu")).canOpen(pending))
+        assertFalse(UserManagementUiState().canOpen(pending))
+    }
 }

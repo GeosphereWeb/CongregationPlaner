@@ -40,6 +40,7 @@ internal fun MemberFamilyFields(
             return@Column
         }
         FamilyHeadSelector(family, enabled) { onChange(profile.copy(familyHeadId = it)) }
+        family.headPhones.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
         if (profile.familyHeadId != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FamilyRelation.entries.forEach { relation ->
@@ -84,7 +85,15 @@ private fun FamilyHeadSelector(family: EditorFamily, enabled: Boolean, onSelect:
     }
 }
 
-private val previewHead = AppUser(uid = "h", profile = MemberProfile(lastName = "Muster", firstName = "Max"))
+private val previewHead = AppUser(
+    uid = "h",
+    profile = MemberProfile(
+        lastName = "Muster",
+        firstName = "Max",
+        mobilePhone = "+49 170 1234567",
+        landlinePhone = "+49 30 123456",
+    ),
+)
 
 @ThemePreviews
 @Composable

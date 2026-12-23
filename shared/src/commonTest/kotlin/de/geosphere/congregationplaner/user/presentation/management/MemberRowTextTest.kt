@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.user.presentation.management
 
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
+import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import kotlin.test.Test
@@ -83,7 +84,19 @@ class MemberRowTextTest {
     fun `the own member is marked`() {
         val member = AppUser(uid = "1", approved = true, profile = brother)
 
-        assertEquals("Max Muster (du)", memberTitle(member, isCurrentUser = true))
-        assertEquals("Max Muster", memberTitle(member, isCurrentUser = false))
+        assertEquals("Muster Max (du)", memberTitle(member, isCurrentUser = true))
+        assertEquals("Muster Max", memberTitle(member, isCurrentUser = false))
+    }
+
+    @Test
+    fun `the family role names the contact person and the relation`() {
+        val spouse = AppUser(
+            uid = "2",
+            profile = MemberProfile(familyHeadId = "1", relationToHead = FamilyRelation.SPOUSE),
+        )
+
+        assertEquals("Ansprechpartner", familyRole(AppUser(uid = "1"), isHead = true))
+        assertEquals("Ehepartner", familyRole(spouse, isHead = false))
+        assertNull(familyRole(AppUser(uid = "3"), isHead = false))
     }
 }

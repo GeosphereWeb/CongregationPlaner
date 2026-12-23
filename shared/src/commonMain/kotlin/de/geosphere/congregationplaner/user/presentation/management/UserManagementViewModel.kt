@@ -66,6 +66,8 @@ class UserManagementViewModel(
         if (!observing || congregation != observedCongregation) observe(congregation)
     }
 
+    fun showList(view: MemberListView) = store.update { it.copy(listView = view) }
+
     fun dismissError() = store.update { it.copy(errorMessage = null, infoMessage = null) }
 
     private fun observe(congregation: CongregationRef?) {
