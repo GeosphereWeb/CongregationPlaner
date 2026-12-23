@@ -1,7 +1,14 @@
 # CongregationPlaner
 
 [![CI](https://github.com/GeosphereWeb/CongregationPlaner/actions/workflows/ci.yml/badge.svg)](https://github.com/GeosphereWeb/CongregationPlaner/actions/workflows/ci.yml)
+[![Firestore Rules Test](https://github.com/GeosphereWeb/CongregationPlaner/actions/workflows/firestore-rules.yml/badge.svg)](https://github.com/GeosphereWeb/CongregationPlaner/actions/workflows/firestore-rules.yml)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=GeosphereWeb_CongregationPlaner&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=GeosphereWeb_CongregationPlaner)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=GeosphereWeb_CongregationPlaner&metric=coverage)](https://sonarcloud.io/summary/new_code?id=GeosphereWeb_CongregationPlaner)
+[![Security](https://sonarcloud.io/api/project_badges/measure?project=GeosphereWeb_CongregationPlaner&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=GeosphereWeb_CongregationPlaner)
+
+[![Version](https://img.shields.io/github/v/release/GeosphereWeb/CongregationPlaner?label=Version)](https://github.com/GeosphereWeb/CongregationPlaner/releases/latest)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
+![Plattformen](https://img.shields.io/badge/Plattformen-Android%20%7C%20Desktop-3DDC84)
 
 CongregationPlaner ist eine **Kotlin Multiplatform**-App mit **Compose Multiplatform** zur Planung und Verwaltung
 von Versammlungen. Die App läuft auf **Android**, **iOS** und **Desktop (JVM)** und nutzt **Firebase
