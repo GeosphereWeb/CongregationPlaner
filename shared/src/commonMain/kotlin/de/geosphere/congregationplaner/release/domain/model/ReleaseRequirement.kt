@@ -15,3 +15,10 @@ fun ReleaseRequirement.requiredUpdateFor(build: BuildInfo): RequiredUpdate? {
     val minimum = AppVersion.parse(minVersion) ?: return null
     return if (current < minimum) RequiredUpdate(build.version, minVersion, downloadUrl) else null
 }
+
+/** True when this requirement can lock out apps that [stored] still allows. */
+fun ReleaseRequirement.raises(stored: ReleaseRequirement?): Boolean {
+    val before = AppVersion.parse(stored?.minVersion) ?: return true
+    val after = AppVersion.parse(minVersion) ?: return false
+    return after > before
+}

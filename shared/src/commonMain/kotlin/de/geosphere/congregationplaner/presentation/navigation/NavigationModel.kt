@@ -87,6 +87,9 @@ enum class GlobalSection(val label: String) {
     /** Regionen bis Versammlungen zum Durchklicken (ADR-0017). */
     ORGANIZATION("Organisation"),
     TALK_REFERENCE("Vortragsliste & Ereignisse"),
+
+    /** The oldest app version that may still be used (ADR-0056). */
+    APP_VERSION("App-Version"),
 }
 
 /** Was der angemeldete Nutzer sehen darf. Die Hauptbereiche ergeben sich aus den sichtbaren Unterbereichen. */
