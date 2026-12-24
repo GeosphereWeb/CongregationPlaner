@@ -228,6 +228,15 @@ class MemberTransferUseCasesTest {
     }
 
     @Test
+    fun `slots missing in the local cache are moved too`() = runBlocking {
+        schedule.serverSlots = listOf(bergSlot, otherSlot)
+        schedule.slots.value = listOf(otherSlot)
+
+        assertEquals(1, moveSlots(adminPlanner, SlotPerson.External("e1"), ref).getOrThrow())
+        assertEquals(listOf(bergSlot.date), schedule.savedSlots.map { it.date })
+    }
+
+    @Test
     fun `nothing is written when no slot names the person`() = runBlocking {
         assertEquals(0, moveSlots(adminPlanner, slotPerson, ref).getOrThrow())
         assertTrue(schedule.savedSlots.isEmpty())

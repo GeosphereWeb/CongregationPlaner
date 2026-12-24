@@ -24,8 +24,10 @@ import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import java.net.http.HttpClient
@@ -52,6 +54,13 @@ internal class FirestoreRestTalkScheduleRepository(
         (live?.collection(congregation.talkSchedulePath) ?: scheduleDocuments(congregation)).map { documents ->
             documents.mapNotNull { runCatching { it.toSlot() }.getOrNull() }
         }
+
+    // Always REST: the first value of a live listener may hold only the slots other listeners already keep in memory.
+    override suspend fun loadAll(congregation: CongregationRef): List<TalkSlot> = withContext(Dispatchers.IO) {
+        client.listAllDocuments(congregation.talkSchedulePath)
+            .mapNotNull { runCatching { it.toSlot() }.getOrNull() }
+            .sortedBy { it.date }
+    }
 
     // Jahr und Gesamtbestand lesen dieselbe Collection; der Zwischenspeicher liest sie nur einmal (CP-214).
     private fun scheduleDocuments(congregation: CongregationRef): Flow<List<FirestoreRestDocument>> =
@@ -119,28 +128,28 @@ internal class FirestoreRestTalkScheduleRepository(
             body = firestoreFields(JsonObject().apply { add("confirmed", firestoreBoolean(confirmed)) }),
         )
     }
-
-    private fun FirestoreRestDocument.toSlot(): TalkSlot = TalkSlot(
-        date = LocalDate.parse(id),
-        time = LocalTime.parse(fields.optionalStringField("time").orEmpty()),
-        weekEventId = fields.optionalStringField(WEEK_EVENT_ID_FIELD),
-        weekEventName = fields.optionalStringField("weekEventName"),
-        talkCancelled = fields.booleanField("talkCancelled"),
-        confirmed = fields.booleanField("confirmed"),
-        talkNumber = fields.optionalIntField("talkNumber"),
-        talkTitle = fields.optionalStringField("talkTitle"),
-        speakerMemberId = fields.optionalStringField("speakerMemberId"),
-        speakerLastName = fields.optionalStringField("speakerLastName"),
-        speakerFirstName = fields.optionalStringField("speakerFirstName"),
-        chairmanMemberId = fields.optionalStringField("chairmanMemberId"),
-        chairmanLastName = fields.optionalStringField("chairmanLastName"),
-        chairmanFirstName = fields.optionalStringField("chairmanFirstName"),
-        externalSpeakerId = fields.optionalStringField("externalSpeakerId"),
-        speakerCongregation = fields.optionalStringField("speakerCongregation"),
-        note = fields.optionalStringField("note"),
-        requestId = fields.optionalStringField("requestId"),
-    )
 }
+
+private fun FirestoreRestDocument.toSlot(): TalkSlot = TalkSlot(
+    date = LocalDate.parse(id),
+    time = LocalTime.parse(fields.optionalStringField("time").orEmpty()),
+    weekEventId = fields.optionalStringField(WEEK_EVENT_ID_FIELD),
+    weekEventName = fields.optionalStringField("weekEventName"),
+    talkCancelled = fields.booleanField("talkCancelled"),
+    confirmed = fields.booleanField("confirmed"),
+    talkNumber = fields.optionalIntField("talkNumber"),
+    talkTitle = fields.optionalStringField("talkTitle"),
+    speakerMemberId = fields.optionalStringField("speakerMemberId"),
+    speakerLastName = fields.optionalStringField("speakerLastName"),
+    speakerFirstName = fields.optionalStringField("speakerFirstName"),
+    chairmanMemberId = fields.optionalStringField("chairmanMemberId"),
+    chairmanLastName = fields.optionalStringField("chairmanLastName"),
+    chairmanFirstName = fields.optionalStringField("chairmanFirstName"),
+    externalSpeakerId = fields.optionalStringField("externalSpeakerId"),
+    speakerCongregation = fields.optionalStringField("speakerCongregation"),
+    note = fields.optionalStringField("note"),
+    requestId = fields.optionalStringField("requestId"),
+)
 
 private const val HTTP_CONFLICT = 409
 

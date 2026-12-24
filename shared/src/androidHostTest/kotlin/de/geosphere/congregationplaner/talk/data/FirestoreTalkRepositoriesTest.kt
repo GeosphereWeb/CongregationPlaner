@@ -10,6 +10,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.WriteBatch
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
@@ -104,6 +105,17 @@ class FirestoreTalkRepositoriesTest {
 
         assertEquals(listOf(slot, TalkSlot(LocalDate(2027, 1, 3), LocalTime(10, 0))), slots)
         verify { registration.remove() }
+    }
+
+    @Test
+    fun `loadAll reads from the server, skips invalid documents and sorts by date`(): Unit = withMockedLog {
+        val invalidId = mockk<DocumentSnapshot> { every { id } returns "2026-02-31" }
+        every { collection.get(Source.SERVER) } returns
+            successTask(querySnapshot(plainDocument("2027-01-03"), invalidId, slotDocument("2026-10-25")))
+
+        val slots = runBlocking { FirestoreTalkScheduleRepository(firestore).loadAll(congregation) }
+
+        assertEquals(listOf(slot, TalkSlot(LocalDate(2027, 1, 3), LocalTime(10, 0))), slots)
     }
 
     @Test

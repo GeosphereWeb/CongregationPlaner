@@ -23,6 +23,9 @@ internal class FakeTalkScheduleRepository(slots: List<TalkSlot> = emptyList()) :
     /** Wie die Desktop-Abfrage: [observeAll] liefert nur den Stand beim Abonnieren. */
     var frozen = false
 
+    /** What the server holds when it differs from the local cache [slots]; `null` = same as [slots]. */
+    var serverSlots: List<TalkSlot>? = null
+
     /** Lässt [observeYear] mit diesem Fehler enden. */
     var observeError: Throwable? = null
 
@@ -52,6 +55,12 @@ internal class FakeTalkScheduleRepository(slots: List<TalkSlot> = emptyList()) :
         requestedCongregation = congregation
         observeAllCalls++
         return observeError?.let { error -> flow { throw error } } ?: if (frozen) flowOf(slots.value) else slots
+    }
+
+    override suspend fun loadAll(congregation: CongregationRef): List<TalkSlot> {
+        requestedCongregation = congregation
+        observeError?.let { throw it }
+        return (serverSlots ?: slots.value).sortedBy { it.date }
     }
 
     override fun observeWeekEventSlots(congregation: CongregationRef): Flow<List<TalkSlot>> {

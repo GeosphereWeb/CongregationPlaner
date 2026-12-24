@@ -3,6 +3,7 @@ package de.geosphere.congregationplaner.talk.data
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import de.geosphere.congregationplaner.auth.data.AndroidFirestoreProvider
 import de.geosphere.congregationplaner.firestore.awaitResult
 import de.geosphere.congregationplaner.firestore.logFirestoreFailure
@@ -31,6 +32,11 @@ internal class FirestoreTalkScheduleRepository(private val firestore: FirebaseFi
     override fun observeAll(congregation: CongregationRef): Flow<List<TalkSlot>> =
         observeDocuments(firestore.collection(congregation.talkSchedulePath), "talk slot", ::toSlotOrNull)
             .map { slots -> slots.filterNotNull().sortedBy { it.date } }
+
+    override suspend fun loadAll(congregation: CongregationRef): List<TalkSlot> =
+        firestore.collection(congregation.talkSchedulePath).get(Source.SERVER).awaitResult().documents
+            .mapNotNull(::toSlotOrNull)
+            .sortedBy { it.date }
 
     // Only this filter matches the rule that lets members without a planner role read the slots (ADR-0037).
     override fun observeWeekEventSlots(congregation: CongregationRef): Flow<List<TalkSlot>> = observeDocuments(

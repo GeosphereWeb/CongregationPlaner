@@ -102,6 +102,24 @@ class FirestoreRestTalkRepositoriesTest {
     }
 
     @Test
+    fun `loadAll reads every year over REST even with live listeners`() = runWithServer(
+        responder = {
+            FakeResponse(
+                200,
+                """{"documents":[${document("2027-01-03")},${document("2026-02-31")},${document("2024-11-01")}]}""",
+            )
+        },
+    ) { server ->
+        val source = FakeDesktopLiveSource()
+        val slots = FirestoreRestTalkScheduleRepository(idTokenProvider = { "token-123" }, live = source)
+            .loadAll(congregation)
+
+        assertEquals(listOf(LocalDate(2024, 11, 1), LocalDate(2027, 1, 3)), slots.map { it.date })
+        assertEquals(slotsPath, server.requests.single().path)
+        assertTrue(source.requests.isEmpty())
+    }
+
+    @Test
     fun `observeWeekEventSlots runs a query for slots with a week event and sorts by date`() = runWithServer(
         responder = {
             FakeResponse(

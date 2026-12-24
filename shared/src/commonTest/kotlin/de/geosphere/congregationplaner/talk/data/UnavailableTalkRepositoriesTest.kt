@@ -30,6 +30,7 @@ class UnavailableTalkRepositoriesTest {
 
         assertFailsWith<UnsupportedOperationException> { repository.observeYear(congregation, 2026).first() }
         assertFailsWith<UnsupportedOperationException> { repository.observeAll(congregation).first() }
+        assertFailsWith<UnsupportedOperationException> { repository.loadAll(congregation) }
         val save = repository.saveSlot(congregation, slot).exceptionOrNull()
         assertIs<UnsupportedOperationException>(save)
         assertEquals("Firestore is not configured for iOS.", save.message)

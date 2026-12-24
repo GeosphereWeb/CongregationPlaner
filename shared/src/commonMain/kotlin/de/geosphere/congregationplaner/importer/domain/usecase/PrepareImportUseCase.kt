@@ -188,7 +188,7 @@ class PrepareImportUseCase(
     private suspend fun currentDirectory(user: AppUser): ExternalDirectory = directory(user).first()
 
     private suspend fun existingSlots(user: AppUser, years: List<Int>) = user.congregation?.let { congregation ->
-        years.flatMap { schedule.observeYear(congregation, it).first() }
+        schedule.loadAll(congregation).filter { it.date.year in years }
     }.orEmpty()
 
     private suspend fun meetingTimes(user: AppUser, years: List<Int>): Map<Int, LocalTime> {

@@ -13,6 +13,12 @@ interface TalkScheduleRepository {
     fun observeAll(congregation: CongregationRef): Flow<List<TalkSlot>>
 
     /**
+     * All slots of all years in date order, read once from the server. A one-time read must not take the first value of
+     * [observeYear] or [observeAll]: it may come from a local cache that holds only some of the slots.
+     */
+    suspend fun loadAll(congregation: CongregationRef): List<TalkSlot>
+
+    /**
      * Die Termine mit Wochenereignis über alle Jahre, aufsteigend nach Datum. Sie dürfen auch freigegebene Mitglieder
      * ohne Planerrolle lesen (Startseite, ADR-0037).
      */
