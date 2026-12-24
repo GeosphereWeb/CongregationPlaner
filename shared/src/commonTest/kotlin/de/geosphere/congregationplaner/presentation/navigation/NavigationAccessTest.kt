@@ -7,6 +7,8 @@ import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataP
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
+import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,6 +26,28 @@ class NavigationAccessTest {
     private val access = navigationAccess()
 
     private fun member(vararg roles: CongregationRole) = AppUser(uid = "u", approved = true, roles = roles.toSet())
+
+    private val assistant = MemberProfile(serviceGroupId = "g1", serviceGroupRole = ServiceGroupRole.ASSISTANT)
+
+    @Test
+    fun `an assistant without role sees only the own service group`() {
+        val member = member().copy(profile = assistant)
+
+        assertEquals(listOf(CongregationSection.MY_SERVICE_GROUP), access.visibleFor(member).congregationSections)
+        assertEquals(emptyList(), access.visibleFor(member.copy(approved = false)).congregationSections)
+        assertEquals(
+            emptyList(),
+            access.visibleFor(member.copy(profile = MemberProfile(serviceGroupId = "g1"))).congregationSections,
+        )
+    }
+
+    @Test
+    fun `an admin with a task also sees the own service group`() {
+        val admin = member(CongregationRole.CONGREGATION_ADMIN)
+        val own = access.visibleFor(admin.copy(profile = assistant)).congregationSections
+
+        assertEquals(access.visibleFor(admin).congregationSections + CongregationSection.MY_SERVICE_GROUP, own)
+    }
 
     @Test
     fun `a member without role sees only home and settings`() {
@@ -120,7 +144,7 @@ class NavigationAccessTest {
 
     @Test
     fun `all roles together show every congregation section`() {
-        val visible = access.visibleFor(member(*CongregationRole.entries.toTypedArray()))
+        val visible = access.visibleFor(member(*CongregationRole.entries.toTypedArray()).copy(profile = assistant))
 
         assertEquals(CongregationSection.entries, visible.congregationSections)
         assertEquals(emptyList(), visible.globalSections)

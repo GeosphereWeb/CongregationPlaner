@@ -42,6 +42,7 @@ import de.geosphere.congregationplaner.ui.nav.NavColumnItem
 import de.geosphere.congregationplaner.ui.nav.SectionHeading
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.presentation.management.UserManagementRoute
+import de.geosphere.congregationplaner.user.presentation.servicegroup.OwnServiceGroupRoute
 private val secondColumnWidth = 280.dp
 
 /**
@@ -265,6 +266,7 @@ private fun CongregationSectionContent(
         CongregationSection.SPECIAL_EVENTS -> SpecialEventRoute(currentUser)
         CongregationSection.EVENT_TYPES -> EventTypeRoute(currentUser)
         CongregationSection.ANNOUNCEMENTS -> AnnouncementRoute(currentUser)
+        CongregationSection.MY_SERVICE_GROUP -> OwnServiceGroupRoute(currentUser)
         CongregationSection.MIDWEEK_PLANNING ->
             Text("leben_und_dienst \n Schätze \n uns verbessern \n leben als christ", Modifier.padding(16.dp))
         CongregationSection.WEEKEND_TALKS ->
