@@ -1,0 +1,75 @@
+package de.geosphere.congregationplaner.release.presentation
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.geosphere.congregationplaner.release.domain.model.RequiredUpdate
+import de.geosphere.congregationplaner.theming.NightColors
+import de.geosphere.congregationplaner.theming.NightPhonePreview
+import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.theming.nightTextStyle
+import de.geosphere.congregationplaner.ui.button.PrimaryButton
+import de.geosphere.congregationplaner.ui.header.NightScreen
+
+/** Shows [content] only while this app may be used; otherwise nothing but the way to the update. */
+@Composable
+internal fun RequiredUpdateGate(update: RequiredUpdate?, content: @Composable () -> Unit) {
+    if (update == null) {
+        content()
+        return
+    }
+    val uriHandler = LocalUriHandler.current
+    var linkFailed by remember(update) { mutableStateOf(false) }
+    RequiredUpdateScreen(update, linkFailed) {
+        linkFailed = runCatching { uriHandler.openUri(update.downloadUrl) }.isFailure
+    }
+}
+
+/** With [showLink] the address is shown as text, because this device could not open it. */
+@Composable
+private fun RequiredUpdateScreen(update: RequiredUpdate, showLink: Boolean, onDownload: () -> Unit) {
+    val body = nightTextStyle(16.sp, color = NightColors.OnBackgroundBody, lineHeight = 24.sp)
+    NightScreen(stepLabel = "UPDATE", current = "Update nötig") {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                "Neue Version installieren",
+                style = nightTextStyle(28.sp, FontWeight.Bold, letterSpacing = (-0.56).sp),
+            )
+            Text("Diese Version (${update.currentVersion}) wird nicht mehr unterstützt.", style = body)
+            Text("Bitte installiere mindestens Version ${update.minVersion}.", style = body)
+            if (showLink) {
+                Text("Der Link lässt sich hier nicht öffnen. Gib ihn im Browser ein:", style = body)
+                SelectionContainer { Text(update.downloadUrl, style = body) }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        PrimaryButton("Neue Version laden", onDownload, Modifier.fillMaxWidth())
+    }
+}
+
+private val previewUpdate = RequiredUpdate("0.6.0", "0.7.0", "https://1drv.ms/f/beispiel")
+
+@ThemePreviews
+@Composable
+private fun RequiredUpdateScreenPreview() = NightPhonePreview {
+    RequiredUpdateScreen(previewUpdate, showLink = false) {}
+}
+
+@ThemePreviews
+@Composable
+private fun RequiredUpdateScreenLinkPreview() = NightPhonePreview {
+    RequiredUpdateScreen(previewUpdate, showLink = true) {}
+}
