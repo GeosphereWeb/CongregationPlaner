@@ -5,18 +5,20 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.testing.testCongregation
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ObserveExternalSpeakerVisitsUseCaseTest {
     private val day = LocalDate(2025, 3, 2)
     private val repository = FakeTalkScheduleRepository(
@@ -38,11 +40,15 @@ class ObserveExternalSpeakerVisitsUseCaseTest {
     }
 
     @Test
-    fun `visits are read once and not kept polling`() = runTest {
+    fun `visits missing in the local cache follow from the server`() = runTest(UnconfinedTestDispatcher()) {
         val user = AppUser(uid = "u", approved = true, congregation = testCongregation)
+        val complete = repository.slots.value
+        repository.slots.value = emptyList()
+        val states = mutableListOf<Map<String, SpeakerVisits>>()
+        backgroundScope.launch { useCase(user).toList(states) }
 
-        val all = withTimeout(1.seconds) { useCase(user).toList() }
+        repository.slots.value = complete
 
-        assertEquals(1, all.size)
+        assertEquals(listOf(emptyMap(), mapOf("e1" to SpeakerVisits(day, 1))), states)
     }
 }
