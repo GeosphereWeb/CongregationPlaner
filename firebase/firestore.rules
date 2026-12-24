@@ -178,6 +178,14 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    // Minimum app version X.Y.Z and the link to the current version.
+    function isValidReleaseRequirement(data) {
+      return data.keys().hasOnly(['minVersion', 'downloadUrl']) &&
+        data.keys().hasAll(['minVersion', 'downloadUrl']) &&
+        data.minVersion is string && data.minVersion.matches('^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}$') &&
+        data.downloadUrl is string && data.downloadUrl.size() <= 500 && data.downloadUrl.matches('^https://.+$');
+    }
+
     // E-mail address confirmed by the user (claim of the ID token).
     function isVerifiedEmail() {
       return isAuthenticated() && request.auth.token.get('email_verified', false) == true;
@@ -950,6 +958,18 @@ service cloud.firestore {
       allow get: if isAuthenticated() && request.auth.uid == uid;
       allow list, create, delete: if false;
       allow update: if isAuthenticated() && request.auth.uid == uid && isValidAdminProfile(request.resource.data);
+    }
+
+    // ===============================================================
+    // Minimum app version (ADR-0056)
+    // ===============================================================
+
+    // Readable without signing in, because outdated apps are blocked before the login screen. It is never deleted: to
+    // lift the block, the minimum version is lowered.
+    match /appConfig/release {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isGlobalAdmin() && isValidReleaseRequirement(request.resource.data);
     }
 
     // ===============================================================

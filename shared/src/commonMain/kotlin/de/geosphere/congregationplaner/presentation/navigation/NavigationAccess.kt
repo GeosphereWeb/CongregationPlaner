@@ -60,7 +60,9 @@ class NavigationAccess(
     }
 
     private fun canSee(user: AppUser, section: GlobalSection): Boolean = when (section) {
-        GlobalSection.ORGANIZATION -> organizationPolicy.canManage(user)
+        GlobalSection.ORGANIZATION,
+        GlobalSection.APP_VERSION,
+        -> organizationPolicy.canManage(user)
         GlobalSection.TALK_REFERENCE -> talkReferencePolicy.canManage(user)
     }
 }

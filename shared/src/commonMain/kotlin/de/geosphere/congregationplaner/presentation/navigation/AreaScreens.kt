@@ -24,6 +24,7 @@ import de.geosphere.congregationplaner.importer.presentation.TalkImportExportRou
 import de.geosphere.congregationplaner.notification.presentation.AnnouncementRoute
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
 import de.geosphere.congregationplaner.organization.presentation.management.OrganizationRoute
+import de.geosphere.congregationplaner.release.presentation.AppVersionRoute
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.presentation.congregationtalks.CongregationTalksRoute
 import de.geosphere.congregationplaner.talk.presentation.directory.ExternalDirectoryRoute
@@ -299,5 +300,6 @@ private fun GlobalSectionContent(section: GlobalSection, currentUser: AppUser) {
     when (section) {
         GlobalSection.ORGANIZATION -> OrganizationRoute(currentUser)
         GlobalSection.TALK_REFERENCE -> TalkReferenceRoute(currentUser)
+        GlobalSection.APP_VERSION -> AppVersionRoute(currentUser)
     }
 }

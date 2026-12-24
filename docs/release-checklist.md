@@ -47,7 +47,8 @@ Schritt für Schritt zum Release; Hintergrund in [ADR-0048](adr/0048-release-ver
 - [ ] App → Einstellungen → Allgemein zeigt „Version 0.2.0“
 - [ ] Beim ersten Start erscheint einmal „Neu in Version 0.2.0“
 - [ ] Optional Änderungsliste als Text: `.\gradlew.bat :shared:releaseNotes` → `shared\build\release-notes\Aenderungen.md`
-- [ ] APK/MSI weitergeben (z. B. OneDrive)
+- [ ] APK und MSI in den freigegebenen Download-Ordner auf OneDrive legen; dort liegt nur die neueste Version, ältere bleiben im privaten Ordner. Den Ordner selbst nie ersetzen, sonst ändert sich der Link
+- [ ] Nur wenn ältere Apps nicht mehr zur Datenbank passen: neue Version selbst installieren, dann „Globale Verwaltung → App-Version“ → Mindestversion erhöhen, erst danach Daten und Firestore-Regeln ändern ([ADR-0056](adr/0056-minimum-app-version-in-firestore.md))
 - [ ] Zurück zur Arbeit: `git checkout master`
 
 ## Wenn etwas schiefgeht

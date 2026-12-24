@@ -802,6 +802,29 @@ await expect('Global Admin liest das eigene Admin-Dokument', api('GET', ADMIN_DO
 await expect('Anderer Nutzer liest ein Admin-Dokument nicht', api('GET', ADMIN_DOC, undefined, plain.token), false);
 await expect('Admin-Dokumente lassen sich nicht auflisten', api('GET', 'admins', undefined, admin.token), false);
 
+// ---------- Mindestversion der App (CP-286, ADR-0056) ----------
+const RELEASE_DOC = 'appConfig/release';
+const requirement = { minVersion: '0.7.0', downloadUrl: 'https://1drv.ms/f/x' };
+const putRelease = (data, token) => api('PATCH', RELEASE_DOC, fields(data), token);
+await expect('Global Admin setzt die Mindestversion', putRelease(requirement, admin.token), true);
+await expect('Global Admin ändert die Mindestversion', putRelease({ ...requirement, minVersion: '12.10.3' }, admin.token), true);
+await expect('Mindestversion ist ohne Anmeldung lesbar', api('GET', RELEASE_DOC), true);
+await expect('Mindestversion ohne Anmeldung setzen', putRelease(requirement), false);
+await expect('Versammlungsadmin setzt die Mindestversion nicht', putRelease(requirement, congAdmin.token), false);
+await expect('Mindestversion löschen', api('DELETE', RELEASE_DOC, undefined, admin.token), false);
+await expect('App-Einstellungen lassen sich nicht auflisten', api('GET', 'appConfig', undefined, admin.token), false);
+await expect('Andere App-Einstellung lesen', api('GET', 'appConfig/other', undefined, admin.token), false);
+await expect('Andere App-Einstellung schreiben', api('PATCH', 'appConfig/other', fields(requirement), admin.token), false);
+for (const minVersion of ['0.7', '0.7.0-dev', '1000.0.0', '', 7]) {
+  await expect(`Mindestversion „${minVersion}“`, putRelease({ ...requirement, minVersion }, admin.token), false);
+}
+await expect('Download-Link mit http', putRelease({ ...requirement, downloadUrl: 'http://1drv.ms/f/x' }, admin.token), false);
+await expect('Download-Link mit 500 Zeichen', putRelease({ ...requirement, downloadUrl: `https://${'x'.repeat(492)}` }, admin.token), true);
+await expect('Download-Link mit 501 Zeichen', putRelease({ ...requirement, downloadUrl: `https://${'x'.repeat(493)}` }, admin.token), false);
+await expect('Mindestversion ohne Download-Link', putRelease(withoutKey(requirement, 'downloadUrl'), admin.token), false);
+await expect('Download-Link ohne Mindestversion', putRelease(withoutKey(requirement, 'minVersion'), admin.token), false);
+await expect('Mindestversion mit Zusatzfeld', putRelease({ ...requirement, note: 'x' }, admin.token), false);
+
 // ---------- Vortragsplanungs-Helfer (CP-127, ADR-0023) ----------
 const helper = await signUp('helper@test.de');
 const pendingHelper = await signUp('pendinghelper@test.de');

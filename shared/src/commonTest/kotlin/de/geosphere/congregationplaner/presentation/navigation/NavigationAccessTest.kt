@@ -12,6 +12,7 @@ import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 internal fun navigationAccess() = NavigationAccess(
     UserPermissionPolicy(),
@@ -176,6 +177,14 @@ class NavigationAccessTest {
         assertEquals(TopLevelDestination.GLOBAL_ADMIN, visible.topLevel[2])
         assertEquals(CongregationSection.talkPlanning, visible.congregationSections)
         assertEquals(GlobalSection.entries, visible.globalSections)
+    }
+
+    @Test
+    fun `only global admins maintain the app version`() {
+        val globalAdmin = AppUser(uid = "g", isGlobalAdmin = true)
+
+        assertTrue(GlobalSection.APP_VERSION in access.visibleFor(globalAdmin).globalSections)
+        assertEquals(emptyList(), access.visibleFor(member(CongregationRole.CONGREGATION_ADMIN)).globalSections)
     }
 
     @Test

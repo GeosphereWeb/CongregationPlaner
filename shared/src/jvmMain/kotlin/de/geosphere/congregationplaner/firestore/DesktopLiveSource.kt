@@ -23,6 +23,9 @@ internal interface DesktopLiveSource {
 
     /** Das Dokument [id] in [path]; `null`, solange es nicht existiert. */
     fun document(path: String, id: String): Flow<FirestoreRestDocument?>
+
+    /** Like [document], but null only once the server confirms that it is missing; offline nothing is emitted. */
+    fun confirmedDocument(path: String, id: String): Flow<FirestoreRestDocument?>
 }
 
 /** Die Live-Quelle der laufenden Desktop-App; `null`, wenn `FIREBASE_LIVE_LISTENERS=false` sie abschaltet. */

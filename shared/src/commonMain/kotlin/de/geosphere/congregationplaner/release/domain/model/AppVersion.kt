@@ -6,7 +6,8 @@ data class AppVersion(val major: Int, val minor: Int, val patch: Int) : Comparab
         compareValuesBy(this, other, AppVersion::major, AppVersion::minor, AppVersion::patch)
 
     companion object {
-        private val RELEASE = Regex("""^(\d+)\.(\d+)\.(\d+)$""")
+        // At most three digits, as in the Firestore rules; longer numbers would overflow toInt().
+        private val RELEASE = Regex("""^(\d{1,3})\.(\d{1,3})\.(\d{1,3})$""")
 
         fun parse(value: String?): AppVersion? = value?.let(RELEASE::matchEntire)?.destructured
             ?.let { (major, minor, patch) -> AppVersion(major.toInt(), minor.toInt(), patch.toInt()) }

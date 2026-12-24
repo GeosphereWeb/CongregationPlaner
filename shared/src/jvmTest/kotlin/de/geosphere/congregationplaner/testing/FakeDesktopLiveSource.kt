@@ -38,4 +38,9 @@ internal class FakeDesktopLiveSource(private val documents: List<FirestoreRestDo
         requests += "document $path $id"
         return flowOf(documents.firstOrNull())
     }
+
+    override fun confirmedDocument(path: String, id: String): Flow<FirestoreRestDocument?> {
+        requests += "confirmedDocument $path $id"
+        return flowOf(documents.firstOrNull())
+    }
 }
