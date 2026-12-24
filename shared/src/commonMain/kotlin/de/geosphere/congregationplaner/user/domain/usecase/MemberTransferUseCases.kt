@@ -87,7 +87,7 @@ class LinkMemberAccountUseCase(
         !policy.canTransfer(user) -> Result.failure(MemberProfileException.NotAllowed())
         !account.hasAccount || person.hasAccount || account.uid == person.uid ->
             Result.failure(IllegalArgumentException("Bitte ein Mitglied mit Konto und eine Person ohne Konto wählen."))
-        else -> updateProfile(user, account.copy(profile = person.profile)).mapCatching { linked ->
+        else -> updateProfile(user, account.copy(profile = person.profile), person.uid).mapCatching { linked ->
             moveSlots(user, SlotPerson.Member(person.uid), linked.toMemberRef()).getOrThrow()
             // The family of the person moves to the account like the rest of the profile.
             removeMember(user, person, newFamilyHead = linked.uid).getOrThrow()
