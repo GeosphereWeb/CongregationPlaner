@@ -9,6 +9,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import de.geosphere.congregationplaner.auth.data.DesktopEnv
 import de.geosphere.congregationplaner.auth.data.desktopAuthEmulatorUrl
@@ -103,6 +104,20 @@ internal object DesktopLiveFirestore : DesktopLiveSource {
                         it.exists()
                     }?.let { FirestoreRestDocument(it.id, restFields(it.data.orEmpty())) },
                 )
+            }
+        }
+        awaitClose { registration.remove() }
+    }
+
+    // Metadata changes are included because the server may only confirm what the empty cache already claimed.
+    override fun confirmedDocument(path: String, id: String): Flow<FirestoreRestDocument?> = callbackFlow {
+        val document = firestore.collection(path).document(id)
+        val registration = document.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+            when {
+                error != null -> close(error)
+                snapshot == null -> Unit
+                snapshot.exists() -> trySend(FirestoreRestDocument(snapshot.id, restFields(snapshot.data.orEmpty())))
+                !snapshot.metadata.isFromCache -> trySend(null)
             }
         }
         awaitClose { registration.remove() }
