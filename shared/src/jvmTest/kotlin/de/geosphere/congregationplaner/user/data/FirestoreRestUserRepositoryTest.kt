@@ -15,6 +15,7 @@ import de.geosphere.congregationplaner.user.domain.model.EmergencyContact
 import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.IOException
@@ -150,6 +151,8 @@ class FirestoreRestUserRepositoryTest {
             assertTrue(create.body.contains(""""isSpeaker":{"booleanValue":false}"""))
             assertTrue(create.body.contains(""""familyHeadId":{"nullValue":null}"""))
             assertTrue(create.body.contains(""""relationToHead":{"nullValue":null}"""))
+            assertTrue(create.body.contains(""""serviceGroupId":{"nullValue":null}"""))
+            assertTrue(create.body.contains(""""serviceGroupRole":{"nullValue":null}"""))
         }
 
     @Test
@@ -169,6 +172,8 @@ class FirestoreRestUserRepositoryTest {
                 "talkNumbers":{"arrayValue":{"values":[{"integerValue":"12"},{"integerValue":"45"}]}},
                 "familyHeadId":{"stringValue":"head-1"},
                 "relationToHead":{"stringValue":"SPOUSE"},
+                "serviceGroupId":{"stringValue":"g1"},
+                "serviceGroupRole":{"stringValue":"ASSISTANT"},
                 "street":{"stringValue":"Hauptstr. 1"},
                 "postalCode":{"stringValue":"10115"},
                 "city":{"stringValue":"Berlin"},
@@ -195,6 +200,8 @@ class FirestoreRestUserRepositoryTest {
                 talkNumbers = listOf(12, 45),
                 familyHeadId = "head-1",
                 relationToHead = FamilyRelation.SPOUSE,
+                serviceGroupId = "g1",
+                serviceGroupRole = ServiceGroupRole.ASSISTANT,
                 street = "Hauptstr. 1",
                 postalCode = "10115",
                 city = "Berlin",
@@ -359,6 +366,8 @@ class FirestoreRestUserRepositoryTest {
                 talkNumbers = listOf(7, 9),
                 familyHeadId = "head-1",
                 relationToHead = FamilyRelation.CHILD,
+                serviceGroupId = "g1",
+                serviceGroupRole = ServiceGroupRole.LEADER,
             ),
         )
 
@@ -383,6 +392,8 @@ class FirestoreRestUserRepositoryTest {
                         "talkNumbers",
                         "familyHeadId",
                         "relationToHead",
+                        "serviceGroupId",
+                        "serviceGroupRole",
                     )
                 )
                 .joinToString("&") { "updateMask.fieldPaths=$it" } + "&currentDocument.exists=true",
@@ -394,6 +405,8 @@ class FirestoreRestUserRepositoryTest {
         assertTrue(request.body.contains(""""isSpeaker":{"booleanValue":true}"""))
         assertTrue(request.body.contains(""""familyHeadId":{"stringValue":"head-1"}"""))
         assertTrue(request.body.contains(""""relationToHead":{"stringValue":"CHILD"}"""))
+        assertTrue(request.body.contains(""""serviceGroupId":{"stringValue":"g1"}"""))
+        assertTrue(request.body.contains(""""serviceGroupRole":{"stringValue":"LEADER"}"""))
     }
 
     @Test
@@ -408,6 +421,7 @@ class FirestoreRestUserRepositoryTest {
                 firstName = "Max",
                 mobilePhone = "0170",
                 isSpeaker = true,
+                serviceGroupId = "g1",
                 city = "Berlin",
                 emergencyContacts = listOf(
                     EmergencyContact("Ben", "", listOf("030 2")),
@@ -440,6 +454,30 @@ class FirestoreRestUserRepositoryTest {
             ),
         )
         assertFalse(request.body.contains("isSpeaker"))
+        assertFalse(request.body.contains("serviceGroup"))
+    }
+
+    @Test
+    fun `observeServiceGroupMembers filters by the group and ignores unknown roles`() = runWithServer({
+        FakeResponse(
+            200,
+            """[{"document":{"name":"x/members/uid-1","fields":{"serviceGroupId":{"stringValue":"g1"},
+                "serviceGroupRole":{"stringValue":"CAPTAIN"}}}},{"readTime":"2026-12-24T10:00:00Z"}]""",
+        )
+    }) { server, repository ->
+        val member = repository.observeServiceGroupMembers(congregation, "g1").first().single()
+
+        assertEquals("g1", member.profile.serviceGroupId)
+        assertNull(member.profile.serviceGroupRole)
+        val request = server.requests.single()
+        assertEquals("POST", request.method)
+        assertEquals("${FakeFirestoreRestServer.DOCUMENTS_PATH}/${congregation.documentPath}:runQuery", request.path)
+        assertTrue(request.body.contains(""""from":[{"collectionId":"members"}]"""))
+        assertTrue(
+            request.body.contains(
+                """"fieldFilter":{"field":{"fieldPath":"serviceGroupId"},"op":"EQUAL","value":{"stringValue":"g1"}}""",
+            ),
+        )
     }
 
     @Test

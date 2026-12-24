@@ -15,4 +15,4 @@ Der Versammlungsadmin soll Mitglieder zu Familien zusammenfassen; jede Familie h
 - Keine neue Collection und keine neuen Rules-Funktionen außer der Feldprüfung; die Familie kommt mit der Mitgliederliste mit.
 - Ein Oberhaupt muss erst seine Familie auflösen, bevor es selbst einem anderen zugeordnet werden kann.
 - Die Rules verhindern keine Verweise auf nicht vorhandene oder verkettete Oberhäupter; das sichert nur die App.
-- Mitglieder sehen ihre Familie nicht, weil sie fremde Mitgliedsdokumente nicht lesen dürfen.
+- Mitglieder sehen ihre Familie nicht, weil sie fremde Mitgliedsdokumente nicht lesen dürfen. Ausnahme: Gruppenleiter und Helfer sehen die Familien ihrer Dienstgruppe ([ADR-0055](0055-service-groups-in-member-document.md)).

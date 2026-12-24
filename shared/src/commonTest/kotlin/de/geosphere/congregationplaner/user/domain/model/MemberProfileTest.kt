@@ -101,4 +101,41 @@ class MemberProfileTest {
         assertEquals(Appointment.NONE, Appointment.fromValue("PIONEER"))
         assertEquals(Appointment.NONE, Appointment.fromValue(null))
     }
+
+    @Test
+    fun `elders and servants may lead and every brother may assist`() {
+        val both = setOf(ServiceGroupRole.LEADER, ServiceGroupRole.ASSISTANT)
+        val grouped = elder.copy(serviceGroupId = "g1")
+
+        assertEquals(both, grouped.allowedServiceGroupRoles)
+        assertEquals(both, grouped.copy(appointment = Appointment.MINISTERIAL_SERVANT).allowedServiceGroupRoles)
+        assertEquals(
+            setOf(ServiceGroupRole.ASSISTANT),
+            grouped.copy(appointment = Appointment.NONE).allowedServiceGroupRoles,
+        )
+        assertTrue(grouped.copy(gender = Gender.FEMALE).allowedServiceGroupRoles.isEmpty())
+        assertTrue(grouped.copy(baptized = false).allowedServiceGroupRoles.isEmpty())
+        assertTrue(elder.allowedServiceGroupRoles.isEmpty())
+    }
+
+    @Test
+    fun `normalizing drops the role without group or qualification`() {
+        val leader = elder.copy(serviceGroupId = "g1", serviceGroupRole = ServiceGroupRole.LEADER)
+
+        assertEquals(leader, leader.normalized())
+        assertNull(leader.copy(serviceGroupId = null).normalized().serviceGroupRole)
+        assertNull(leader.copy(appointment = Appointment.NONE).normalized().serviceGroupRole)
+        // The appointment itself is dropped by the same normalization.
+        assertNull(leader.copy(baptized = false).normalized().serviceGroupRole)
+        assertEquals(elder, leader.copy(serviceGroupId = " ").normalized())
+    }
+
+    @Test
+    fun `the task stays in the old service group`() {
+        val assistant = MemberProfile(serviceGroupId = "g1", serviceGroupRole = ServiceGroupRole.ASSISTANT)
+
+        assertEquals(MemberProfile(serviceGroupId = "g2"), assistant.withServiceGroup("g2"))
+        assertEquals(MemberProfile(), assistant.withServiceGroup(null))
+        assertEquals(assistant, assistant.withServiceGroup("g1"))
+    }
 }

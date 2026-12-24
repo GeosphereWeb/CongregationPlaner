@@ -21,6 +21,7 @@ import de.geosphere.congregationplaner.user.domain.model.EmergencyContact
 import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import de.geosphere.congregationplaner.user.domain.repository.AdminContactRepository
 import de.geosphere.congregationplaner.user.domain.repository.UserRepository
 import kotlinx.coroutines.channels.awaitClose
@@ -100,6 +101,12 @@ internal class FirestoreUserRepository(private val firestore: FirebaseFirestore)
 
     override fun observeMembers(congregation: CongregationRef): Flow<List<AppUser>> =
         observeDocuments(firestore.collection(congregation.membersPath), "member") { toDomain(it, congregation) }
+
+    override fun observeServiceGroupMembers(congregation: CongregationRef, groupId: String): Flow<List<AppUser>> =
+        observeDocuments(
+            firestore.collection(congregation.membersPath).whereEqualTo(SERVICE_GROUP_ID_FIELD, groupId),
+            "service group member",
+        ) { toDomain(it, congregation) }
 
     override suspend fun createMemberWithoutAccount(
         congregation: CongregationRef,
@@ -181,6 +188,8 @@ private fun toDomain(document: DocumentSnapshot, congregation: CongregationRef):
         talkNumbers = (document.get("talkNumbers") as? List<*>).orEmpty().mapNotNull { (it as? Number)?.toInt() },
         familyHeadId = document.getString("familyHeadId"),
         relationToHead = FamilyRelation.fromValue(document.getString("relationToHead")),
+        serviceGroupId = document.getString(SERVICE_GROUP_ID_FIELD),
+        serviceGroupRole = ServiceGroupRole.fromValue(document.getString("serviceGroupRole")),
     ),
 )
 
@@ -240,6 +249,8 @@ private fun MemberProfile.toFirestoreFields(): Map<String, Any?> = mapOf(
     "talkNumbers" to talkNumbers,
     "familyHeadId" to familyHeadId,
     "relationToHead" to relationToHead?.name,
+    SERVICE_GROUP_ID_FIELD to serviceGroupId,
+    "serviceGroupRole" to serviceGroupRole?.name,
     "emails" to emails,
     "street" to street,
     "postalCode" to postalCode,

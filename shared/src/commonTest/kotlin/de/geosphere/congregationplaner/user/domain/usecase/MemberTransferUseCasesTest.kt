@@ -17,6 +17,7 @@ import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.MemberProfileException
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
 import de.geosphere.congregationplaner.user.testing.FakeUserRepository
 import de.geosphere.congregationplaner.user.testing.testCongregation
@@ -169,6 +170,35 @@ class MemberTransferUseCasesTest {
         assertEquals("acc", moved.profile.familyHeadId)
         assertEquals(FamilyRelation.CHILD, moved.profile.relationToHead)
         assertEquals(listOf("p1"), users.removedUids)
+    }
+
+    @Test
+    fun `linking a leader without account keeps him leader`() = runBlocking {
+        val leader = person.copy(
+            profile = person.profile.copy(
+                baptized = true,
+                appointment = Appointment.ELDER,
+                serviceGroupId = "g1",
+                serviceGroupRole = ServiceGroupRole.LEADER,
+            ),
+        )
+        users.members.value = listOf(account, leader)
+
+        val linked = link(adminPlanner, account, leader).getOrThrow()
+
+        assertEquals(leader.profile, linked.profile)
+        assertEquals(listOf("p1"), users.removedUids)
+    }
+
+    @Test
+    fun `linking a relative without group does not add him to the group of the head`() = runBlocking {
+        val head = AppUser(uid = "h", profile = MemberProfile(serviceGroupId = "g1"))
+        val relative = person.copy(
+            profile = person.profile.copy(familyHeadId = "h", relationToHead = FamilyRelation.CHILD),
+        )
+        users.members.value = listOf(account, head, relative)
+
+        assertEquals(relative.profile, link(adminPlanner, account, relative).getOrThrow().profile)
     }
 
     @Test

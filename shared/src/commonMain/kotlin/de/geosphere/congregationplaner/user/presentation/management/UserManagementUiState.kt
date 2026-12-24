@@ -8,9 +8,12 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.model.Family
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroupMembers
 import de.geosphere.congregationplaner.user.domain.model.familyHeadCandidates
 import de.geosphere.congregationplaner.user.domain.model.familyOf
 import de.geosphere.congregationplaner.user.domain.model.familyOverview
+import de.geosphere.congregationplaner.user.domain.model.serviceGroupOverview
 
 /**
  * Die gerade bearbeiteten persönlichen Angaben; [member] ist `null`, solange eine neue Person ohne Konto entsteht.
@@ -49,6 +52,13 @@ data class EditorFamily(
 /** The family view: whoever is [waiting] for approval and has no family stays on top, like in the list of persons. */
 data class FamilyList(val waiting: List<AppUser>, val families: List<Family>, val withoutFamily: List<AppUser>)
 
+/** The service group view; [waiting] stays on top as in [FamilyList]. */
+data class ServiceGroupList(
+    val waiting: List<AppUser>,
+    val groups: List<ServiceGroupMembers>,
+    val withoutGroup: List<AppUser>,
+)
+
 /** Was der angemeldete Nutzer mit einem Mitglied tun darf; standardmäßig nichts. */
 data class MemberPermissions(
     /** Freigeben und entfernen. */
@@ -82,6 +92,9 @@ data class UserManagementUiState(
     val linkCandidates: List<AppUser> = emptyList(),
     /** Die Vortragsliste, damit der Editor zu den Nummern eines Redners die Titel zeigt. */
     val talks: List<Talk> = emptyList(),
+    /** The service groups of the congregation, sorted by name. */
+    val serviceGroups: List<ServiceGroup> = emptyList(),
+    val groupEditor: ServiceGroupEditorState? = null,
 ) : ListDetailState {
     override val hasDetail: Boolean get() = editor != null
 
@@ -95,6 +108,19 @@ data class UserManagementUiState(
             val (waiting, others) = overview.singles.partition { it.isPending }
             return FamilyList(waiting, overview.families, others)
         }
+
+    val groupList: ServiceGroupList
+        get() {
+            val overview = serviceGroupOverview(serviceGroups, members)
+            val (waiting, others) = overview.unassigned.partition { it.isPending }
+            return ServiceGroupList(waiting, overview.groups, others)
+        }
+
+    /** The number of members of the opened service group. */
+    val groupEditorMemberCount: Int
+        get() = groupEditor?.group?.let { group -> members.count { it.profile.serviceGroupId == group.id } } ?: 0
+
+    fun groupOf(member: AppUser): ServiceGroup? = serviceGroups.firstOrNull { it.id == member.profile.serviceGroupId }
 
     val editorFamily: EditorFamily
         get() {

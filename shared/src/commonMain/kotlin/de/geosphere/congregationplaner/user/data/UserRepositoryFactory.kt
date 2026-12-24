@@ -62,6 +62,9 @@ fun unavailableUserRepository(platform: String): UserRepository = object : UserR
         throw UnsupportedOperationException("Firestore is not configured for $platform.")
     }
 
+    override fun observeServiceGroupMembers(congregation: CongregationRef, groupId: String): Flow<List<AppUser>> =
+        flow { throw UnsupportedOperationException("Firestore is not configured for $platform.") }
+
     override suspend fun createMemberWithoutAccount(
         congregation: CongregationRef,
         profile: MemberProfile,

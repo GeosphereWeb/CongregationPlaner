@@ -24,6 +24,7 @@ class NavEntriesTest {
                 "Besondere Ereignisse",
                 "Ereignisarten",
                 "Mitteilungen",
+                "Meine Dienstgruppe",
                 "Planung unter der Woche",
                 "Vortragsplanung",
             ),

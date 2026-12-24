@@ -8,23 +8,33 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUse
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveMembersUseCase
+import de.geosphere.congregationplaner.user.domain.usecase.ObserveServiceGroupsUseCase
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
+/** What the user management shows: members, service groups and the titles of the talks. */
+@Inject
+class MemberListUseCases(
+    val observeMembers: ObserveMembersUseCase,
+    val observeCatalog: ObserveTalkCatalogUseCase,
+    val observeServiceGroups: ObserveServiceGroupsUseCase,
+)
+
 /**
  * Verwaltung der Mitglieder der Versammlung des angemeldeten Versammlungsadmins. Das ViewModel beobachtet die
- * Mitglieder; Zugang und Profil-Editor übernehmen die Zustandshalter [access] und [editor] (ADR-0025).
+ * Mitglieder und Dienstgruppen; Zugang, Profil-Editor, Übernahmen und Dienstgruppen übernehmen die Zustandshalter
+ * [access], [editor], [transfer] und [groups] (ADR-0025).
  */
 @Inject
 class UserManagementViewModel(
-    private val observeMembers: ObserveMembersUseCase,
-    private val observeCatalog: ObserveTalkCatalogUseCase,
+    private val listUseCases: MemberListUseCases,
     accessUseCases: MemberAccessUseCases,
     editorUseCases: MemberEditorUseCases,
     transferUseCases: MemberTransferUseCases,
+    groupUseCases: ServiceGroupUseCases,
     private val permissionPolicy: UserPermissionPolicy,
 ) : ViewModel() {
     private var currentUser: AppUser? = null
@@ -42,10 +52,10 @@ class UserManagementViewModel(
     val access = MemberAccessHolder(store, viewModelScope, accessUseCases) { currentUser }
     val editor = MemberEditorHolder(store, viewModelScope, editorUseCases) { currentUser }
     val transfer = MemberTransferHolder(store, viewModelScope, transferUseCases) { currentUser }
+    val groups = ServiceGroupHolder(store, viewModelScope, groupUseCases) { currentUser }
 
     private val inviteLinks = InviteLinkCache()
     private var observeJob: Job? = null
-    private var catalogJob: Job? = null
     private var observedCongregation: CongregationRef? = null
     private var observing = false
 
@@ -61,47 +71,64 @@ class UserManagementViewModel(
                 canManage = canManage,
                 canTransfer = transfer.canTransfer(user),
                 editor = it.editor?.takeIf { canManage },
+                groupEditor = it.groupEditor?.takeIf { canManage },
             )
         }
-        if (!observing || congregation != observedCongregation) observe(congregation)
+        if (!observing || congregation != observedCongregation) observe(user, congregation)
     }
 
     fun showList(view: MemberListView) = store.update { it.copy(listView = view) }
 
     fun dismissError() = store.update { it.copy(errorMessage = null, infoMessage = null) }
 
-    private fun observe(congregation: CongregationRef?) {
+    private fun observe(user: AppUser, congregation: CongregationRef?) {
         observeJob?.cancel()
-        catalogJob?.cancel()
         observedCongregation = congregation
         observing = true
         if (congregation == null) {
-            store.update { it.copy(members = emptyList(), talks = emptyList(), isLoading = false) }
+            store.update {
+                it.copy(
+                    members = emptyList(),
+                    serviceGroups = emptyList(),
+                    talks = emptyList(),
+                    isLoading = false,
+                )
+            }
             return
-        }
-        // Ohne Vortragsliste zeigt der Editor nur die Nummern; das ist kein Fehler.
-        catalogJob = viewModelScope.launch {
-            observeCatalog(congregation.country)
-                .catch { store.update { it.copy(talks = emptyList()) } }
-                .collect { talks -> store.update { it.copy(talks = talks) } }
         }
         store.update { it.copy(isLoading = true) }
         observeJob = viewModelScope.launch {
-            observeMembers(congregation)
-                .catch { exception ->
-                    val message = exception.message ?: "Mitglieder konnten nicht geladen werden."
-                    store.update { it.copy(isLoading = false, errorMessage = message) }
-                }.collect { members ->
-                    store.update {
-                        it.copy(
-                            members = members,
-                            isLoading = false,
-                            editor = it.editor?.following(members, it.isSaving),
-                        )
-                    }
-                }
+            launch { collectCatalog(congregation) }
+            launch { collectServiceGroups(user) }
+            launch { collectMembers(congregation) }
         }
     }
+
+    // Ohne Vortragsliste zeigt der Editor nur die Nummern; das ist kein Fehler.
+    private suspend fun collectCatalog(congregation: CongregationRef) =
+        listUseCases.observeCatalog(congregation.country)
+            .catch { store.update { it.copy(talks = emptyList()) } }
+            .collect { talks -> store.update { it.copy(talks = talks) } }
+
+    private suspend fun collectServiceGroups(user: AppUser) = listUseCases.observeServiceGroups(user)
+        .catch { exception ->
+            val message = exception.message ?: "Dienstgruppen konnten nicht geladen werden."
+            store.update { it.copy(errorMessage = message) }
+        }.collect { groups -> store.update { it.copy(serviceGroups = groups) } }
+
+    private suspend fun collectMembers(congregation: CongregationRef) = listUseCases.observeMembers(congregation)
+        .catch { exception ->
+            val message = exception.message ?: "Mitglieder konnten nicht geladen werden."
+            store.update { it.copy(isLoading = false, errorMessage = message) }
+        }.collect { members ->
+            store.update {
+                it.copy(
+                    members = members,
+                    isLoading = false,
+                    editor = it.editor?.following(members, it.isSaving),
+                )
+            }
+        }
 }
 
 /** Der Link ist bei jedem Verschlüsseln ein anderer; er wird je Versammlung gemerkt, damit nichts springt. */

@@ -14,6 +14,8 @@ package de.geosphere.congregationplaner.user.domain.model
  * @param familyHeadId Das Familienoberhaupt, zu dem das Mitglied gehört (ADR-0032); `null` ohne Familie und beim
  *   Oberhaupt selbst. Familienoberhaupt ist, wer von anderen Mitgliedern hier genannt wird.
  * @param relationToHead Die Beziehung zum Oberhaupt; nur mit [familyHeadId].
+ * @param serviceGroupId Die Dienstgruppe des Mitglieds (ADR-0055); `null` ohne Gruppe.
+ * @param serviceGroupRole Die Aufgabe in der Dienstgruppe; nur mit Gruppe, siehe [allowedServiceGroupRoles].
  */
 data class MemberProfile(
     val lastName: String = "",
@@ -32,6 +34,8 @@ data class MemberProfile(
     val talkNumbers: List<Int> = emptyList(),
     val familyHeadId: String? = null,
     val relationToHead: FamilyRelation? = null,
+    val serviceGroupId: String? = null,
+    val serviceGroupRole: ServiceGroupRole? = null,
 ) {
     val fullName: String get() = listOf(firstName, lastName).filter(String::isNotBlank).joinToString(" ")
 
@@ -49,6 +53,18 @@ data class MemberProfile(
     /** Redner kommen wie die Vorsitzenden aus den Ältesten und Dienstamtgehilfen. */
     val canBeSpeaker: Boolean get() = canBeChairman
 
+    /** Gruppenleiter sind Älteste und Dienstamtgehilfen, Helfer alle getauften Brüder; ohne Gruppe keine Aufgabe. */
+    val allowedServiceGroupRoles: Set<ServiceGroupRole>
+        get() = when {
+            serviceGroupId == null || !isBrother -> emptySet()
+            appointment == Appointment.NONE -> setOf(ServiceGroupRole.ASSISTANT)
+            else -> ServiceGroupRole.entries.toSet()
+        }
+
+    /** Wechselt die Dienstgruppe; die Aufgabe gilt nur in der bisherigen, weil sie Lesezugriff auf die Gruppe gibt. */
+    fun withServiceGroup(id: String?): MemberProfile =
+        copy(serviceGroupId = id, serviceGroupRole = serviceGroupRole.takeIf { id == serviceGroupId })
+
     /** Übernimmt die Felder, die das Mitglied selbst pflegt, aus [form]; die Angaben des Admins bleiben. */
     fun withOwnFieldsOf(form: MemberProfile): MemberProfile = copy(
         lastName = form.lastName,
@@ -64,7 +80,8 @@ data class MemberProfile(
 
     /**
      * Nur Brüder haben ein Dienstamt, ohne Dienstamt gibt es keinen Redner; ohne Redner keine Vorträge. Eine Beziehung
-     * gibt es nur zu einem Oberhaupt; wer einem zugeordnet wird, ist zunächst „Sonstige“.
+     * gibt es nur zu einem Oberhaupt; wer einem zugeordnet wird, ist zunächst „Sonstige“. Eine Aufgabe in der
+     * Dienstgruppe entfällt ohne Gruppe oder Voraussetzung.
      */
     fun normalized(): MemberProfile {
         val speaker = isSpeaker && canBeSpeaker
@@ -75,7 +92,8 @@ data class MemberProfile(
             talkNumbers = if (speaker) talkNumbers.distinct().sorted() else emptyList(),
             familyHeadId = head,
             relationToHead = head?.let { relationToHead ?: FamilyRelation.OTHER },
-        )
+            serviceGroupId = serviceGroupId?.takeIf(String::isNotBlank),
+        ).run { copy(serviceGroupRole = serviceGroupRole?.takeIf { it in allowedServiceGroupRoles }) }
     }
 
     companion object {

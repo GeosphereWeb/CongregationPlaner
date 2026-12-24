@@ -4,4 +4,5 @@ package de.geosphere.congregationplaner.user.presentation.management
 enum class MemberListView(val label: String) {
     PERSONS("Personen"),
     FAMILIES("Familien"),
+    SERVICE_GROUPS("Dienstgruppen"),
 }

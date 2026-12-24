@@ -54,6 +54,11 @@ enum class CongregationSection(
         CongregationGroup.ADMINISTRATION,
         supportingText = "Benachrichtigung an Gruppen senden",
     ),
+    MY_SERVICE_GROUP(
+        "Meine Dienstgruppe",
+        CongregationGroup.ADMINISTRATION,
+        supportingText = "Mitglieder und Kontaktdaten",
+    ),
     MIDWEEK_PLANNING("Planung unter der Woche", CongregationGroup.PLANNING, supportingText = "Aufgabenplaner"),
     WEEKEND_TALKS("Planung am Wochenende", CongregationGroup.PLANNING, nested = true, tabLabel = "Wochenplanung"),
     TALK_REQUESTS("Redneranfragen", CongregationGroup.PLANNING, nested = true, tabLabel = "Anfragen"),

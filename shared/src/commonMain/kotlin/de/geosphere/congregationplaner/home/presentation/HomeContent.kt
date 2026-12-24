@@ -78,6 +78,9 @@ internal fun HomeContent(
                 if (CongregationSection.MIDWEEK_PLANNING in visible.congregationSections) {
                     midweekBlock(actions)
                 }
+                if (CongregationSection.MY_SERVICE_GROUP in visible.congregationSections) {
+                    serviceGroupBlock(actions)
+                }
                 if (visible.globalSections.isNotEmpty()) globalBlock(visible.globalSections, actions)
                 if (!hasRole) {
                     item {
@@ -191,6 +194,18 @@ private fun LazyListScope.midweekBlock(actions: AppNavigationActions) {
         NavCardRow(
             title = CongregationSection.MIDWEEK_PLANNING.label,
             onClick = { actions.onOpenCongregationSection(CongregationSection.MIDWEEK_PLANNING) },
+        )
+    }
+}
+
+private fun LazyListScope.serviceGroupBlock(actions: AppNavigationActions) {
+    val section = CongregationSection.MY_SERVICE_GROUP
+    homeHeading("Als Gruppenleiter oder Helfer", StatusTone.Mint, Res.drawable.ic_cp_assembly_hall_duo)
+    item {
+        NavCardRow(
+            title = section.label,
+            onClick = { actions.onOpenCongregationSection(section) },
+            supportingText = section.supportingText,
         )
     }
 }

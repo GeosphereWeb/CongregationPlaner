@@ -6,6 +6,8 @@ import de.geosphere.congregationplaner.midweek.domain.permission.MidweekPermissi
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
+import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -202,5 +204,20 @@ class PermissionPolicyTest {
         assertFalse(
             userPolicy.canToggleRole(other.copy(roles = emptySet()), admin, CongregationRole.TALK_PLANNER, members),
         )
+    }
+
+    @Test
+    fun `leaders and assistants view the own service group once approved`() {
+        val profile = MemberProfile(serviceGroupId = "g1", serviceGroupRole = ServiceGroupRole.ASSISTANT)
+        val assistant = AppUser(uid = "1", approved = true, profile = profile)
+
+        assertTrue(userPolicy.canViewOwnServiceGroup(assistant))
+        assertFalse(userPolicy.canViewMembers(assistant))
+        assertFalse(userPolicy.canViewOwnServiceGroup(assistant.copy(approved = false)))
+        assertFalse(userPolicy.canViewOwnServiceGroup(assistant.copy(isMember = false)))
+        assertFalse(
+            userPolicy.canViewOwnServiceGroup(assistant.copy(profile = profile.copy(serviceGroupRole = null))),
+        )
+        assertFalse(userPolicy.canViewOwnServiceGroup(assistant.copy(profile = profile.copy(serviceGroupId = null))))
     }
 }

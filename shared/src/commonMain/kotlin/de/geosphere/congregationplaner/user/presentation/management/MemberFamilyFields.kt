@@ -1,19 +1,11 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -39,7 +31,12 @@ internal fun MemberFamilyFields(
             Text("Familienoberhaupt von: ${family.relativesText}", style = MaterialTheme.typography.bodyMedium)
             return@Column
         }
-        FamilyHeadSelector(family, enabled) { onChange(profile.copy(familyHeadId = it)) }
+        OptionSelector(
+            text = "Oberhaupt: ${family.head?.label ?: "keins"}",
+            noneText = "Keine Familie",
+            options = family.candidates.map { it.uid to it.label },
+            enabled = enabled,
+        ) { onChange(profile.copy(familyHeadId = it)) }
         family.headPhones.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
         if (profile.familyHeadId != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -51,35 +48,6 @@ internal fun MemberFamilyFields(
                         enabled = enabled,
                     )
                 }
-            }
-        }
-    }
-}
-
-/** Auswahl „Keine Familie“ oder eines Oberhaupts aus den Kandidaten. */
-@Composable
-private fun FamilyHeadSelector(family: EditorFamily, enabled: Boolean, onSelect: (String?) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        TextButton(onClick = { expanded = true }, enabled = enabled) {
-            Text("Oberhaupt: ${family.head?.label ?: "keins"} ▾")
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text("Keine Familie") },
-                onClick = {
-                    expanded = false
-                    onSelect(null)
-                },
-            )
-            family.candidates.forEach { candidate ->
-                DropdownMenuItem(
-                    text = { Text(candidate.label) },
-                    onClick = {
-                        expanded = false
-                        onSelect(candidate.uid)
-                    },
-                )
             }
         }
     }

@@ -43,6 +43,8 @@ class NavigationAccess(
 
         CongregationSection.ANNOUNCEMENTS -> notificationPolicy.canSend(user, NotificationCategory.ANNOUNCEMENT)
 
+        CongregationSection.MY_SERVICE_GROUP -> userPolicy.canViewOwnServiceGroup(user)
+
         CongregationSection.MIDWEEK_PLANNING -> midweekPolicy.canPlanMidweek(user)
 
         CongregationSection.WEEKEND_TALKS,

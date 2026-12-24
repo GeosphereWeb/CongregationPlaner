@@ -99,3 +99,4 @@ Numbers are sequential and permanent. Never reuse or renumber an existing ADR, e
 - [ADR-0050: Rückfrage bei ungespeicherten Änderungen über eine zentrale Wache](0050-unsaved-changes-warning.md) — Accepted (Nachtrag CP-259)
 - [ADR-0053: Die App des Versammlungs-Admins löscht alte Benachrichtigungen](0053-admin-app-deletes-old-notifications.md) — Accepted
 - [ADR-0054: Liste der verwendeten Bibliotheken wird beim Bauen erzeugt](0054-library-licenses-generated-at-build.md) — Accepted
+- [ADR-0055: Dienstgruppen als Liste, Zuordnung und Aufgabe im Mitgliedsdokument](0055-service-groups-in-member-document.md) — Accepted

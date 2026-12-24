@@ -33,6 +33,12 @@ class UserPermissionPolicy {
         CongregationRole.TALK_HELPER,
     )
 
+    // Darf der User die Mitglieder seiner eigenen Dienstgruppe lesen? Nur Gruppenleiter und Helfer (ADR-0055).
+    fun canViewOwnServiceGroup(user: AppUser): Boolean = user.approved &&
+        user.isMember &&
+        user.profile.serviceGroupId != null &&
+        user.profile.serviceGroupRole != null
+
     // Darf der User dieses Mitglied freigeben oder entfernen? Das eigene Mitglied ist ausgenommen, damit sich kein
     // Admin aussperrt.
     fun canEditMember(user: AppUser, member: AppUser): Boolean = canManageUsers(user) && member.uid != user.uid

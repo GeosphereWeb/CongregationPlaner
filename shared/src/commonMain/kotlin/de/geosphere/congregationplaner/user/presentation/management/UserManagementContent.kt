@@ -64,6 +64,7 @@ import de.geosphere.congregationplaner.user.domain.model.Appointment
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
 import kotlinx.coroutines.delay
 
 /** Callbacks der Userverwaltung; gebündelt, damit die Composables überschaubare Signaturen behalten. */
@@ -82,6 +83,7 @@ internal data class UserManagementActions(
     val onDiscardChanges: () -> Unit = {},
     val onDismissError: () -> Unit = {},
     val transfer: MemberTransferActions = MemberTransferActions(),
+    val groups: ServiceGroupActions = ServiceGroupActions(),
 )
 
 /** Callbacks für Redner übernehmen und Konten verknüpfen. */
@@ -95,6 +97,17 @@ internal data class MemberTransferActions(
     val onSelectPerson: (String) -> Unit = {},
     val onLink: () -> Unit = {},
     val onCloseLink: () -> Unit = {},
+)
+
+/** Callbacks der Seite einer Dienstgruppe. */
+internal data class ServiceGroupActions(
+    val onAdd: () -> Unit = {},
+    val onEdit: (ServiceGroup) -> Unit = {},
+    val onRename: (String) -> Unit = {},
+    val onSave: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onClose: () -> Unit = {},
+    val onDismissError: () -> Unit = {},
 )
 
 @Composable
@@ -129,6 +142,15 @@ fun UserManagementScreen(viewModel: UserManagementViewModel, modifier: Modifier 
                 onSelectPerson = viewModel.transfer::selectPerson,
                 onLink = viewModel.transfer::link,
                 onCloseLink = viewModel.transfer::closeLink,
+            ),
+            groups = ServiceGroupActions(
+                onAdd = viewModel.groups::add,
+                onEdit = viewModel.groups::edit,
+                onRename = viewModel.groups::rename,
+                onSave = viewModel.groups::save,
+                onDelete = viewModel.groups::delete,
+                onClose = viewModel.groups::close,
+                onDismissError = viewModel::dismissError,
             ),
         ),
     )
@@ -186,6 +208,9 @@ internal fun UserManagementContent(
                 onDismiss = actions.transfer.onCloseLink,
             )
         }
+        state.groupEditor?.let { group ->
+            ServiceGroupPage(group, state.groupEditorMemberCount, state.isSaving, state.errorMessage, actions.groups)
+        }
         memberToRemove?.let { member ->
             ConfirmBar(
                 title = "Mitglied entfernen?",
@@ -229,13 +254,14 @@ internal fun UserManagementContent(
                                 if (state.members.isEmpty()) {
                                     item { EmptyState("Noch keine Mitglieder.") }
                                 }
-                                memberItems(state, actions.onEditProfile)
+                                memberItems(state, actions.groups.onEdit, actions.onEditProfile)
                             }
                             SpeedDialFab(
                                 items = listOfNotNull(
                                     SpeedDialItem("Person ohne Konto hinzufügen", actions.onAddMemberWithoutAccount),
                                     SpeedDialItem("Redner als Mitglieder übernehmen", actions.transfer.onOpenAdopt)
                                         .takeIf { state.canTransfer },
+                                    SpeedDialItem("Dienstgruppe hinzufügen", actions.groups.onAdd),
                                 ),
                                 contentDescription = "Mitglieder hinzufügen",
                                 enabled = !state.isSaving,
@@ -284,6 +310,7 @@ internal fun UserManagementContent(
                                     onTalksChange = actions.onTalksChange,
                                     family = state.editorFamily,
                                     talks = state.talks,
+                                    serviceGroups = state.serviceGroups,
                                 )
                                 if (member != null && state.permissionsOf(member).canEdit) {
                                     DangerButton(

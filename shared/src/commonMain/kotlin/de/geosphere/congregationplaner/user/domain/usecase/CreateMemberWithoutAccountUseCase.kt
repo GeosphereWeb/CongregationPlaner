@@ -19,9 +19,9 @@ class CreateMemberWithoutAccountUseCase(
             return Result.failure(MemberProfileException.NotAllowed())
         }
         return profile.validated(requireName = true)
-            .mapCatching { repository.checkedFamily(congregation, uid = null, profile = it).getOrThrow() }
+            .mapCatching { repository.checkedAssignments(congregation, uid = null, profile = it).getOrThrow() }
             .fold(
-                onSuccess = { repository.createMemberWithoutAccount(congregation, it) },
+                onSuccess = { repository.createMemberWithoutAccount(congregation, it.profile) },
                 onFailure = { Result.failure(it) },
             )
     }

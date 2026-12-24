@@ -24,6 +24,11 @@ internal class FakeDesktopLiveSource(private val documents: List<FirestoreRestDo
         return flowOf(documents)
     }
 
+    override fun equalTo(path: String, field: String, value: String): Flow<List<FirestoreRestDocument>> {
+        requests += "equalTo $path $field $value"
+        return flowOf(documents)
+    }
+
     override fun notNull(path: String, field: String): Flow<List<FirestoreRestDocument>> {
         requests += "notNull $path $field"
         return flowOf(documents)

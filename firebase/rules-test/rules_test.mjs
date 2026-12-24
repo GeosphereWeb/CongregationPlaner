@@ -70,7 +70,7 @@ async function expect(name, pending, allowed) {
 // Vollständiges Mitgliedsdokument: die Rules verlangen alle Profilfelder, die App schreibt sie immer.
 const fullProfile = {
   lastName: '', firstName: '', gender: null, baptized: false, appointment: 'NONE', mobilePhone: '', landlinePhone: '',
-  isSpeaker: false, talkNumbers: [], familyHeadId: null, relationToHead: null, emails: [], street: '', postalCode: '', city: '', emergencyContacts: [],
+  isSpeaker: false, talkNumbers: [], familyHeadId: null, relationToHead: null, serviceGroupId: null, serviceGroupRole: null, emails: [], street: '', postalCode: '', city: '', emergencyContacts: [],
 };
 const memberFields = (email, roles, extra = {}) =>
   ({ email, displayName: email, approved: true, roles, hasAccount: true, demo: false, ...fullProfile, ...extra });
@@ -1160,6 +1160,97 @@ await expect('Mitglied schaltet den eigenen Demomodus nicht', api('PATCH', demoM
 const demoNewcomer = await signUpVerified('demonewcomer@test.de');
 await expect('Selbstregistrierung im Demomodus', api('PATCH', registerPath(demoNewcomer), registerBody('demonewcomer@test.de', { demo: true }), demoNewcomer.token), false);
 await expect('Selbstregistrierung ohne Demo-Feld', api('PATCH', registerPath(demoNewcomer), fields(Object.fromEntries(Object.entries(registerFields('demonewcomer@test.de')).filter(([key]) => key !== 'demo'))), demoNewcomer.token), false);
+
+// ---------- Dienstgruppen (CP-285, ADR-0055): Leiter und Helfer lesen nur die eigene Gruppe ----------
+const GROUPS = `${CONG}/serviceGroups`;
+const seedMember = async (email, extra, cong = CONG) => {
+  const user = await signUp(email);
+  await api('PATCH', `${cong}/members/${user.uid}`, memberDoc(email, [], extra), owner);
+  return user;
+};
+const leader = await seedMember('leader@test.de', { serviceGroupId: 'g1', serviceGroupRole: 'LEADER' });
+const assistant = await seedMember('assistant@test.de', { serviceGroupId: 'g1', serviceGroupRole: 'ASSISTANT' });
+const pendingLeader = await seedMember('pendingleader@test.de', { approved: false, serviceGroupId: 'g1', serviceGroupRole: 'LEADER' });
+const inGroup1 = await seedMember('ingroup1@test.de', { serviceGroupId: 'g1' });
+const inGroup2 = await seedMember('ingroup2@test.de', { serviceGroupId: 'g2' });
+const foreignLeader = await seedMember('foreignleader@test.de', { serviceGroupId: 'g1', serviceGroupRole: 'LEADER' }, OTHER_CONG);
+// Abfrage wie die App: Gleichheitsfilter auf die Gruppe.
+const queryGroup = (id, token) => call('POST', `${FS}/${CONG}:runQuery`, {
+  structuredQuery: {
+    from: [{ collectionId: 'members' }],
+    where: { fieldFilter: { field: { fieldPath: 'serviceGroupId' }, op: 'EQUAL', value: enc(id) } },
+  },
+}, token);
+const getMember = (uid, token) => api('GET', `${MEMBERS}/${uid}`, undefined, token);
+
+await expect('Gruppenleiter fragt seine Gruppe ab', queryGroup('g1', leader.token), true);
+await expect('Helfer fragt seine Gruppe ab', queryGroup('g1', assistant.token), true);
+await expect('Gruppenleiter liest ein Mitglied seiner Gruppe', getMember(inGroup1.uid, leader.token), true);
+await expect('Gruppenleiter fragt eine fremde Gruppe ab', queryGroup('g2', leader.token), false);
+await expect('Gruppenleiter fragt Mitglieder ohne Gruppe ab', queryGroup(null, leader.token), false);
+await expect('Gruppenleiter liest ein Mitglied einer fremden Gruppe', getMember(inGroup2.uid, leader.token), false);
+await expect('Gruppenleiter listet alle Mitglieder', api('GET', MEMBERS, undefined, leader.token), false);
+await expect('Gruppenleiter liest ein Mitglied ohne Gruppe', getMember(planner.uid, leader.token), false);
+await expect('Nicht freigegebener Gruppenleiter fragt seine Gruppe ab', queryGroup('g1', pendingLeader.token), false);
+await expect('Mitglied ohne Aufgabe fragt seine Gruppe ab', queryGroup('g1', inGroup1.token), false);
+await expect('Mitglied ohne Gruppe liest ein Mitglied ohne Gruppe', getMember(planner.uid, plain.token), false);
+await expect('Gruppenleiter einer anderen Versammlung fragt die Gruppe ab', queryGroup('g1', foreignLeader.token), false);
+await expect('Gruppenleiter ändert ein Mitglied seiner Gruppe', api('PATCH', ownName(inGroup1.uid, 'city'), fields({ city: 'Berlin' }), leader.token), false);
+
+const putAssignment = (uid, id, role, token) => api('PATCH', ownName(uid, 'serviceGroupId', 'serviceGroupRole'), fields({ serviceGroupId: id, serviceGroupRole: role }), token);
+await expect('Mitglied setzt die eigene Gruppe', putAssignment(plain.uid, 'g1', null, plain.token), false);
+await expect('Mitglied setzt die eigene Aufgabe', putAssignment(inGroup1.uid, 'g1', 'LEADER', inGroup1.token), false);
+await expect('Gruppenleiter wechselt selbst die Gruppe', putAssignment(leader.uid, 'g2', 'LEADER', leader.token), false);
+const groupNewcomer = await signUpVerified('groupnewcomer@test.de');
+await expect('Selbstregistrierung mit Gruppe', api('PATCH', registerPath(groupNewcomer), registerBody('groupnewcomer@test.de', { serviceGroupId: 'g1' }), groupNewcomer.token), false);
+await expect('Selbstregistrierung mit Aufgabe', api('PATCH', registerPath(groupNewcomer), registerBody('groupnewcomer@test.de', { serviceGroupId: 'g1', serviceGroupRole: 'LEADER' }), groupNewcomer.token), false);
+await expect('Admin setzt eine Gruppe ohne Aufgabe', putAssignment(inGroup2.uid, 'g2', null, congAdmin.token), true);
+await expect('Admin setzt eine Gruppe mit Aufgabe', putAssignment(inGroup2.uid, 'g2', 'ASSISTANT', congAdmin.token), true);
+await expect('Admin entfernt Gruppe und Aufgabe', putAssignment(inGroup2.uid, null, null, congAdmin.token), true);
+await expect('Aufgabe ohne Gruppe', putAssignment(inGroup2.uid, null, 'LEADER', congAdmin.token), false);
+await expect('Unbekannte Aufgabe', putAssignment(inGroup2.uid, 'g2', 'CAPTAIN', congAdmin.token), false);
+await expect('Leere Gruppen-ID', putAssignment(inGroup2.uid, '', null, congAdmin.token), false);
+
+// Worst case for the limit of 1000 expressions per request: the largest profile with family, group and task.
+const largestProfile = {
+  ...addressBody(fullContacts, fullExtras).fields,
+  ...fields({
+    lastName: 'x'.repeat(100), firstName: 'x'.repeat(100), gender: 'MALE', baptized: true, appointment: 'ELDER',
+    isSpeaker: true, talkNumbers: Array.from({ length: 200 }, (_, i) => i + 1), familyHeadId: 'head-uid',
+    relationToHead: 'OTHER', serviceGroupId: 'g3', serviceGroupRole: 'LEADER',
+  }).fields,
+};
+const putLargest = (uid, token) => api('PATCH', ownName(uid, ...Object.keys(largestProfile)), { fields: largestProfile }, token);
+const allRoles = ['CONGREGATION_ADMIN', 'TALK_PLANNER', 'TALK_HELPER', 'TASK_PLANNER', 'NOTIFICATION_SENDER'];
+const largest = await seedMember('largest@test.de', { roles: allRoles });
+const largestOther = await seedMember('largestother@test.de', { roles: allRoles });
+await expect('Admin speichert das größte Profil eines anderen', putLargest(largestOther.uid, largest.token), true);
+await expect('Admin speichert das eigene größte Profil', putLargest(largest.uid, largest.token), true);
+const largestPerson = { fields: { ...fields(accountless).fields, ...largestProfile } };
+await expect('Admin erfasst eine Person ohne Konto mit dem größten Profil', api('PATCH', `${MEMBERS}/largestperson`, largestPerson, largest.token), true);
+await expect('Admin speichert das größte Profil einer Person ohne Konto', putLargest('largestperson', largest.token), true);
+
+const putGroup = (id, data, token = congAdmin.token) => api('PATCH', `${GROUPS}/${id}`, fields(data), token);
+await expect('Admin legt eine Dienstgruppe an', putGroup('g1', { name: 'Gruppe Nord' }), true);
+await expect('Admin legt eine zweite Dienstgruppe an', putGroup('g2', { name: 'x'.repeat(40) }), true);
+await expect('Admin ändert eine Dienstgruppe', putGroup('g2', { name: 'Gruppe Süd' }), true);
+await expect('Admin listet die Dienstgruppen', api('GET', GROUPS, undefined, congAdmin.token), true);
+await expect('Dienstgruppe mit leerem Namen', putGroup('bad', { name: '' }), false);
+await expect('Dienstgruppe mit 41 Zeichen', putGroup('bad', { name: 'x'.repeat(41) }), false);
+await expect('Dienstgruppe mit Zusatzfeld', putGroup('bad', { name: 'A', leader: 'x' }), false);
+await expect('Dienstgruppe ohne Namen', putGroup('bad', {}), false);
+await expect('Demo-Admin erfasst keine Person ohne Konto', call('POST', `${FS}/${MEMBERS}`, fields(accountless), demo.token), false);
+await expect('Demo-Admin legt keine Dienstgruppe an', putGroup('bad', { name: 'A' }, demo.token), false);
+await expect('Demo-Admin löscht keine Dienstgruppe', api('DELETE', `${GROUPS}/g2`, undefined, demo.token), false);
+await expect('Planer legt keine Dienstgruppe an', putGroup('bad', { name: 'A' }, planner.token), false);
+await expect('Gruppenleiter ändert seine Dienstgruppe nicht', putGroup('g1', { name: 'A' }, leader.token), false);
+await expect('Gruppenleiter löscht seine Dienstgruppe nicht', api('DELETE', `${GROUPS}/g1`, undefined, leader.token), false);
+await expect('Gruppenleiter liest seine Dienstgruppe', api('GET', `${GROUPS}/g1`, undefined, leader.token), true);
+await expect('Helfer liest seine Dienstgruppe', api('GET', `${GROUPS}/g1`, undefined, assistant.token), true);
+await expect('Gruppenleiter liest eine fremde Dienstgruppe', api('GET', `${GROUPS}/g2`, undefined, leader.token), false);
+await expect('Gruppenleiter listet die Dienstgruppen', api('GET', GROUPS, undefined, leader.token), false);
+await expect('Mitglied ohne Aufgabe liest seine Dienstgruppe', api('GET', `${GROUPS}/g1`, undefined, inGroup1.token), false);
+await expect('Admin löscht eine Dienstgruppe', api('DELETE', `${GROUPS}/g2`, undefined, congAdmin.token), true);
 
 console.log(`${count} checks, ${failures.length} failures`);
 failures.forEach((failure) => console.log(`FAILURE: ${failure}`));

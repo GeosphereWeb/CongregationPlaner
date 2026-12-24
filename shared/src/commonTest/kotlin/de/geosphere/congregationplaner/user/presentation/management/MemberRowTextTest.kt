@@ -5,6 +5,8 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -29,6 +31,25 @@ class MemberRowTextTest {
         )
 
         assertEquals("Bruder · Versammlungsadmin · Vortragsplaner", memberSubtitle(member))
+    }
+
+    @Test
+    fun `the subtitle names the service group and the task`() {
+        val group = ServiceGroup("g1", "Gruppe Nord")
+        val leader = AppUser(
+            uid = "1",
+            approved = true,
+            roles = setOf(CongregationRole.TALK_PLANNER),
+            profile = brother.copy(baptized = true, serviceGroupRole = ServiceGroupRole.LEADER),
+        )
+        val sister = AppUser(
+            uid = "2",
+            approved = true,
+            profile = MemberProfile(gender = Gender.FEMALE, baptized = true),
+        )
+
+        assertEquals("Bruder · Gruppe Nord (Gruppenleiter) · Vortragsplaner", memberSubtitle(leader, group))
+        assertEquals("Schwester · Gruppe Nord", memberSubtitle(sister, group))
     }
 
     @Test
