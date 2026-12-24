@@ -354,6 +354,7 @@ Bericht lesen. Vor der Bestätigung wird nichts geschrieben.
 2. Der Workflow „Release“ legt in Jira die Version `1.4.0` an, trägt sie bei allen Tickets seit dem vorigen Tag ein und gibt sie mit den Notizen als Beschreibung frei.
 3. APK (`./gradlew :androidApp:assembleRelease`) und MSI (`./gradlew :desktopApp:packageMsi`) lokal auf dem Tag bauen; ohne Tag oder mit lokalen Änderungen bricht das MSI ab.
 4. Die Änderungsliste als Text: `./gradlew :shared:releaseNotes` → `shared/build/release-notes/Aenderungen.md`.
+5. Passen ältere Apps nicht mehr zur Datenbank: nach dem Verteilen unter „Globale Verwaltung → App-Version“ die Mindestversion erhöhen, erst dann Daten und Regeln ändern ([ADR-0056](docs/adr/0056-minimum-app-version-in-firestore.md)).
 
 Einmalig nötig: In Jira muss das Feld „Lösungsversionen“ im Layout des Vorgangstyps Task stehen (Bereichseinstellungen → Vorgangstypen), und in GitHub müssen die Secrets `JIRA_BASE_URL`, `JIRA_EMAIL` und `JIRA_API_TOKEN` angelegt sein. Zum Abhaken: [Release-Checkliste](docs/release-checklist.md); ausführlich mit Dev-Version: [Anleitung](docs/build-versions.md); Hintergrund: [ADR-0048](docs/adr/0048-release-versions-from-git-tags.md).
 
