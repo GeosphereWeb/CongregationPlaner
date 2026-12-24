@@ -9,8 +9,17 @@ interface TalkScheduleRepository {
     /** Alle Termine des Kalenderjahres, aufsteigend nach Datum. */
     fun observeYear(congregation: CongregationRef, year: Int): Flow<List<TalkSlot>>
 
-    /** Alle Termine der Versammlung über alle Jahre, aufsteigend nach Datum (Grundlage der Vortragshistorie). */
-    fun observeAll(congregation: CongregationRef): Flow<List<TalkSlot>>
+    /**
+     * Alle Termine der Versammlung über alle Jahre, aufsteigend nach Datum (Grundlage der Vortragshistorie); mit
+     * [from] nur die ab diesem Tag, ältere werden dann nicht geladen.
+     */
+    fun observeAll(congregation: CongregationRef, from: LocalDate? = null): Flow<List<TalkSlot>>
+
+    /**
+     * All slots of all years in date order, read once from the server. A one-time read must not take the first value of
+     * [observeYear] or [observeAll]: it may come from a local cache that holds only some of the slots.
+     */
+    suspend fun loadAll(congregation: CongregationRef): List<TalkSlot>
 
     /**
      * Die Termine mit Wochenereignis über alle Jahre, aufsteigend nach Datum. Sie dürfen auch freigegebene Mitglieder

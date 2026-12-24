@@ -97,6 +97,17 @@ class PrepareImportUseCaseTest {
     }
 
     @Test
+    fun `schedule preview compares with the server when the cache is incomplete`() = runBlocking {
+        prepare()(planner, ImportSource.SCHEDULE, scheduleTable).getOrThrow().run()
+        schedule.serverSlots = schedule.savedSlots.toList()
+        schedule.slots.value = emptyList()
+
+        val prepared = prepare()(planner, ImportSource.SCHEDULE, scheduleTable).getOrThrow()
+
+        assertEquals(0, prepared.summaries.single { it.label == "Termine" }.create)
+    }
+
+    @Test
     fun `schedule creates missing event types and links the slots to them`() = runBlocking {
         val prepared = prepare()(planner, ImportSource.SCHEDULE, scheduleTable).getOrThrow()
         assertEquals("Ereignisarten", prepared.summaries.first().label)

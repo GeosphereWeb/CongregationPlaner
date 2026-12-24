@@ -5,9 +5,9 @@ import de.geosphere.congregationplaner.event.domain.usecase.ObserveEventTypesUse
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildWhatsAppMessagesUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.CheckSlotTalkUseCase
-import de.geosphere.congregationplaner.talk.domain.usecase.ObserveAllTalkSlotsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObservePlanningSlotsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkPlanningSettingsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveTalkPlanningSettingsUseCase
@@ -30,7 +30,7 @@ class ScheduleReferenceUseCases(
     val observeExternalSpeakers: ObserveExternalSpeakersUseCase,
     val observePlanningSettings: ObserveTalkPlanningSettingsUseCase,
     val savePlanningSettings: SaveTalkPlanningSettingsUseCase,
-    val observeAllSlots: ObserveAllTalkSlotsUseCase,
+    val observePlanningSlots: ObservePlanningSlotsUseCase,
     val talkPolicy: TalkSchedulePermissionPolicy,
     val userPolicy: UserPermissionPolicy,
     val observeMessageTemplates: ObserveMessageTemplatesUseCase,
@@ -56,7 +56,7 @@ class ScheduleReferenceDataLoader(
         EXTERNAL_SPEAKERS("Externe Redner"),
         MEMBERS("Redner und Vorsitzende"),
         PLANNING_SETTINGS("Stichtage"),
-        ALL_SLOTS("Termine für die Vorschläge"),
+        PLANNING_SLOTS("Termine für die Vorschläge"),
         MESSAGE_TEMPLATES("WhatsApp-Vorlagen"),
         CONGREGATION("Versammlung"),
     }
@@ -75,9 +75,9 @@ class ScheduleReferenceDataLoader(
         keep(Source.PLANNING_SETTINGS, canView, { useCases.observePlanningSettings(user) }) { state, settings ->
             state.copy(planningSettings = settings)
         }
-        // Nur Planer wählen Redner und Vorträge aus, also brauchen nur sie die Termine aller Jahre.
-        keep(Source.ALL_SLOTS, canPlan, { useCases.observeAllSlots(user) }) { state, slots ->
-            state.copy(allSlots = slots)
+        // Nur Planer wählen Redner und Vorträge aus, also brauchen nur sie die Termine ab dem Stichtag.
+        keep(Source.PLANNING_SLOTS, canPlan, { useCases.observePlanningSlots(user) }) { state, slots ->
+            state.copy(planningSlots = slots)
         }
         val canViewMembers = canView && useCases.userPolicy.canViewMembers(user)
         keep(Source.MEMBERS, canViewMembers, { useCases.observeTalkMembers(user) }) { state, members ->
@@ -95,7 +95,7 @@ class ScheduleReferenceDataLoader(
     private fun TalkScheduleUiState.withoutPersonsFrom(source: Source): TalkScheduleUiState = when (source) {
         Source.EXTERNAL_SPEAKERS -> copy(externalSpeakers = emptyList())
         Source.MEMBERS -> copy(speakers = emptyList(), chairmen = emptyList())
-        Source.ALL_SLOTS -> copy(allSlots = emptyList())
+        Source.PLANNING_SLOTS -> copy(planningSlots = emptyList())
         else -> this
     }
 

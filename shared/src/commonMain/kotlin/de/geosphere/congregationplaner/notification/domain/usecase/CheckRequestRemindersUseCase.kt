@@ -59,7 +59,7 @@ class CheckRequestRemindersUseCase(
                 val today = now.date
                 val open = openRequestsOf(
                     requests.loadRequests(congregation),
-                    schedule.observeAll(congregation).first(),
+                    schedule.loadAll(congregation),
                     today,
                 )
                 val due = open.filter { it.reminderDue }

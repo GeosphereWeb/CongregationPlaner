@@ -19,8 +19,6 @@ import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
-import de.geosphere.congregationplaner.talk.presentation.common.RecencyBadge
-import de.geosphere.congregationplaner.talk.presentation.common.recencyBadgeOf
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
@@ -83,10 +81,6 @@ internal fun TalkPickerDialog(
         }
     }
 }
-
-/** Der Chip „wie lange her“ für den Vortrag [number] aus derselben Nutzung, nach der auch sortiert wird (CP-191). */
-internal fun PlanningUsage.talkBadge(number: Int, today: LocalDate): RecencyBadge =
-    recencyBadgeOf(talkLastPlanned[number], talkHeldCount[number] ?: 0, today)
 
 @ThemePreviews
 @Composable

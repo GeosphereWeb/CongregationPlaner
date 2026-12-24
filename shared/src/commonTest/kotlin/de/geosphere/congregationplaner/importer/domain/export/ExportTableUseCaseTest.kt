@@ -43,9 +43,27 @@ class ExportTableUseCaseTest {
         val file = export(planner, ExportKind.SCHEDULE, 2026).getOrThrow()
 
         assertEquals("Export_Vortragsplanung_2026.xlsx", file.fileName)
-        assertEquals(2026, schedule.requestedYear)
         assertEquals(setOf("Datum"), file.dateHeaders)
         assertEquals(1, file.table.rows.size)
+    }
+
+    @Test
+    fun `schedule export reads the server when the cache holds only some slots`() = runTest {
+        schedule.serverSlots = listOf(
+            TalkSlot(LocalDate(2023, 1, 1), LocalTime(10, 0)),
+            TalkSlot(LocalDate(2026, 3, 1), LocalTime(10, 0)),
+            TalkSlot(LocalDate(2026, 3, 8), LocalTime(10, 0)),
+        )
+
+        assertEquals(3, export(planner, ExportKind.SCHEDULE, null).getOrThrow().table.rows.size)
+        assertEquals(2, export(planner, ExportKind.SCHEDULE, 2026).getOrThrow().table.rows.size)
+    }
+
+    @Test
+    fun `schedule export fails instead of writing an incomplete file`() = runTest {
+        schedule.observeError = IllegalStateException("offline")
+
+        assertEquals("offline", export(planner, ExportKind.SCHEDULE, null).exceptionOrNull()?.message)
     }
 
     @Test
@@ -65,8 +83,6 @@ class ExportTableUseCaseTest {
         val file = exportAll(planner, ExportKind.SCHEDULE, null).getOrThrow()
 
         assertEquals("Export_Vortragsplanung_alle_Jahre.xlsx", file.fileName)
-        assertEquals(1, allYears.observeAllCalls)
-        assertEquals(null, allYears.requestedYear)
         assertEquals(setOf("Datum"), file.dateHeaders)
         assertEquals(2, file.table.rows.size)
         assertTrue(file.table.rows[0].text("Datum")!!.toDouble() < file.table.rows[1].text("Datum")!!.toDouble())

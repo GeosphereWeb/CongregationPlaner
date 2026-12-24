@@ -50,8 +50,8 @@ data class TalkScheduleUiState(
     val speakers: List<Speaker> = emptyList(),
     val chairmen: List<Chairman> = emptyList(),
     val externalSpeakers: List<ExternalSpeaker> = emptyList(),
-    /** Alle Termine der Versammlung über alle Jahre (nur für Planer), Grundlage der Vorschläge. */
-    val allSlots: List<TalkSlot> = emptyList(),
+    /** Die Termine ab dem Stichtag über alle Jahre (nur für Planer), Grundlage der Vorschläge. */
+    val planningSlots: List<TalkSlot> = emptyList(),
     /** Die Stichtage des Planungsassistenten der Versammlung. */
     val planningSettings: TalkPlanningSettings = TalkPlanningSettings(),
     /** Läuft gerade das Umplanen auf einen anderen Tag, wartet die Liste auf den Zieltag. */
@@ -90,7 +90,7 @@ data class TalkScheduleUiState(
 
     /** Der Editor samt Nutzung der Redner und Vorträge; der bearbeitete Termin selbst sperrt nichts. */
     val editorView: TalkSlotEditorState?
-        get() = editor?.copy(usage = planningUsageOf(allSlots, planningSettings, editor.original?.date))
+        get() = editor?.copy(usage = planningUsageOf(planningSlots, planningSettings, editor.original?.date))
 }
 
 /**

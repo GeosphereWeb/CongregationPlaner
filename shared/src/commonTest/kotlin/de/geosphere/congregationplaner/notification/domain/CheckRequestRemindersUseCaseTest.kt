@@ -9,6 +9,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
+import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.testing.FakeSpeakerRequestRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
@@ -56,12 +57,13 @@ class CheckRequestRemindersUseCaseTest {
     private val selection = Selection(SelectedCongregation(testCongregation, "Berlin"))
     private val users = FakeUserRepository(planner)
     private val requests = FakeSpeakerRequestRepository(listOf(burger))
+    private val schedule = FakeTalkScheduleRepository()
     private val check = CheckRequestRemindersUseCase(
         auth,
         selection,
         users,
         requests,
-        FakeTalkScheduleRepository(),
+        schedule,
         TalkSchedulePermissionPolicy(),
     )
 
@@ -87,6 +89,16 @@ class CheckRequestRemindersUseCaseTest {
 
         assertTrue(result.due.isEmpty())
         assertFalse(result.remindNow)
+    }
+
+    @Test
+    fun `a request is reminded when its slot is missing in the local cache`() = runTest {
+        requests.requests.value = listOf(
+            burger.copy(speakerMemberId = null, speakerLastName = null, speakerFirstName = null),
+        )
+        schedule.serverSlots = listOf(TalkSlot(LocalDate(2027, 1, 10), LocalTime(10, 0), requestId = "r1"))
+
+        assertEquals(listOf("r1"), check(at(today), null).getOrThrow().due.map { it.request.id })
     }
 
     @Test

@@ -5,16 +5,15 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.testing.testCongregation
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 
 class ObserveSpeakerVisitsUseCaseTest {
     private val day = LocalDate(2025, 3, 2)
@@ -33,17 +32,13 @@ class ObserveSpeakerVisitsUseCaseTest {
     private val user = AppUser(uid = "u", approved = true, congregation = testCongregation)
 
     @Test
-    fun `speaker visits are read once for externals and members`() = runTest {
-        val all = withTimeout(1.seconds) { useCase(user).toList() }
-
+    fun `speaker visits cover externals and members`() = runTest {
         assertEquals(
-            listOf(
-                SpeakerVisitIndex(
-                    external = mapOf("e1" to SpeakerVisits(day, 1)),
-                    members = mapOf("m1" to SpeakerVisits(day.plusDays(7), 1)),
-                ),
+            SpeakerVisitIndex(
+                external = mapOf("e1" to SpeakerVisits(day, 1)),
+                members = mapOf("m1" to SpeakerVisits(day.plusDays(7), 1)),
             ),
-            all,
+            useCase(user).first(),
         )
     }
 

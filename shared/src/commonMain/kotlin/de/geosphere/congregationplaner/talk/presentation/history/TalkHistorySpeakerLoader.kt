@@ -5,7 +5,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 
 /** Ob die externen Redner für „Mögliche Redner“ geladen sind; sonst wäre eine leere Liste irreführend. */
@@ -13,8 +12,8 @@ enum class SpeakerLoadStatus { LOADING, LOADED, FAILED }
 
 /**
  * Lädt Redner und Besuche für „Mögliche Redner“ (CP-213). Fehlen sie (Fehler, fehlendes Recht), bleibt die Liste leer;
- * die Historie selbst bleibt nutzbar. Alles wird einmal gelesen statt laufend beobachtet (Firestore-Kontingent,
- * CP-189); für Einladungsvorschläge reicht dieser Stand.
+ * die Historie selbst bleibt nutzbar. Alles wird laufend beobachtet, weil der erste Stand aus einem
+ * unvollständigen Zwischenspeicher kommen kann (CP-287).
  */
 class TalkHistorySpeakerLoader(
     private val scope: CoroutineScope,
@@ -26,7 +25,7 @@ class TalkHistorySpeakerLoader(
     fun start(user: AppUser) {
         update { it.copy(speakerStatus = SpeakerLoadStatus.LOADING) }
         jobs += scope.launch {
-            useCases.externals(user).take(1)
+            useCases.externals(user)
                 .catch { update { it.copy(speakerStatus = SpeakerLoadStatus.FAILED) } }
                 .collect { speakers ->
                     update { it.copy(externalSpeakers = speakers, speakerStatus = SpeakerLoadStatus.LOADED) }
@@ -45,7 +44,7 @@ class TalkHistorySpeakerLoader(
 
     private fun <T> keep(flow: Flow<T>, apply: (TalkHistoryUiState, T) -> TalkHistoryUiState) {
         jobs += scope.launch {
-            flow.take(1).catch { }.collect { value -> update { apply(it, value) } }
+            flow.catch { }.collect { value -> update { apply(it, value) } }
         }
     }
 }

@@ -37,8 +37,7 @@ class ExportTableUseCase(
                 ExportKind.SCHEDULE -> ExportFile(
                     "Export_Vortragsplanung_${year ?: "alle_Jahre"}.xlsx",
                     exportTalkSchedule(
-                        (year?.let { schedule.observeYear(congregation, it) } ?: schedule.observeAll(congregation))
-                            .first(),
+                        schedule.loadAll(congregation).filter { year == null || it.date.year == year },
                     ),
                     setOf(SCHEDULE_DATE),
                 )

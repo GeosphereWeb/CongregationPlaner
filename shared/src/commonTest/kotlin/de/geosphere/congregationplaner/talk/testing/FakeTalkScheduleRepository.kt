@@ -23,6 +23,9 @@ internal class FakeTalkScheduleRepository(slots: List<TalkSlot> = emptyList()) :
     /** Wie die Desktop-Abfrage: [observeAll] liefert nur den Stand beim Abonnieren. */
     var frozen = false
 
+    /** What the server holds when it differs from the local cache [slots]; `null` = same as [slots]. */
+    var serverSlots: List<TalkSlot>? = null
+
     /** Lässt [observeYear] mit diesem Fehler enden. */
     var observeError: Throwable? = null
 
@@ -37,6 +40,9 @@ internal class FakeTalkScheduleRepository(slots: List<TalkSlot> = emptyList()) :
     /** Wie oft [observeAll] abonniert wurde; jede Abfrage liest auf dem Desktop die ganze Sammlung. */
     var observeAllCalls = 0
         private set
+
+    /** The first days asked for in [observeAll]; `null` = all years. */
+    val requestedFrom = mutableListOf<LocalDate?>()
     val savedSlots = mutableListOf<TalkSlot>()
     val createdSlots = mutableListOf<TalkSlot>()
     val deletedDates = mutableListOf<LocalDate>()
@@ -48,10 +54,21 @@ internal class FakeTalkScheduleRepository(slots: List<TalkSlot> = emptyList()) :
         return observeError?.let { error -> flow { throw error } } ?: slots
     }
 
-    override fun observeAll(congregation: CongregationRef): Flow<List<TalkSlot>> {
+    override fun observeAll(congregation: CongregationRef, from: LocalDate?): Flow<List<TalkSlot>> {
         requestedCongregation = congregation
+        requestedFrom += from
         observeAllCalls++
-        return observeError?.let { error -> flow { throw error } } ?: if (frozen) flowOf(slots.value) else slots
+        return observeError?.let { error -> flow { throw error } } ?: if (frozen) {
+            flowOf(slots.value)
+        } else {
+            slots.map { all -> all.filter { from == null || it.date >= from } }
+        }
+    }
+
+    override suspend fun loadAll(congregation: CongregationRef): List<TalkSlot> {
+        requestedCongregation = congregation
+        observeError?.let { throw it }
+        return (serverSlots ?: slots.value).sortedBy { it.date }
     }
 
     override fun observeWeekEventSlots(congregation: CongregationRef): Flow<List<TalkSlot>> {

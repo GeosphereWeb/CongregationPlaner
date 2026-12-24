@@ -33,10 +33,10 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ConfirmSpeakerUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.CreateYearSlotsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteTalkSlotUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.IsSlotDateTakenUseCase
-import de.geosphere.congregationplaner.talk.domain.usecase.ObserveAllTalkSlotsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ObservePlanningSlotsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkPlanningSettingsUseCase
@@ -205,7 +205,7 @@ class TalkScheduleViewModelTest {
                 ObserveExternalSpeakersUseCase(ObserveExternalDirectoryUseCase(externals)),
                 ObserveTalkPlanningSettingsUseCase(settings, policy),
                 SaveTalkPlanningSettingsUseCase(settings, policy),
-                ObserveAllTalkSlotsUseCase(repository),
+                ObservePlanningSlotsUseCase(repository, ObserveTalkPlanningSettingsUseCase(settings, policy)),
                 policy,
                 UserPermissionPolicy(),
                 ObserveMessageTemplatesUseCase(templates),
@@ -1050,10 +1050,10 @@ class TalkScheduleViewModelTest {
         assertEquals(LocalDate(2025, 3, 2), usage.talkLastPlanned[12])
         assertTrue(usage.isTalkBlocked(12))
         assertEquals(null, usage.memberLastPlanned["m1"])
-        assertEquals(3, state.allSlots.size)
+        assertEquals(3, state.planningSlots.size)
 
         viewModel.onCurrentUserChanged(planner.copy(uid = "helper", roles = setOf(CongregationRole.TALK_HELPER)))
-        assertTrue(state.allSlots.isEmpty())
+        assertTrue(state.planningSlots.isEmpty())
     }
 
     private val plannedOctober = october25.copy(

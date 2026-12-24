@@ -23,8 +23,6 @@ import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.talk.domain.model.PlanningUsage
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
-import de.geosphere.congregationplaner.talk.presentation.common.RecencyBadge
-import de.geosphere.congregationplaner.talk.presentation.common.recencyBadgeOf
 import de.geosphere.congregationplaner.talk.presentation.directory.CircuitAndCongregationFilter
 import de.geosphere.congregationplaner.talk.presentation.directory.DirectoryFilter
 import de.geosphere.congregationplaner.talk.presentation.directory.DirectoryFilterActions
@@ -163,10 +161,6 @@ private fun LazyListScope.externalRows(
         }
     }
 }
-
-/** Chip „wie lange nicht da“ eines externen Redners: letzter eingeplanter Tag und Zahl der Besuche (CP-193). */
-internal fun PlanningUsage.externalBadge(id: String, today: LocalDate): RecencyBadge =
-    recencyBadgeOf(externalLastPlanned[id], externalVisitCount[id] ?: 0, today)
 
 @Composable
 private fun SectionTitle(text: String) {

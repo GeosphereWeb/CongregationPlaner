@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.presentation.history
 
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
+import de.geosphere.congregationplaner.talk.domain.model.SpeakerVisits
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
@@ -321,13 +322,16 @@ class TalkHistoryViewModelTest {
     }
 
     @Test
-    fun `speakers are read once and not kept observing`() {
+    fun `potential speakers follow the server after an incomplete first state`() {
+        schedule.slots.value = emptyList()
         viewModel.onCurrentUserChanged(planner)
         viewModel.selectTalk(first)
 
         directory.speakers.value = listOf(VisitingSpeaker("e2", "g1", "Neu", "Nina", talkNumbers = listOf(1)))
+        schedule.slots.value = listOf(held(1, spring).copy(externalSpeakerId = "e2", speakerLastName = "Neu"))
 
-        assertEquals(listOf("Berg, Lea"), state.potentialSpeakers.external.map { it.name })
+        assertEquals(listOf("Neu, Nina"), state.potentialSpeakers.external.map { it.name })
+        assertEquals(mapOf("e2" to SpeakerVisits(spring, 1)), state.visits.external)
     }
 
     @Test

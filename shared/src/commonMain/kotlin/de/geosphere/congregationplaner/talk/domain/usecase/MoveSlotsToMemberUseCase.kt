@@ -8,7 +8,6 @@ import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermis
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
-import kotlinx.coroutines.flow.first
 
 /**
  * Stellt alle Termine der Versammlung, die [SlotPerson] nennen, in einem Schreibvorgang auf das Mitglied um (siehe
@@ -22,7 +21,7 @@ class MoveSlotsToMemberUseCase(
     suspend operator fun invoke(user: AppUser, from: SlotPerson, to: MemberRef): Result<Int> {
         val congregation = user.plannerCongregation(policy)
             ?: return Result.failure(TalkScheduleException.NotAllowed())
-        return runCatching { repository.observeAll(congregation).first() }.fold(
+        return runCatching { repository.loadAll(congregation) }.fold(
             onSuccess = { slots ->
                 val changed = slots.mapNotNull { slot -> slot.withPersonReplaced(from, to).takeIf { it != slot } }
                 if (changed.isEmpty()) {
