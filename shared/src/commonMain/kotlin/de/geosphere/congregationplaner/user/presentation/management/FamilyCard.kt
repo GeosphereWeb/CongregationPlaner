@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -32,35 +33,39 @@ import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 
 /** One family in the member list: the contact person first, then the relatives; every person can be opened. */
 @Composable
-internal fun FamilyCard(
-    family: Family,
-    currentUserId: String?,
-    selectedUid: String?,
-    onSelect: (AppUser) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(8.dp)
-    Column(
-        modifier.fillMaxWidth()
-            .clip(shape)
-            .background(NightColors.Surface)
-            .border(1.dp, NightColors.Border, shape),
-    ) {
+internal fun FamilyCard(family: Family, currentUserId: String?, selectedUid: String?, onSelect: (AppUser) -> Unit) {
+    MemberCard {
         Text(
             family.title,
             style = MaterialTheme.typography.titleSmall,
             color = NightColors.Lavender,
             modifier = Modifier.padding(12.dp).semantics { heading() },
         )
-        FamilyMemberRow(family.head, isHead = true, currentUserId, selectedUid, onSelect)
-        family.relatives.forEach { FamilyMemberRow(it, isHead = false, currentUserId, selectedUid, onSelect) }
+        MemberCardRow(family.head, familyRole(family.head, isHead = true), currentUserId, selectedUid, onSelect)
+        family.relatives.forEach {
+            MemberCardRow(it, familyRole(it, isHead = false), currentUserId, selectedUid, onSelect)
+        }
     }
 }
 
+/** The frame of a family or service group in the member list. */
 @Composable
-private fun FamilyMemberRow(
+internal fun MemberCard(content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Column(
+        Modifier.fillMaxWidth()
+            .clip(shape)
+            .background(NightColors.Surface)
+            .border(1.dp, NightColors.Border, shape),
+        content = content,
+    )
+}
+
+/** A person inside a [MemberCard]; [supportingText] names the place in the family or service group. */
+@Composable
+internal fun MemberCardRow(
     member: AppUser,
-    isHead: Boolean,
+    supportingText: String?,
     currentUserId: String?,
     selectedUid: String?,
     onSelect: (AppUser) -> Unit,
@@ -79,7 +84,7 @@ private fun FamilyMemberRow(
     ) {
         Column(Modifier.weight(1f)) {
             Text(memberTitle(member, member.uid == currentUserId), color = NightColors.OnBackground)
-            familyRole(member, isHead)?.let {
+            supportingText?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = NightColors.OnBackgroundMuted)
             }
         }

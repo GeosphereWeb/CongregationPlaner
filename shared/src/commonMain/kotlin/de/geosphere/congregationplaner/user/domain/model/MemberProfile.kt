@@ -61,6 +61,10 @@ data class MemberProfile(
             else -> ServiceGroupRole.entries.toSet()
         }
 
+    /** Wechselt die Dienstgruppe; die Aufgabe gilt nur in der bisherigen, weil sie Lesezugriff auf die Gruppe gibt. */
+    fun withServiceGroup(id: String?): MemberProfile =
+        copy(serviceGroupId = id, serviceGroupRole = serviceGroupRole.takeIf { id == serviceGroupId })
+
     /** Übernimmt die Felder, die das Mitglied selbst pflegt, aus [form]; die Angaben des Admins bleiben. */
     fun withOwnFieldsOf(form: MemberProfile): MemberProfile = copy(
         lastName = form.lastName,

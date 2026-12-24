@@ -19,20 +19,28 @@ import de.geosphere.congregationplaner.user.domain.model.Appointment
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
+import de.geosphere.congregationplaner.user.domain.repository.ServiceGroupRepository
 import de.geosphere.congregationplaner.user.domain.usecase.AdoptVisitingSpeakersUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.CreateMemberWithoutAccountUseCase
+import de.geosphere.congregationplaner.user.domain.usecase.DeleteServiceGroupUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.FindLinkCandidatesUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.LinkMemberAccountUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.MemberTransferPolicy
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveMembersUseCase
+import de.geosphere.congregationplaner.user.domain.usecase.ObserveServiceGroupsUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.RemoveMemberUseCase
+import de.geosphere.congregationplaner.user.domain.usecase.SaveServiceGroupUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberApprovalUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberDemoUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberRoleUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.UpdateMemberProfileUseCase
+import de.geosphere.congregationplaner.user.testing.FakeServiceGroupRepository
 import de.geosphere.congregationplaner.user.testing.FakeUserRepository
 import de.geosphere.congregationplaner.user.testing.testCongregation
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -76,9 +84,8 @@ class UserManagementViewModelTest {
 
     private val policy = UserPermissionPolicy()
 
-    private fun createViewModel() = UserManagementViewModel(
-        ObserveMembersUseCase(repository),
-        ObserveTalkCatalogUseCase(catalog),
+    private fun createViewModel(groupRepository: ServiceGroupRepository = groups) = UserManagementViewModel(
+        listUseCases(groupRepository),
         MemberAccessUseCases(
             SetMemberApprovalUseCase(repository, policy),
             SetMemberRoleUseCase(repository, policy),
@@ -90,7 +97,19 @@ class UserManagementViewModelTest {
             UpdateMemberProfileUseCase(repository, policy),
         ),
         transferUseCases(),
+        ServiceGroupUseCases(
+            SaveServiceGroupUseCase(groupRepository, policy),
+            DeleteServiceGroupUseCase(repository, groupRepository, policy),
+        ),
         policy,
+    )
+
+    private val groups = FakeServiceGroupRepository(listOf(ServiceGroup("g1", "Gruppe Nord")))
+
+    private fun listUseCases(groupRepository: ServiceGroupRepository = groups) = MemberListUseCases(
+        ObserveMembersUseCase(repository),
+        ObserveTalkCatalogUseCase(catalog),
+        ObserveServiceGroupsUseCase(groupRepository, policy),
     )
 
     private val schedule = FakeTalkScheduleRepository()
@@ -233,8 +252,7 @@ class UserManagementViewModelTest {
                 flow { throw IllegalStateException("offline") }
         }
         val failing = UserManagementViewModel(
-            ObserveMembersUseCase(repository),
-            ObserveTalkCatalogUseCase(catalog),
+            listUseCases(),
             MemberAccessUseCases(
                 SetMemberApprovalUseCase(repository, policy),
                 SetMemberRoleUseCase(repository, policy),
@@ -246,6 +264,10 @@ class UserManagementViewModelTest {
                 UpdateMemberProfileUseCase(repository, policy),
             ),
             transferUseCases(broken),
+            ServiceGroupUseCases(
+                SaveServiceGroupUseCase(groups, policy),
+                DeleteServiceGroupUseCase(repository, groups, policy),
+            ),
             policy,
         )
         failing.onCurrentUserChanged(adminPlanner)
@@ -733,5 +755,165 @@ class UserManagementViewModelTest {
         assertTrue(allowed.canOpen(pending))
         assertFalse(allowed.copy(busyMemberIds = setOf("neu")).canOpen(pending))
         assertFalse(UserManagementUiState().canOpen(pending))
+    }
+
+    private val leader = AppUser(
+        uid = "l",
+        hasAccount = false,
+        profile = MemberProfile(
+            lastName = "Muster",
+            firstName = "Max",
+            gender = Gender.MALE,
+            baptized = true,
+            appointment = Appointment.ELDER,
+            serviceGroupId = "g1",
+            serviceGroupRole = ServiceGroupRole.LEADER,
+        ),
+    )
+
+    @Test
+    fun `the service groups list their members and everybody else`() {
+        repository.members.value = listOf(admin, pending, leader)
+
+        viewModel.onCurrentUserChanged(admin)
+
+        val list = viewModel.uiState.value.groupList
+        assertEquals(listOf(pending), list.waiting)
+        assertEquals(listOf("Gruppe Nord"), list.groups.map { it.group.name })
+        assertEquals(listOf(leader), list.groups.single().members)
+        assertEquals(listOf(admin), list.withoutGroup)
+        assertEquals("Gruppe Nord", viewModel.uiState.value.groupOf(leader)?.name)
+        assertNull(viewModel.uiState.value.groupOf(admin))
+    }
+
+    @Test
+    fun `a new service group closes the page and is listed`() {
+        viewModel.onCurrentUserChanged(admin)
+
+        viewModel.groups.add()
+        assertFalse(viewModel.uiState.value.groupEditor!!.canSave)
+        viewModel.groups.rename("Gruppe Süd")
+        assertTrue(viewModel.uiState.value.groupEditor!!.canSave)
+        viewModel.groups.save()
+
+        assertNull(viewModel.uiState.value.groupEditor)
+        assertFalse(viewModel.uiState.value.isSaving)
+        assertEquals(listOf("Gruppe Nord", "Gruppe Süd"), viewModel.uiState.value.serviceGroups.map { it.name })
+    }
+
+    @Test
+    fun `a failure keeps the page of the service group open`() {
+        viewModel.onCurrentUserChanged(admin)
+        viewModel.groups.add()
+        viewModel.groups.rename("gruppe nord")
+
+        viewModel.groups.save()
+
+        assertEquals("gruppe nord", viewModel.uiState.value.groupEditor?.name)
+        assertEquals("Eine Dienstgruppe mit diesem Namen gibt es schon.", viewModel.uiState.value.errorMessage)
+        assertFalse(viewModel.uiState.value.isSaving)
+        viewModel.groups.close()
+        assertNull(viewModel.uiState.value.groupEditor)
+        assertNull(viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `deleting a service group closes the page and updates the open member`() {
+        repository.members.value = listOf(admin, leader)
+        // The released member arrives through the member list while the deletion is still running.
+        val releasing = object : ServiceGroupRepository by groups {
+            override suspend fun delete(congregation: CongregationRef, id: String): Result<Unit> {
+                repository.members.value = listOf(admin, repository.updatedProfiles.single())
+                return groups.delete(congregation, id)
+            }
+        }
+        viewModel = createViewModel(releasing)
+        viewModel.onCurrentUserChanged(admin)
+        viewModel.editor.edit(leader)
+        viewModel.groups.edit(groups.groups.value.single())
+        assertFalse(viewModel.uiState.value.groupEditor!!.isDirty)
+
+        viewModel.groups.delete()
+
+        assertNull(viewModel.uiState.value.groupEditor)
+        assertEquals(listOf("g1"), groups.deletedIds)
+        // Otherwise the next save would write the deleted group again.
+        assertNull(viewModel.uiState.value.editor?.profile?.serviceGroupId)
+        assertFalse(viewModel.uiState.value.editor!!.isDirty)
+    }
+
+    @Test
+    fun `service groups cannot be opened without the right`() {
+        viewModel.onCurrentUserChanged(admin.copy(roles = emptySet()))
+
+        viewModel.groups.add()
+
+        assertNull(viewModel.uiState.value.groupEditor)
+        assertEquals(MISSING_PERMISSION_MESSAGE, viewModel.uiState.value.errorMessage)
+        assertTrue(viewModel.uiState.value.serviceGroups.isEmpty())
+    }
+
+    @Test
+    fun `losing the admin role closes the service group`() {
+        viewModel.onCurrentUserChanged(admin)
+        viewModel.groups.add()
+
+        viewModel.onCurrentUserChanged(admin.copy(roles = emptySet()))
+
+        assertNull(viewModel.uiState.value.groupEditor)
+        assertTrue(viewModel.uiState.value.serviceGroups.isEmpty())
+    }
+
+    @Test
+    fun `nothing else happens to a service group while it is being saved`() {
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : ServiceGroupRepository by groups {
+            override suspend fun save(congregation: CongregationRef, group: ServiceGroup): Result<ServiceGroup> {
+                gate.await()
+                return groups.save(congregation, group)
+            }
+        }
+        viewModel = createViewModel(slow)
+        viewModel.onCurrentUserChanged(admin)
+        viewModel.groups.edit(groups.groups.value.single())
+        viewModel.groups.rename("Gruppe Ost")
+        viewModel.groups.save()
+
+        viewModel.groups.save()
+        viewModel.groups.delete()
+        viewModel.groups.rename("Gruppe West")
+        viewModel.groups.close()
+        viewModel.groups.add()
+        assertEquals("Gruppe Ost", viewModel.uiState.value.groupEditor?.name)
+        gate.complete(Unit)
+
+        assertEquals(listOf("Gruppe Ost"), groups.savedGroups.map { it.name })
+        assertTrue(groups.deletedIds.isEmpty())
+        assertNull(viewModel.uiState.value.groupEditor)
+    }
+
+    @Test
+    fun `a failure while loading the service groups keeps the member list`() {
+        groups.observeError = IllegalStateException("offline")
+
+        viewModel.onCurrentUserChanged(admin)
+
+        assertEquals(setOf(admin, pending), viewModel.uiState.value.members.toSet())
+        assertEquals("offline", viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `the question before deleting counts the members`() {
+        val group = ServiceGroup("g1", "Gruppe Nord")
+
+        assertEquals("„Gruppe Nord“ wird gelöscht. Sie hat keine Mitglieder.", deleteGroupMessage(group, 0))
+        assertEquals(
+            "„Gruppe Nord“ wird gelöscht. Ihr Mitglied bleibt erhalten, hat danach aber keine Dienstgruppe.",
+            deleteGroupMessage(group, 1),
+        )
+        assertEquals(
+            "„Gruppe Nord“ wird gelöscht. Ihre 5 Mitglieder bleiben erhalten, haben danach aber keine Dienstgruppe.",
+            deleteGroupMessage(group, 5),
+        )
     }
 }

@@ -129,4 +129,13 @@ class MemberProfileTest {
         assertNull(leader.copy(baptized = false).normalized().serviceGroupRole)
         assertEquals(elder, leader.copy(serviceGroupId = " ").normalized())
     }
+
+    @Test
+    fun `the task stays in the old service group`() {
+        val assistant = MemberProfile(serviceGroupId = "g1", serviceGroupRole = ServiceGroupRole.ASSISTANT)
+
+        assertEquals(MemberProfile(serviceGroupId = "g2"), assistant.withServiceGroup("g2"))
+        assertEquals(MemberProfile(), assistant.withServiceGroup(null))
+        assertEquals(assistant, assistant.withServiceGroup("g1"))
+    }
 }

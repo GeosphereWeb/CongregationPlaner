@@ -17,39 +17,49 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.ui.nav.NavCardRow
 import de.geosphere.congregationplaner.user.domain.model.AppUser
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
 
 /** The members of [state] in the chosen list view; [onEdit] is called only for members that can be opened now. */
-internal fun LazyListScope.memberItems(state: UserManagementUiState, onEdit: (AppUser) -> Unit) {
+internal fun LazyListScope.memberItems(
+    state: UserManagementUiState,
+    onEditGroup: (ServiceGroup) -> Unit = {},
+    onEdit: (AppUser) -> Unit,
+) {
     val open: (AppUser) -> Unit = { if (state.canOpen(it)) onEdit(it) }
     val selectedUid = state.editor?.member?.uid
     when (state.listView) {
-        MemberListView.PERSONS -> memberRows(state.members, state.currentUserId, selectedUid, open)
+        MemberListView.PERSONS -> memberRows(state.members, state, open)
         MemberListView.FAMILIES -> {
             val list = state.familyList
-            memberRows(list.waiting, state.currentUserId, selectedUid, open)
+            memberRows(list.waiting, state, open)
             items(list.families, key = { "family-${it.head.uid}" }) { family ->
                 FamilyCard(family, state.currentUserId, selectedUid, open)
             }
             if (list.withoutFamily.isNotEmpty()) item(key = "no-family") { ListHeading("Ohne Familie") }
-            memberRows(list.withoutFamily, state.currentUserId, selectedUid, open)
+            memberRows(list.withoutFamily, state, open)
+        }
+        MemberListView.SERVICE_GROUPS -> {
+            val list = state.groupList
+            memberRows(list.waiting, state, open)
+            items(list.groups, key = { "group-${it.group.id}" }) { group ->
+                ServiceGroupCard(group, state.currentUserId, selectedUid, onEditGroup, open)
+            }
+            if (list.withoutGroup.isNotEmpty()) item(key = "no-group") { ListHeading("Ohne Dienstgruppe") }
+            memberRows(list.withoutGroup, state, open)
         }
     }
 }
 
-private fun LazyListScope.memberRows(
-    members: List<AppUser>,
-    currentUserId: String?,
-    selectedUid: String?,
-    onOpen: (AppUser) -> Unit,
-) = items(members, key = { it.uid }) { member ->
-    NavCardRow(
-        title = memberTitle(member, member.uid == currentUserId),
-        onClick = { onOpen(member) },
-        supportingText = memberSubtitle(member),
-        selected = selectedUid == member.uid,
-        badge = memberBadge(member),
-    )
-}
+private fun LazyListScope.memberRows(members: List<AppUser>, state: UserManagementUiState, onOpen: (AppUser) -> Unit) =
+    items(members, key = { it.uid }) { member ->
+        NavCardRow(
+            title = memberTitle(member, member.uid == state.currentUserId),
+            onClick = { onOpen(member) },
+            supportingText = memberSubtitle(member, state.groupOf(member)),
+            selected = state.editor?.member?.uid == member.uid,
+            badge = memberBadge(member),
+        )
+    }
 
 @Composable
 private fun ListHeading(text: String) {

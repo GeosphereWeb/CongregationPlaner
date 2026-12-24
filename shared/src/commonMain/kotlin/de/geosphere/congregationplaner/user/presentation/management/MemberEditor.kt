@@ -24,6 +24,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.Appointment
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
 import de.geosphere.congregationplaner.user.presentation.contact.ContactFields
 import de.geosphere.congregationplaner.user.presentation.contact.ProfileField
 
@@ -35,6 +36,7 @@ internal fun MemberEditor(
     onTalksChange: (String) -> Unit = {},
     family: EditorFamily = EditorFamily(),
     talks: List<Talk> = emptyList(),
+    serviceGroups: List<ServiceGroup> = emptyList(),
 ) {
     val profile = editor.profile
     Card(colors = nightCardColors()) {
@@ -82,6 +84,7 @@ internal fun MemberEditor(
             }
             SpeakerFields(editor, talks, enabled = !isSaving, onChange = onChange, onTalksChange = onTalksChange)
             MemberFamilyFields(profile, family, enabled = !isSaving, onChange = onChange)
+            MemberServiceGroupFields(profile, serviceGroups, enabled = !isSaving, onChange = onChange)
 
             ContactFields(profile, enabled = !isSaving, onChange = onChange)
         }

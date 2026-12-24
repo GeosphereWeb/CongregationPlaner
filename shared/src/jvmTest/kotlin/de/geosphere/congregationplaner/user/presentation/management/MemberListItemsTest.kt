@@ -12,6 +12,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -60,6 +61,29 @@ class MemberListItemsTest {
 
         onNodeWithText("Familie Muster").assertDoesNotExist()
         onNodeWithText("Muster Anna").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the service groups open by their name and list everybody else at the end`() = runComposeUiTest {
+        val north = ServiceGroup("g1", "Gruppe Nord")
+        val anna = AppUser(uid = "a", profile = MemberProfile(lastName = "Alt", serviceGroupId = "g1"))
+        val groups = mutableListOf<ServiceGroup>()
+        val grouped = state.copy(
+            members = listOf(lea, anna),
+            listView = MemberListView.SERVICE_GROUPS,
+            serviceGroups = listOf(north, ServiceGroup("g2", "Gruppe Süd")),
+            memberPermissions = mapOf("a" to MemberPermissions(canEditProfile = true)),
+        )
+        setContent {
+            PreviewThemeWrapper { LazyColumn { memberItems(grouped, { groups += it }) { opened += it.uid } } }
+        }
+
+        val order = listOf("Gruppe Nord · 1", "Alt", "Gruppe Süd · 0", "Ohne Dienstgruppe", "Lea")
+        assertEquals(order, order.sortedBy { top(it) })
+        onNodeWithText("Gruppe Nord · 1").performClick()
+        onNodeWithText("Alt").performClick()
+        assertEquals(listOf(north), groups)
+        assertEquals(listOf("a"), opened)
     }
 
     @Test
