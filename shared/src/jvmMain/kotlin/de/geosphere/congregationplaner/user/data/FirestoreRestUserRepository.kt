@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.user.data
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import de.geosphere.congregationplaner.auth.data.FirebaseAuthManager
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import de.geosphere.congregationplaner.firestore.DesktopLiveSource
@@ -33,6 +34,7 @@ import de.geosphere.congregationplaner.user.domain.model.EmergencyContact
 import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import de.geosphere.congregationplaner.user.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import java.net.http.HttpClient
@@ -78,6 +80,20 @@ internal class FirestoreRestUserRepository(
             parseDocuments(client.request("GET", "${client.collectionUrl(congregation.membersPath)}?pageSize=1000"))
         },
     ) { documents -> documents.map { it.toUser(congregation) } }
+
+    override fun observeServiceGroupMembers(congregation: CongregationRef, groupId: String): Flow<List<AppUser>> =
+        live.observe(
+            "members:$congregation:$groupId",
+            { equalTo(congregation.membersPath, SERVICE_GROUP_ID_FIELD, groupId) },
+            {
+                val url = "${client.collectionUrl(congregation.documentPath)}:runQuery"
+                // Each result row holds a document, except the row that only reports the read time.
+                JsonParser.parseString(client.request("POST", url, serviceGroupQuery(groupId)))
+                    .asJsonArray
+                    .mapNotNull { row -> row.asJsonObject.getAsJsonObject("document") }
+                    .map { parseDocument(it) }
+            },
+        ) { documents -> documents.map { it.toUser(congregation) } }
 
     override suspend fun createMemberWithoutAccount(
         congregation: CongregationRef,
@@ -169,6 +185,8 @@ internal class FirestoreRestUserRepository(
             talkNumbers = fields.intArrayField("talkNumbers"),
             familyHeadId = fields.optionalStringField("familyHeadId"),
             relationToHead = FamilyRelation.fromValue(fields.optionalStringField("relationToHead")),
+            serviceGroupId = fields.optionalStringField(SERVICE_GROUP_ID_FIELD),
+            serviceGroupRole = ServiceGroupRole.fromValue(fields.optionalStringField("serviceGroupRole")),
         ),
     )
 
@@ -216,8 +234,25 @@ internal class FirestoreRestUserRepository(
                 "talkNumbers",
                 "familyHeadId",
                 "relationToHead",
+                SERVICE_GROUP_ID_FIELD,
+                "serviceGroupRole",
             )
     }
+}
+
+/** Structured query: the members whose service group is [groupId]; the rules demand exactly this filter. */
+private fun serviceGroupQuery(groupId: String): String {
+    val filter = JsonObject().apply {
+        add("field", JsonObject().apply { addProperty("fieldPath", SERVICE_GROUP_ID_FIELD) })
+        addProperty("op", "EQUAL")
+        add("value", firestoreString(groupId))
+    }
+    val query = JsonObject().apply {
+        val members = JsonObject().apply { addProperty("collectionId", CongregationRef.MEMBERS_SUBCOLLECTION) }
+        add("from", JsonArray().apply { add(members) })
+        add("where", JsonObject().apply { add("fieldFilter", filter) })
+    }
+    return JsonObject().apply { add("structuredQuery", query) }.toString()
 }
 
 private fun MemberProfile.adminFields(): JsonObject = JsonObject().apply {
@@ -261,6 +296,8 @@ private fun MemberProfile.fields(): JsonObject = JsonObject().apply {
     add("talkNumbers", firestoreIntegerArray(talkNumbers))
     add("familyHeadId", firestoreNullableString(familyHeadId))
     add("relationToHead", firestoreNullableString(relationToHead?.name))
+    add(SERVICE_GROUP_ID_FIELD, firestoreNullableString(serviceGroupId))
+    add("serviceGroupRole", firestoreNullableString(serviceGroupRole?.name))
     add("emails", firestoreStringArray(emails))
     add("street", firestoreString(street))
     add("postalCode", firestoreString(postalCode))

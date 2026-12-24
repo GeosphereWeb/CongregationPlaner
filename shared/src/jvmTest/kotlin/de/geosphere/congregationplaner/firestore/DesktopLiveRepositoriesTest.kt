@@ -31,9 +31,11 @@ import de.geosphere.congregationplaner.talk.data.weekEventsPath
 import de.geosphere.congregationplaner.testing.FakeDesktopLiveSource
 import de.geosphere.congregationplaner.user.data.ADMINS_COLLECTION_PATH
 import de.geosphere.congregationplaner.user.data.FirestoreRestMessageTemplateRepository
+import de.geosphere.congregationplaner.user.data.FirestoreRestServiceGroupRepository
 import de.geosphere.congregationplaner.user.data.FirestoreRestUserRepository
 import de.geosphere.congregationplaner.user.data.MESSAGE_TEMPLATES_DOCUMENT_ID
 import de.geosphere.congregationplaner.user.data.memberSettingsPath
+import de.geosphere.congregationplaner.user.data.serviceGroupsPath
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
 import kotlinx.coroutines.flow.first
@@ -221,6 +223,26 @@ class DesktopLiveRepositoriesTest {
             listOf("document ${congregation.memberSettingsPath("u1")} $MESSAGE_TEMPLATES_DOCUMENT_ID"),
             templates.requests,
         )
+    }
+
+    @Test
+    fun `service groups and their members`() = runBlocking {
+        val groups = source("g1", "name" to "Gruppe Nord")
+        val repository = FirestoreRestServiceGroupRepository(idTokenProvider = token, live = groups)
+        assertEquals("Gruppe Nord", repository.observeServiceGroups(congregation).first().single().name)
+        assertEquals("Gruppe Nord", repository.observeServiceGroup(congregation, "g1").first()?.name)
+        assertEquals(
+            listOf(
+                "collection ${congregation.serviceGroupsPath} null",
+                "document ${congregation.serviceGroupsPath} g1",
+            ),
+            groups.requests,
+        )
+
+        val members = source("u1", "serviceGroupId" to "g1")
+        val users = FirestoreRestUserRepository(idTokenProvider = token, live = members)
+        assertEquals("u1", users.observeServiceGroupMembers(congregation, "g1").first().single().uid)
+        assertEquals(listOf("equalTo ${congregation.membersPath} serviceGroupId g1"), members.requests)
     }
 
     @Test

@@ -86,6 +86,9 @@ internal object DesktopLiveFirestore : DesktopLiveSource {
     ): Flow<List<FirestoreRestDocument>> =
         liveDocuments(firestore.collection(path).whereArrayContainsAny(field, values))
 
+    override fun equalTo(path: String, field: String, value: String): Flow<List<FirestoreRestDocument>> =
+        liveDocuments(firestore.collection(path).whereEqualTo(field, value))
+
     // whereNotEqualTo(null) ist im SDK der Filter IS_NOT_NULL, wie die REST-Abfrage und die Rules ihn erwarten.
     override fun notNull(path: String, field: String): Flow<List<FirestoreRestDocument>> =
         liveDocuments(firestore.collection(path).whereNotEqualTo(field, null))

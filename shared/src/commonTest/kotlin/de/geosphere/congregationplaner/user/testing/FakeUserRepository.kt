@@ -7,6 +7,7 @@ import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 internal val testCongregation = CongregationRef("EMEA", "europe", "central-europe", "de", "609a", "berlin")
 
@@ -70,6 +71,9 @@ internal class FakeUserRepository(user: AppUser? = null, members: List<AppUser> 
         requestedCongregation = congregation
         return members
     }
+
+    override fun observeServiceGroupMembers(congregation: CongregationRef, groupId: String): Flow<List<AppUser>> =
+        observeMembers(congregation).map { members -> members.filter { it.profile.serviceGroupId == groupId } }
 
     override suspend fun createMemberWithoutAccount(
         congregation: CongregationRef,

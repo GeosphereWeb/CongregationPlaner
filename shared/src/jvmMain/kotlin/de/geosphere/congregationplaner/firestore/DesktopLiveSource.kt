@@ -15,6 +15,9 @@ internal interface DesktopLiveSource {
     /** Die Dokumente der Collection [path], deren Liste [field] einen der [values] enthält. */
     fun arrayContainsAny(path: String, field: String, values: List<String>): Flow<List<FirestoreRestDocument>>
 
+    /** Die Dokumente der Collection [path], deren [field] gleich [value] ist. */
+    fun equalTo(path: String, field: String, value: String): Flow<List<FirestoreRestDocument>>
+
     /** Die Dokumente der Collection [path], in denen [field] gesetzt ist. */
     fun notNull(path: String, field: String): Flow<List<FirestoreRestDocument>>
 

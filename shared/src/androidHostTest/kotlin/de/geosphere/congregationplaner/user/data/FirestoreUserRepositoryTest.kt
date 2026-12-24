@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
@@ -24,6 +25,7 @@ import de.geosphere.congregationplaner.user.domain.model.EmergencyContact
 import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -146,6 +148,8 @@ class FirestoreUserRepositoryTest {
                     "talkNumbers" to listOf(12L, "x", 45L),
                     "familyHeadId" to "head-1",
                     "relationToHead" to "CHILD",
+                    "serviceGroupId" to "g1",
+                    "serviceGroupRole" to "ASSISTANT",
                     "emails" to listOf("max@beispiel.de"),
                     "street" to "Hauptstr. 1",
                     "postalCode" to "10115",
@@ -182,6 +186,8 @@ class FirestoreUserRepositoryTest {
                 talkNumbers = listOf(12, 45),
                 familyHeadId = "head-1",
                 relationToHead = FamilyRelation.CHILD,
+                serviceGroupId = "g1",
+                serviceGroupRole = ServiceGroupRole.ASSISTANT,
                 emails = listOf("max@beispiel.de"),
                 street = "Hauptstr. 1",
                 postalCode = "10115",
@@ -242,6 +248,8 @@ class FirestoreUserRepositoryTest {
             talkNumbers = listOf(12, 45),
             familyHeadId = "head-1",
             relationToHead = FamilyRelation.SPOUSE,
+            serviceGroupId = "g1",
+            serviceGroupRole = ServiceGroupRole.LEADER,
         )
         val member = AppUser(uid = "uid-1", approved = true, profile = profile)
 
@@ -256,6 +264,8 @@ class FirestoreUserRepositoryTest {
                 "talkNumbers" to listOf(12, 45),
                 "familyHeadId" to "head-1",
                 "relationToHead" to "SPOUSE",
+                "serviceGroupId" to "g1",
+                "serviceGroupRole" to "LEADER",
             ),
             fields.captured,
         )
@@ -276,6 +286,8 @@ class FirestoreUserRepositoryTest {
             mobilePhone = "0170",
             landlinePhone = "030 1",
             city = "Berlin",
+            serviceGroupId = "g1",
+            serviceGroupRole = ServiceGroupRole.LEADER,
             emergencyContacts = listOf(
                 EmergencyContact("Anna", "Ehefrau", listOf("0171"), "Potsdam"),
                 EmergencyContact("Ben", "", listOf("030 2")),
@@ -473,6 +485,30 @@ class FirestoreUserRepositoryTest {
     }
 
     @Test
+    fun `observeServiceGroupMembers filters by the group and ignores unknown roles`() = runBlocking {
+        val query = mockk<Query>()
+        val listener = slot<EventListener<QuerySnapshot>>()
+        val snapshot = mockk<QuerySnapshot> {
+            every { documents } returns listOf(
+                memberSnapshot(
+                    approved = true,
+                    profile = mapOf("serviceGroupId" to "g1", "serviceGroupRole" to "CAPTAIN"),
+                ),
+            )
+        }
+        every { collection.whereEqualTo("serviceGroupId", "g1") } returns query
+        every { query.addSnapshotListener(capture(listener)) } answers {
+            listener.captured.onEvent(snapshot, null)
+            registration
+        }
+
+        val member = repository.observeServiceGroupMembers(congregation, "g1").first().single()
+
+        assertEquals("g1", member.profile.serviceGroupId)
+        assertNull(member.profile.serviceGroupRole)
+    }
+
+    @Test
     fun `updateMember writes only approval, roles and demo`() = runBlocking {
         val fields = slot<Map<String, Any>>()
         every { document.update(capture(fields)) } returns successTask<Void?>(null)
@@ -581,6 +617,8 @@ class FirestoreUserRepositoryTest {
         "talkNumbers" to emptyList<Int>(),
         "familyHeadId" to null,
         "relationToHead" to null,
+        "serviceGroupId" to null,
+        "serviceGroupRole" to null,
         "emails" to emptyList<String>(),
         "street" to "",
         "postalCode" to "",

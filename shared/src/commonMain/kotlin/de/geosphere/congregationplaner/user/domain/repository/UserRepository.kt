@@ -31,6 +31,9 @@ interface UserRepository {
 
     fun observeMembers(congregation: CongregationRef): Flow<List<AppUser>>
 
+    /** The members of the service group [groupId]; its leader and assistants may read them too (ADR-0055). */
+    fun observeServiceGroupMembers(congregation: CongregationRef, groupId: String): Flow<List<AppUser>>
+
     /** Legt eine Person ohne eigenes Konto mit einer von Firestore vergebenen ID an. */
     suspend fun createMemberWithoutAccount(congregation: CongregationRef, profile: MemberProfile): Result<AppUser>
 
