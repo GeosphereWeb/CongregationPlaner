@@ -56,12 +56,20 @@ rules_version = '2';
 //   - familyHeadId: string | null (1..128 chars, the uid of the family head; null without family and for the head
 //     itself, the app checks that the head has no head of its own, ADR-0032)
 //   - relationToHead: string | null ('SPOUSE' | 'CHILD' | 'OTHER'; set exactly when familyHeadId is set)
+//   - serviceGroupId: string | null (1..128 chars, id of a document in serviceGroups, ADR-0055)
+//   - serviceGroupRole: string | null ('LEADER' | 'ASSISTANT'; only with serviceGroupId). Leaders and assistants read
+//     the members of their own group. The rules deliberately do not check who may lead or assist, nor that a group has
+//     only one leader; the app does (limit of 1000 expressions).
 //   - talkNumbers: list<int> (<= 200 entries, the talks a speaker gives; empty unless isSpeaker; the app checks
 //     the numbers 1..9999)
 //   - emails: list (<= 3) of string (an e-mail address, <= 254 chars): further addresses besides the sign-in `email`
 //   - street (<= 100 chars), postalCode (<= 10 chars), city (<= 100 chars): string
 //   - emergencyContacts: list (<= 5) of maps {name: string (1..100), relation: string (<= 50, optional),
 //     city: string (<= 100, optional), phones: list (1..3) of string; the app checks each number like mobilePhone}
+//
+// Collection: region/.../congregation/{congId}/serviceGroups (ADR-0055)
+// Document ID: free (auto id). Field service groups, maintained by the congregation admins; leaders and assistants
+//   read only their own group. Field: name: string (1..40)
 //
 // Collection: region/.../congregation/{congId}/talkSchedule
 // Document ID: the date as yyyy-MM-dd (one day of the weekend meeting; the weekday
@@ -303,6 +311,18 @@ service cloud.firestore {
             hasRole(get(memberPath).data, 'TALK_HELPER')));
     }
 
+    // Approved leader or assistant of exactly the service group groupId of this congregation (ADR-0055). An unknown or
+    // missing group never matches. Whether the member qualifies for the task is checked by the app only.
+    function leadsServiceGroup(regionId, subregionId, branchId, countryId, circuitId, congId, groupId) {
+      let memberPath = /databases/$(database)/documents/region/$(regionId)/subregion/$(subregionId)/branch/$(branchId)/country/$(countryId)/circuit/$(circuitId)/congregation/$(congId)/members/$(request.auth.uid);
+      return isAuthenticated() &&
+        groupId != null &&
+        exists(memberPath) &&
+        get(memberPath).data.approved == true &&
+        get(memberPath).data.get('serviceGroupRole', null) != null &&
+        get(memberPath).data.get('serviceGroupId', null) == groupId;
+    }
+
     // Planners of exactly this congregation: approved members with the role TALK_PLANNER. The role CONGREGATION_ADMIN
     // alone does not grant it, and global admins have no access (ADR-0013).
     // Demo mode (CP-264, ADR-0051): the member reads like with their roles, but may not write anything in this
@@ -441,6 +461,11 @@ service cloud.firestore {
         data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
         data.cancelsTalk is bool &&
         data.icon is string && data.icon.size() <= 100 && data.icon.matches('^ic_cp_[a-z0-9_]+$');
+    }
+
+    function isValidServiceGroup(data) {
+      return data.keys().hasOnly(['name']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40;
     }
 
     function isValidWeekEvent(data) {
@@ -715,8 +740,9 @@ service cloud.firestore {
       return value is string && value.size() <= maxLen;
     }
 
+    // matches() fails for anything but a string.
     function isValidPhone(value) {
-      return isShortString(value, 30) && value.matches('^[0-9+ ()/-]*$');
+      return value.matches('^[0-9+ ()/-]{0,30}$');
     }
 
     // Up to three further e-mail addresses, checked one by one (rules have no loops).
@@ -746,13 +772,12 @@ service cloud.firestore {
 
     // Only the shape is checked; the content of the numbers is validated by the app (like talkNumbers), because
     // checking every number does not fit into the limit of 1000 expressions per request.
-    // relation and city use matches() (a non-string fails there) because that costs fewer expressions than
+    // name, relation and city use matches() (a non-string fails there) because that costs fewer expressions than
     // isShortString and the worst case of five full contacts is at the limit.
     function isValidEmergencyContact(contact) {
-      let name = contact.get('name', null);
       let phones = contact.get('phones', null);
       return contact.keys().hasOnly(['name', 'relation', 'phones', 'city']) &&
-        name is string && name.size() >= 1 && name.size() <= 100 &&
+        contact.get('name', '').matches('(?s).{1,100}') &&
         contact.get('relation', '').matches('(?s).{0,50}') &&
         contact.get('city', '').matches('(?s).{0,100}') &&
         phones is list && phones.size() >= 1 && phones.size() <= 3;
@@ -799,7 +824,7 @@ service cloud.firestore {
 
     function profileFields() {
       return ownFields().concat(['gender', 'baptized', 'appointment', 'isSpeaker', 'talkNumbers', 'familyHeadId',
-        'relationToHead']);
+        'relationToHead', 'serviceGroupId', 'serviceGroupRole']);
     }
 
     // Every profile field is present (the app writes them all).
@@ -822,7 +847,15 @@ service cloud.firestore {
         data.isSpeaker is bool &&
         (data.isSpeaker == false || appointment != 'NONE') &&
         data.talkNumbers is list && data.talkNumbers.size() <= (data.isSpeaker ? 200 : 0) &&
-        isValidFamily(data);
+        isValidFamily(data) &&
+        isValidServiceGroupAssignment(data);
+    }
+
+    function isValidServiceGroupAssignment(data) {
+      return data.serviceGroupId == null
+        ? data.serviceGroupRole == null
+        : isShortString(data.serviceGroupId, 128) && data.serviceGroupId.size() >= 1 &&
+          data.serviceGroupRole in [null, 'LEADER', 'ASSISTANT'];
     }
 
     function isValidFamily(data) {
@@ -841,7 +874,8 @@ service cloud.firestore {
         data.landlinePhone == '' &&
         data.isSpeaker == false &&
         data.talkNumbers.size() == 0 &&
-        data.familyHeadId == null;
+        data.familyHeadId == null &&
+        data.serviceGroupId == null;
     }
 
     // Persons without an account never get access to the app.
@@ -849,12 +883,11 @@ service cloud.firestore {
       return data.approved == false && data.roles.size() == 0 && data.demo == false;
     }
 
-    // Validator for every member document after create or update.
+    // Validator for every member document after create or update. The set comparison demands exactly these fields and
+    // builds the list only once (limit of 1000 expressions).
     function isValidMember(data) {
-      return data.keys().hasOnly(['email', 'displayName', 'approved', 'hasAccount', 'demo'].concat(roleFields())
-          .concat(profileFields())) &&
-        data.keys().hasAll(['email', 'displayName', 'approved', 'hasAccount', 'demo'].concat(roleFields())
-          .concat(profileFields())) &&
+      return data.keys().toSet() == ['email', 'displayName', 'approved', 'hasAccount', 'demo'].concat(roleFields())
+          .concat(profileFields()).toSet() &&
         isNullableString(data.email, 320) &&
         isNullableString(data.displayName, 200) &&
         data.approved is bool &&
@@ -881,16 +914,19 @@ service cloud.firestore {
         isValidMember(data);
     }
 
-    // Admins record persons without an account (e.g. children) with a name.
+    // Admins record persons without an account (e.g. children) with a name. An update evaluates the create rule too:
+    // `resource == null` ends it there, before the full validation runs a second time (limit of 1000 expressions).
     function isValidMemberWithoutAccount(regionId, subregionId, branchId, countryId, circuitId, congId) {
       let data = request.resource.data;
-      return isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
-        isValidMember(data) &&
+      return resource == null &&
+        isAuthenticated() &&
+        isWritingCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
         data.hasAccount == false &&
         data.email == null &&
         data.displayName == null &&
         data.get('lastName', '') != '' &&
-        data.get('firstName', '') != '';
+        data.get('firstName', '') != '' &&
+        isValidMember(data);
     }
 
     // E-mail, name and account type stay as registered.
@@ -1024,25 +1060,29 @@ service cloud.firestore {
                 match /members/{uid} {
                   allow get: if isAuthenticated() && (
                     request.auth.uid == uid ||
-                    canViewMembers(regionId, subregionId, branchId, countryId, circuitId, congId)
+                    canViewMembers(regionId, subregionId, branchId, countryId, circuitId, congId) ||
+                    leadsServiceGroup(regionId, subregionId, branchId, countryId, circuitId, congId, resource.data.get('serviceGroupId', null))
                   );
 
-                  allow list: if canViewMembers(regionId, subregionId, branchId, countryId, circuitId, congId);
+                  // Leaders and assistants have to filter by their own serviceGroupId.
+                  allow list: if canViewMembers(regionId, subregionId, branchId, countryId, circuitId, congId) ||
+                    leadsServiceGroup(regionId, subregionId, branchId, countryId, circuitId, congId, resource.data.get('serviceGroupId', null));
 
-                  allow create: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isValidSelfRegistration(regionId, subregionId, branchId, countryId, circuitId, congId, uid) ||
-                    isValidMemberWithoutAccount(regionId, subregionId, branchId, countryId, circuitId, congId) ||
-                    isFirstAdminOfNewCongregation(regionId, subregionId, branchId, countryId, circuitId, congId, uid));
+                  // isValidMemberWithoutAccount checks the demo mode itself (one lookup less, limit of 1000 expressions).
+                  allow create: if isValidMemberWithoutAccount(regionId, subregionId, branchId, countryId, circuitId, congId) ||
+                    (!isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isValidSelfRegistration(regionId, subregionId, branchId, countryId, circuitId, congId, uid) ||
+                    isFirstAdminOfNewCongregation(regionId, subregionId, branchId, countryId, circuitId, congId, uid)));
 
                   // Admins maintain profiles and roles of every member. In their own document they may change the
                   // roles but neither the approval nor remove their own admin role,
                   // so nobody locks themselves out. The approval of others is set here too.
                   // Every member may change the own contact fields (ownFields(), nothing else).
-                  // Demo mode (ADR-0051): in the own document `resource.data` already tells it, which keeps the
-                  // rule below the limit of 1000 expressions for the largest profiles.
+                  // In the own document `resource.data` already tells the demo mode (ADR-0051), the approval and the
+                  // role, which keeps the rule below the limit of 1000 expressions for the largest profiles.
                   allow update: if isAuthenticated() &&
                     (request.auth.uid == uid
                       ? (resource.data.get('demo', false) == false &&
-                        ((isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                        ((resource.data.approved == true && hasRole(resource.data, 'CONGREGATION_ADMIN') &&
                           onlyFieldsChanged(profileFields().concat(roleFields())) && keepsOwnAdminRole()) ||
                          onlyFieldsChanged(ownFields())))
                       : (isWritingCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
@@ -1145,6 +1185,21 @@ service cloud.firestore {
                   allow update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
                     isValidEventType(request.resource.data));
                   allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId));
+                }
+
+                // ---------------------------------------------------------
+                // Field service groups (CP-285, ADR-0055): maintained by the congregation admin; leaders and assistants
+                // read only their own group
+                // ---------------------------------------------------------
+                match /serviceGroups/{groupId} {
+                  allow get: if isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) ||
+                    leadsServiceGroup(regionId, subregionId, branchId, countryId, circuitId, congId, groupId);
+                  allow list: if isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId);
+                  allow create, update: if isAuthenticated() &&
+                    isWritingCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                    isValidServiceGroup(request.resource.data);
+                  allow delete: if isAuthenticated() &&
+                    isWritingCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId);
                 }
 
                 // ---------------------------------------------------------
