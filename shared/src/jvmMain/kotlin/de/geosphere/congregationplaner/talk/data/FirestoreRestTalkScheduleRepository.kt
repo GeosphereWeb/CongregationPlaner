@@ -50,10 +50,13 @@ internal class FirestoreRestTalkScheduleRepository(
         }
     }
 
-    override fun observeAll(congregation: CongregationRef): Flow<List<TalkSlot>> =
-        (live?.collection(congregation.talkSchedulePath) ?: scheduleDocuments(congregation)).map { documents ->
-            documents.mapNotNull { runCatching { it.toSlot() }.getOrNull() }
+    override fun observeAll(congregation: CongregationRef, from: LocalDate?): Flow<List<TalkSlot>> {
+        val range = from?.let { it.toString()..LAST_SLOT_ID }
+        val source = live?.collection(congregation.talkSchedulePath, range) ?: scheduleDocuments(congregation)
+        return source.map { documents ->
+            documents.filter { range == null || it.id in range }.mapNotNull { runCatching { it.toSlot() }.getOrNull() }
         }
+    }
 
     // Always REST: the first value of a live listener may hold only the slots other listeners already keep in memory.
     override suspend fun loadAll(congregation: CongregationRef): List<TalkSlot> = withContext(Dispatchers.IO) {
@@ -152,6 +155,9 @@ private fun FirestoreRestDocument.toSlot(): TalkSlot = TalkSlot(
 )
 
 private const val HTTP_CONFLICT = 409
+
+/** Upper end of an open ID range; the IDs are ISO dates. */
+private const val LAST_SLOT_ID = "9999-12-31"
 
 /** Strukturierte Abfrage: die Termine der Versammlung, deren Wochenereignis gesetzt ist. */
 private val WEEK_EVENT_SLOTS_QUERY: String = JsonObject().apply {

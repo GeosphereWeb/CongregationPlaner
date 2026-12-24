@@ -29,9 +29,12 @@ internal class FirestoreTalkScheduleRepository(private val firestore: FirebaseFi
         return observeDocuments(query, "talk slot", ::toSlotOrNull).map { it.filterNotNull() }
     }
 
-    override fun observeAll(congregation: CongregationRef): Flow<List<TalkSlot>> =
-        observeDocuments(firestore.collection(congregation.talkSchedulePath), "talk slot", ::toSlotOrNull)
+    override fun observeAll(congregation: CongregationRef, from: LocalDate?): Flow<List<TalkSlot>> {
+        val all = firestore.collection(congregation.talkSchedulePath)
+        val query = from?.let { all.whereGreaterThanOrEqualTo(FieldPath.documentId(), it.toString()) } ?: all
+        return observeDocuments(query, "talk slot", ::toSlotOrNull)
             .map { slots -> slots.filterNotNull().sortedBy { it.date } }
+    }
 
     override suspend fun loadAll(congregation: CongregationRef): List<TalkSlot> =
         firestore.collection(congregation.talkSchedulePath).get(Source.SERVER).awaitResult().documents

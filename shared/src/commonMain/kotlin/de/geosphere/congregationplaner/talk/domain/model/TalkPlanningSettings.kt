@@ -11,4 +11,11 @@ data class TalkPlanningSettings(
     val speakerFreeSince: LocalDate? = null,
     val talkFreeSince: LocalDate? = null,
     val talkPauses: Map<Int, TalkPause> = emptyMap(),
-)
+) {
+    /**
+     * The first day the suggestions need slots from: the earlier of both dates. `null` = no limit, because a missing
+     * date does not limit its list.
+     */
+    val slotsNeededFrom: LocalDate?
+        get() = if (speakerFreeSince == null || talkFreeSince == null) null else minOf(speakerFreeSince, talkFreeSince)
+}

@@ -108,6 +108,19 @@ class FirestoreTalkRepositoriesTest {
     }
 
     @Test
+    fun `observeAll with a first day queries only the ids from it on`() = runBlocking {
+        val lower = slot<Any>()
+        val query = mockk<Query>()
+        every { collection.whereGreaterThanOrEqualTo(any<FieldPath>(), capture(lower)) } returns query
+        emitSnapshot(query, querySnapshot(slotDocument("2026-10-25")), null)
+
+        val slots = FirestoreTalkScheduleRepository(firestore).observeAll(congregation, LocalDate(2026, 1, 4)).first()
+
+        assertEquals(listOf(slot), slots)
+        assertEquals("2026-01-04", lower.captured)
+    }
+
+    @Test
     fun `loadAll reads from the server, skips invalid documents and sorts by date`(): Unit = withMockedLog {
         val invalidId = mockk<DocumentSnapshot> { every { id } returns "2026-02-31" }
         every { collection.get(Source.SERVER) } returns

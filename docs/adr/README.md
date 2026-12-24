@@ -101,3 +101,4 @@ Numbers are sequential and permanent. Never reuse or renumber an existing ADR, e
 - [ADR-0054: Liste der verwendeten Bibliotheken wird beim Bauen erzeugt](0054-library-licenses-generated-at-build.md) — Accepted
 - [ADR-0055: Dienstgruppen als Liste, Zuordnung und Aufgabe im Mitgliedsdokument](0055-service-groups-in-member-document.md) — Accepted
 - [ADR-0056: Mindestversion der App in Firestore, Sperre in der App](0056-minimum-app-version-in-firestore.md) — Accepted
+- [ADR-0057: Auswahl von Rednern und Vorträgen lädt Termine nur ab dem Stichtag](0057-planning-slots-limited-by-cutoff.md) — Accepted

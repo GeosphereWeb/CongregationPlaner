@@ -9,10 +9,17 @@ import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import kotlinx.datetime.LocalDate
 
 /** Ein Eintrag im Auswahldialog mit dem Tag, an dem er zuletzt eingeplant ist, und ob ein Stichtag ihn sperrt. */
-internal data class Suggestion<T>(val item: T, val lastPlanned: LocalDate?, val blocked: Boolean) {
+internal data class Suggestion<T>(
+    val item: T,
+    val lastPlanned: LocalDate?,
+    val blocked: Boolean,
+    /** Ältere Termine sind nicht geladen; ohne [lastPlanned] ist dann nur „seit diesem Tag nicht“ bekannt. */
+    val knownFrom: LocalDate? = null,
+) {
     /** Hinweis unter dem Namen, z. B. „zuletzt eingeplant So, 02.11.2025“. */
     val note: String
         get() = when {
+            lastPlanned == null && knownFrom != null -> "seit ${knownFrom.toDisplayText()} nicht eingeplant"
             lastPlanned == null -> "noch nie eingeplant"
             blocked -> "gesperrt – eingeplant ${lastPlanned.toDisplayText()}"
             else -> "zuletzt eingeplant ${lastPlanned.toDisplayText()}"
@@ -27,21 +34,35 @@ internal fun <T> List<T>.suggested(
     lastPlanned: (T) -> LocalDate?,
     blocked: (T) -> Boolean,
     showBlocked: Boolean,
-): List<Suggestion<T>> = map { Suggestion(it, lastPlanned(it), blocked(it)) }
+    knownFrom: LocalDate? = null,
+): List<Suggestion<T>> = map { Suggestion(it, lastPlanned(it), blocked(it), knownFrom) }
     .filter { showBlocked || !it.blocked }
     .sortedWith(compareBy({ it.blocked }, { it.lastPlanned }))
 
-internal fun List<Talk>.suggested(usage: PlanningUsage, showBlocked: Boolean): List<Suggestion<Talk>> =
-    suggested({ usage.talkLastPlanned[it.number] }, { usage.isTalkBlocked(it.number) }, showBlocked)
+internal fun List<Talk>.suggested(usage: PlanningUsage, showBlocked: Boolean): List<Suggestion<Talk>> = suggested(
+    { usage.talkLastPlanned[it.number] },
+    { usage.isTalkBlocked(it.number) },
+    showBlocked,
+    usage.settings.slotsNeededFrom,
+)
 
 internal fun List<MemberRef>.suggestedMembers(usage: PlanningUsage, showBlocked: Boolean): List<Suggestion<MemberRef>> =
-    suggested({ usage.memberLastPlanned[it.memberId] }, { usage.isMemberBlocked(it.memberId) }, showBlocked)
+    suggested(
+        { usage.memberLastPlanned[it.memberId] },
+        { usage.isMemberBlocked(it.memberId) },
+        showBlocked,
+        usage.settings.slotsNeededFrom,
+    )
 
 internal fun List<ExternalSpeaker>.suggestedExternal(
     usage: PlanningUsage,
     showBlocked: Boolean,
-): List<Suggestion<ExternalSpeaker>> =
-    suggested({ usage.externalLastPlanned[it.id] }, { usage.isExternalBlocked(it.id) }, showBlocked)
+): List<Suggestion<ExternalSpeaker>> = suggested(
+    { usage.externalLastPlanned[it.id] },
+    { usage.isExternalBlocked(it.id) },
+    showBlocked,
+    usage.settings.slotsNeededFrom,
+)
 
 /**
  * Externe Redner, die den Vortrag [talkNumber] halten; wer keine Vorträge hinterlegt hat, bleibt immer wählbar.

@@ -102,6 +102,27 @@ class FirestoreRestTalkRepositoriesTest {
     }
 
     @Test
+    fun `observeAll with a first day leaves out older slots over REST and limits the live query`() = runWithServer(
+        responder = {
+            FakeResponse(200, """{"documents":[${document("2024-11-01")},${document("2026-10-25")}]}""")
+        },
+    ) { _ ->
+        val from = LocalDate(2026, 10, 25)
+        val source = FakeDesktopLiveSource()
+
+        val slots = FirestoreRestTalkScheduleRepository(idTokenProvider = { "token-123" })
+            .observeAll(congregation, from).first()
+        FirestoreRestTalkScheduleRepository(idTokenProvider = { "token-123" }, live = source)
+            .observeAll(congregation, from).first()
+
+        assertEquals(listOf(from), slots.map { it.date })
+        assertEquals(
+            listOf("collection ${congregation.talkSchedulePath} 2026-10-25..9999-12-31"),
+            source.requests,
+        )
+    }
+
+    @Test
     fun `loadAll reads every year over REST even with live listeners`() = runWithServer(
         responder = {
             FakeResponse(

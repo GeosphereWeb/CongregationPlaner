@@ -27,7 +27,7 @@ class PlanningSuggestionsTest {
         val suggestions = talks.suggested(usage, showBlocked = false)
 
         assertEquals(listOf(3, 4, 1), suggestions.map { it.item.number })
-        assertEquals("noch nie eingeplant", suggestions[0].note)
+        assertEquals("seit So, 01.06.2025 nicht eingeplant", suggestions[0].note)
         assertEquals("zuletzt eingeplant So, 05.02.2023", suggestions[1].note)
     }
 
@@ -119,12 +119,28 @@ class PlanningSuggestionsTest {
     }
 
     @Test
+    fun `without a loading limit an entry was never planned`() {
+        val unlimited = usage.copy(settings = TalkPlanningSettings(talkFreeSince = cutoff))
+
+        assertEquals("noch nie eingeplant", talks.suggested(unlimited, showBlocked = false).first().note)
+    }
+
+    @Test
+    fun `entries without a known day get no badge when older slots are not loaded`() {
+        val today = LocalDate(2026, 11, 25)
+
+        assertNull(usage.talkBadge(3, today))
+        assertNull(usage.externalBadge("e1", today))
+        assertEquals("vor 8 Mon. · 0×", usage.talkBadge(2, today)?.label)
+    }
+
+    @Test
     fun `a talk badge uses last planned day and held count`() {
         val usage = PlanningUsage(talkLastPlanned = mapOf(1 to LocalDate(2021, 11, 2)), talkHeldCount = mapOf(1 to 2))
         val today = LocalDate(2026, 11, 25)
 
-        assertEquals("vor 5 J. · 2×", usage.talkBadge(1, today).label)
-        assertEquals("nie", usage.talkBadge(99, today).label)
+        assertEquals("vor 5 J. · 2×", usage.talkBadge(1, today)?.label)
+        assertEquals("nie", usage.talkBadge(99, today)?.label)
     }
 
     @Test
@@ -135,7 +151,7 @@ class PlanningSuggestionsTest {
         )
         val today = LocalDate(2026, 11, 25)
 
-        assertEquals("vor 2 J. · 3×", usage.externalBadge("e1", today).label)
-        assertEquals("nie", usage.externalBadge("e9", today).label)
+        assertEquals("vor 2 J. · 3×", usage.externalBadge("e1", today)?.label)
+        assertEquals("nie", usage.externalBadge("e9", today)?.label)
     }
 }
