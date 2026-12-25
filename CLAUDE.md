@@ -68,8 +68,9 @@ Bei Repository-/DB-Anbindung sind Interface + UseCase-Schicht Pflicht. Repositor
 
 ## Sprache
 
-- Chat-Antworten und Dokumentation (README, ADRs, PR-Beschreibungen): Deutsch.
-- Code, Bezeichner, Code-Kommentare und Commit-Texte: Englisch.
+- Chat-Antworten, Dokumentation (README, ADRs, PR-Beschreibungen) und Commit-Texte: Deutsch.
+- Code, Bezeichner und Code-Kommentare: Englisch. Das ist eine Bedingung für jeden neuen und geänderten Code (auch KDoc, Tests, Skripte, Build- und Regeldateien); deutsche Kommentare in angefassten Stellen werden übersetzt.
+- Keine fest verdrahteten UI-Texte: Neue und geänderte Texte gehören in Compose-Ressourcen (`composeResources/values/strings.xml`, Rückfallsprache Deutsch). Sobald `values-en` und `values-nl` existieren, werden alle drei Sprachen im selben PR gepflegt.
 
 ## Windows-Umgebung
 
