@@ -102,3 +102,4 @@ Numbers are sequential and permanent. Never reuse or renumber an existing ADR, e
 - [ADR-0055: Dienstgruppen als Liste, Zuordnung und Aufgabe im Mitgliedsdokument](0055-service-groups-in-member-document.md) — Accepted
 - [ADR-0056: Mindestversion der App in Firestore, Sperre in der App](0056-minimum-app-version-in-firestore.md) — Accepted
 - [ADR-0057: Auswahl von Rednern und Vorträgen lädt Termine nur ab dem Stichtag](0057-planning-slots-limited-by-cutoff.md) — Accepted
+- [ADR-0058: Sprachwahl über die Standard-Locale](0058-in-app-language-via-default-locale.md) — Accepted

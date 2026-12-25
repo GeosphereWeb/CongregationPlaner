@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Weergave</string>
+    <string name="theme_style_night">Nachtblauw</string>
+    <string name="theme_style_blue">Blauw</string>
+    <string name="theme_style_purple">Paars</string>
+    <string name="theme_mode_system">Systeem</string>
+    <string name="theme_mode_light">Licht</string>
+    <string name="theme_mode_dark">Donker</string>
+    <string name="language_title">Taal</string>
+    <string name="language_system">Systeem</string>
+</resources>

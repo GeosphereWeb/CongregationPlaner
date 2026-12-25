@@ -57,6 +57,7 @@ import de.geosphere.congregationplaner.ui.overlay.rememberLeave
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.model.GERMAN_AREA_CODES_STAND
+import de.geosphere.congregationplaner.user.presentation.language.LanguageSection
 import de.geosphere.congregationplaner.user.presentation.profile.MessageTemplatesSection
 import de.geosphere.congregationplaner.user.presentation.profile.OwnProfilePart
 import de.geosphere.congregationplaner.user.presentation.profile.OwnProfileSection
@@ -224,6 +225,7 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
                 SettingsTab.SIGN_IN -> SignInMethodsSection(modifier)
                 SettingsTab.GENERAL -> {
                     ThemeSection(modifier.padding(bottom = 32.dp))
+                    LanguageSection(modifier.padding(bottom = 32.dp))
                     ImportSection(currentUser, modifier.padding(bottom = 32.dp))
                     DataSources(modifier.padding(bottom = 32.dp))
                     ReleaseVersionSection(modifier)

@@ -12,6 +12,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.appearance_title
+import congregationplaner.shared.generated.resources.theme_mode_dark
+import congregationplaner.shared.generated.resources.theme_mode_light
+import congregationplaner.shared.generated.resources.theme_mode_system
+import congregationplaner.shared.generated.resources.theme_style_blue
+import congregationplaner.shared.generated.resources.theme_style_night
+import congregationplaner.shared.generated.resources.theme_style_purple
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemeMode
@@ -20,6 +28,8 @@ import de.geosphere.congregationplaner.theming.ThemeStyle
 import de.geosphere.congregationplaner.user.di.ThemeGraph
 import de.geosphere.congregationplaner.user.domain.repository.ThemePreference
 import dev.zacsweers.metro.createGraph
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** "Darstellung" in the settings; the choice applies immediately and is stored on the device. */
 @Composable
@@ -37,10 +47,11 @@ private fun ThemeSettings(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Darstellung", style = MaterialTheme.typography.titleSmall)
-        Choice(ThemeStyle.entries, preference.style, ThemeStyle::label, onSelectStyle)
+        Text(stringResource(Res.string.appearance_title), style = MaterialTheme.typography.titleSmall)
+        Choice(ThemeStyle.entries, preference.style, { stringResource(it.label) }, onSelectStyle)
         // The night-blue design is always dark.
-        Choice(ThemeMode.entries, preference.mode, ThemeMode::label, onSelectMode, preference.style != ThemeStyle.NIGHT)
+        val modeSelectable = preference.style != ThemeStyle.NIGHT
+        Choice(ThemeMode.entries, preference.mode, { stringResource(it.label) }, onSelectMode, modeSelectable)
     }
 }
 
@@ -48,7 +59,7 @@ private fun ThemeSettings(
 private fun <T> Choice(
     options: List<T>,
     selected: T,
-    label: (T) -> String,
+    label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     enabled: Boolean = true,
 ) {
@@ -64,6 +75,20 @@ private fun <T> Choice(
         }
     }
 }
+
+private val ThemeStyle.label: StringResource
+    get() = when (this) {
+        ThemeStyle.NIGHT -> Res.string.theme_style_night
+        ThemeStyle.BLUE -> Res.string.theme_style_blue
+        ThemeStyle.PURPLE -> Res.string.theme_style_purple
+    }
+
+private val ThemeMode.label: StringResource
+    get() = when (this) {
+        ThemeMode.SYSTEM -> Res.string.theme_mode_system
+        ThemeMode.LIGHT -> Res.string.theme_mode_light
+        ThemeMode.DARK -> Res.string.theme_mode_dark
+    }
 
 @ThemePreviews
 @Composable

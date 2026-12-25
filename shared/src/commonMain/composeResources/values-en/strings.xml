@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_title">Appearance</string>
+    <string name="theme_style_night">Night blue</string>
+    <string name="theme_style_blue">Blue</string>
+    <string name="theme_style_purple">Purple</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="language_title">Language</string>
+    <string name="language_system">System</string>
+</resources>

@@ -8,17 +8,17 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 
 /** The selectable designs: the original night blue and the sober Material variants (CP-181). */
-enum class ThemeStyle(val label: String) {
-    NIGHT("Nachtblau"),
-    BLUE("Blau"),
-    PURPLE("Lila"),
+enum class ThemeStyle {
+    NIGHT,
+    BLUE,
+    PURPLE,
 }
 
 /** Light or dark; the night-blue design is always dark. */
-enum class ThemeMode(val label: String) {
-    SYSTEM("System"),
-    LIGHT("Hell"),
-    DARK("Dunkel"),
+enum class ThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK,
 }
 
 fun ThemeMode.isDark(systemDark: Boolean): Boolean = when (this) {
