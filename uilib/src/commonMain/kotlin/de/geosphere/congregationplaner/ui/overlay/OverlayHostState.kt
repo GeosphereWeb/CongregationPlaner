@@ -6,25 +6,25 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** Seite von rechts oder Leiste von unten. */
+/** Page from the right or bar from the bottom. */
 enum class OverlayKind { PAGE, BAR }
 
-/** Ein offenes Overlay. Inhalt und Callbacks setzt die Aufrufstelle bei jeder Komposition neu. */
+/** An open overlay. Content and callbacks are set by the call site at every composition. */
 class OverlayEntry internal constructor(val id: Long, val kind: OverlayKind) {
     var content: @Composable () -> Unit by mutableStateOf({})
     var onDismiss: () -> Unit by mutableStateOf({})
 
-    /** `false`, solange etwas läuft (z. B. Speichern); dann schließt nichts. */
+    /** `false` while something is running (e.g. saving); then nothing closes. */
     var enabled: Boolean by mutableStateOf(true)
 
-    /** `false`, sobald das Overlay hinausfährt; nach der Animation wird es entfernt. */
+    /** `false` as soon as the overlay slides out; it is removed after the animation. */
     var visible: Boolean by mutableStateOf(true)
 
-    /** Während des Hinausfahrens nimmt das Overlay keine Eingaben mehr an (kein zweites „Löschen“). */
+    /** While sliding out the overlay accepts no more input (no second "delete"). */
     val acceptsInput: Boolean get() = visible
 }
 
-/** Die offenen Overlays in der Reihenfolge des Öffnens; das letzte liegt oben. */
+/** The open overlays in the order of opening; the last one is on top. */
 class OverlayHostState {
     private val mutableEntries = mutableStateListOf<OverlayEntry>()
     private var nextId = 0L
@@ -41,7 +41,7 @@ class OverlayHostState {
         mutableEntries.removeAll { it.id == id }
     }
 
-    /** Zurück für [id]: schließt, wenn erlaubt. `true` heißt, Zurück ist verbraucht (auch wenn gesperrt). */
+    /** Back for [id]: closes if allowed. `true` means back is consumed (even when locked). */
     fun back(id: Long): Boolean {
         val entry = find(id) ?: return false
         if (entry.enabled && entry.acceptsInput) entry.onDismiss()

@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.theming.NightPhonePreview
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.chip.StatusTone
 
-/** Vor dem Beitrittsantrag: Der neue Nutzer bestätigt zuerst seine E-Mail-Adresse. */
+/** Before the join request: the new user first confirms their e-mail address. */
 @Composable
 internal fun EmailVerificationGate(
     email: String?,

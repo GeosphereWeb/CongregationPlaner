@@ -67,7 +67,7 @@ import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
 import kotlinx.coroutines.delay
 
-/** Callbacks der Userverwaltung; gebündelt, damit die Composables überschaubare Signaturen behalten. */
+/** Callbacks of the user management; bundled so that the composables keep manageable signatures. */
 internal data class UserManagementActions(
     val onShowList: (MemberListView) -> Unit = {},
     val onApprovedChange: (AppUser, Boolean) -> Unit = { _, _ -> },
@@ -86,7 +86,7 @@ internal data class UserManagementActions(
     val groups: ServiceGroupActions = ServiceGroupActions(),
 )
 
-/** Callbacks für Redner übernehmen und Konten verknüpfen. */
+/** Callbacks for taking over speakers and linking accounts. */
 internal data class MemberTransferActions(
     val onOpenAdopt: () -> Unit = {},
     val onToggleSpeaker: (String) -> Unit = {},
@@ -99,7 +99,7 @@ internal data class MemberTransferActions(
     val onCloseLink: () -> Unit = {},
 )
 
-/** Callbacks der Seite einer Dienstgruppe. */
+/** Callbacks of the page of a service group. */
 internal data class ServiceGroupActions(
     val onAdd: () -> Unit = {},
     val onEdit: (ServiceGroup) -> Unit = {},
@@ -247,7 +247,7 @@ internal fun UserManagementContent(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                                // Platz unter dem letzten Mitglied, damit der FAB es nicht verdeckt.
+                                // Space below the last member so that the FAB does not cover it.
                                 contentPadding = PaddingValues(bottom = FabClearance),
                             ) {
                                 item(key = "list-view") { ListViewChips(state.listView, actions.onShowList) }
@@ -330,7 +330,7 @@ internal fun UserManagementContent(
     }
 }
 
-/** Fläche mit Rand und Radius 8 wie die übrigen Karten; Grundlage für Einladung und Zugang. */
+/** Area with border and radius 8 like the other cards; basis for invitation and access. */
 @Composable
 private fun DesignCard(
     containerColor: Color = NightColors.Surface,
@@ -350,7 +350,7 @@ private fun DesignCard(
 
 @Composable
 private fun InviteLinkCard(link: String) {
-    // Blau wie eine Info-Fläche, damit der Bereich nicht mit den Mitgliedern darunter verschwimmt.
+    // Blue like an info area so that the area does not blur into the members below.
     DesignCard(containerColor = NightColors.SkyContainer, borderColor = NightColors.SkyBorder) {
         Text("Einladungslink", style = MaterialTheme.typography.titleSmall, color = NightColors.Sky)
         Text(
@@ -358,13 +358,12 @@ private fun InviteLinkCard(link: String) {
             style = MaterialTheme.typography.bodySmall,
             color = NightColors.OnBackgroundMuted,
         )
-        // Der Link selbst bleibt unsichtbar; er wird nur über den Knopf in die Zwischenablage kopiert.
+        // The link itself stays invisible; it is only copied to the clipboard via the button.
         CopyLinkButton(link)
     }
 }
 
-// Das plattformübergreifende Setzen von Text gibt es nur über den LocalClipboardManager; ClipEntry ist
-// plattformspezifisch.
+// Setting text cross-platform is only possible via LocalClipboardManager; ClipEntry is platform-specific.
 @Suppress("DEPRECATION")
 @Composable
 private fun CopyLinkButton(link: String) {
@@ -388,7 +387,7 @@ private fun CopyLinkButton(link: String) {
 
 private const val COPIED_FEEDBACK_MILLIS = 2_000L
 
-/** Freigabe und Rollen im Detail; beides wirkt sofort, ohne „Speichern“. */
+/** Approval and roles in the detail; both take effect immediately, without "save". */
 @Composable
 private fun MemberAccessCard(
     member: AppUser,

@@ -6,15 +6,15 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalTime
 
-/** Die UseCases, die alle Termine eines Jahres betreffen. */
+/** The use cases that affect all slots of a year. */
 @Inject
 class YearSetupUseCases(val createYearSlots: CreateYearSlotsUseCase, val changeYearTimes: ChangeYearSlotTimesUseCase)
 
-/** Legt die Termine eines Jahres an und ändert ihre Uhrzeit, jeweils nach einer Rückfrage. */
+/** Creates the slots of a year and changes their time, each after a confirmation. */
 class YearSetupHolder(private val session: TalkScheduleSession, private val useCases: YearSetupUseCases) {
     private val store get() = session.store
 
-    /** Öffnet die Rückfrage; angelegt wird erst nach [create]. */
+    /** Opens the confirmation; creation happens only after [create]. */
     fun askCreate() {
         if (store.value.isSaving || session.allowedUser() == null) return
         store.update { it.copy(confirmCreateYear = true, errorMessage = null, infoMessage = null) }
@@ -22,7 +22,7 @@ class YearSetupHolder(private val session: TalkScheduleSession, private val useC
 
     fun dismissCreate() = store.update { it.copy(confirmCreateYear = false) }
 
-    /** Legt alle fehlenden Termine am Wochenende des gewählten Jahres an; vorhandene bleiben unverändert. */
+    /** Creates all missing weekend slots of the selected year; existing ones stay unchanged. */
     fun create() {
         if (store.value.isSaving) return
         val user = session.allowedUser() ?: return
@@ -36,21 +36,21 @@ class YearSetupHolder(private val session: TalkScheduleSession, private val useC
         }
     }
 
-    /** Öffnet den Dialog mit der häufigsten Uhrzeit des Jahres; geändert wird erst nach [changeTime]. */
+    /** Opens the dialog with the most frequent time of the year; changes happen only after [changeTime]. */
     fun askChangeTime() {
         if (store.value.isSaving || session.allowedUser() == null) return
         val initial = commonSlotTime(store.value.slots) ?: DEFAULT_YEAR_TIME
         store.update { it.copy(yearTimeDialog = initial, errorMessage = null, infoMessage = null) }
     }
 
-    /** Ändert die Uhrzeit im offenen Dialog; ohne Dialog bleibt alles, wie es ist. */
+    /** Changes the time in the open dialog; without a dialog everything stays as it is. */
     fun selectTime(time: LocalTime) = store.update { state ->
         state.yearTimeDialog?.let { state.copy(yearTimeDialog = time) } ?: state
     }
 
     fun dismissTime() = store.update { it.copy(yearTimeDialog = null) }
 
-    /** Setzt die gewählte Uhrzeit bei allen Terminen des gewählten Jahres. */
+    /** Sets the chosen time on all slots of the selected year. */
     fun changeTime() {
         val time = store.value.yearTimeDialog ?: return
         if (store.value.isSaving) return

@@ -114,7 +114,7 @@ class FirestoreUserRepositoryTest {
             ),
             user,
         )
-        // Der Anzeigename „User“ ist ein einzelnes Wort und wird zum Vornamen.
+        // The display name "User" is a single word and becomes the first name.
         assertEquals(
             mapOf(
                 "email" to "user@example.com",
@@ -590,7 +590,7 @@ class FirestoreUserRepositoryTest {
         every { metadata } returns metadata(pending)
         every { exists() } returns true
         every { id } returns "uid-1"
-        // Später definierte, konkretere Stubs haben in MockK Vorrang vor diesen Profil-Defaults.
+        // Later, more specific stubs take precedence over these profile defaults in MockK.
         every { getString(any()) } answers { profile[firstArg()] as? String }
         every { getBoolean(any()) } answers { profile[firstArg()] as? Boolean }
         every { this@mockk.get("permissions") } returns permissions

@@ -5,10 +5,10 @@ import dev.zacsweers.metro.Inject
 import kotlinx.datetime.LocalDate
 
 /**
- * Gibt es am Tag von [slot] schon einen anderen Termin als den, der von [originalDate] dorthin verschoben wird?
+ * Is there already another slot on the day of [slot] than the one being moved there from [originalDate]?
  *
- * shortcut: geprüft wird nur gegen [slots] (das geladene Jahr); beim Verschieben über den Jahreswechsel kann ein Termin
- * im anderen Jahr überschrieben werden. Bei Bedarf vor dem Speichern das Zieldokument lesen.
+ * shortcut: only checked against [slots] (the loaded year); when moving across the turn of the year a slot in the other
+ * year can be overwritten. If needed, read the target document before saving.
  */
 @Inject
 class IsSlotDateTakenUseCase {

@@ -12,8 +12,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /**
- * Der geöffnete Termin: für den Helfer nur „Informiert“, für den Planer der Editor samt „Umplanen“. Ohne
- * [showHeader] steht der Kopf ([SlotDetailHeader]) außerhalb, z. B. fest über dem scrollenden Editor.
+ * The opened slot: for the helper only "informed", for the planner the editor including "reschedule". Without
+ * [showHeader] the header ([SlotDetailHeader]) is outside, e.g. fixed above the scrolling editor.
  */
 @Composable
 internal fun SlotDetailContent(
@@ -60,7 +60,7 @@ internal fun SlotDetailContent(
     }
 }
 
-/** Statusmarken, Wochentag und Datum des geöffneten Termins. */
+/** Status badges, weekday and date of the opened slot. */
 @Composable
 internal fun SlotDetailHeader(editor: TalkSlotEditorState, nextDate: LocalDate?) {
     SlotHeader(editor.slot, slotChip(slotStatus(editor.slot, nextDate)))

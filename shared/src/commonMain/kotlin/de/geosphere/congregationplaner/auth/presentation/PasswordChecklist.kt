@@ -13,7 +13,7 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 
-/** Die Regeln für ein sicheres Passwort: erfüllte mit Häkchen, fehlende gedämpft mit Kreuz. */
+/** The rules for a safe password: fulfilled ones with a check mark, missing ones muted with a cross. */
 @Composable
 internal fun PasswordChecklist(hints: List<PasswordHint>, modifier: Modifier = Modifier) {
     if (hints.isEmpty()) return

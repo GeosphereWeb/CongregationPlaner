@@ -1,31 +1,32 @@
 package de.geosphere.congregationplaner.user.domain.model
 
 /**
- * Gleichrangige Aufgaben eines Mitglieds innerhalb seiner Versammlung (ADR-0012). Ein Mitglied kann mehrere
- * Rollen kombinieren; ohne Rolle ist es ein einfaches Mitglied.
+ * Equal-ranking duties of a member within their congregation (ADR-0012). A member can combine several roles; without a
+ * role they are a plain member.
  */
 enum class CongregationRole(val label: String) {
-    /** Pflegt die Versammlungsdaten und verwaltet die Mitglieder. */
+    /** Maintains the congregation data and manages the members. */
     CONGREGATION_ADMIN("Versammlungsadmin"),
 
-    /** Plant die Vorträge am Wochenende. */
+    /** Plans the weekend talks. */
     TALK_PLANNER("Vortragsplaner"),
 
     /**
-     * Sieht die Vortragsplanung (Termine, Rednerliste, Vortragshistorie) und markiert Redner als informiert; plant und
-     * ändert sonst nichts.
+     * Sees the talk planning (slots, speaker list, talk history) and marks speakers as informed; plans and changes
+     * nothing
+     * else.
      */
     TALK_HELPER("Vortragsplanungs-Helfer"),
 
-    /** Plant die Zusammenkunft unter der Woche. */
+    /** Plans the midweek meeting. */
     TASK_PLANNER("Aufgabenplaner"),
 
-    /** Sendet Mitteilungen an die ganze Versammlung oder an Gruppen und Rollen (ADR-0035). */
+    /** Sends announcements to the whole congregation or to groups and roles (ADR-0035). */
     NOTIFICATION_SENDER("Benachrichtigungen senden"),
     ;
 
     companion object {
-        /** Unbekannte Werte werden ignoriert (deny by default). */
+        /** Unknown values are ignored (deny by default). */
         fun fromValues(values: Iterable<String?>): Set<CongregationRole> =
             values.mapNotNull { value -> entries.firstOrNull { it.name == value } }.toSet()
     }

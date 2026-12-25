@@ -17,8 +17,8 @@ internal const val EVENT_TYPE_FIELD = "eventTypeId"
 internal val CongregationRef.eventsPath: String get() = "$documentPath/$EVENTS_SUBCOLLECTION"
 
 /**
- * Baut ein Ereignis aus den gelesenen Feldern; ohne gültigen Beginn wird es übersprungen, ein fehlendes Ende ist der
- * Beginn. Ein Parameter je Dokumentfeld, gemeinsam für den Android- und den REST-Mapper.
+ * Builds an event from the read fields; without a valid start it is skipped, a missing end is the start. One parameter
+ * per document field, shared by the Android and the REST mapper.
  */
 @Suppress("LongParameterList")
 internal fun specialEventOf(
@@ -42,7 +42,7 @@ internal fun specialEventOf(
 
 private fun parseEventDate(value: String?): LocalDate? = value?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
-/** Die Felder des Dokuments; die Gruppen in fester Reihenfolge, damit gleiche Ereignisse gleich gespeichert werden. */
+/** The fields of the document; the groups in fixed order so that equal events are stored equally. */
 internal fun SpecialEvent.audienceValues(): List<String> = audience.values()
 
 internal fun Set<EventAudience>.values(): List<String> = sortedBy { it.ordinal }.map { it.name }

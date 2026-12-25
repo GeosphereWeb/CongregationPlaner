@@ -38,20 +38,19 @@ import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 
-/** Callbacks der Redner-Auswahl; gebündelt, damit die Composables überschaubare Signaturen behalten. */
+/** Callbacks of the speaker selection; bundled so that the composables keep manageable signatures. */
 internal data class SpeakerActions(
     val onSelectMember: (MemberRef?) -> Unit = {},
     val onSelectExternal: (ExternalSpeaker?) -> Unit = {},
-    /** Trägt einen Redner, der in keiner Liste steht, mit dem Suchtext als Namen ein. */
+    /** Enters a speaker who is in no list with the search text as name. */
     val onFreeSpeaker: (String) -> Unit = {},
 )
 
 /**
- * Auswahl des Redners: eigene Redner (nur mit der Berechtigung, die Mitglieder zu lesen) und externe Redner aus dem
- * Verzeichnis, das in der eigenen Verwaltung gepflegt wird. Vorgeschlagen werden zuerst die Redner, die am längsten
- * nicht eingeplant sind; Redner, die der Stichtag aus [usage] sperrt, lassen sich einblenden. Die externen Redner sind
- * schon auf den gewählten Vortrag eingeschränkt (siehe [offering]). Mit [today] zeigen externe Redner Farbe und Chip
- * „wie lange nicht da“ (CP-193).
+ * Selection of the speaker: own speakers (only with the permission to read members) and external speakers from the
+ * directory maintained in the own administration. Suggested first are the speakers not scheduled for the longest;
+ * speakers blocked by the cut-off date from [usage] can be shown. The external speakers are already restricted to the
+ * selected talk (see [offering]). With [today] external speakers show colour and chip "how long not here" (CP-193).
  */
 @Composable
 internal fun SpeakerPickerDialog(
@@ -141,7 +140,7 @@ private fun PlaceFilter(directory: ExternalDirectory, filter: DirectoryFilter, o
     )
 }
 
-/** Die externen Redner der Auswahl, mit Chip „wie lange nicht da“, sobald [today] bekannt ist. */
+/** The external speakers of the selection, with chip "how long not here" as soon as [today] is known. */
 private fun LazyListScope.externalRows(
     suggestions: List<Suggestion<ExternalSpeaker>>,
     usage: PlanningUsage,

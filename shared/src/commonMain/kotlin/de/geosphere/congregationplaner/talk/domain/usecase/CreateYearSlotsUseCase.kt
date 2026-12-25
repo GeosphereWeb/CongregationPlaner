@@ -13,9 +13,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Legt für ein Jahr alle Termine am Wochenende auf einmal an: den Wochentag und die Uhrzeit der Zusammenkunft am
- * Wochenende, die für dieses Jahr in den Versammlungsdaten stehen (Jahreseintrag oder Standard). Ein Tag, für den
- * es schon einen Termin gibt, bleibt unverändert; nichts wird überschrieben.
+ * Creates all weekend slots of a year at once: weekday and time of the weekend meeting stored for this year in the
+ * congregation data (year entry or default). A day that already has a slot stays unchanged; nothing is overwritten.
  */
 @Inject
 class CreateYearSlotsUseCase(

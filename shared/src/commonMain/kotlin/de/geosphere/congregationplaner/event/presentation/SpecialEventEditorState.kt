@@ -8,20 +8,20 @@ import de.geosphere.congregationplaner.presentation.state.followLatest
 import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import kotlinx.datetime.LocalDate
 
-/** Das gerade bearbeitete Ereignis; [original] ist `null`, solange ein neues entsteht. */
+/** The event being edited; [original] is `null` while a new one is being created. */
 data class SpecialEventEditorState(val event: SpecialEvent, val original: SpecialEvent? = null) {
     val isNew: Boolean get() = original == null
     val isDirty: Boolean get() = isNew || event != original
 
-    /** Ein Beginn nach dem Ende verschiebt das Ende mit, so bleibt ein eintägiges Ereignis eintägig. */
+    /** A start after the end moves the end along, so a one-day event stays one day. */
     fun withStart(date: LocalDate): SpecialEventEditorState =
         copy(event = event.copy(startDate = date, endDate = maxOf(date, event.endDate)))
 
-    /** Ein Ende vor dem Beginn verschiebt den Beginn mit. */
+    /** An end before the start moves the start along. */
     fun withEnd(date: LocalDate): SpecialEventEditorState =
         copy(event = event.copy(startDate = minOf(date, event.startDate), endDate = date))
 
-    /** Setzt die Ereignisart; ein leerer Titel übernimmt ihren Namen. `null` entfernt die Art, der Titel bleibt. */
+    /** Sets the event type; an empty title takes its name. `null` removes the type, the title stays. */
     fun withType(type: EventType?): SpecialEventEditorState = copy(
         event = event.copy(
             eventTypeId = type?.id,
@@ -29,7 +29,7 @@ data class SpecialEventEditorState(val event: SpecialEvent, val original: Specia
         ),
     )
 
-    /** „Alle“ schließt die übrigen Gruppen aus; wer eine Gruppe wählt, wählt „Alle“ ab. */
+    /** "All" excludes the other groups; whoever selects a group deselects "all". */
     fun toggled(group: EventAudience): SpecialEventEditorState {
         val audience = when {
             group == EventAudience.ALL -> setOf(EventAudience.ALL)
@@ -42,7 +42,7 @@ data class SpecialEventEditorState(val event: SpecialEvent, val original: Specia
 
 data class SpecialEventUiState(
     val events: List<SpecialEvent> = emptyList(),
-    /** Die Ereignisarten der Versammlung zur Auswahl und für die Icons (ADR-0036). */
+    /** The event types of the congregation for selection and for the icons (ADR-0036). */
     val eventTypes: List<EventType> = emptyList(),
     val isLoading: Boolean = true,
     val canManage: Boolean = false,
@@ -53,14 +53,14 @@ data class SpecialEventUiState(
     override val hasDetail: Boolean get() = editor != null
 }
 
-/** „Mo, 11.06.2027“ für einen Tag, sonst „Fr, 11.06.2027 – So, 13.06.2027“. */
+/** "Mo, 11.06.2027" for one day, otherwise "Fr, 11.06.2027 – So, 13.06.2027". */
 fun SpecialEvent.dateRangeText(): String =
     if (isSingleDay) startDate.toDisplayText() else "${startDate.toDisplayText()} – ${endDate.toDisplayText()}"
 
-/** Die Gruppen in fester Reihenfolge, z. B. „Brüder, Schwestern“. */
+/** The groups in fixed order, e.g. "Brüder, Schwestern". */
 fun SpecialEvent.audienceText(): String = audience.sortedBy { it.ordinal }.joinToString(", ") { it.label }
 
-/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+/** Follows changes from outside as long as nothing is changed in the editor and nothing is being saved (CP-218). */
 internal fun SpecialEventEditorState.following(events: List<SpecialEvent>, isSaving: Boolean): SpecialEventEditorState =
     followLatest(original, events.find { it.id == original?.id }, isDirty || isSaving)
         ?.let { SpecialEventEditorState(it, it) } ?: this

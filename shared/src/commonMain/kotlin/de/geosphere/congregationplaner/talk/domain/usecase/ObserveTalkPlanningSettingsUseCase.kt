@@ -8,7 +8,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
-/** Die Stichtage der Versammlung des Nutzers; nichts ohne Versammlung oder ohne Einblick in die Vortragsplanung. */
+/** The cut-off dates of the user's congregation; nothing without a congregation or without access to talk planning. */
 @Inject
 class ObserveTalkPlanningSettingsUseCase(
     private val repository: TalkPlanningSettingsRepository,

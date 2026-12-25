@@ -16,9 +16,9 @@ import kotlinx.datetime.number
 private val WEEKDAYS = listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
 
 /**
- * Je Vorlage der WhatsApp-Link mit ausgefülltem Text, die Standardvorlage zuerst; leer, wenn sich der Redner nicht per
- * WhatsApp erreichen lässt. Unbekannte Platzhalter bleiben stehen, fehlende Werte (z. B. der Vorname eines frei
- * eingetragenen Redners) sind leer. Vorlagen mit Kalender-Schalter bekommen den Termin als Datei dazu.
+ * Per template the WhatsApp link with filled-in text, the default template first; empty if the speaker cannot be
+ * reached via WhatsApp. Unknown placeholders remain, missing values (e.g. the first name of a freely entered speaker)
+ * are empty. Templates with the calendar switch get the slot as a file too.
  */
 @Inject
 class BuildWhatsAppMessagesUseCase(private val buildCalendarFile: BuildTalkCalendarFileUseCase) {

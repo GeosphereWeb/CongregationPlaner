@@ -6,13 +6,13 @@ import de.geosphere.congregationplaner.organization.domain.model.SelectedCongreg
 
 interface OrganizationRepository {
     /**
-     * Liest die Einheiten der Ebene [level] unterhalb von [parentIds]. Die Organisationsstruktur ist
-     * bereits vor der Anmeldung lesbar, damit ein Nutzer seine Versammlung auswählen kann.
+     * Reads the units of the level [level] below [parentIds]. The organization structure is readable before sign-in so
+     * that a user can select their congregation.
      */
     suspend fun listUnits(level: OrgLevel, parentIds: List<String>): Result<List<OrgUnit>>
 }
 
-/** Merkt sich die gewählte Versammlung lokal auf dem Gerät, damit sie nicht bei jedem Start gewählt werden muss. */
+/** Remembers the selected congregation locally on the device so that it need not be chosen at every start. */
 interface CongregationSelectionStore {
     fun load(): SelectedCongregation?
 

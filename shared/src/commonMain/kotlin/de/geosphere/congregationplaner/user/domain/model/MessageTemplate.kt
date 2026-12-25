@@ -1,9 +1,9 @@
 package de.geosphere.congregationplaner.user.domain.model
 
 /**
- * Eine eigene WhatsApp-Vorlage aus `…/members/{uid}/settings/messageTemplates`. Platzhalter wie `{Vorname}` füllt die
- * Vortragsplanung beim Öffnen von WhatsApp aus; in einer Liste ist die erste Vorlage der Standard. Mit [attachCalendar]
- * geht ein Kalendertermin des Vortrags als Datei mit.
+ * A user's own WhatsApp template from `…/members/{uid}/settings/messageTemplates`. Placeholders such as `{Vorname}` are
+ * filled by the talk planning when opening WhatsApp; in a list the first template is the default. With [attachCalendar]
+ * a calendar entry of the talk goes along as a file.
  */
 data class MessageTemplate(val name: String, val text: String, val attachCalendar: Boolean = false) {
     companion object {
@@ -13,7 +13,7 @@ data class MessageTemplate(val name: String, val text: String, val attachCalenda
     }
 }
 
-/** Die Platzhalter, die beim Öffnen von WhatsApp ersetzt werden; die Werte stammen aus Termin, Redner und Nutzer. */
+/** The placeholders replaced when opening WhatsApp; the values come from slot, speaker and user. */
 enum class MessagePlaceholder(val key: String, val description: String) {
     FIRST_NAME("{Vorname}", "Vorname des Redners"),
     LAST_NAME("{Nachname}", "Nachname des Redners"),
@@ -28,7 +28,7 @@ enum class MessagePlaceholder(val key: String, val description: String) {
     MY_LAST_NAME("{MeinNachname}", "dein Nachname"),
 }
 
-/** Gilt, solange der Nutzer keine eigenen Vorlagen gespeichert hat. */
+/** Applies while the user has not saved own templates. */
 val DEFAULT_MESSAGE_TEMPLATES = listOf(
     MessageTemplate(
         "Anfrage",
@@ -47,7 +47,7 @@ val DEFAULT_MESSAGE_TEMPLATES = listOf(
     ),
 )
 
-/** Eins bis [MessageTemplate.MAX_TEMPLATES] Vorlagen mit Name und Text in den erlaubten Längen. */
+/** One to [MessageTemplate.MAX_TEMPLATES] templates with name and text within the allowed lengths. */
 fun List<MessageTemplate>.isValidTemplateList(): Boolean = size in 1..MessageTemplate.MAX_TEMPLATES &&
     all { template ->
         template.name.trim().length in 1..MessageTemplate.MAX_NAME_LENGTH &&

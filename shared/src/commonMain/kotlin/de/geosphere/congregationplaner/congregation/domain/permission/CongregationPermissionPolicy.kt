@@ -6,31 +6,31 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import dev.zacsweers.metro.Inject
 
 /**
- * Berechtigungen für Versammlungs-Metadaten. Anlegen und Löschen dürfen nur globale Administratoren. Den Namen ändern
- * globale Administratoren und die freigegebenen Versammlungsadmins der eigenen Versammlung; die Zusammenkunftszeiten
- * ändert nur der Versammlungsadmin (ADR-0013).
- * Hinweis: Die verbindliche Durchsetzung muss zusätzlich in den Firestore Security Rules erfolgen.
+ * Permissions for congregation metadata. Only global administrators may create and delete. The name may be changed by
+ * global administrators and the approved congregation admins of the own congregation; the meeting times are changed
+ * only by the congregation admin (ADR-0013).
+ * Note: the binding enforcement must additionally happen in the Firestore security rules.
  */
 @Inject
 class CongregationPermissionPolicy {
 
-    // Darf der User überhaupt neue Versammlungen anlegen?
+    // May the user create new congregations at all?
     fun canCreate(user: AppUser): Boolean = user.isGlobalAdmin
 
-    // Darf der User diese Versammlung bearbeiten (Name)? Globale Admins jede, Versammlungsadmins nur ihre eigene.
+    // May the user edit this congregation (name)? Global admins any, congregation admins only their own.
     fun canEdit(user: AppUser, congregation: CongregationMetadata): Boolean =
         user.isGlobalAdmin || canEditMeetingTimes(user, congregation)
 
-    // Darf der User die Zusammenkunftszeiten ändern? Nur der freigegebene Versammlungsadmin der eigenen Versammlung.
+    // May the user change the meeting times? Only the approved congregation admin of the own congregation.
     fun canEditMeetingTimes(user: AppUser, congregation: CongregationMetadata): Boolean =
         user.hasRole(CongregationRole.CONGREGATION_ADMIN) &&
             congregation.id.isNotBlank() &&
             user.congregation?.congregationId == congregation.id
 
-    // Darf der User diese Versammlung löschen?
+    // May the user delete this congregation?
     @Suppress("UnusedParameter")
     fun canDelete(user: AppUser, congregation: CongregationMetadata): Boolean = user.isGlobalAdmin
 
-    // Globale UI-Sichtbarkeit für Listenansichten, wo noch keine konkrete Versammlung gewählt ist
+    // Global UI visibility for list views where no concrete congregation is selected yet
     fun canManageGeneral(user: AppUser): Boolean = user.isGlobalAdmin
 }

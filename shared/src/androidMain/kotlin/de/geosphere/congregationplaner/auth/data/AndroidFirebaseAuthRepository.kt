@@ -87,14 +87,14 @@ class FirebaseAuthPlatformService : FirebaseAuthRepository {
                     return@addOnCompleteListener
                 }
                 storeDisplayName(displayName) { stored ->
-                    // Nach dem Speichern des Namens neu lesen, damit der Nutzer ihn schon trägt.
+                    // Reload after saving the name so that the user already carries it.
                     val user = if (stored) auth.currentUser?.toFirebaseUser() ?: created else created
                     sendVerificationEmail(user, continuation::resume)
                 }
             }
     }
 
-    // Scheitert nur das Speichern des Namens, bleibt das Konto bestehen; der Name lässt sich im Profil nachtragen.
+    // If only saving the name fails, the account remains; the name can be added in the profile.
     private fun storeDisplayName(displayName: String?, onDone: (stored: Boolean) -> Unit) {
         val name = displayName?.trim().orEmpty()
         val currentUser = if (name.isEmpty()) null else auth.currentUser
@@ -252,7 +252,7 @@ class FirebaseAuthPlatformService : FirebaseAuthRepository {
             if (!reload.isSuccessful) {
                 logAuthFailure("reload", reload.exception)
             }
-            // Erst der neue Token trägt die bestätigte E-Mail-Adresse (`email_verified`) in die Firestore-Regeln.
+            // Only the new token carries the confirmed e-mail address (`email_verified`) into the Firestore rules.
             val refreshed = auth.currentUser?.getIdToken(true)
             if (refreshed == null) {
                 continuation.resume(auth.currentUser?.toFirebaseUser())

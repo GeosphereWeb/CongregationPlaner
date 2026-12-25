@@ -5,9 +5,10 @@ import de.geosphere.congregationplaner.talk.data.WhatsAppAttachmentSender
 import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
 
 /**
- * Öffnet WhatsApp für [message]: ohne Kalenderdatei wie bisher über den Link, mit Datei über den [sender]; geht die
- * Datei nicht mit (oder scheitert der [sender]), öffnet der Link wenigstens den Text. `true` heißt: der Hinweis zum
- * Einfügen aus der Zwischenablage soll erscheinen.
+ * Opens WhatsApp for [message]: without calendar file as before via the link, with file via the [sender]; if the file
+ * does not go along (or the [sender] fails), the link at least opens the text. `true` means: the hint about pasting
+ * from
+ * the clipboard should appear.
  */
 internal fun sendWhatsApp(
     message: WhatsAppMessage,
@@ -23,5 +24,5 @@ internal fun sendWhatsApp(
     return outcome == SendOutcome.OPEN_LINK_WITH_PASTE_HINT
 }
 
-/** Der Hinweis am Desktop, wenn die Kalenderdatei in der Zwischenablage liegt. */
+/** The hint on the desktop when the calendar file is on the clipboard. */
 internal const val PASTE_CALENDAR_HINT = "Kalenderdatei kopiert – im Chat mit Strg+V einfügen"

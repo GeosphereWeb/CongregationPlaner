@@ -1,13 +1,12 @@
 package de.geosphere.congregationplaner.talk.domain.model
 
-/** `true`, wenn am Termin ein Vortrag oder ein Redner eingeplant ist, also etwas, das sich umplanen lässt. */
+/** `true` if a talk or a speaker is scheduled on the slot, i.e. something that can be rescheduled. */
 val TalkSlot.hasAssignment: Boolean get() = hasTalk || hasSpeaker
 
 /**
- * Plant die Belegung von [from] (Vortrag, Redner, Bestätigung, offene Anfrage) auf [to] um und gibt [from] die
- * bisherige Belegung von
- * [to]; ist [to] frei, wird [from] frei. Ereignis, Uhrzeit, „Vortrag entfällt“, Vorsitz und Notiz bleiben am Tag.
- * Liefert die neuen Termine in der Reihenfolge ([from], [to]).
+ * Moves the assignment of [from] (talk, speaker, confirmation, open request) to [to] and gives [from] the previous
+ * assignment of [to]; if [to] is free, [from] becomes free. Event, time, "talk cancelled", chairman and note stay on
+ * the day. Returns the new slots in the order ([from], [to]).
  */
 fun reassignTalk(from: TalkSlot, to: TalkSlot): Pair<TalkSlot, TalkSlot> =
     from.withAssignmentOf(to) to to.withAssignmentOf(from)

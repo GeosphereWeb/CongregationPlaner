@@ -13,7 +13,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
-/** Die UseCases, die einen Termin schreiben. */
+/** The use cases that write a slot. */
 @Inject
 class SlotChangeUseCases(
     val saveEditedSlot: SaveEditedSlotUseCase,
@@ -24,7 +24,7 @@ class SlotChangeUseCases(
     val notifyConfirmedChanged: NotifyConfirmedChangedUseCase,
 )
 
-/** Speichert und löscht Termine; [onYearChange] zeigt das Jahr des Termins. */
+/** Saves and deletes slots; [onYearChange] shows the year of the slot. */
 class SlotChangesHolder(
     private val session: TalkScheduleSession,
     private val useCases: SlotChangeUseCases,
@@ -53,7 +53,7 @@ class SlotChangesHolder(
         }
     }
 
-    /** Der Planer bestätigt, dass die offene Anfrage beim Speichern gelöscht wird. */
+    /** The planner confirms that the open request is deleted on saving. */
     fun confirmRequestWarning() {
         val editor = store.value.editor
         store.update { it.copy(requestWarning = null) }
@@ -71,7 +71,7 @@ class SlotChangesHolder(
             useCases.saveEditedSlot(user, SlotEdit(from, editor.original, slot, slot.isRequested), today)
                 .onSuccess { saved ->
                     store.update { it.copy(editor = TalkSlotEditorState(saved, saved), isSaving = false) }
-                    // Ein Termin in einem anderen Jahr wäre sonst nicht in der Liste zu sehen.
+                    // A slot in another year would otherwise not be visible in the list.
                     onYearChange(saved.date.year)
                     notifyConfirmedChanged(user, editor.original, saved)
                 }.onFailure { session.fail(it, "Termin konnte nicht gespeichert werden.") }
@@ -97,7 +97,7 @@ class SlotChangesHolder(
         }
     }
 
-    // Der Helfer schreibt nur das Feld `confirmed`; der Rest des Termins bleibt, wie er in der Datenbank steht.
+    // The helper writes only the field `confirmed`; the rest of the slot stays as it is in the database.
     private fun saveInformed(editor: TalkSlotEditorState) {
         val original = editor.original ?: return
         val user = session.allowedUser(confirmOnly = true) ?: return
@@ -112,7 +112,7 @@ class SlotChangesHolder(
         }
     }
 
-    // Die Änderung ist gespeichert; scheitert nur die Meldung an Planer und Helfer, bleibt sie still (ADR-0035).
+    // The change is saved; if only the report to planners and helpers fails, it stays silent (ADR-0035).
     private fun notifyConfirmedChanged(user: AppUser, previous: TalkSlot?, saved: TalkSlot) {
         session.scope.launch { useCases.notifyConfirmedChanged(user, previous, saved) }
     }

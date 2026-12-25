@@ -82,11 +82,11 @@ class NotificationCheckWorker(context: Context, params: WorkerParameters) : Coro
         private const val KEY_REQUESTS_REMINDED_ON = "request_reminded_on"
         private const val PERIODIC_WORK = "notification-check"
         private const val IMMEDIATE_WORK = "notification-check-now"
-        private const val INTERVAL_MINUTES = 15L // das Minimum von WorkManager
+        private const val INTERVAL_MINUTES = 15L // the WorkManager minimum
 
         private val onlineOnly = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-        /** Alle 15 Minuten, solange die App installiert ist; ein vorhandener Auftrag bleibt bestehen. */
+        /** Every 15 minutes while the app is installed; an existing job is kept. */
         fun schedulePeriodic(context: Context) {
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 PERIODIC_WORK,
@@ -97,7 +97,7 @@ class NotificationCheckWorker(context: Context, params: WorkerParameters) : Coro
             )
         }
 
-        /** Sofort, z. B. beim Öffnen der App. */
+        /** Immediately, e.g. when the app is opened. */
         fun checkNow(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork(
                 IMMEDIATE_WORK,

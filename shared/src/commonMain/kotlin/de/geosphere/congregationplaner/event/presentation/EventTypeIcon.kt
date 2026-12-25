@@ -9,24 +9,24 @@ import org.jetbrains.compose.resources.DrawableResource
 
 private const val ICON_PREFIX = "ic_cp_"
 
-/** Die Grafik zum gespeicherten Icon-Namen einer Ereignisart (ADR-0036); unbekannt oder fehlend ergibt das Quadrat. */
+/** The graphic for the stored icon name of an event type (ADR-0036); unknown or missing yields the square. */
 internal fun eventTypeIcon(name: String?): DrawableResource =
     name?.let { Res.allDrawableResources[it] } ?: Res.drawable.ic_cp_square
 
-/** Alle wählbaren Icons des App-Satzes, nach Name sortiert. */
+/** All selectable icons of the app set, sorted by name. */
 internal val eventIconNames: List<String> by lazy {
     Res.allDrawableResources.keys.filter { it.startsWith(ICON_PREFIX) }.sorted()
 }
 
-/** Der Name ohne Präfix und mit Leerzeichen, z. B. „arena duo“; so zeigt und durchsucht ihn die Auswahl. */
+/** The name without prefix and with blanks, e.g. "arena duo"; this is how the selection shows and searches it. */
 internal fun iconLabel(name: String): String = name.removePrefix(ICON_PREFIX).replace('_', ' ')
 
-/** Icons, deren Bezeichnung alle Wörter der Suche enthält (ohne Groß-/Kleinschreibung); leere Suche zeigt alle. */
+/** Icons whose label contains all words of the search (ignoring case); an empty search shows all. */
 internal fun List<String>.matchingIcons(query: String): List<String> {
     val words = query.lowercase().split(' ', '_').filter(String::isNotBlank)
     return filter { name -> words.all { it in iconLabel(name) } }
 }
 
-/** Der Icon-Name der Ereignisart eines besonderen Ereignisses; `null` ohne Art oder für eine gelöschte Art. */
+/** The icon name of the event type of a special event; `null` without a type or for a deleted type. */
 internal fun specialEventIconName(event: SpecialEvent, types: List<EventType>): String? =
     event.eventTypeId?.let { id -> types.firstOrNull { it.id == id }?.icon }

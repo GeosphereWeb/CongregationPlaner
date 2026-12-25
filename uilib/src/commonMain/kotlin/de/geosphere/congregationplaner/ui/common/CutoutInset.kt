@@ -9,9 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 
 /**
- * Abstand, den Inhalt oben freihalten muss: Kamera-Aussparung oder, wenn sie gerade eingeblendet ist, die
- * Statusleiste. Die App läuft im Vollbild (die Leisten sind ausgeblendet), die Aussparung bleibt aber.
- * Auf dem Desktop ist er 0.
+ * Space content must keep free at the top: camera cutout or, when it is currently shown, the status bar. The app runs
+ * full screen (the bars are hidden) but the cutout remains. On the desktop it is 0.
  */
 @Composable
 fun topCutoutInset(): Dp = WindowInsets.displayCutout.union(WindowInsets.statusBars).asPaddingValues().calculateTopPadding()

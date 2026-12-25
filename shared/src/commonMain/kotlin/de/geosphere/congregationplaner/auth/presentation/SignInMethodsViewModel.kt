@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** One line of the „Anmeldung“ tab: a sign-in method and whether it is linked. */
+/** One line of the "sign-in" tab: a sign-in method and whether it is linked. */
 data class SignInMethodRow(
     val method: SignInMethod,
     val label: String,
@@ -24,7 +24,7 @@ data class SignInMethodRow(
     val status: String = if (linked) "verknüpft" else "nicht verknüpft",
 )
 
-/** The „Anmeldung“ tab: [options] is `null` until loaded. */
+/** The "sign-in" tab: [options] is `null` until loaded. */
 data class SignInMethodsUiState(
     val options: SignInOptions? = null,
     val currentPassword: String = "",

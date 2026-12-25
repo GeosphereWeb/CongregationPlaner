@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEmpty
 
 /**
- * Die Vortragsliste des Landes, wie sie in der eigenen Versammlung gilt: Vorträge, die die Versammlung pausiert hat,
- * tragen ihre [Talk.congregationPause]. Wer die Planungseinstellungen nicht sieht, bekommt die Liste ohne Pausen.
+ * The talk list of the country as it applies in the own congregation: talks the congregation has paused carry their
+ * [Talk.congregationPause]. Whoever does not see the planning settings gets the list without pauses.
  */
 @Inject
 class ObserveCongregationTalksUseCase(

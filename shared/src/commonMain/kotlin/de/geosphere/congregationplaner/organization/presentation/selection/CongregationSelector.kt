@@ -42,8 +42,8 @@ import de.geosphere.congregationplaner.ui.org.OrgLevelRow
 import de.geosphere.congregationplaner.ui.org.OrgLevelStatus
 
 /**
- * Auswahl der Versammlung im Login: entweder Ebene für Ebene (Region → … → Versammlung)
- * oder über einen Einladungslink des Versammlungsadmins.
+ * Selection of the congregation in the sign-in: either level by level (region → … → congregation) or via an invitation
+ * link of the congregation admin.
  */
 @Composable
 @Suppress("LongParameterList", "DEPRECATION", "LongMethod", "MagicNumber")
@@ -142,9 +142,8 @@ internal fun CongregationSelector(
 }
 
 /**
- * Eigener Schritt für eine neue Versammlung: nur der Name, ohne Ebenenauswahl und Einladungslink. Der Name wird hier
- * nur
- * vorgemerkt; angelegt wird nach der Anmeldung mit bestätigter E-Mail-Adresse. Nach „Weiter“ bleibt eine Karte stehen.
+ * Separate step for a new congregation: only the name, without level selection and invitation link. The name is only
+ * noted here; creating happens after sign-in with a confirmed e-mail address. After "Weiter" a card stays.
  */
 @Composable
 private fun NewCongregationStep(
@@ -181,7 +180,7 @@ private fun NewCongregationStep(
     }
 }
 
-/** Gewählte Versammlung mit Kreis und Möglichkeit, sie zu ändern. */
+/** Selected congregation with circuit and the option to change it. */
 @Composable
 @Suppress("MagicNumber")
 private fun SelectedCongregationCard(label: String, name: String, circuitName: String, onChange: () -> Unit) {
@@ -248,7 +247,7 @@ private fun OrgLevelDropdown(selection: OrgLevelSelection, onSelect: (String) ->
     }
 }
 
-/** Verbindet den [CongregationSelector] mit seinem ViewModel. */
+/** Connects the [CongregationSelector] with its ViewModel. */
 @Composable
 internal fun CongregationSelector(
     viewModel: CongregationSelectionViewModel,
@@ -289,7 +288,7 @@ private fun SelectorPreview(state: CongregationSelectionUiState) = NightPhonePre
     }
 }
 
-/** Auswahl läuft: erledigte Ebenen mit Häkchen, die nächste lädt noch. */
+/** Selection in progress: finished levels with check mark, the next one still loading. */
 @ThemePreviews
 @Composable
 private fun CongregationSelectorPickingPreview() = SelectorPreview(
@@ -302,7 +301,7 @@ private fun CongregationSelectorPickingPreview() = SelectorPreview(
     ),
 )
 
-/** Versammlung gewählt. */
+/** Congregation selected. */
 @ThemePreviews
 @Composable
 private fun CongregationSelectorSelectedPreview() = SelectorPreview(

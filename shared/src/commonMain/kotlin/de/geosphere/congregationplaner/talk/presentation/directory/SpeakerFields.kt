@@ -48,9 +48,9 @@ internal fun SpeakerFields(
 
 private const val EXCLUDED_FROM_PLANNING_SWITCH = "Von der Planung ausschließen"
 
-/** Bewertung des Redners in Sternen; ein Tipp auf den aktuellen Stern löscht sie. */
+/** Rating of the speaker in stars; a tap on the current star clears it. */
 
-/** Auswahl der Versammlung eines Redners; die Einträge nennen den Kreis, weil Namen doppelt vorkommen können. */
+/** Selection of a speaker's congregation; the entries name the circuit because names can occur twice. */
 @Composable
 internal fun SpeakerCongregationPicker(directory: ExternalDirectory, selectedId: String, onSelect: (String) -> Unit) {
     DropdownField(
@@ -67,7 +67,7 @@ internal fun SpeakerCongregationPicker(directory: ExternalDirectory, selectedId:
 private fun SpeakerFieldsPreview() = PreviewThemeWrapper {
     Column {
         val previewTalks = listOf(Talk(12, "Der Weg zum Glück"), Talk(45, "Gottes Wort ist lebendig"))
-        // 999 steht nicht in der Vortragsliste und ist so markiert.
+        // 999 is not in the talk list and is marked as such.
         val editor = ExternalDirectoryEditor.Speaker(previewSpeaker, "12, 45, 999", previewSpeaker)
         SpeakerFields(editor, previewDirectory, previewTalks) {}
         val excluded = previewSpeaker.copy(excludedFromPlanning = true)
@@ -75,7 +75,7 @@ private fun SpeakerFieldsPreview() = PreviewThemeWrapper {
     }
 }
 
-/** Die Titel zu den eingegebenen Vortragsnummern, je Zeile „Nummer – Titel“ (auch im Mitglieder-Editor). */
+/** The titles for the entered talk numbers, one line "number – title" each (also in the member editor). */
 @Composable
 internal fun TalkTitleLines(lines: List<String>) {
     Column {

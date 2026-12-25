@@ -4,7 +4,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
 /**
- * Die Organisation (Region bis Kreis) pflegen nur globale Administratoren; die Rules setzen das zusätzlich durch.
+ * Only global administrators maintain the organization (region to circuit); the rules enforce this additionally.
  */
 @Inject
 class OrganizationPermissionPolicy {

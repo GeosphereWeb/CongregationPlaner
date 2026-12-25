@@ -7,7 +7,7 @@ actual fun createFirebaseAuthPlatformService(): FirebaseAuthRepository = Firebas
 
 class FirebaseAuthPlatformService : FirebaseAuthRepository {
     override suspend fun signInWithEmailAndPassword(email: String, password: String): FirebaseUser? {
-        // iOS-Implementierung fehlt noch — Platzhalter (keine Exception)
+        // iOS implementation still missing — placeholder (no exception)
         return null
     }
 
@@ -16,21 +16,21 @@ class FirebaseAuthPlatformService : FirebaseAuthRepository {
         password: String,
         displayName: String?,
     ): FirebaseUser? {
-        // Platzhalter
+        // Placeholder
         return null
     }
 
     override suspend fun signOut() {
-        // Platzhalter: nichts zu tun
+        // Placeholder: nothing to do
     }
 
     override fun currentUserId(): String? {
-        // Platzhalter
+        // Placeholder
         return null
     }
 
     override fun isSignedIn(): Boolean {
-        // Platzhalter
+        // Placeholder
         return false
     }
 }

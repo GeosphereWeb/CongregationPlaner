@@ -101,7 +101,7 @@ internal class FirestoreExternalSpeakerDirectoryRepository(private val firestore
         withId: (String) -> T,
     ): Result<T> = runFirestoreWrite(operation) {
         val collection = firestore.collection(path)
-        // document() ohne Pfad vergibt eine zufällige ID.
+        // document() without a path assigns a random ID.
         val document = if (id.isBlank()) collection.document() else collection.document(id)
         document.set(fields).awaitResult()
         withId(document.id)

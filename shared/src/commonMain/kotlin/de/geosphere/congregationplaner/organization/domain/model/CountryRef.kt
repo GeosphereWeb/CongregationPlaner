@@ -1,6 +1,6 @@
 package de.geosphere.congregationplaner.organization.domain.model
 
-/** Pfad eines Landes in der Organisationsstruktur; unter ihm liegen Vortragsliste und Wochenereignisse (ADR-0034). */
+/** Path of a country in the organization structure; below it lie talk list and week events (ADR-0034). */
 data class CountryRef(val regionId: String, val subregionId: String, val branchId: String, val countryId: String) {
     val ids: List<String> get() = listOf(regionId, subregionId, branchId, countryId)
 
@@ -15,14 +15,14 @@ data class CountryRef(val regionId: String, val subregionId: String, val branchI
     }
 }
 
-/** Ein Land zur Auswahl, etwa beim Pflegen der Vortragsliste durch den globalen Admin. */
+/** A country to choose, e.g. when the global admin maintains the talk list. */
 data class CountryOption(val ref: CountryRef, val name: String) {
     val displayName: String get() = name.ifBlank { ref.countryId }
 }
 
 /**
- * Das Land, das zuerst ausgewählt ist: das der eigenen Versammlung, sonst das einzige vorhandene; bei mehreren ohne
- * eigene Versammlung muss der Nutzer wählen.
+ * The country selected first: that of the own congregation, otherwise the only existing one; with several and no own
+ * congregation the user must choose.
  */
 fun List<CountryOption>.preferredFor(congregation: CongregationRef?): CountryRef? =
     firstOrNull { it.ref == congregation?.country }?.ref ?: singleOrNull()?.ref

@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 
 /**
- * In-Memory-[SpeakerRequestRepository]; [commit] wirkt auf die Anfragen hier und auf die Termine in [schedule], damit
- * Tests den Zustand nach dem Batch prüfen können. Alle Batches stehen in [writes].
+ * In-memory [SpeakerRequestRepository]; [commit] affects the requests here and the slots in [schedule] so that tests
+ * can check the state after the batch. All batches are in [writes].
  */
 internal class FakeSpeakerRequestRepository(
     requests: List<SpeakerRequest> = emptyList(),
@@ -20,7 +20,7 @@ internal class FakeSpeakerRequestRepository(
     val writes = mutableListOf<ScheduleWrite>()
     var commitResult: Result<Unit> = Result.success(Unit)
 
-    /** Wie die Desktop-Abfrage zwischen zwei Abrufen: Schreiben erscheint erst bei der nächsten Abfrage. */
+    /** Like the desktop query between two fetches: writes appear only at the next query. */
     var frozen = false
 
     override fun observeRequests(congregation: CongregationRef): Flow<List<SpeakerRequest>> =
@@ -32,8 +32,9 @@ internal class FakeSpeakerRequestRepository(
     override suspend fun loadRequests(congregation: CongregationRef): List<SpeakerRequest> =
         serverRequests ?: requests.value
 
-    // Termine schreiben folgt den Einstellungen von [schedule] (saveResult, saveGate) und zeichnet dort mit auf, damit
-    // bestehende Tests des Editors gleich bleiben.
+    // Writing slots follows the settings of [schedule] (saveResult, saveGate) and records there as well, so that
+    // existing
+    // editor tests stay the same.
     override suspend fun commit(congregation: CongregationRef, write: ScheduleWrite): Result<Unit> {
         if (write.saveSlots.isNotEmpty()) schedule.saveGate?.await()
         val slotResult = if (write.saveSlots.isNotEmpty()) schedule.saveResult else Result.success(Unit)

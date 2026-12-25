@@ -39,7 +39,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.UserAccessState
 
 /**
- * Wird angezeigt, solange ein angemeldeter Nutzer (noch) keinen Zugriff auf die App hat.
+ * Shown while a signed-in user does not (yet) have access to the app.
  */
 @Composable
 internal fun UserAccessGateScreen(
@@ -146,7 +146,7 @@ internal fun GateContent(
     }
 }
 
-/** Die Admins der Versammlung, an die sich der Nutzer wenden kann, bis er freigegeben ist. */
+/** The congregation's admins the user can contact until approved. */
 @Composable
 @Suppress("MagicNumber")
 private fun AdminContactList(state: AdminContactsState) {
@@ -187,7 +187,7 @@ private fun HintCard(text: String) {
         Canvas(Modifier.size(20.dp)) {
             val unit = size.width / 24f
             drawCircle(NightColors.Sky, radius = 9f * unit, style = Stroke(1.7f * unit, cap = StrokeCap.Round))
-            // Ausrufezeichen-artiger Strich und Punkt des Info-Symbols
+            // Exclamation-mark-like stroke and dot of the info symbol
             for ((from, to) in listOf(11f to 16f, 7.5f to 8f)) {
                 val start = Offset(12f * unit, from * unit)
                 drawLine(NightColors.Sky, start, Offset(12f * unit, to * unit), 1.7f * unit, StrokeCap.Round)

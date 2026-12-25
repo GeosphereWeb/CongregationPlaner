@@ -7,8 +7,8 @@ import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import dev.zacsweers.metro.Inject
 
 /**
- * Legt ein Konto an, wenn E-Mail und Passwort mit ihrer Wiederholung übereinstimmen; der Name („Vorname Nachname“)
- * wird im Auth-Profil gespeichert.
+ * Creates an account if e-mail and password match their repetitions; the name ("first name last name")
+ * is stored in the auth profile.
  */
 @Inject
 class RegisterUseCase(private val repository: FirebaseAuthRepository) {
@@ -16,7 +16,7 @@ class RegisterUseCase(private val repository: FirebaseAuthRepository) {
         val email = email.trim()
         when {
             firstName.isBlank() || lastName.isBlank() -> return Result.failure(AuthException.MissingName())
-            // E-Mail-Adressen unterscheiden in Firebase Auth nicht nach Groß-/Kleinschreibung.
+            // Firebase Auth does not distinguish e-mail addresses by upper and lower case.
             !email.equals(emailConfirmation.trim(), ignoreCase = true) ->
                 return Result.failure(AuthException.EmailMismatch())
             password != passwordConfirmation -> return Result.failure(AuthException.PasswordMismatch())

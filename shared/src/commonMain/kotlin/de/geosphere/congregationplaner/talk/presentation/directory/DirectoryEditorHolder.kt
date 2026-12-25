@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 
-/** Öffnet, ändert und schließt den Eintrag im Detail. */
+/** Opens, changes and closes the entry in the detail. */
 class DirectoryEditorHolder(private val store: UiStateStore<ExternalDirectoryUiState>) {
     fun newCircuit() = open(ExternalDirectoryEditor.Circuit(ExternalCircuit(name = "")))
 
@@ -23,19 +23,19 @@ class DirectoryEditorHolder(private val store: UiStateStore<ExternalDirectoryUiS
     fun select(speaker: VisitingSpeaker) =
         open(ExternalDirectoryEditor.Speaker(speaker, speaker.talkNumbers.toText(), speaker))
 
-    /** Während des Speicherns bleibt der Editor unverändert, sonst würde das Ergebnis die Eingaben überschreiben. */
+    /** While saving, the editor stays unchanged, otherwise the result would overwrite the inputs. */
     fun update(editor: ExternalDirectoryEditor) = store.update {
         if (it.isSaving || it.editor == null || !it.canPlan) it else it.copy(editor = editor)
     }
 
     fun close() = store.update { it.copy(editor = null, errorMessage = null).withoutContactsState() }
 
-    /** Verwirft Änderungen, lässt aber den gespeicherten Eintrag geöffnet; ein neuer Eintrag wird geschlossen. */
+    /** Discards changes but keeps the saved entry open; a new entry is closed. */
     fun discard() = store.update { state -> state.copy(editor = state.editor?.reverted(), errorMessage = null) }
 
     private fun open(editor: ExternalDirectoryEditor) {
         val state = store.value
-        // Wer nur sehen darf, öffnet vorhandene Einträge; neue (ohne ID) legt nur der Planer an.
+        // Whoever may only view opens existing entries; only the planner creates new ones (without ID).
         val allowed = if (editor.id == null) state.canPlan else state.canView
         if (state.isSaving || state.isDeleting || !allowed) return
         store.update { it.copy(editor = editor, errorMessage = null).withoutContactsState() }
@@ -43,12 +43,12 @@ class DirectoryEditorHolder(private val store: UiStateStore<ExternalDirectoryUiS
 }
 
 /**
- * Ein anderer Eintrag beginnt ohne Meldung und ohne laufende Übernahme ins Telefonbuch; das gibt auch einen Knopf frei,
- * dessen Berechtigungsdialog nie antwortet (Activity neu erzeugt, z. B. Dunkelmodus gewechselt).
+ * Another entry starts without message and without a running copy into the phone book; this also frees a button whose
+ * permission dialog never answers (activity recreated, e.g. dark mode switched).
  */
 private fun ExternalDirectoryUiState.withoutContactsState() = copy(isSavingContact = false, contactsMessage = null)
 
-/** Der gespeicherte Stand des Eintrags; `null` für einen neuen Eintrag. */
+/** The saved state of the entry; `null` for a new entry. */
 internal fun ExternalDirectoryEditor.reverted(): ExternalDirectoryEditor? = when (this) {
     is ExternalDirectoryEditor.Circuit -> original?.let { copy(circuit = it) }
     is ExternalDirectoryEditor.Congregation -> original?.let { copy(congregation = it) }

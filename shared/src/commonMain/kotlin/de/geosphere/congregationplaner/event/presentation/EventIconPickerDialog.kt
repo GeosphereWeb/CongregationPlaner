@@ -31,7 +31,7 @@ import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import org.jetbrains.compose.resources.painterResource
 
-/** Auswahl eines Icons aus dem App-Satz mit Suche; [selected] ist markiert. */
+/** Selection of an icon from the app set with search; [selected] is marked. */
 @Composable
 internal fun EventIconPickerDialog(
     selected: String,

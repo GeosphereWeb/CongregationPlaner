@@ -44,11 +44,11 @@ internal class FirestoreCongregationMetadataRepository(private val firestore: Fi
         createdBy: String,
         firstAdmin: NewCongregationAdmin?,
     ): Result<CongregationMetadata> = runFirestoreWrite("create congregation") {
-        // document() ohne Pfad vergibt eine zufällige ID.
+        // document() without a path assigns a random ID.
         val document = firestore.collection(congregationCollectionPath(circuitIds)).document()
         val nameDocument = firestore.collection(uniqueCongregationNamesCollectionPath(circuitIds))
             .document(CongregationName.key(congregation.name))
-        // Ein Batch: entweder entstehen Versammlung, Namensdokument und Admin zusammen oder gar nichts.
+        // One batch: either congregation, name document and admin are created together or nothing at all.
         val batch = firestore.batch()
         batch.set(document, congregation.toFirestoreFields() + ("createdBy" to createdBy))
         batch.set(nameDocument, mapOf("congregationId" to document.id))
@@ -74,7 +74,7 @@ internal class FirestoreCongregationMetadataRepository(private val firestore: Fi
         if (oldKey == null || oldKey == newKey) {
             reference.update(congregation.toFirestoreFields()).awaitResult()
         } else {
-            // Das Namensdokument zieht mit um: der alte Name wird frei, der neue vergeben.
+            // The name document moves along: the old name is freed, the new one is taken.
             val batch = firestore.batch()
             batch.update(reference, congregation.toFirestoreFields())
             batch.delete(names.document(oldKey))

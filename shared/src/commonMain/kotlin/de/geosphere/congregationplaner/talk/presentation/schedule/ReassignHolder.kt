@@ -6,8 +6,8 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ReassignTalkUseCase
 import kotlinx.coroutines.launch
 
 /**
- * Plant den Vortrag des geöffneten Termins auf einen anderen Tag um: [start] schließt den Editor, damit die Liste zu
- * sehen ist; der nächste angetippte Termin ist der Zieltag. Ist er belegt, fragt [ReassignState.swapTarget] erst nach.
+ * Moves the talk of the opened slot to another day: [start] closes the editor so that the list is visible; the next
+ * tapped slot is the target day. If it is occupied, [ReassignState.swapTarget] asks first.
  */
 class ReassignHolder(private val session: TalkScheduleSession, private val reassignTalk: ReassignTalkUseCase) {
     private val store get() = session.store
@@ -21,7 +21,7 @@ class ReassignHolder(private val session: TalkScheduleSession, private val reass
 
     fun cancel() = store.update { it.copy(reassign = null) }
 
-    /** Der angetippte Termin als Zieltag; derselbe Tag bricht ab. */
+    /** The tapped slot as target day; the same day cancels. */
     fun pickTarget(target: TalkSlot) {
         val reassign = store.value.reassign ?: return
         when {

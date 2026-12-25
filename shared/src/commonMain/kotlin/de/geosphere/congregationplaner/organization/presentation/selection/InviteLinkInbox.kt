@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Nimmt Einladungslinks entgegen, mit denen die App von außen gestartet wurde (Android-Intent,
- * Desktop-Startargument), bis die Login-Oberfläche sie übernimmt.
+ * Receives invitation links with which the app was started from outside (Android intent, desktop start argument)
+ * until the login UI takes them over.
  */
 object InviteLinkInbox {
     private val mutablePendingLink = MutableStateFlow<String?>(null)

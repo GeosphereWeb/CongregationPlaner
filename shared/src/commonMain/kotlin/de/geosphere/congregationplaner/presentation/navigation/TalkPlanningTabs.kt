@@ -1,16 +1,16 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
-/** Die Tabs der Vortragsplanung; leer, wenn sie nicht als Tabs erscheint. */
+/** The tabs of the talk planning; empty if it does not appear as tabs. */
 internal data class TalkPlanningTabs(val sections: List<CongregationSection>, val selected: CongregationSection?) {
     val isActive: Boolean get() = sections.isNotEmpty()
 
-    /** Beschriftung und Auswahl je Tab. */
+    /** Label and selection per tab. */
     val labels: List<Pair<String, Boolean>> get() = sections.map { it.tabLabel to (it == selected) }
 }
 
 /**
- * Die Vortragsplanung ist auf dem Handy ein Bereich mit Tabs, auf großen Fenstern stehen die Teile in der Spalte.
- * Tabs gibt es nur, solange einer ihrer Teile gewählt ist.
+ * The talk planning is an area with tabs on the phone, on large windows the parts are in the column.
+ * Tabs exist only while one of its parts is selected.
  */
 internal fun talkPlanningTabs(
     visible: List<CongregationSection>,

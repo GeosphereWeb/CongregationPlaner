@@ -7,14 +7,14 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import dev.zacsweers.metro.Inject
 
 /**
- * Wer welche Art von Benachrichtigung senden darf (ADR-0035). Die Berechtigung gilt je Kategorie, damit sich später
- * einzelne Mitglieder auf bestimmte Kategorien beschränken lassen.
- * Hinweis: Die verbindliche Durchsetzung erfolgt zusätzlich in den Firestore Security Rules.
+ * Who may send which kind of notification (ADR-0035). The permission applies per category so that individual members
+ * can later be limited to certain categories.
+ * Note: the binding enforcement happens additionally in the Firestore security rules.
  */
 @Inject
 class NotificationPermissionPolicy(private val talkPolicy: TalkSchedulePermissionPolicy) {
     fun canSend(user: AppUser, category: NotificationCategory): Boolean = when (category) {
-        // Wer „Informiert“ ändern darf, meldet die Änderung.
+        // Whoever may change "informed" reports the change.
         NotificationCategory.TALK_PLANNING -> talkPolicy.canConfirmSpeaker(user)
         NotificationCategory.ANNOUNCEMENT -> user.hasRole(CongregationRole.NOTIFICATION_SENDER)
     }

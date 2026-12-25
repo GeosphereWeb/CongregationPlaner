@@ -5,7 +5,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-/** Beobachtet, ob eine Internetverbindung besteht; gleiche Werte hintereinander werden nur einmal gemeldet. */
+/** Observes whether there is an internet connection; equal consecutive values are reported only once. */
 @Inject
 class ObserveConnectivityUseCase(private val repository: ConnectivityRepository) {
     operator fun invoke(): Flow<Boolean> = repository.observeOnline().distinctUntilChanged()

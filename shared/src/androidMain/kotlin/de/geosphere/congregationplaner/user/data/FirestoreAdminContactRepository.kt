@@ -12,7 +12,7 @@ import de.geosphere.congregationplaner.user.domain.repository.AdminContactReposi
 internal class FirestoreAdminContactRepository(private val firestore: FirebaseFirestore) : AdminContactRepository {
     override suspend fun getAdminContacts(congregation: CongregationRef): Result<List<AdminContact>> =
         runFirestoreCatching("get admin contacts") {
-            // Source.SERVER umgeht den Cache, damit neue Admins sofort erscheinen.
+            // Source.SERVER bypasses the cache so that new admins appear immediately.
             firestore.collection(congregation.adminContactsPath).get(Source.SERVER).awaitResult().documents.map {
                 AdminContact(it.id, it.getString("firstName").orEmpty(), it.getString("lastName").orEmpty())
             }

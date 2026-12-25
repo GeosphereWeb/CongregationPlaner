@@ -5,8 +5,8 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import dev.zacsweers.metro.Inject
 
 /**
- * Ereignisarten (ADR-0036) sehen alle freigegebenen Mitglieder; der Versammlungsadmin pflegt sie, der Vortragsplaner
- * darf beim Import fehlende anlegen. Hinweis: Die verbindliche Durchsetzung erfolgt zusätzlich in den Security Rules.
+ * All approved members see event types (ADR-0036); the congregation admin maintains them, the talk planner may create
+ * missing ones during an import. Note: the binding enforcement happens additionally in the security rules.
  */
 @Inject
 class EventTypePolicy {

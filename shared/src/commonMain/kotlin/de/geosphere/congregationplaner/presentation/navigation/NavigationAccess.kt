@@ -12,8 +12,7 @@ import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPoli
 import dev.zacsweers.metro.Inject
 
 /**
- * Leitet die sichtbaren Bereiche ausschließlich aus den bestehenden Policies ab, damit Navigation und
- * Berechtigungen nicht auseinanderlaufen.
+ * Derives the visible areas solely from the existing policies so that navigation and permissions do not drift apart.
  */
 @Inject
 class NavigationAccess(
@@ -24,7 +23,7 @@ class NavigationAccess(
     private val talkReferencePolicy: TalkReferenceDataPolicy,
     private val specialEventPolicy: SpecialEventPolicy,
 ) {
-    // Zustandslos wie alle Policies; ein eigener Konstruktorparameter wäre der siebte.
+    // Stateless like all policies; a separate constructor parameter would be the seventh.
     private val notificationPolicy = NotificationPermissionPolicy(talkSchedulePolicy)
 
     fun visibleFor(user: AppUser): VisibleNavigation = VisibleNavigation(

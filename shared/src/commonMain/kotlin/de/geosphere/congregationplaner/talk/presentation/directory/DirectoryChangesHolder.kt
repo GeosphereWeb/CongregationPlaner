@@ -16,7 +16,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Die UseCases, die das Verzeichnis schreiben. */
+/** The use cases that write the directory. */
 @Inject
 class DirectoryChangeUseCases(
     val saveCircuit: SaveExternalCircuitUseCase,
@@ -27,7 +27,7 @@ class DirectoryChangeUseCases(
     val deleteSpeaker: DeleteVisitingSpeakerUseCase,
 )
 
-/** Speichert und löscht Kreise, Versammlungen und Redner; die Liste übernimmt das Ergebnis sofort (ADR-0006). */
+/** Saves and deletes circuits, congregations and speakers; the list takes over the result immediately (ADR-0006). */
 class DirectoryChangesHolder(
     private val store: UiStateStore<ExternalDirectoryUiState>,
     private val scope: CoroutineScope,
@@ -98,7 +98,7 @@ class DirectoryChangesHolder(
         }
     }
 
-    /** Führt [call] aus; [deleting] unterscheidet, welche Markierung läuft. Danach übernimmt [onDone] das Ergebnis. */
+    /** Runs [call]; [deleting] distinguishes which marker is running. Afterwards [onDone] takes over the result. */
     private fun <T> run(
         deleting: Boolean,
         failureMessage: String,

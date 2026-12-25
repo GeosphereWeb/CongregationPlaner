@@ -26,11 +26,11 @@ import de.geosphere.congregationplaner.user.presentation.contact.EmergencyContac
 import de.geosphere.congregationplaner.user.presentation.contact.ProfileField
 import dev.zacsweers.metro.createGraph
 
-/** Welcher Teil des eigenen Profils ein Reiter der Einstellungen zeigt. */
+/** Which part of the own profile a tab of the settings shows. */
 internal enum class OwnProfilePart { CONTACT, EMERGENCY_CONTACTS }
 
 /**
- * Das ViewModel des eigenen Profils, einmal für beide Reiter, damit ungespeicherte Eingaben den Wechsel überstehen.
+ * The ViewModel of the own profile, once for both tabs so that unsaved inputs survive switching.
  */
 @Composable
 internal fun rememberOwnProfileViewModel(user: AppUser): OwnProfileViewModel {
@@ -40,8 +40,8 @@ internal fun rememberOwnProfileViewModel(user: AppUser): OwnProfileViewModel {
 }
 
 /**
- * „Mein Profil“ bzw. „Notfallkontakte“ unter „Einstellungen“: Namen, Telefon, E-Mail und Adresse oder die
- * Notfallkontakte selbst pflegen; beide Teile speichern dasselbe Profil. Globale Admins pflegen keine Adresse.
+ * "My profile" or "emergency contacts" under "settings": maintain names, phone, e-mail and address or the emergency
+ * contacts yourself; both parts save the same profile. Global admins maintain no address.
  */
 @Composable
 internal fun OwnProfileSection(
@@ -61,7 +61,7 @@ internal fun OwnProfileSection(
     )
 }
 
-/** Callbacks des eigenen Profils. */
+/** Callbacks of the own profile. */
 internal data class OwnProfileActions(val onFormChange: (MemberProfile) -> Unit = {}, val onSave: () -> Unit = {})
 
 @Composable

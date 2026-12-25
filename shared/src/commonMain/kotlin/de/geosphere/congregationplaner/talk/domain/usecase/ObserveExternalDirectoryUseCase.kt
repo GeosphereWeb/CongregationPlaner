@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 
-/** Das Verzeichnis externer Redner der Versammlung des Nutzers, überall nach Namen sortiert. */
+/** The directory of external speakers of the user's congregation, sorted by name everywhere. */
 @Inject
 class ObserveExternalDirectoryUseCase(private val repository: ExternalSpeakerDirectoryRepository) {
     operator fun invoke(user: AppUser): Flow<ExternalDirectory> = user.congregation?.let { congregation ->

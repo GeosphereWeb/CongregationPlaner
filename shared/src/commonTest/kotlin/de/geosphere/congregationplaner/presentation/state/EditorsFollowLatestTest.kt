@@ -33,7 +33,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
-/** Jeder Editor übernimmt Änderungen von außen nur ohne eigene Änderungen und ohne laufendes Speichern (CP-218). */
+/** Every editor takes over changes from outside only without own changes and without a running save (CP-218). */
 class EditorsFollowLatestTest {
     @Test
     fun `event type editor`() {

@@ -39,9 +39,10 @@ internal class FirestoreRestTalkScheduleRepository(
 ) : TalkScheduleRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing the talk schedule.")
 
-    // shortcut: die REST-Liste kennt hier keinen ID-Bereich, deshalb wird die ganze Collection seitenweise geladen
-    // und nach Jahr gefiltert; bei sehr vielen Terminen (Jahrzehnte) auf eine StructuredQuery umstellen.
-    // Ein Dokument mit ungültiger ID oder Zeit wird übersprungen, damit es nicht das ganze Jahr blockiert.
+    // shortcut: the REST list knows no ID range here, so the whole collection is loaded page by page and filtered by
+    // year;
+    // with very many slots (decades) switch to a StructuredQuery.
+    // A document with an invalid ID or time is skipped so that it does not block the whole year.
     override fun observeYear(congregation: CongregationRef, year: Int): Flow<List<TalkSlot>> {
         val range = yearIdRange(year)
         val source = live?.collection(congregation.talkSchedulePath, range) ?: scheduleDocuments(congregation)
@@ -65,7 +66,7 @@ internal class FirestoreRestTalkScheduleRepository(
             .sortedBy { it.date }
     }
 
-    // Jahr und Gesamtbestand lesen dieselbe Collection; der Zwischenspeicher liest sie nur einmal (CP-214).
+    // Year and full stock read the same collection; the cache reads it only once (CP-214).
     private fun scheduleDocuments(congregation: CongregationRef): Flow<List<FirestoreRestDocument>> =
         cachedQuery("talkSchedule:$congregation") {
             client.listAllDocuments(congregation.talkSchedulePath).sortedBy { it.id }
@@ -84,12 +85,12 @@ internal class FirestoreRestTalkScheduleRepository(
                 .map { parseDocument(it) }
         },
     ) { documents ->
-        // Ein Filter auf ein Feld ordnet nach diesem Feld; der Tag steckt in der ID.
+        // A filter on a field orders by that field; the day is in the ID.
         documents.sortedBy { it.id }.mapNotNull { document -> runCatching { document.toSlot() }.getOrNull() }
     }
 
     override suspend fun saveSlot(congregation: CongregationRef, slot: TalkSlot): Result<TalkSlot> = runCatchingIo {
-        // PATCH ohne updateMask ersetzt das Dokument und legt es bei Bedarf an.
+        // PATCH without updateMask replaces the document and creates it if needed.
         client.request("PATCH", client.documentUrl(congregation.talkSchedulePath, slot.id), slot.toBody())
         slot
     }
@@ -98,7 +99,7 @@ internal class FirestoreRestTalkScheduleRepository(
         client.commit(slots.map { client.writeUpdate("${congregation.talkSchedulePath}/${it.id}", it.toFields()) })
     }
 
-    // `currentDocument.exists=false` lässt Firestore einen vorhandenen Termin mit 409 ablehnen, statt ihn zu ersetzen.
+    // `currentDocument.exists=false` lets Firestore reject an existing slot with 409 instead of replacing it.
     override suspend fun createMissingSlots(congregation: CongregationRef, slots: List<TalkSlot>): Result<Int> =
         runCatchingIo {
             slots.count { slot ->
@@ -117,8 +118,8 @@ internal class FirestoreRestTalkScheduleRepository(
         runCatchingIo { client.request("DELETE", client.documentUrl(congregation.talkSchedulePath, date.toString())) }
             .map {}
 
-    // updateMask begrenzt den PATCH auf dieses Feld, currentDocument.exists verhindert, dass ein fehlender Termin
-    // entsteht; die Rules erlauben dem Helfer genau das.
+    // updateMask limits the PATCH to this field, currentDocument.exists prevents a missing slot from being created; the
+    // rules allow the helper exactly that.
     override suspend fun setConfirmed(
         congregation: CongregationRef,
         date: LocalDate,
@@ -159,7 +160,7 @@ private const val HTTP_CONFLICT = 409
 /** Upper end of an open ID range; the IDs are ISO dates. */
 private const val LAST_SLOT_ID = "9999-12-31"
 
-/** Strukturierte Abfrage: die Termine der Versammlung, deren Wochenereignis gesetzt ist. */
+/** Structured query: the slots of the congregation whose week event is set. */
 private val WEEK_EVENT_SLOTS_QUERY: String = JsonObject().apply {
     val filter = JsonObject().apply {
         add("field", JsonObject().apply { addProperty("fieldPath", WEEK_EVENT_ID_FIELD) })

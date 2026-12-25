@@ -13,7 +13,7 @@ import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.header.NightScreen
 import de.geosphere.congregationplaner.ui.header.PanelTitle
 
-/** Für bereits angemeldete Nutzer, deren Versammlung noch nicht feststeht (z. B. nach einem Update). */
+/** For users already signed in whose congregation is not fixed yet (e.g. after an update). */
 @Composable
 fun CongregationRequiredScreen(onSignOut: () -> Unit, selector: @Composable () -> Unit) {
     NightScreen(stepLabel = "ZUGANG", current = "Versammlung wählen") {

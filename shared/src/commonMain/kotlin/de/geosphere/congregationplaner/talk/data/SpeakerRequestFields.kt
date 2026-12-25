@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ContactResult
 import kotlinx.datetime.LocalDate
 
-/** Ein Kontaktversuch aus den Firestore-Feldern; ungültige Einträge werden übersprungen (`null`). */
+/** A contact attempt from the Firestore fields; invalid entries are skipped (`null`). */
 internal fun contactAttemptOrNull(date: String?, kind: String?, result: String?, note: String?): ContactAttempt? =
     runCatching {
         ContactAttempt(

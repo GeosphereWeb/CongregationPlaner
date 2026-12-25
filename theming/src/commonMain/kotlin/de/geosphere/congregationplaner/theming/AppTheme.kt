@@ -34,7 +34,7 @@ fun soberColorScheme(style: ThemeStyle, dark: Boolean): ColorScheme? = when (sty
     ThemeStyle.PURPLE -> if (dark) planerPurpleDarkColors else planerPurpleLightColors
 }
 
-/** Die Haupt-Theme-Composable der Anwendung; ohne Angaben das Nachtblau-Design (ADR-0014). */
+/** The main theme composable of the application; without arguments the night blue design (ADR-0014). */
 @Composable
 fun AppTheme(
     style: ThemeStyle = ThemeStyle.NIGHT,

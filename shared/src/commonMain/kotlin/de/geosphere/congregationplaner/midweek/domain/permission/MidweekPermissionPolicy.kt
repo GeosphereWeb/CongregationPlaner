@@ -5,8 +5,8 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import dev.zacsweers.metro.Inject
 
 /**
- * Berechtigungen für die Planung unter der Woche. Die Rolle Versammlungsadmin allein berechtigt nicht (ADR-0012).
- * Hinweis: Die verbindliche Durchsetzung muss zusätzlich in den Firestore Security Rules erfolgen.
+ * Permissions for the midweek planning. The congregation admin role alone does not entitle (ADR-0012).
+ * Note: the binding enforcement must additionally happen in the Firestore security rules.
  */
 @Inject
 class MidweekPermissionPolicy {

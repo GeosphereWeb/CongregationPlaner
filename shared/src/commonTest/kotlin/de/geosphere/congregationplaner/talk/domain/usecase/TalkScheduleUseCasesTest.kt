@@ -284,7 +284,7 @@ class TalkScheduleUseCasesTest {
 
         val different = sameMember.copy(chairmanMemberId = "m2")
         assertTrue(save(admin, different).isSuccess)
-        // Ein externer Redner ist kein Mitglied und kann daher nie mit dem Vorsitzenden zusammenfallen.
+        // An external speaker is no member and therefore can never coincide with the chairman.
         val external = different.copy(
             speakerMemberId = null,
             externalSpeakerId = "m2",
@@ -429,7 +429,7 @@ class TalkScheduleUseCasesTest {
 
         assertEquals(listOf(sunday to true, sunday to false), repository.confirmedUpdates)
         assertEquals(testCongregation, repository.requestedCongregation)
-        // Es wird nur `confirmed` geschrieben, nie ein ganzer Termin.
+        // Only `confirmed` is written, never a whole slot.
         assertTrue(repository.savedSlots.isEmpty())
     }
 

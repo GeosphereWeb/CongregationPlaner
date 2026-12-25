@@ -21,21 +21,21 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
-/** Der Bereich „Vorträge“: die Landesliste mit dem Schalter je Vortrag für die eigene Versammlung. */
+/** The "talks" area: the country list with the switch per talk for the own congregation. */
 data class CongregationTalksUiState(
     val talks: List<Talk> = emptyList(),
-    /** Heute; die Liste zeigt den Titel, der heute gilt. */
+    /** Today; the list shows the title that applies today. */
     val today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     val query: String = "",
     val isLoading: Boolean = true,
     val canPlan: Boolean = false,
     val errorMessage: String? = null,
     val editor: TalkPauseEditor? = null,
-    /** Die Zeilen zu [talks], [today] und [query]; das ViewModel rechnet sie bei jeder Änderung neu. */
+    /** The rows for [talks], [today] and [query]; the ViewModel recomputes them on every change. */
     val rows: List<CongregationTalkRow> = emptyList(),
 )
 
-/** Ändert den Zustand und rechnet die Zeilen zu Liste, Datum und Suche neu. */
+/** Changes the state and recomputes the rows from list, date and search. */
 private fun MutableStateFlow<CongregationTalksUiState>.updateWithRows(
     transform: (CongregationTalksUiState) -> CongregationTalksUiState,
 ) = update { current ->
@@ -44,8 +44,8 @@ private fun MutableStateFlow<CongregationTalksUiState>.updateWithRows(
 }
 
 /**
- * Vortragsplaner pausieren hier Vorträge für ihre Versammlung: Der Schalter speichert sofort, die Seite „Pause“ legt
- * optional den Zeitraum fest.
+ * Talk planners pause talks for their congregation here: the switch saves immediately, the "pause" page optionally sets
+ * the period.
  */
 @Inject
 class CongregationTalksViewModel(
@@ -82,7 +82,7 @@ class CongregationTalksViewModel(
         mutableUiState.updateWithRows { it.copy(query = query) }
     }
 
-    /** Aus: eine Pause ohne Datum und die Seite dazu; ein: die Pause entfällt. Bei einem Fehler bleibt alles. */
+    /** Off: a pause without date and the page for it; on: the pause is removed. On an error everything stays. */
     fun onSwitch(number: Int, on: Boolean) {
         save(number, if (on) null else TalkPause()) {
             mutableUiState.updateWithRows {
@@ -91,7 +91,7 @@ class CongregationTalksViewModel(
         }
     }
 
-    /** Öffnet die Seite einer pausierten Zeile mit ihrem Zeitraum. */
+    /** Opens the page of a paused row with its period. */
     fun onOpenPause(number: Int) {
         val pause = mutableUiState.value.talks.firstOrNull { it.number == number }?.congregationPause ?: return
         mutableUiState.updateWithRows { it.copy(editor = TalkPauseEditor(number, pause.from, pause.to)) }
@@ -112,7 +112,7 @@ class CongregationTalksViewModel(
         }
     }
 
-    /** Schließt die Seite; die bis dahin gespeicherte Pause bleibt. */
+    /** Closes the page; the pause saved so far stays. */
     fun onClosePause() {
         mutableUiState.updateWithRows { it.copy(editor = null) }
     }
@@ -121,7 +121,7 @@ class CongregationTalksViewModel(
         mutableUiState.updateWithRows { it.copy(errorMessage = null) }
     }
 
-    /** Speichert die [pause]; [onSaved] läuft nur nach Erfolg, bei einem Fehler erscheint die Meldung. */
+    /** Saves the [pause]; [onSaved] runs only after success, on an error the message appears. */
     private fun save(number: Int, pause: TalkPause?, onSaved: () -> Unit) {
         val user = currentUser ?: return
         viewModelScope.launch {

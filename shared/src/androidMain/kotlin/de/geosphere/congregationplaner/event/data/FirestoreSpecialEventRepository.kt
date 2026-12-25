@@ -31,7 +31,7 @@ internal class FirestoreSpecialEventRepository(private val firestore: FirebaseFi
     override suspend fun save(congregation: CongregationRef, event: SpecialEvent): Result<SpecialEvent> =
         runFirestoreWrite("save special event") {
             val collection = firestore.collection(congregation.eventsPath)
-            // document() ohne Pfad vergibt eine zufällige ID.
+            // document() without a path assigns a random ID.
             val document = if (event.id.isBlank()) collection.document() else collection.document(event.id)
             val saved = event.copy(id = document.id)
             val fields = mapOf(

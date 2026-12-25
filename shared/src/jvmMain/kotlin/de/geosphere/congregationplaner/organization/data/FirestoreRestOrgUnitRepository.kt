@@ -34,7 +34,7 @@ internal class FirestoreRestOrgUnitRepository(
             documents.map { it.toOrgUnit() }
         }
 
-    // POST ohne documentId lässt Firestore die ID vergeben.
+    // POST without documentId lets Firestore assign the ID.
     override suspend fun create(level: OrgLevel, parentIds: List<String>, unit: OrgUnit): Result<OrgUnit> =
         runCatchingIo {
             val response = client.request(
@@ -45,7 +45,7 @@ internal class FirestoreRestOrgUnitRepository(
             unit.copy(id = parseDocument(response).id)
         }
 
-    // currentDocument.exists verhindert, dass ein PATCH auf eine gelöschte Einheit sie neu anlegt.
+    // currentDocument.exists prevents a PATCH on a deleted unit from recreating it.
     override suspend fun update(level: OrgLevel, parentIds: List<String>, unit: OrgUnit): Result<OrgUnit> =
         runCatchingIo {
             require(unit.id.isNotBlank()) { "An ID is required to update a ${level.collection}." }
@@ -61,7 +61,7 @@ internal class FirestoreRestOrgUnitRepository(
     override suspend fun delete(level: OrgLevel, parentIds: List<String>, unit: OrgUnit): Result<Unit> = runCatchingIo {
         require(unit.id.isNotBlank()) { "An ID is required to delete a ${level.collection}." }
         val documentUrl = documentUrl(level, parentIds, unit.id)
-        // Firestore löscht Subcollections nicht mit; ohne diese Prüfung blieben verwaiste Einheiten zurück.
+        // Firestore does not delete subcollections; without this check orphaned units would remain.
         val children = client.request("GET", "$documentUrl/${checkNotNull(level.child).collection}?pageSize=1")
         if (parseDocuments(children).isNotEmpty()) throw OrgUnitException.HasChildren(unit.displayName)
         client.request("DELETE", documentUrl)

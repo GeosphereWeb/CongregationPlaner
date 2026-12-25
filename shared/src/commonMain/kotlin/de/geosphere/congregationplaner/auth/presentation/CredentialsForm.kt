@@ -35,7 +35,7 @@ import de.geosphere.congregationplaner.ui.field.PasswordVisibilityButton
 import de.geosphere.congregationplaner.ui.header.NightScreen
 import de.geosphere.congregationplaner.ui.header.PanelTitle
 
-/** Zweiter Schritt der Anmeldung: Zugangsdaten, sobald die Versammlung feststeht. */
+/** Second step of the sign-in: credentials, as soon as the congregation is fixed. */
 @Suppress("LongMethod", "MagicNumber")
 @Composable
 internal fun ColumnScope.CredentialsForm(state: LoginUiState, canSignIn: Boolean, actions: LoginActions) {
@@ -86,7 +86,7 @@ internal fun ColumnScope.CredentialsForm(state: LoginUiState, canSignIn: Boolean
     }
 }
 
-/** Eingabefelder der Anmeldung; beim Registrieren kommen Name und die Wiederholung von E-Mail und Passwort dazu. */
+/** Input fields of the sign-in; when registering, name and the repetition of e-mail and password are added. */
 @Composable
 private fun CredentialFields(state: LoginUiState, onFormChange: (LoginForm) -> Unit) {
     val form = state.form
@@ -143,7 +143,7 @@ private fun CredentialFields(state: LoginUiState, onFormChange: (LoginForm) -> U
     }
 }
 
-/** Vor- und Nachname, nur beim Registrieren. */
+/** First and last name, only when registering. */
 @Composable
 private fun NameFields(form: LoginForm, onFormChange: (LoginForm) -> Unit) {
     FieldBox(

@@ -5,18 +5,18 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import dev.zacsweers.metro.Inject
 
 /**
- * Berechtigungen für die Vortragsplanung einer Versammlung: Vortragsplaner planen, Vortragsplanungs-Helfer sehen die
- * Planung und markieren Redner als informiert (ADR-0023).
- * Hinweis: Die verbindliche Durchsetzung muss zusätzlich in den Firestore Security Rules erfolgen.
+ * Permissions for the talk planning of a congregation: talk planners plan, talk planning helpers see the planning and
+ * mark speakers as informed (ADR-0023).
+ * Note: the binding enforcement must additionally happen in the Firestore security rules.
  */
 @Inject
 class TalkSchedulePermissionPolicy {
-    // Auch Versammlungsadmins brauchen die Rolle TALK_PLANNER; die Admin-Rolle allein berechtigt nicht zum Planen.
+    // Congregation admins need the role TALK_PLANNER too; the admin role alone does not entitle to planning.
     fun canPlanTalks(user: AppUser): Boolean = user.hasRole(CongregationRole.TALK_PLANNER)
 
-    /** Termine, Rednerliste und Vortragshistorie sehen: Planer und Helfer. */
+    /** See slots, speaker list and talk history: planners and helpers. */
     fun canViewTalkPlanning(user: AppUser): Boolean = canPlanTalks(user) || user.hasRole(CongregationRole.TALK_HELPER)
 
-    /** Einen Redner als informiert markieren (nur das Feld `confirmed` eines Termins): Planer und Helfer. */
+    /** Mark a speaker as informed (only the field `confirmed` of a slot): planners and helpers. */
     fun canConfirmSpeaker(user: AppUser): Boolean = canViewTalkPlanning(user)
 }

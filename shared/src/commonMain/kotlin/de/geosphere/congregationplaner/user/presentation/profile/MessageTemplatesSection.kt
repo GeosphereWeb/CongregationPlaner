@@ -52,7 +52,7 @@ import de.geosphere.congregationplaner.user.domain.usecase.canKeepMessageTemplat
 import de.geosphere.congregationplaner.user.presentation.contact.ProfileField
 import dev.zacsweers.metro.createGraph
 
-/** „WhatsApp-Vorlagen“ unter „Einstellungen“; nur für Mitglieder mit eigenem Konto in einer Versammlung. */
+/** "WhatsApp templates" under "settings"; only for members with their own account in a congregation. */
 @Composable
 internal fun MessageTemplatesSection(user: AppUser, modifier: Modifier = Modifier, scrollState: ScrollState? = null) {
     if (!user.canKeepMessageTemplates) return
@@ -77,8 +77,8 @@ internal fun MessageTemplatesSection(user: AppUser, modifier: Modifier = Modifie
 }
 
 /**
- * Callbacks der Vorlagen; [onOpen], [onRemove] und [onMakeDefault] bekommen die Stelle in der Liste, [onMove] die
- * alte und die neue Stelle. Alles außer [onEditDraft] und [onCloseDraft] speichert sofort.
+ * Callbacks of the templates; [onOpen], [onRemove] and [onMakeDefault] get the position in the list, [onMove] the old
+ * and the new position. Everything except [onEditDraft] and [onCloseDraft] saves immediately.
  */
 internal data class MessageTemplatesActions(
     val onOpen: (Int) -> Unit = {},
@@ -140,7 +140,7 @@ private fun MessageTemplatesForm(
     state.draft?.let { draft -> TemplatePage(draft, state, actions) }
 }
 
-/** Eine Vorlage als kompakte Zeile, damit beim Ziehen viele zu sehen sind; Antippen öffnet [TemplatePage]. */
+/** A template as a compact row so that many are visible while dragging; a tap opens [TemplatePage]. */
 @Composable
 private fun TemplateRow(index: Int, template: MessageTemplate, enabled: Boolean, handle: Modifier, onOpen: () -> Unit) {
     Card(onClick = onOpen, enabled = enabled, colors = nightCardColors()) {
@@ -176,7 +176,7 @@ private fun TemplateRow(index: Int, template: MessageTemplate, enabled: Boolean,
     }
 }
 
-/** Eine Vorlage bearbeiten; „Speichern“, „Als Standard“ und „Entfernen“ speichern sofort und schließen die Seite. */
+/** Edit a template; "save", "set as default" and "remove" save immediately and close the page. */
 @Composable
 private fun TemplatePage(draft: TemplateDraft, state: MessageTemplatesUiState, actions: MessageTemplatesActions) {
     val enabled = !state.isSaving
@@ -222,11 +222,11 @@ private fun TemplatePage(draft: TemplateDraft, state: MessageTemplatesUiState, a
     }
 }
 
-/** Name, Text mit Platzhaltern zum Einfügen und der Schalter für den Kalendertermin. */
+/** Name, text with placeholders to insert and the switch for the calendar entry. */
 @Composable
 private fun TemplateFields(draft: TemplateDraft, enabled: Boolean, onEdit: (MessageTemplate) -> Unit) {
     val template = draft.template
-    // Mit Cursor, damit Platzhalter dort eingefügt werden; Änderungen von außen (Kürzen) werden übernommen.
+    // With cursor so that placeholders are inserted there; changes from outside (cutting) are taken over.
     var textValue by remember(draft.index) {
         mutableStateOf(TextFieldValue(template.text, TextRange(template.text.length)))
     }
@@ -268,7 +268,7 @@ private fun TemplateFields(draft: TemplateDraft, enabled: Boolean, onEdit: (Mess
     }
 }
 
-/** Breite der Platzhalter-Spalte, damit die Erklärungen bündig untereinander stehen. */
+/** Width of the placeholder column so that the explanations line up. */
 private val PLACEHOLDER_KEY_WIDTH = 150.dp
 
 private val previewSaved = DEFAULT_MESSAGE_TEMPLATES

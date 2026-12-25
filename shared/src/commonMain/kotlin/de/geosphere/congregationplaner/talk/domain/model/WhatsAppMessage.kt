@@ -1,12 +1,12 @@
 package de.geosphere.congregationplaner.talk.domain.model
 
-/** Der Name des angemeldeten Nutzers für `{MeinVorname}` und `{MeinNachname}`. */
+/** The name of the signed-in user for `{MeinVorname}` and `{MeinNachname}`. */
 data class MessageSender(val firstName: String = "", val lastName: String = "")
 
 /**
- * Eine ausgefüllte Vorlage hinter dem WhatsApp-Wischen: [name] der Vorlage, [uri] der fertige `wa.me`-Link, [text] der
- * ausgefüllte Text, [phone] die Nummer international ohne `+` und [calendar] der Kalendertermin, wenn die Vorlage
- * einen anhängt.
+ * A filled-in template behind the WhatsApp swipe: [name] of the template, [uri] the finished `wa.me` link, [text] the
+ * filled text, [phone] the number international without `+` and [calendar] the calendar entry if the template attaches
+ * one.
  */
 data class WhatsAppMessage(
     val name: String,

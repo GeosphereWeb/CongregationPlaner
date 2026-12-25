@@ -8,8 +8,8 @@ import de.geosphere.congregationplaner.auth.data.FirebaseSupport
 import de.geosphere.congregationplaner.notification.NotificationCheckWorker
 
 /**
- * Konfiguriert Firebase für jeden Start des Prozesses, auch ohne Activity: Die Abfrage der Benachrichtigungen läuft im
- * Hintergrund und braucht dieselbe Datenbank (Emulator im Debug-Build) wie die Oberfläche (ADR-0035).
+ * Configures Firebase for every process start, also without an activity: the notification poll runs in the
+ * background and needs the same database (emulator in the debug build) as the UI (ADR-0035).
  */
 class CongregationPlanerApplication : Application() {
     override fun onCreate() {

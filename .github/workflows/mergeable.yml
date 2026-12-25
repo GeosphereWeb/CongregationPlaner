@@ -8,27 +8,27 @@ jobs:
   check-compliance:
     runs-on: ubuntu-latest
     steps:
-      # 1. PR-Titel Prüfung
-      # Dieser Schritt prüft den Titel des Pull Requests.
+      # 1. PR title check
+      # This step checks the title of the pull request.
       - name: Check PR Title
         uses: nicklegan/github-pull-request-naming-policy-action@977dbdf39cde98527b827d8f90e5064e12a5337f
         with:
-          # NEU: Der Regex wurde erweitert, um ein optionales Emoji nach der Ticket-ID zu erlauben.
-          # Das "/u" am Ende ist für die Unicode-Unterstützung (Emojis) wichtig.
-          # Beispiel: "CP-123: ✨ feat: Neue Funktion" ist jetzt gültig.
+          # NEW: The regex was extended to allow an optional emoji after the ticket ID.
+          # The "/u" at the end is important for Unicode support (emojis).
+          # Example: "CP-123: ✨ feat: Neue Funktion" is now valid.
           title-regex: '^(CP-[0-9]+|JDI)(:|\s)\s*((?:\p{Emoji}\s)?)?.*'
-          title-regex-flags: 'u' # Unicode-Flag für Emoji-Erkennung
+          title-regex-flags: 'u' # Unicode flag for emoji detection
           title-error-message: 'FEHLER: Der PR-Titel muss mit "CP-123:" oder "JDI:" beginnen und kann optional ein Emoji enthalten.'
 
-      # 2. Commit-Nachrichten Prüfung
-      # Dieser Schritt prüft jede einzelne Commit-Nachricht innerhalb des Pull Requests.
+      # 2. Commit message check
+      # This step checks every single commit message within the pull request.
       - name: Check Commit Messages
         uses: gsactions/commit-message-checker@16fa2d5de096ae0d35626443bcd24f1e756cafee
         with:
-          # NEU: Auch hier wurde der Regex um die optionale Emoji-Prüfung erweitert.
+          # NEW: The regex was extended with the optional emoji check here as well.
           pattern: '^(CP-[0-9]+|JDI)(:|\s)\s*((?:\p{Emoji}\s)?)?.*'
-          flags: 'u' # Unicode-Flag für Emoji-Erkennung
+          flags: 'u' # Unicode flag for emoji detection
           error: 'FEHLER: Ein Commit-Header beginnt nicht mit "CP-123:" oder "JDI:" (optional mit Emoji).'
-          excludeDescription: 'true' # Prüft nur die erste Zeile (Header) des Commits
-          excludeTitle: 'true'       # Wir prüfen den PR-Titel bereits im ersten Schritt
+          excludeDescription: 'true' # Checks only the first line (header) of the commit
+          excludeTitle: 'true'       # The PR title is already checked in the first step
           accessToken: ${{ secrets.GITHUB_TOKEN }}

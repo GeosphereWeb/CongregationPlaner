@@ -50,8 +50,8 @@ import org.jetbrains.compose.resources.DrawableResource
 import kotlin.time.Clock
 
 /**
- * Die Startseite: Kopfbereich und darunter je Rolle ein Block mit Karten, die den passenden Bereich öffnen.
- * Ohne Rolle erscheint ein Hinweis. Die Blöcke für Daten stehen in [state], die Kurzlinks ergeben sich aus [visible].
+ * The home page: header and below it, per role, a block with cards that open the matching area.
+ * Without a role a hint appears. The data blocks are in [state], the short links follow from [visible].
  */
 @Composable
 @Suppress("LongParameterList")
@@ -107,7 +107,7 @@ internal fun HomeContent(
     }
 }
 
-// Die Überschrift bleibt beim Scrollen oben stehen; der Hintergrund verdeckt die Karten darunter.
+// The heading stays at the top while scrolling; the background covers the cards below.
 private fun LazyListScope.homeHeading(text: String, tone: StatusTone, icon: DrawableResource) =
     stickyHeader(key = "heading-$text") {
         SectionHeading(
@@ -118,7 +118,7 @@ private fun LazyListScope.homeHeading(text: String, tone: StatusTone, icon: Draw
         )
     }
 
-/** Die kommenden Ereignisse und Termine mit Wochenereignis; ein Tipp öffnet ihre Pflege, wo der Nutzer sie sieht. */
+/** The upcoming events and slots with a week event; a tap opens their maintenance where the user sees it. */
 private fun LazyListScope.eventsBlock(
     events: List<HomeEvent>,
     sections: List<CongregationSection>,
@@ -160,7 +160,7 @@ private fun LazyListScope.talkBlock(talk: TalkSummary, actions: AppNavigationAct
             NavCardRow(NO_NEXT_TALK_TITLE, open, supportingText = NO_NEXT_TALK_DETAILS)
         }
     }
-    // Die offenen Wochenenden je Jahr braucht nur der Planer, nicht der Helfer (CP-216).
+    // Only the planner needs the open weekends per year, not the helper (CP-216).
     if (!talk.asHelper) {
         items(talk.years) { year ->
             NavCardRow(

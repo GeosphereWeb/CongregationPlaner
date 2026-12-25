@@ -22,7 +22,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
-/** Pflege der besonderen Ereignisse durch den Versammlungsadmin. */
+/** Maintenance of the special events by the congregation admin. */
 @Inject
 class SpecialEventManagementViewModel(
     private val observeEvents: ObserveManagedEventsUseCase,
@@ -110,7 +110,7 @@ class SpecialEventManagementViewModel(
         }
     }
 
-    /** Schließt die Fehlermeldung; war es ein Ladefehler, wird dabei erneut geladen. */
+    /** Closes the error message; if it was a load error, loading is retried. */
     fun dismissError() {
         mutableUiState.update { it.copy(errorMessage = null) }
         if (observeJob?.isActive != true) currentUser?.let(::observe)

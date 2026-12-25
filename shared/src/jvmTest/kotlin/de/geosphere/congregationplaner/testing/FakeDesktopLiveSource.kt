@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.firestore.FirestoreRestDocument
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
-/** Liefert für jede Live-Abfrage [documents] (Einzeldokument: das erste) und merkt sich, was abgefragt wurde. */
+/** Returns [documents] for every live query (single document: the first) and remembers what was queried. */
 internal class FakeDesktopLiveSource(private val documents: List<FirestoreRestDocument> = emptyList()) :
     DesktopLiveSource {
     val requests = mutableListOf<String>()

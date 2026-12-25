@@ -8,8 +8,8 @@ import de.geosphere.congregationplaner.user.domain.repository.UserRepository
 import dev.zacsweers.metro.Inject
 
 /**
- * Der Versammlungsadmin [user] gibt [member] die Rolle [role] oder nimmt sie ihm. [members] sind alle Mitglieder der
- * Versammlung; sie entscheiden, ob die Admin-Rolle bestehen bleiben muss.
+ * The congregation admin [user] gives [member] the role [role] or takes it away. [members] are all members of the
+ * congregation; they decide whether the admin role must remain.
  */
 @Inject
 class SetMemberRoleUseCase(private val repository: UserRepository, private val policy: UserPermissionPolicy) {

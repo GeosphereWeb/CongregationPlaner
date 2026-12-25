@@ -64,10 +64,10 @@ import de.geosphere.congregationplaner.user.presentation.profile.rememberOwnProf
 import de.geosphere.congregationplaner.user.presentation.theme.ThemeSection
 
 /**
- * Der Rahmen der angemeldeten App mit den vier Hauptbereichen. Die Leiste liegt auf schmalen Fenstern unten und auf
- * breiten seitlich; das entscheidet [NavigationSuiteScaffold] aus der Fenstergröße, nicht aus der Plattform.
- * Ab mittlerer Breite zeigen „Versammlung“ und „Globale Verwaltung“ eine feste zweite Spalte, davor eine Übersicht.
- * [congregation] füllt die Kopfbereiche; globale Admins haben keine (ADR-0013).
+ * The frame of the signed-in app with the four main areas. The bar is at the bottom on narrow windows and at the side
+ * on wide ones; [NavigationSuiteScaffold] decides this from the window size, not from the platform.
+ * From medium width on, "Versammlung" and "Globale Verwaltung" show a fixed second column, before that an overview.
+ * [congregation] fills the header areas; global admins have none (ADR-0013).
  */
 @Composable
 fun AppScaffold(
@@ -162,7 +162,7 @@ internal fun rememberGuarded(actions: AppNavigationActions): AppNavigationAction
     return remember(actions, leave) { actions.guardedBy(leave) }
 }
 
-/** Gewählt: Lavendel-Icon in der Pille `HeaderBottom`, fette Beschriftung; sonst gedämpft. */
+/** Selected: lavender icon in the pill `HeaderBottom`, bold label; otherwise muted. */
 @Composable
 private fun nightNavigationItemColors() = NavigationSuiteDefaults.itemColors(
     navigationBarItemColors = NavigationBarItemDefaults.colors(
@@ -182,8 +182,8 @@ private fun nightNavigationItemColors() = NavigationSuiteDefaults.itemColors(
 )
 
 /**
- * Feste Kopfzeile mit der Überschrift und „Abmelden“ (Exit-Symbol, rechts), darunter die Reiter; der Inhalt eines
- * Reiters scrollt, weil etwa das Profil länger als der Bildschirm ist.
+ * Fixed header with the heading and "sign out" (exit symbol, right), below it the tabs; the content of a tab scrolls
+ * because e.g. the profile is longer than the screen.
  */
 @Composable
 private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
@@ -191,7 +191,7 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
     var selected by rememberSaveable { mutableIntStateOf(0) }
     val index = selected.coerceIn(tabs.indices)
     val tab = tabs[index]
-    // Einmal für beide Profil-Reiter, damit ungespeicherte Eingaben den Reiterwechsel überstehen.
+    // Once for both profile tabs so that unsaved inputs survive switching tabs.
     val profileViewModel = rememberOwnProfileViewModel(currentUser)
     val scrollState = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
@@ -233,7 +233,7 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
     }
 }
 
-/** Quellenangaben für eingebundene Daten; die Datenlizenz Deutschland verlangt die Namensnennung. */
+/** Source credits for included data; the Data Licence Germany requires attribution. */
 @Composable
 private fun DataSources(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -248,7 +248,7 @@ private fun DataSources(modifier: Modifier = Modifier) {
     }
 }
 
-// Das Logout-Symbol aus den Material Symbols (Apache 2.0).
+// The logout symbol from the Material Symbols (Apache 2.0).
 private val logoutIcon = ImageVector.Builder(
     name = "logout",
     defaultWidth = 24.dp,

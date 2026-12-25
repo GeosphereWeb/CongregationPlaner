@@ -1,9 +1,9 @@
 package de.geosphere.congregationplaner.ui.list
 
 /**
- * Die Stelle, an der ein gezogener Eintrag landet: Er rückt an einem Nachbarn vorbei, sobald seine vordere Kante (beim
- * Ziehen nach unten die untere, nach oben die obere) die Mitte des Nachbarn erreicht. [heights] sind die Höhen in der
- * ursprünglichen Reihenfolge, [dragOffset] der Ziehweg; das Ergebnis liegt immer in [heights].indices.
+ * The position where a dragged entry lands: it moves past a neighbour as soon as its leading edge (when dragging down
+ * the bottom one, up the top one) reaches the middle of the neighbour. [heights] are the heights in the original order,
+ * [dragOffset] the drag distance; the result is always in [heights].indices.
  */
 internal fun reorderTarget(from: Int, dragOffset: Float, heights: List<Float>, spacing: Float): Int {
     if (from !in heights.indices) return from
@@ -20,7 +20,7 @@ internal fun reorderTarget(from: Int, dragOffset: Float, heights: List<Float>, s
     return target
 }
 
-/** Versatz eines nicht gezogenen Eintrags, der für den gezogenen ([from] → [target]) Platz macht. */
+/** Offset of a non-dragged entry that makes room for the dragged one ([from] → [target]). */
 internal fun displacement(index: Int, from: Int, target: Int, draggedHeight: Float, spacing: Float): Float = when {
     index == from -> 0f
     from < target && index in (from + 1)..target -> -(draggedHeight + spacing)
@@ -29,9 +29,10 @@ internal fun displacement(index: Int, from: Int, target: Int, draggedHeight: Flo
 }
 
 /**
- * Wie weit pro Bild gescrollt wird, während der Finger bei [pointerY] im sichtbaren Bereich [visibleTop]..[visibleBottom]
- * steht: in der Randzone [edge] linear bis [maxStep] (oben negativ, unten positiv), sonst 0. Eine Randzone gilt nur, wo
- * die Spalte abgeschnitten ist ([cutTop], [cutBottom]); liegt ihr Ende sichtbar, gibt es dort nichts zu scrollen.
+ * How far to scroll per frame while the finger is at [pointerY] in the visible area [visibleTop]..[visibleBottom]:
+ * in the edge zone [edge] linear up to [maxStep] (negative at the top, positive at the bottom), otherwise 0. An edge
+ * zone applies only where the column is cut off ([cutTop], [cutBottom]); if its end is visible there is nothing to
+ * scroll.
  */
 @Suppress("LongParameterList")
 internal fun autoScrollDelta(

@@ -4,7 +4,7 @@ import de.geosphere.congregationplaner.organization.domain.model.OrgUnit
 import de.geosphere.congregationplaner.organization.domain.usecase.LimitOrgUnitInputUseCase
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
 
-/** Öffnet, ändert und schließt den Editor einer Organisationseinheit. */
+/** Opens, changes and closes the editor of an organization unit. */
 class OrgUnitEditorHolder(
     private val store: UiStateStore<OrganizationUiState>,
     private val limitInput: LimitOrgUnitInputUseCase,
@@ -15,7 +15,7 @@ class OrgUnitEditorHolder(
 
     fun edit(unit: OrgUnit) = store.update { it.copy(editor = OrgUnitEditorState(unit), errorMessage = null) }
 
-    /** Die ID ist Pfadsegment und bleibt unverändert; die Namen werden auf die erlaubte Länge gekürzt. */
+    /** The ID is a path segment and stays unchanged; the names are cut to the allowed length. */
     fun update(unit: OrgUnit) = store.update { state ->
         val editor = state.editor ?: return@update state
         state.copy(editor = editor.copy(unit = limitInput(unit, editor.original)))
@@ -23,7 +23,7 @@ class OrgUnitEditorHolder(
 
     fun cancel() = store.update { it.copy(editor = null, errorMessage = null) }
 
-    /** Verwirft Änderungen, lässt aber die ausgewählte Einheit geöffnet; eine neue wird geschlossen. */
+    /** Discards changes but keeps the selected unit open; a new one is closed. */
     fun discard() = store.update { state ->
         state.copy(
             editor = state.editor?.takeUnless {

@@ -7,15 +7,15 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.monthsUntil
 import kotlinx.datetime.yearsUntil
 
-/** Stufe und Text des Chips „wie lange her“, z. B. „vor 5 J. · 2×“ (CP-191). */
+/** Level and text of the "how long ago" chip, e.g. "vor 5 J. · 2×" (CP-191). */
 data class RecencyBadge(val level: RecencyLevel, val label: String)
 
 private const val DAYS_PER_WEEK = 7
 
 /**
- * Der Chip zum letzten Tag [lastHeld] und der Zahl der Tage [count] aus Sicht von [today]: unter 7 Tagen „diese
- * Woche“, unter einem Monat in Wochen, unter einem Jahr in Monaten, sonst in Jahren; ein späterer Tag ist „geplant“,
- * ohne Tag „nie“.
+ * The chip for the last day [lastHeld] and the number of days [count] as seen from [today]: under 7 days "diese
+ * Woche", under a month in weeks, under a year in months, otherwise in years; a later day is "geplant", without a day
+ * "nie".
  */
 fun recencyBadgeOf(lastHeld: LocalDate?, count: Int, today: LocalDate): RecencyBadge {
     val level = recencyLevelOf(lastHeld, today)
@@ -33,11 +33,11 @@ fun recencyBadgeOf(lastHeld: LocalDate?, count: Int, today: LocalDate): RecencyB
     return RecencyBadge(level, "$distance · $count×")
 }
 
-/** Text einer Kachel für Screenreader und ohne Farbsehen, z. B. „Vortrag 31, vor 5 J. · 2×“. */
+/** Text of a tile for screen readers and without colour vision, e.g. "Vortrag 31, vor 5 J. · 2×". */
 fun RecencyBadge.tileDescription(number: Int, blocked: Boolean = false): String =
     "Vortrag $number, $label" + if (blocked) ", gesperrt" else ""
 
-/** Die Legende der Skala: je Stufe der Bereich in Worten, in der Reihenfolge von [RecencyLevel]. */
+/** The legend of the scale: per level the range in words, in the order of [RecencyLevel]. */
 fun recencyLegend(): List<RecencyBadge> = listOf(
     RecencyBadge(RecencyLevel.RECENT, "unter 1 J. / geplant"),
     RecencyBadge(RecencyLevel.ONE_TO_TWO_YEARS, "1–2 J."),

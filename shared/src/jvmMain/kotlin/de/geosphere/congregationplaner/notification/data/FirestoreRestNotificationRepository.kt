@@ -27,7 +27,7 @@ internal class FirestoreRestNotificationRepository(
 ) : NotificationRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before sending notifications.")
 
-    // Über `commit`, weil nur dort die Serverzeit (`REQUEST_TIME`) gesetzt werden kann.
+    // Via `commit` because only there the server time (`REQUEST_TIME`) can be set.
     override suspend fun send(
         congregation: CongregationRef,
         senderUid: String,
@@ -56,7 +56,7 @@ internal class FirestoreRestNotificationRepository(
         client.commit(listOf(write))
     }
 
-    // Der Desktop sendet und räumt auf (CP-272), zeigt aber keine Benachrichtigungen an (ADR-0035).
+    // The desktop sends and cleans up (CP-272) but shows no notifications (ADR-0035).
     override suspend fun fetchSince(
         congregation: CongregationRef,
         groups: Set<EventAudience>,

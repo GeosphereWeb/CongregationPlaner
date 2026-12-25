@@ -21,9 +21,9 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.DangerButton
 
 /**
- * Rückfrage oder Meldung als Leiste, die von unten hereinfährt; die Seite darüber bleibt sichtbar. Mit [isDangerous]
- * ist Bestätigen ein roter [DangerButton]; ohne [dismissText] gibt es nur Bestätigen (Meldung). [enabled] = `false`
- * sperrt Knöpfe, Zurück und das Tippen daneben, solange etwas läuft.
+ * Confirmation or message as a bar sliding in from the bottom; the page above stays visible. With [isDangerous]
+ * confirm is a red [DangerButton]; without [dismissText] there is only confirm (message). [enabled] = `false` locks
+ * buttons, back and tapping beside while something is running.
  */
 @Composable
 fun ConfirmBar(

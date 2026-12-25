@@ -5,20 +5,19 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import kotlin.time.Instant
 
 /**
- * Art einer Benachrichtigung (ADR-0035). Sie bestimmt, wer sie senden darf, und auf Android den
- * Benachrichtigungskanal.
+ * Kind of a notification (ADR-0035). It determines who may send it and, on Android, the notification channel.
  */
 enum class NotificationCategory(val label: String) {
-    /** Änderungen an der Vortragsplanung, z. B. „Redner informiert“; an Vortragsplaner und Helfer. */
+    /** Changes to the talk planning, e.g. "speaker informed"; to talk planners and helpers. */
     TALK_PLANNING("Vortragsplanung"),
 
-    /** Freie Mitteilung an Gruppen und Rollen; nur mit der Rolle „Benachrichtigungen senden“. */
+    /** Free announcement to groups and roles; only with the role "send notifications". */
     ANNOUNCEMENT("Mitteilungen"),
 }
 
 /**
- * Eine Benachrichtigung an die Mitglieder einer Versammlung aus `…/congregation/{id}/notifications/{id}`.
- * Empfänger sind alle freigegebenen Mitglieder, die zu einer der [groups] gehören oder eine der [roles] haben.
+ * A notification to the members of a congregation from `…/congregation/{id}/notifications/{id}`.
+ * Recipients are all approved members who belong to one of the [groups] or have one of the [roles].
  */
 data class AppNotification(
     val category: NotificationCategory,
@@ -33,7 +32,7 @@ data class AppNotification(
     }
 }
 
-/** Eine gespeicherte Benachrichtigung, wie sie ein Empfänger liest. */
+/** A stored notification as a recipient reads it. */
 data class ReceivedNotification(
     val id: String,
     val category: NotificationCategory,
@@ -43,10 +42,10 @@ data class ReceivedNotification(
     val createdAt: Instant,
 )
 
-/** Ergebnis einer Abfrage: die anzuzeigenden Benachrichtigungen und der neue Stand für die nächste Abfrage. */
+/** Result of a poll: the notifications to show and the new state for the next poll. */
 data class NotificationCheck(val notifications: List<ReceivedNotification>, val seenUntil: Instant)
 
-/** Fachliche Fehler beim Senden einer Benachrichtigung. */
+/** Domain errors when sending a notification. */
 sealed class NotificationException(message: String) : Exception(message) {
     class NotAllowed : NotificationException("Du darfst diese Benachrichtigung nicht senden.")
 

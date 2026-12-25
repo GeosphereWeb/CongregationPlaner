@@ -21,7 +21,7 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import kotlinx.datetime.LocalDate
 
-/** Heatmap: alle Vorträge als Kacheln in der Farbe „wie lange her“; ein Tipp öffnet den Vortrag (CP-191). */
+/** Heatmap: all talks as tiles in the "how long ago" colour; a tap opens the talk (CP-191). */
 @Composable
 internal fun TalkHistoryTiles(
     state: TalkHistoryUiState,

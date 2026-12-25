@@ -10,8 +10,8 @@ import de.geosphere.congregationplaner.user.domain.model.toNameProfile
 import dev.zacsweers.metro.Inject
 
 /**
- * Ein angemeldeter Nutzer legt im Login eine Versammlung im Kreis [circuitIds] an und wird ihr erster, freigegebener
- * Admin [firstAdmin] (ADR-0018). Das setzt eine bestätigte E-Mail-Adresse voraus; der Name muss im Kreis frei sein.
+ * A signed-in user creates a congregation in the circuit [circuitIds] during sign-in and becomes its first, approved
+ * admin [firstAdmin] (ADR-0018). This requires a confirmed e-mail address; the name must be free in the circuit.
  */
 @Inject
 class CreateOwnCongregationUseCase(private val repository: CongregationMetadataRepository) {
@@ -24,14 +24,14 @@ class CreateOwnCongregationUseCase(private val repository: CongregationMetadataR
         return repository.createWithFreeName(circuitIds, name, createdBy = firstAdmin.uid, firstAdmin = firstAdmin)
     }
 
-    /** Wie oben; der angemeldete [user] wird erster Admin, sein Anzeigename liefert Vor- und Nachnamen. */
+    /** As above; the signed-in [user] becomes the first admin, their display name provides first and last name. */
     suspend operator fun invoke(
         circuitIds: List<String>,
         name: String,
         user: FirebaseUser,
     ): Result<CongregationMetadata> = invoke(circuitIds, name, user.toFirstAdmin())
 
-    /** Der eingegebene Name, gekürzt auf die erlaubte Länge. */
+    /** The entered name, cut to the allowed length. */
     fun limitName(name: String): String = name.take(CongregationName.MAX_LENGTH)
 }
 

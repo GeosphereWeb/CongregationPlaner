@@ -21,10 +21,10 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
- * Echte Firestore-Listener für die Desktop-App über den JVM-Nachbau des Android-SDK (`firebase-java-sdk`, CP-217,
- * Testballon zu Variante C aus CP-214). Die Anmeldung läuft weiter über REST; das SDK meldet sich mit denselben
- * Zugangsdaten zusätzlich an, damit die Rules für die Listener gelten. Lesen über REST mit Zwischenspeicher bleibt
- * der Rückfallweg: `FIREBASE_LIVE_LISTENERS=false` schaltet die Listener ab.
+ * Real Firestore listeners for the desktop app via the JVM port of the Android SDK (`firebase-java-sdk`, CP-217, trial
+ * balloon for variant C from CP-214). The sign-in still runs via REST; the SDK additionally signs in with the same
+ * credentials so that the rules apply to the listeners. Reading via REST with cache remains the fallback:
+ * `FIREBASE_LIVE_LISTENERS=false` switches the listeners off.
  */
 internal object DesktopLiveFirestore : DesktopLiveSource {
     val enabled: Boolean by lazy {
@@ -32,8 +32,9 @@ internal object DesktopLiveFirestore : DesktopLiveSource {
     }
 
     private val app: FirebaseApp by lazy {
-        // shortcut: die Anmeldung des SDK liegt nur im Speicher, wie die REST-Anmeldung der Desktop-App; für
-        // „angemeldet bleiben“ eine Datei im Nutzerordner verwenden.
+        // shortcut: the SDK's sign-in lives only in memory, like the REST sign-in of the desktop app; for "stay signed
+        // in" use a
+        // file in the user folder.
         FirebasePlatform.initializeFirebasePlatform(object : FirebasePlatform() {
             val storage = ConcurrentHashMap<String, String>()
             override fun store(key: String, value: String) = storage.set(key, value)
@@ -46,7 +47,7 @@ internal object DesktopLiveFirestore : DesktopLiveSource {
         val options = FirebaseOptions.Builder()
             .setProjectId(checkNotNull(DesktopEnv.getValue("FIREBASE_PROJECT_ID", "firebase.projectId")))
             .setApiKey(checkNotNull(DesktopEnv.getValue("FIREBASE_WEB_API_KEY", "firebase.webApiKey")))
-            // Firestore und Auth prüfen die App-ID nicht; das SDK verlangt nur eine im gültigen Format.
+            // Firestore and Auth do not check the app ID; the SDK only requires one in a valid format.
             .setApplicationId(PLACEHOLDER_APP_ID)
             .build()
         FirebaseApp.initializeApp(Application(), options)
@@ -59,14 +60,14 @@ internal object DesktopLiveFirestore : DesktopLiveSource {
     }
 
     val firestore: FirebaseFirestore by lazy {
-        // Die Anmeldung muss vor dem ersten Listener stehen, sonst lesen die Listener ohne Token.
+        // The sign-in must be in place before the first listener, otherwise the listeners read without a token.
         auth
         FirebaseFirestore.getInstance(app).apply {
             if (desktopFirestoreUsesEmulator()) {
                 val (host, port) = firestoreEmulatorHost().split(':')
                 useEmulator(host, port.toInt())
             }
-            // Offline-Speicher braucht die Desktop-App nicht; ohne ihn liegt nichts im Temp-Ordner.
+            // The desktop app needs no offline storage; without it nothing lies in the temp folder.
             firestoreSettings = FirebaseFirestoreSettings.Builder().setPersistenceEnabled(false).build()
         }
     }
@@ -90,7 +91,7 @@ internal object DesktopLiveFirestore : DesktopLiveSource {
     override fun equalTo(path: String, field: String, value: String): Flow<List<FirestoreRestDocument>> =
         liveDocuments(firestore.collection(path).whereEqualTo(field, value))
 
-    // whereNotEqualTo(null) ist im SDK der Filter IS_NOT_NULL, wie die REST-Abfrage und die Rules ihn erwarten.
+    // whereNotEqualTo(null) is the filter IS_NOT_NULL in the SDK, as the REST query and the rules expect.
     override fun notNull(path: String, field: String): Flow<List<FirestoreRestDocument>> =
         liveDocuments(firestore.collection(path).whereNotEqualTo(field, null))
 
@@ -123,7 +124,7 @@ internal object DesktopLiveFirestore : DesktopLiveSource {
         awaitClose { registration.remove() }
     }
 
-    /** Meldet das SDK an; ein Fehler bricht die REST-Anmeldung nicht ab, die Listener melden dann „keine Rechte“. */
+    /** Signs the SDK in; an error does not abort the REST sign-in, the listeners then report "no rights". */
     fun signIn(email: String, password: String) {
         if (!enabled) return
         signedIn = true
@@ -131,7 +132,7 @@ internal object DesktopLiveFirestore : DesktopLiveSource {
             .onFailure { System.err.println("Live Firestore sign-in failed: ${it.message}") }
     }
 
-    /** Startet das SDK nicht erst zum Abmelden, wenn es nie angemeldet war. */
+    /** Does not start the SDK just to sign out if it was never signed in. */
     fun signOut() {
         if (signedIn) auth.signOut()
         signedIn = false
@@ -141,7 +142,7 @@ internal object DesktopLiveFirestore : DesktopLiveSource {
     private var signedIn = false
 }
 
-/** Die Dokumente von [query] live, im REST-Format, damit die vorhandenen Leser gelten. */
+/** The documents of [query] live, in REST format, so that the existing readers apply. */
 internal fun liveDocuments(query: Query): Flow<List<FirestoreRestDocument>> = callbackFlow {
     val registration = query.addSnapshotListener { snapshot, error ->
         if (error != null) {

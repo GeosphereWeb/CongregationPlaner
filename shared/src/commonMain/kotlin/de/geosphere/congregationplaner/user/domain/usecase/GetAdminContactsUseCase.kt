@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.user.domain.model.AdminContact
 import de.geosphere.congregationplaner.user.domain.repository.AdminContactRepository
 import dev.zacsweers.metro.Inject
 
-/** Die Admins der Versammlung, an die sich ein noch nicht freigegebener Nutzer wenden kann. */
+/** The congregation's admins a not yet approved user can contact. */
 @Inject
 class GetAdminContactsUseCase(private val repository: AdminContactRepository) {
     suspend operator fun invoke(congregation: CongregationRef): Result<List<AdminContact>> =

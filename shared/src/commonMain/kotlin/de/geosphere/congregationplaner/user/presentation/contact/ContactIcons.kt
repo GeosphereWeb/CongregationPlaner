@@ -5,14 +5,14 @@ import de.geosphere.congregationplaner.ui.icon.vectorIcon
 import de.geosphere.congregationplaner.user.domain.model.PhoneKind
 import de.geosphere.congregationplaner.user.domain.model.phoneKind
 
-/** Handy-Symbol für Handynummern, Telefonhörer für Festnetz, sonst eine neutrale Wähltastatur. */
+/** Mobile symbol for mobile numbers, handset for landline, otherwise a neutral dial pad. */
 internal fun phoneKindIcon(phone: String): ImageVector = when (phoneKind(phone)) {
     PhoneKind.MOBILE -> smartphoneIcon
     PhoneKind.LANDLINE -> callIcon
     PhoneKind.UNKNOWN -> dialpadIcon
 }
 
-// Smartphone und Telefonhörer aus den Material Icons (Apache 2.0).
+// Smartphone and handset from the Material Icons (Apache 2.0).
 internal val smartphoneIcon = vectorIcon(
     "smartphone",
     "M17,1.01L7,1c-1.1,0 -2,0.9 -2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1 -0.9,-1.99 -2,-1.99z" +
@@ -26,7 +26,7 @@ internal val callIcon = vectorIcon(
         "c0.55,0 1,0.45 1,1 0,1.25 0.2,2.45 0.57,3.57 0.11,0.35 0.03,0.74 -0.25,1.02l-2.2,2.2z",
 )
 
-// Kontaktkarte mit Hörer („contact_phone“) aus den Material Icons (Apache 2.0).
+// Contact card with handset ("contact_phone") from the Material Icons (Apache 2.0).
 internal val contactPhoneIcon = vectorIcon(
     "contact_phone",
     "M22,3L2,3C0.9,3 0,3.9 0,5v14c0,1.1 0.9,2 2,2h20c1.1,0 1.99,-0.9 1.99,-2L24,5c0,-1.1 -0.9,-2 -2,-2z" +
@@ -37,7 +37,7 @@ internal val contactPhoneIcon = vectorIcon(
         "s0.13,1.37 0.35,2z",
 )
 
-// Notizblatt mit Liste („summarize“) aus den Material Icons (Apache 2.0): Kontaktversuch eintragen.
+// Notepad with list ("summarize") from the Material Icons (Apache 2.0): enter a contact attempt.
 internal val summarizeIcon = vectorIcon(
     "summarize",
     "M15,3H5C3.9,3 3.01,3.9 3.01,5L3,19c0,1.1 0.89,2 1.99,2H19c1.1,0 2,-0.9 2,-2V9L15,3z" +
@@ -47,7 +47,7 @@ internal val summarizeIcon = vectorIcon(
         "M14,10V4.5l5.5,5.5H14z",
 )
 
-// Wähltastatur und Schließen aus den Material Icons (Apache 2.0).
+// Dial pad and close from the Material Icons (Apache 2.0).
 internal val dialpadIcon = vectorIcon(
     "dialpad",
     "M12,19c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM6,1c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 " +
@@ -58,7 +58,8 @@ internal val dialpadIcon = vectorIcon(
         "2,-0.9 2,-2 -0.9,-2 -2,-2zM12,1c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z",
 )
 
-// WhatsApp-Logo aus Simple Icons (CC0). Das Logo ist eine Marke von WhatsApp und steht hier nur als Verweis auf die App.
+// WhatsApp logo from Simple Icons (CC0). The logo is a trademark of WhatsApp and is here only as a reference to the
+// app.
 internal val whatsAppIcon = vectorIcon(
     "whatsapp",
     "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164" +
@@ -74,7 +75,7 @@ internal val whatsAppIcon = vectorIcon(
         "11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z",
 )
 
-// Briefumschlag aus den Material Icons (Apache 2.0).
+// Envelope from the Material Icons (Apache 2.0).
 internal val mailIcon = vectorIcon(
     "mail",
     "M20,4L4,4c-1.1,0 -1.99,0.9 -1.99,2L2,18c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2L22,6c0,-1.1 -0.9,-2 -2,-2z" +

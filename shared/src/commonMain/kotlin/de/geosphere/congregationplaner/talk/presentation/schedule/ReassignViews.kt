@@ -17,7 +17,7 @@ import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
-/** Hinweis über der Liste, solange der Zieltag fürs Umplanen gesucht wird, mit „Abbrechen“. */
+/** Hint above the list while the target day for rescheduling is being picked, with "Abbrechen". */
 @Composable
 internal fun ReassignBanner(source: TalkSlot, onCancel: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -30,7 +30,7 @@ internal fun ReassignBanner(source: TalkSlot, onCancel: () -> Unit) {
     }
 }
 
-/** Rückfrage, ob zwei belegte Termine ihre Vorträge und Redner tauschen sollen. */
+/** Confirmation whether two occupied slots should swap their talks and speakers. */
 @Composable
 internal fun SwapDialog(source: TalkSlot, target: TalkSlot, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmBar(

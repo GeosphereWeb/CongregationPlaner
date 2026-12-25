@@ -43,7 +43,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
-/** Die Farbe einer Stufe der Skala „wie lange her“ (CP-191). */
+/** The colour of a level of the "how long ago" scale (CP-191). */
 fun RecencyPalette.colorOf(level: RecencyLevel): Color = when (level) {
     RecencyLevel.RECENT -> recent
     RecencyLevel.ONE_TO_TWO_YEARS -> oneToTwo
@@ -53,7 +53,7 @@ fun RecencyPalette.colorOf(level: RecencyLevel): Color = when (level) {
     RecencyLevel.NEVER -> never
 }
 
-/** Der heutige Tag; wechselt auch bei offener Anzeige nach Mitternacht (CP-192). */
+/** Today's date; changes after midnight even while the display is open (CP-192). */
 @Composable
 internal fun rememberToday(): LocalDate {
     val days = remember { todayFlow() }
@@ -63,7 +63,7 @@ internal fun rememberToday(): LocalDate {
 private const val CHIP_FILL_ALPHA = 0.18f
 private const val LOCK_ICON_SCALE = 0.7f
 
-/** Schmaler Farbstreifen links an einer Zeile; „nie gehalten“ nur als Umriss. */
+/** Narrow colour stripe on the left of a row; "never given" only as outline. */
 @Composable
 internal fun RecencyStripe(level: RecencyLevel, modifier: Modifier = Modifier) {
     val color = recencyPalette().colorOf(level)
@@ -74,7 +74,7 @@ internal fun RecencyStripe(level: RecencyLevel, modifier: Modifier = Modifier) {
     )
 }
 
-/** Chip mit Abstand und Anzahl, z. B. „vor 5 J. · 2×“, in der Farbe der Stufe. */
+/** Chip with distance and count, e.g. "vor 5 J. · 2×", in the colour of the level. */
 @Composable
 internal fun RecencyChip(badge: RecencyBadge) {
     val color = recencyPalette().colorOf(badge.level)
@@ -91,9 +91,8 @@ internal fun RecencyChip(badge: RecencyBadge) {
 }
 
 /**
- * Kachel der Heatmap mit der Vortragsnummer; gesperrte Vorträge ([blocked]) behalten ihre Farbe und tragen ein Schloss,
- * die gewählte Kachel ist umrandet. [description] nennt Vortrag und Abstand in Worten, damit die Stufe nicht nur in der
- * Farbe steckt.
+ * Heatmap tile with the talk number; blocked talks ([blocked]) keep their colour and carry a lock, the selected tile
+ * is outlined. [description] names talk and distance in words so that the level is not only in the colour.
  */
 @Composable
 internal fun RecencyTile(
@@ -133,8 +132,8 @@ internal fun RecencyTile(
 }
 
 /**
- * Schloss auf einem Kreis in Hintergrundfarbe, damit es auf jeder Stufe der Skala lesbar ist; [contentDescription]
- * nur, wo kein Text daneben „gesperrt“ sagt.
+ * Lock on a circle in the background colour so that it is readable on every level of the scale; [contentDescription]
+ * only where no text next to it says "gesperrt".
  */
 @Composable
 internal fun LockBadge(modifier: Modifier = Modifier, size: Dp = 16.dp, contentDescription: String? = null) {
@@ -151,7 +150,7 @@ internal fun LockBadge(modifier: Modifier = Modifier, size: Dp = 16.dp, contentD
     }
 }
 
-/** Hinweis in den Details eines Vortrags: heute nicht frei zur Planung, mit Grund und Zeitraum ([reason]). */
+/** Hint in the details of a talk: not free for planning today, with reason and period ([reason]). */
 @Composable
 internal fun BlockedNotice(reason: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -161,8 +160,8 @@ internal fun BlockedNotice(reason: String) {
 }
 
 /**
- * Legende der Skala im Look der Kacheln: je Stufe ein gefärbtes Quadrat („nie“ als Umriss) mit Text, zuletzt das
- * Schloss für gesperrte Vorträge; so sind die Kacheln auch ohne Farbsehen lesbar.
+ * Legend of the scale in the look of the tiles: per level a coloured square ("never" as outline) with text, finally the
+ * lock for blocked talks; this way the tiles are readable without colour vision too.
  */
 @Composable
 internal fun RecencyLegend() {

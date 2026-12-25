@@ -35,11 +35,11 @@ private const val LANDLINE_LABEL = "Festnetz anrufen"
 private const val WHATSAPP_LABEL = "WhatsApp"
 
 /**
- * Ein Termin der Liste, hinter dem Aktionen für den Redner liegen: nach rechts wischen zeigt je ein Icon für Handy und
- * Festnetz (soweit die Nummer vorhanden ist), nach links wischen WhatsApp. [whatsAppMessages] sind die ausgefüllten
- * Vorlagen: Tippen öffnet die erste (den Standard), langes Drücken bietet alle zur Auswahl. Ohne [contact] (kein
- * Redner, keine Nummer oder keine Berechtigung) und zu einer Seite ohne Aktion lässt sich der Termin nicht wischen.
- * Für TalkBack stehen dieselben Aktionen als Eintrag der Aktionsliste zur Verfügung.
+ * A slot of the list with actions for the speaker behind it: swiping right shows an icon each for mobile and landline
+ * (if the number exists), swiping left shows WhatsApp. [whatsAppMessages] are the filled templates: a tap opens the
+ * first (the default), a long press offers all of them. Without [contact] (no speaker, no number or no permission) and
+ * towards a side without action the slot cannot be swiped. For TalkBack the same actions are available in the action
+ * list.
  */
 @Composable
 internal fun SwipeableSlotItem(
@@ -55,7 +55,7 @@ internal fun SwipeableSlotItem(
         return
     }
     val uriHandler = LocalUriHandler.current
-    // Ein System ohne Telefon- oder WhatsApp-App lehnt den Link ab; dann passiert nichts.
+    // A system without a phone or WhatsApp app rejects the link; then nothing happens.
     val open: (String) -> Unit = { uri ->
         onRevealedChange(false)
         runCatching { uriHandler.openUri(uri) }
@@ -91,7 +91,7 @@ private fun accessibilityAction(label: String, uri: String?, open: (String) -> U
         }
     }
 
-/** Nach rechts gewischt: Anrufen auf dem Handy und, wenn vorhanden, im Festnetz. */
+/** Swiped right: call the mobile and, if present, the landline. */
 @Composable
 private fun RowScope.CallActions(contact: SpeakerContact, onOpen: (String) -> Unit) {
     contact.mobileCallUri?.let { uri ->
@@ -102,7 +102,7 @@ private fun RowScope.CallActions(contact: SpeakerContact, onOpen: (String) -> Un
     }
 }
 
-/** Nach links gewischt: WhatsApp mit der Standardvorlage; langes Drücken zeigt alle Vorlagen. */
+/** Swiped left: WhatsApp with the default template; a long press shows all templates. */
 @Composable
 private fun RowScope.WhatsAppAction(messages: List<WhatsAppMessage>, onSend: (WhatsAppMessage) -> Unit) {
     var choosing by remember { mutableStateOf(false) }

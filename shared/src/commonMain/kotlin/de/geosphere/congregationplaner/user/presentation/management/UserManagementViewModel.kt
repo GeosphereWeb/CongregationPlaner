@@ -24,9 +24,9 @@ class MemberListUseCases(
 )
 
 /**
- * Verwaltung der Mitglieder der Versammlung des angemeldeten Versammlungsadmins. Das ViewModel beobachtet die
- * Mitglieder und Dienstgruppen; Zugang, Profil-Editor, Übernahmen und Dienstgruppen übernehmen die Zustandshalter
- * [access], [editor], [transfer] und [groups] (ADR-0025).
+ * Management of the members of the congregation of the signed-in congregation admin. The ViewModel observes members and
+ * service groups; access, profile editor, takeovers and service groups are handled by the state holders [access],
+ * [editor], [transfer] and [groups] (ADR-0025).
  */
 @Inject
 class UserManagementViewModel(
@@ -39,8 +39,8 @@ class UserManagementViewModel(
 ) : ViewModel() {
     private var currentUser: AppUser? = null
 
-    // Rechte und Kandidaten zum Verknüpfen werden bei jeder Zustandsänderung neu abgeleitet, damit sie zu Nutzer und
-    // Mitgliederliste passen.
+    // Rights and candidates for linking are derived again on every state change so that they match user and member
+    // list.
     private val store = UiStateStore(UserManagementUiState()) {
         it.copy(
             memberPermissions = memberPermissions(permissionPolicy, currentUser, it.members),
@@ -62,7 +62,7 @@ class UserManagementViewModel(
     fun onCurrentUserChanged(user: AppUser) {
         currentUser = user
         val canManage = permissionPolicy.canManageUsers(user)
-        // Mitglieder werden nur beobachtet, solange der Nutzer sie verwalten darf.
+        // Members are only observed while the user may manage them.
         val congregation = user.congregation?.takeIf { canManage }
         store.update {
             it.copy(
@@ -104,7 +104,7 @@ class UserManagementViewModel(
         }
     }
 
-    // Ohne Vortragsliste zeigt der Editor nur die Nummern; das ist kein Fehler.
+    // Without a talk list the editor shows only the numbers; that is no error.
     private suspend fun collectCatalog(congregation: CongregationRef) =
         listUseCases.observeCatalog(congregation.country)
             .catch { store.update { it.copy(talks = emptyList()) } }
@@ -131,7 +131,7 @@ class UserManagementViewModel(
         }
 }
 
-/** Der Link ist bei jedem Verschlüsseln ein anderer; er wird je Versammlung gemerkt, damit nichts springt. */
+/** The link is different at every encryption; it is remembered per congregation so that nothing jumps. */
 internal class InviteLinkCache {
     private var congregation: CongregationRef? = null
     private var link: String? = null

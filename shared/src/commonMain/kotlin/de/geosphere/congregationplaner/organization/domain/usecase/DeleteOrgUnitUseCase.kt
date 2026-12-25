@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.organization.domain.repository.OrgUnitRep
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
-/** Löscht eine leere Einheit; nur für globale Admins. */
+/** Deletes an empty unit; only for global admins. */
 @Inject
 class DeleteOrgUnitUseCase(
     private val repository: OrgUnitRepository,

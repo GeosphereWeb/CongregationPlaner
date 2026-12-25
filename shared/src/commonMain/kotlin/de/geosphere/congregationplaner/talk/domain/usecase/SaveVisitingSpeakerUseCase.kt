@@ -9,7 +9,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 
-/** Legt einen Redner an oder ändert ihn; Familienname und eine vorhandene Versammlung sind Pflicht. */
+/** Creates or changes a speaker; family name and an existing congregation are mandatory. */
 @Inject
 class SaveVisitingSpeakerUseCase(
     private val repository: ExternalSpeakerDirectoryRepository,

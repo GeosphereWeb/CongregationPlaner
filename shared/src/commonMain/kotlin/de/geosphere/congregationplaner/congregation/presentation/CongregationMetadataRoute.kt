@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.presentation.components.rememberScopedVie
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
 
-/** Mit [ownOnly] die eigene Versammlung des Nutzers, sonst die Versammlungen des Kreises [circuitIds]. */
+/** With [ownOnly] the user's own congregation, otherwise the congregations of the circuit [circuitIds]. */
 @Composable
 internal fun CongregationMetadataRoute(
     currentUser: AppUser,

@@ -10,9 +10,9 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
 /**
- * Plant Vortrag und Redner von [from] auf den Termin [to] um; ist [to] belegt, tauschen beide Termine ihre Belegung
- * (siehe [reassignTalk]). Beide Termine werden geprüft und zusammen gespeichert, damit nie nur einer geändert ist.
- * Liefert die neuen Termine ([from], [to]).
+ * Moves talk and speaker of [from] to the slot [to]; if [to] is occupied, both slots swap their assignment (see
+ * [reassignTalk]). Both slots are checked and saved together so that never only one is changed. Returns the new slots
+ * ([from], [to]).
  */
 @Inject
 class ReassignTalkUseCase(

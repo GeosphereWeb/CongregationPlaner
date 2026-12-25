@@ -9,7 +9,7 @@ private val DEFAULT_WEEKEND_TIME = LocalTime(17, 30)
 private const val ENCODED_PART_COUNT = 5
 private val WEEKDAYS = 1..DEFAULT_WEEKEND_WEEKDAY
 
-/** Wochentage (1 = Montag … 7 = Sonntag) und Uhrzeiten der beiden wöchentlichen Zusammenkünfte. */
+/** Weekdays (1 = Monday … 7 = Sunday) and times of the two weekly meetings. */
 data class MeetingTimes(
     val midweekWeekday: Int = DEFAULT_MIDWEEK_WEEKDAY,
     val midweekTime: LocalTime = DEFAULT_MIDWEEK_TIME,
@@ -24,11 +24,11 @@ data class CongregationMetadata(
     val midweekMeetingWeekday: Int = DEFAULT_MIDWEEK_WEEKDAY,
     val weekendMeetingTime: LocalTime = DEFAULT_WEEKEND_TIME,
     val weekendMeetingWeekday: Int = DEFAULT_WEEKEND_WEEKDAY,
-    /** Abweichende Zeiten je Kalenderjahr; Jahre ohne Eintrag nutzen die Standardzeiten oben. */
+    /** Different times per calendar year; years without an entry use the default times above. */
     val yearlyMeetingTimes: Map<Int, MeetingTimes> = emptyMap(),
-    /** Wie weit die Startseite die Termine mit Wochenereignis zeigt (ADR-0037). */
+    /** How far the home page shows the slots with a week event (ADR-0037). */
     val eventHorizon: EventHorizon = EventHorizon(),
-    /** Adresse des Königreichssaals, als Ort im Kalendertermin für Redner; leer, wenn nicht gepflegt. */
+    /** Address of the Kingdom Hall, as location in the calendar entry for speakers; empty if not maintained. */
     val hallAddress: String = "",
 ) {
     val defaultMeetingTimes: MeetingTimes
@@ -36,7 +36,7 @@ data class CongregationMetadata(
 
     fun meetingTimesFor(year: Int): MeetingTimes = yearlyMeetingTimes[year] ?: defaultMeetingTimes
 
-    /** Noch nicht gespeichert; die ID vergibt erst das Anlegen. */
+    /** Not saved yet; only creating assigns the ID. */
     val isNew: Boolean get() = id.isBlank()
 
     companion object {
@@ -45,14 +45,14 @@ data class CongregationMetadata(
 }
 
 /**
- * Speicherformat eines Jahreseintrags: `jahr|wochentagMitte|zeitMitte|wochentagWE|zeitWE`, z. B.
+ * Storage format of a year entry: `year|midweekDay|midweekTime|weekendDay|weekendTime`, e.g.
  * `2027|4|18:30|6|09:30`.
  */
 fun Map<Int, MeetingTimes>.encodeYearlyMeetingTimes(): List<String> = entries.sortedBy { it.key }.map { (year, t) ->
     "$year|${t.midweekWeekday}|${t.midweekTime}|${t.weekendWeekday}|${t.weekendTime}"
 }
 
-/** Fehlerhafte Einträge werden übersprungen, damit ein beschädigter Wert nicht die ganze Versammlung unlesbar macht. */
+/** Faulty entries are skipped so that one damaged value does not make the whole congregation unreadable. */
 fun List<String?>.decodeYearlyMeetingTimes(): Map<Int, MeetingTimes> = mapNotNull { entry ->
     runCatching {
         val parts = entry!!.split('|')

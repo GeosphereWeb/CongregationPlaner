@@ -7,8 +7,8 @@ import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Das Verzeichnis externer Redner (Kreis → Versammlung → Redner) unter der eigenen Versammlung. Die `save`-Methoden
- * legen den Eintrag an, wenn die ID leer ist, sonst überschreiben sie ihn; sie liefern ihn mit seiner ID.
+ * The directory of external speakers (circuit → congregation → speaker) below the own congregation. The `save` methods
+ * create the entry if the ID is empty, otherwise overwrite it; they return it with its ID.
  */
 interface ExternalSpeakerDirectoryRepository {
     fun observeCircuits(congregation: CongregationRef): Flow<List<ExternalCircuit>>

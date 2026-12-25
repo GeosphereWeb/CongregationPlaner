@@ -3,7 +3,7 @@ package de.geosphere.congregationplaner.presentation.navigation
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.usecase.canKeepMessageTemplates
 
-/** Die Reiter der Einstellungen. */
+/** The tabs of the settings. */
 enum class SettingsTab(val label: String) {
     PROFILE("Mein Profil"),
     EMERGENCY_CONTACTS("Notfallkontakte"),
@@ -17,9 +17,9 @@ enum class SettingsTab(val label: String) {
 }
 
 /**
- * Die Reiter, die für [user] gelten: Das Profil pflegen Mitglieder mit eigenem Konto in einer Versammlung und globale
- * Admins; Notfallkontakte haben globale Admins nicht. „Anmeldung“ (Anmeldewege verknüpfen) gibt es für jedes eigene
- * Konto, „Allgemein“ (Import, Datenquellen) immer.
+ * The tabs that apply to [user]: the profile is maintained by members with their own account in a congregation and by
+ * global admins; global admins have no emergency contacts. "Anmeldung" (link sign-in methods) exists for every own
+ * account, "Allgemein" (import, data sources) always.
  */
 fun settingsTabs(user: AppUser): List<SettingsTab> {
     val hasProfile = user.hasAccount && (user.congregation != null || user.isGlobalAdmin)

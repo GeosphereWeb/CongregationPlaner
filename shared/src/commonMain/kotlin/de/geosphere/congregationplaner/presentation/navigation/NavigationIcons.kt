@@ -3,7 +3,7 @@ package de.geosphere.congregationplaner.presentation.navigation
 import androidx.compose.ui.graphics.vector.ImageVector
 import de.geosphere.congregationplaner.ui.icon.vectorIcon
 
-// Die Pfade stammen aus den Material Symbols (Apache 2.0): home, group, public, tune.
+// The paths come from the Material Symbols (Apache 2.0): home, group, public, tune.
 
 private val homeIcon = vectorIcon("home", "M10,20v-6h4v6h5v-8h3L12,3 2,12h3v8z")
 

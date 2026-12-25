@@ -22,7 +22,7 @@ private const val HORIZON_HINT =
     "Startseite: Termine mit Wochenereignis von heute an so weit im Voraus zeigen " +
         "(bis ${EventHorizon.MAX_DAYS} Tage oder ${EventHorizon.MAX_MONTHS} Monate)."
 
-/** Zeitraum der Startseite: eine Zahl und „Tage“ oder „Monate“ (ADR-0037). */
+/** Period of the home page: a number and "days" or "months" (ADR-0037). */
 @Composable
 internal fun EventHorizonInput(horizon: EventHorizon, onChange: (EventHorizon) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

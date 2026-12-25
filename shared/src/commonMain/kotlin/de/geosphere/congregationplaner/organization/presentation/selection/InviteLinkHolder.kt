@@ -7,8 +7,8 @@ import de.geosphere.congregationplaner.organization.domain.usecase.LoadOrganizat
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
 
 /**
- * Wählt die Versammlung über einen Einladungslink. [launchLoad] ersetzt ein laufendes Laden, damit die Auswahl im
- * Baum und der Link sich nicht überholen.
+ * Selects the congregation via an invitation link. [launchLoad] replaces a running load so that the selection in the
+ * tree and the link do not overtake each other.
  */
 class InviteLinkHolder(
     private val store: UiStateStore<CongregationSelectionUiState>,
@@ -18,7 +18,7 @@ class InviteLinkHolder(
 ) {
     fun change(input: String) = store.update { it.copy(inviteLinkInput = input, errorMessage = null) }
 
-    /** Übernimmt einen Einladungslink aus der Zwischenablage; ohne Text gibt es eine Fehlermeldung. */
+    /** Takes an invitation link from the clipboard; without text there is an error message. */
     fun paste(clipboardText: String?) {
         if (clipboardText.isNullOrBlank()) {
             store.update { it.copy(errorMessage = EMPTY_CLIPBOARD_MESSAGE) }
@@ -29,9 +29,9 @@ class InviteLinkHolder(
     }
 
     /**
-     * Ein Einladungslink von außen (Deeplink, Startargument). Ist schon eine Versammlung gewählt oder eine neue
-     * vorgemerkt, landet er nur im Eingabefeld und wird erst mit „Link übernehmen“ angewendet, damit ein fremder Link
-     * die Auswahl nicht ohne Rückfrage ersetzt (CP-246).
+     * An invitation link from outside (deeplink, start argument). If a congregation is already selected or a new one
+     * noted, it only lands in the input field and is applied with "Link übernehmen", so that a foreign link does not
+     * replace the selection without asking (CP-246).
      */
     fun offer(link: String) {
         val state = store.value
@@ -42,7 +42,7 @@ class InviteLinkHolder(
         }
     }
 
-    /** Übernimmt die Versammlung aus einem Einladungslink, nachdem geprüft wurde, dass es sie gibt. */
+    /** Takes over the congregation from an invitation link after checking that it exists. */
     fun applyLink(link: String = store.value.inviteLinkInput) {
         val ref = CongregationRef.parse(link)
         if (ref == null) {

@@ -2,19 +2,19 @@ package de.geosphere.congregationplaner.auth.presentation
 
 import de.geosphere.congregationplaner.organization.presentation.selection.CongregationSelectionUiState
 
-/** Was der Kopf und der Inhalt der Anmeldung im aktuellen Schritt zeigen. */
+/** What the header and the content of the sign-in show in the current step. */
 data class LoginStep(
     val stepLabel: String,
     val title: String,
     val previousSteps: List<String> = emptyList(),
-    /** Die Versammlung steht fest; jetzt folgen die Zugangsdaten. */
+    /** The congregation is fixed; now come the credentials. */
     val showCredentials: Boolean = false,
     val canSignIn: Boolean = false,
-    /** Eine neue Versammlung fügt zwischen Kreis und Zugangsdaten den Schritt für den Namen ein. */
+    /** A new congregation inserts the step for the name between circuit and credentials. */
     val isNewCongregationFlow: Boolean = false,
 )
 
-/** Leitet den Schritt der Anmeldung aus der Versammlungsauswahl ab; [globalLogin] überspringt die Auswahl. */
+/** Derives the step of the sign-in from the congregation selection; [globalLogin] skips the selection. */
 fun loginStep(selection: CongregationSelectionUiState, globalLogin: Boolean): LoginStep {
     val isNewFlow = !globalLogin && selection.newCongregation != null
     val showCredentials = showsCredentials(selection, globalLogin)
@@ -32,7 +32,7 @@ fun loginStep(selection: CongregationSelectionUiState, globalLogin: Boolean): Lo
     )
 }
 
-/** Die Versammlung steht fest (oder entfällt für globale Admins); jetzt folgen die Zugangsdaten. */
+/** The congregation is fixed (or not needed for global admins); now come the credentials. */
 private fun showsCredentials(selection: CongregationSelectionUiState, globalLogin: Boolean): Boolean = globalLogin ||
     selection.isNewCongregationConfirmed ||
     (selection.activeSelection != null && !selection.isPicking)

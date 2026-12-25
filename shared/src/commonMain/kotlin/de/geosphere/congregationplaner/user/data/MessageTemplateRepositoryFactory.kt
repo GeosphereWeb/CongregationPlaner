@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.user.domain.repository.MessageTemplateRep
 
 expect fun createMessageTemplateRepository(): MessageTemplateRepository
 
-/** Das Einstellungs-Dokument mit den Vorlagen; die Rules erlauben unter `settings` nur dieses. */
+/** The settings document with the templates; the rules allow only this one below `settings`. */
 internal const val MESSAGE_TEMPLATES_DOCUMENT_ID = "messageTemplates"
 
 internal fun CongregationRef.memberSettingsPath(uid: String): String = "$membersPath/$uid/settings"

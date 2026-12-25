@@ -34,8 +34,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Die Historie der Vorträge; [overview], [speakerResults] und [isSearching] leitet das ViewModel über die UseCases
- * aus Vortragsliste, Historie und Suchtext ab.
+ * The history of the talks; the ViewModel derives [overview], [speakerResults] and [isSearching] via the use cases
+ * from talk list, history and search text.
  */
 data class TalkHistoryUiState(
     val talks: List<Talk> = emptyList(),
@@ -45,25 +45,25 @@ data class TalkHistoryUiState(
     val selectedNumber: Int? = null,
     val query: String = "",
     val groupByFrequency: Boolean = false,
-    /** Kachel-Übersicht (Heatmap) statt Liste (CP-191). */
+    /** Tile overview (heatmap) instead of the list (CP-191). */
     val showTiles: Boolean = false,
     val overview: TalkHistoryOverview = TalkHistoryOverview(),
-    /** Ergebnis der Rednersuche; leer, solange die Suche nicht aktiv ist. */
+    /** Result of the speaker search; empty while the search is not active. */
     val speakerResults: List<SpeakerHistory> = emptyList(),
     val isSearching: Boolean = false,
     override val errorMessage: String? = null,
-    /** Darf Redner kontaktieren und Anfragen anlegen (Vortragsplaner). */
+    /** May contact speakers and create requests (talk planner). */
     val canPlan: Boolean = false,
     val externalSpeakers: List<ExternalSpeaker> = emptyList(),
     val members: List<Speaker> = emptyList(),
     val visits: SpeakerVisitIndex = SpeakerVisitIndex(),
     val speakerStatus: SpeakerLoadStatus = SpeakerLoadStatus.LOADING,
-    /** Die möglichen Redner des gewählten Vortrags (CP-213); leer ohne Auswahl. */
+    /** The possible speakers of the selected talk (CP-213); empty without a selection. */
     val potentialSpeakers: PotentialSpeakers = PotentialSpeakers(),
 ) : ListDetailState {
     override val hasDetail: Boolean get() = selected != null
 
-    /** Die Historie wird nur angezeigt; sie ändert sich ausschließlich durch die Planung. */
+    /** The history is only displayed; it changes solely through the planning. */
     override val isSaving: Boolean get() = false
 
     val rows: List<TalkHistoryRow> get() = overview.rows
@@ -72,14 +72,16 @@ data class TalkHistoryUiState(
 
     val selected: TalkHistoryRow? get() = rows.firstOrNull { it.talk.number == selectedNumber }
 
-    /** Die Kacheln stehen nur ohne aktive Rednersuche; die Suche zeigt immer ihre Ergebnisliste. */
+    /** The tiles are shown only without an active speaker search; the search always shows its result list. */
     val showsTiles: Boolean get() = showTiles && !isSearching
 
-    /** Statistik, Hinweis und Schalter stehen nur ohne Suche im Kopf; beim Suchen braucht die Liste den Platz. */
+    /**
+     * Statistics, hint and switch are in the header only without a search; while searching the list needs the space.
+     */
     val showsHeaderExtras: Boolean get() = !isSearching
 }
 
-/** Übersicht, wann welcher Vortrag in der Versammlung gehalten wurde (nur lesend). */
+/** Overview of when which talk was given in the congregation (read-only). */
 @Inject
 class TalkHistoryViewModel(
     private val observeCatalog: ObserveCongregationTalksUseCase,
@@ -92,7 +94,7 @@ class TalkHistoryViewModel(
     private val mutableUiState = MutableStateFlow(TalkHistoryUiState())
     val uiState = mutableUiState.asStateFlow()
 
-    /** Ändert den Zustand und leitet Übersicht und Suchergebnis über die UseCases neu ab. */
+    /** Changes the state and derives overview and search result again via the use cases. */
     private fun update(transform: (TalkHistoryUiState) -> TalkHistoryUiState) = mutableUiState.update { current ->
         val next = transform(current)
         next.copy(
@@ -143,22 +145,22 @@ class TalkHistoryViewModel(
         update { it.copy(selectedNumber = talk.number) }
     }
 
-    /** Wählt einen Vortrag über seine Nummer, z. B. beim Wechsel aus der Planung am Wochenende. */
+    /** Selects a talk by its number, e.g. when switching from the weekend planning. */
     fun selectTalkNumber(number: Int) {
         update { it.copy(selectedNumber = number) }
     }
 
-    /** Sucht Redner nach Namen (ab dem zweiten Buchstaben); die Liste ändert sich sofort. */
+    /** Searches speakers by name (from the second letter); the list changes immediately. */
     fun search(query: String) {
         update { it.copy(query = query) }
     }
 
-    /** Schaltet zwischen der Liste nach Nummer und der nach Häufigkeit gruppierten Darstellung um. */
+    /** Toggles between the list by number and the view grouped by frequency. */
     fun setGroupByFrequency(enabled: Boolean) {
         update { it.copy(groupByFrequency = enabled) }
     }
 
-    /** Schaltet zwischen Liste und Kachel-Übersicht um; der gewählte Vortrag bleibt gewählt. */
+    /** Toggles between list and tile overview; the selected talk stays selected. */
     fun setShowTiles(enabled: Boolean) {
         update { it.copy(showTiles = enabled) }
     }
@@ -167,7 +169,7 @@ class TalkHistoryViewModel(
         update { it.copy(selectedNumber = null) }
     }
 
-    /** Schließt die Fehlermeldung; war es ein Ladefehler, wird dabei erneut geladen. */
+    /** Closes the error message; if it was a load error, loading is retried. */
     fun dismissError() {
         update { it.copy(errorMessage = null) }
         currentUser?.takeIf(policy::canViewTalkPlanning)?.let(::observe)
@@ -188,7 +190,7 @@ class TalkHistoryViewModel(
     }
 }
 
-/** Was „Mögliche Redner“ braucht; gebündelt, damit das ViewModel eine überschaubare Signatur behält. */
+/** What "possible speakers" needs; bundled so that the ViewModel keeps a manageable signature. */
 @Inject
 class TalkHistorySpeakerUseCases(
     val externals: ObserveExternalSpeakersUseCase,

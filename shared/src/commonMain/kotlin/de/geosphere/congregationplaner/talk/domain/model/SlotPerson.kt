@@ -1,6 +1,6 @@
 package de.geosphere.congregationplaner.talk.domain.model
 
-/** Wen ein Termin bisher nennt: einen externen Redner oder ein Mitglied (als Redner oder Vorsitzender). */
+/** Whom a slot names so far: an external speaker or a member (as speaker or chairman). */
 sealed interface SlotPerson {
     data class External(val id: String) : SlotPerson
 
@@ -8,8 +8,8 @@ sealed interface SlotPerson {
 }
 
 /**
- * Der Termin, in dem [to] an die Stelle von [from] tritt: als Redner (ein externer Redner wird dabei zum Mitglied) und,
- * bei einem Mitglied, auch als Vorsitzender. Nennt der Termin [from] nicht, bleibt er unverändert.
+ * The slot in which [to] takes the place of [from]: as speaker (an external speaker thereby becomes a member) and, for
+ * a member, also as chairman. If the slot does not name [from], it stays unchanged.
  */
 fun TalkSlot.withPersonReplaced(from: SlotPerson, to: MemberRef): TalkSlot {
     val isSpeaker = when (from) {

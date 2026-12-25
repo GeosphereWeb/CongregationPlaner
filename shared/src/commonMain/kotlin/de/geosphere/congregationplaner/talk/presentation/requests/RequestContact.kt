@@ -6,7 +6,7 @@ import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerContact
 import de.geosphere.congregationplaner.talk.presentation.schedule.slotContact
 
-/** Wie sich der Redner einer Anfrage erreichen lässt: vom Termin, ohne Tag von der Anfrage selbst. */
+/** How the speaker of a request can be reached: from the slot, without day from the request itself. */
 internal fun requestContact(
     open: OpenRequest,
     speakers: List<Speaker>,
@@ -14,8 +14,8 @@ internal fun requestContact(
 ): SpeakerContact? = slotContact(open.slot ?: open.request.asSlotFields, speakers, externalSpeakers)
 
 /**
- * Der externe Redner der Anfrage, dessen Eintrag die Rednerliste zum Bearbeiten öffnen kann; eigene Mitglieder und frei
- * eingetragene Redner stehen dort nicht.
+ * The external speaker of the request whose entry the speaker list can open for editing; own members and freely entered
+ * speakers are not there.
  */
 internal fun requestDirectorySpeakerId(open: OpenRequest): String? =
     (open.slot ?: open.request.asSlotFields).externalSpeakerId

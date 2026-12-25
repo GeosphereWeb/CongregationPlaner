@@ -21,59 +21,59 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /**
- * Der gerade bearbeitete Termin; [original] ist `null`, solange ein neuer Termin entsteht. [usage] sagt den
- * Auswahldialogen, wann Redner und Vorträge zuletzt eingeplant sind und welche der Stichtag sperrt.
+ * The slot being edited; [original] is `null` while a new slot is being created. [usage] tells the picker dialogs when
+ * speakers and talks were last scheduled and which the cut-off date blocks.
  */
 data class TalkSlotEditorState(
     val slot: TalkSlot,
     val original: TalkSlot? = null,
     val usage: PlanningUsage = PlanningUsage(),
-    /** Wie der Vortrag zur Vortragsliste passt (vom ViewModel über den UseCase abgeleitet). */
+    /** How the talk fits the talk list (derived by the ViewModel via the use case). */
     val talkCheck: SlotTalkCheck = SlotTalkCheck(),
 ) {
     val isNew: Boolean get() = original == null
     val isDirty: Boolean get() = slot != original
 }
 
-/** Ein Termin wird umgeplant: [source] ist der Termin, dessen Vortrag wandert; [swapTarget] wartet auf „Tauschen?“. */
+/** A slot is being rescheduled: [source] is the slot whose talk moves; [swapTarget] waits for "swap?". */
 data class ReassignState(val source: TalkSlot, val swapTarget: TalkSlot? = null)
 
 data class TalkScheduleUiState(
     val year: Int,
-    /** Der Tag, zu dem die Liste springt (von der Startseite aus); sonst springt sie zum nächsten Termin. */
+    /** The day the list jumps to (from the home page); otherwise it jumps to the next slot. */
     val focusDate: LocalDate? = null,
     val slots: List<TalkSlot> = emptyList(),
-    /** Gewählte Stände; leer zeigt das ganze Jahr. Bleibt beim Jahreswechsel erhalten. */
+    /** Selected states; empty shows the whole year. Kept when the year changes. */
     val statusFilter: Set<SlotStatus> = emptySet(),
     val eventTypes: List<EventType> = emptyList(),
     val talks: List<Talk> = emptyList(),
     val speakers: List<Speaker> = emptyList(),
     val chairmen: List<Chairman> = emptyList(),
     val externalSpeakers: List<ExternalSpeaker> = emptyList(),
-    /** Die Termine ab dem Stichtag über alle Jahre (nur für Planer), Grundlage der Vorschläge. */
+    /** The slots from the cut-off date across all years (only for planners), basis of the suggestions. */
     val planningSlots: List<TalkSlot> = emptyList(),
-    /** Die Stichtage des Planungsassistenten der Versammlung. */
+    /** The cut-off dates of the planning assistant of the congregation. */
     val planningSettings: TalkPlanningSettings = TalkPlanningSettings(),
-    /** Läuft gerade das Umplanen auf einen anderen Tag, wartet die Liste auf den Zieltag. */
+    /** While rescheduling to another day is running, the list waits for the target day. */
     val reassign: ReassignState? = null,
-    /** Die WhatsApp-Vorlagen des Nutzers (die erste ist der Standard) und sein Name für die Platzhalter. */
+    /** The user's WhatsApp templates (the first is the default) and their name for the placeholders. */
     val messageTemplates: List<MessageTemplate> = DEFAULT_MESSAGE_TEMPLATES,
     val messageSender: MessageSender = MessageSender(),
-    /** Die ausgefüllten WhatsApp-Vorlagen je Termin-ID (vom ViewModel über den UseCase abgeleitet). */
+    /** The filled WhatsApp templates per slot ID (derived by the ViewModel via the use case). */
     val whatsAppMessages: Map<String, List<WhatsAppMessage>> = emptyMap(),
-    /** Die eigene Versammlung für den Kalendertermin der WhatsApp-Nachrichten; `null`, bis sie geladen ist. */
+    /** The own congregation for the calendar entry of the WhatsApp messages; `null` until loaded. */
     val congregation: CongregationMetadata? = null,
     val isLoading: Boolean = true,
     val canView: Boolean = false,
     val canPlan: Boolean = false,
-    /** Ohne diese Berechtigung können die Redner nicht geladen werden. */
+    /** Without this permission the speakers cannot be loaded. */
     val canViewMembers: Boolean = false,
     val editor: TalkSlotEditorState? = null,
-    /** Frage vor dem Speichern, wenn dabei eine offene Anfrage gelöscht würde (ADR-0039); `null` = keine. */
+    /** Question before saving if it would delete an open request (ADR-0039); `null` = none. */
     val requestWarning: String? = null,
-    /** `true`, solange die Rückfrage zu „Jahr anlegen“ offen ist. */
+    /** `true` while the confirmation for "create year" is open. */
     val confirmCreateYear: Boolean = false,
-    /** Die im Dialog „Uhrzeit ändern“ gewählte Uhrzeit; `null`, solange der Dialog zu ist. */
+    /** The time selected in the "change time" dialog; `null` while the dialog is closed. */
     val yearTimeDialog: LocalTime? = null,
     val infoMessage: String? = null,
     override val errorMessage: String? = null,
@@ -81,22 +81,21 @@ data class TalkScheduleUiState(
 ) : ListDetailState {
     override val hasDetail: Boolean get() = editor != null
 
-    /** Ein gespeicherter, unveränderter Termin mit Vortrag oder Redner lässt sich auf einen anderen Tag umplanen. */
+    /** A saved, unchanged slot with talk or speaker can be rescheduled to another day. */
     val canStartReassign: Boolean
         get() = canPlan &&
             !isSaving &&
             reassign == null &&
             editor?.takeUnless { it.isDirty }?.original?.hasAssignment == true
 
-    /** Der Editor samt Nutzung der Redner und Vorträge; der bearbeitete Termin selbst sperrt nichts. */
+    /** The editor including the usage of speakers and talks; the edited slot itself blocks nothing. */
     val editorView: TalkSlotEditorState?
         get() = editor?.copy(usage = planningUsageOf(planningSlots, planningSettings, editor.original?.date))
 }
 
 /**
- * Zustand für die Listen-/Detail-Navigation des Wochenplans: Auf schmalen Bildschirmen öffnet der Editor als
- * Bottom-Sheet über der Liste ([SlotEditorSheet]), also wird nie zum Detail navigiert. Speichern schließt ihn
- * weiterhin.
+ * State for the list/detail navigation of the week plan: on narrow screens the editor opens as a bottom sheet above the
+ * list ([SlotEditorSheet]), so there is never navigation to the detail. Saving still closes it.
  */
 internal val TalkScheduleUiState.navigationState: ListDetailState
     get() = object : ListDetailState {
@@ -106,9 +105,8 @@ internal val TalkScheduleUiState.navigationState: ListDetailState
     }
 
 /**
- * Übernimmt neue Termine aus der Datenbank. Ein offener Editor ohne eigene Änderungen zeigt den neuen Stand seines
- * Termins (z. B. eine Notiz, die jemand anderes geändert hat); mit eigenen Änderungen oder während des Speicherns
- * bleibt er, damit keine Eingabe verloren geht.
+ * Takes over new slots from the database. An open editor without own changes shows the new state of its slot (e.g. a
+ * note someone else changed); with own changes or while saving it stays, so that no input is lost.
  */
 internal fun TalkScheduleUiState.withSlots(slots: List<TalkSlot>): TalkScheduleUiState {
     val refreshed = editor?.takeUnless { it.isDirty || isSaving }?.original

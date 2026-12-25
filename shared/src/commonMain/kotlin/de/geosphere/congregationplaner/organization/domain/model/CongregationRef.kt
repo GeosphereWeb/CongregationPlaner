@@ -1,8 +1,8 @@
 package de.geosphere.congregationplaner.organization.domain.model
 
 /**
- * Vollständiger Pfad einer Versammlung in der Organisationsstruktur. Da die Nutzer einer Versammlung
- * unterhalb ihres Dokuments liegen, muss die Versammlung vor der Anmeldung feststehen.
+ * Full path of a congregation in the organization structure. Since the users of a congregation lie below its document,
+ * the congregation must be fixed before sign-in.
  */
 data class CongregationRef(
     val regionId: String,
@@ -12,13 +12,13 @@ data class CongregationRef(
     val circuitId: String,
     val congregationId: String,
 ) {
-    /** Die IDs aller Ebenen, von [OrgLevel.REGION] bis [OrgLevel.CONGREGATION]. */
+    /** The IDs of all levels, from [OrgLevel.REGION] to [OrgLevel.CONGREGATION]. */
     val ids: List<String> get() = listOf(regionId, subregionId, branchId, countryId, circuitId, congregationId)
 
-    /** Die IDs von [OrgLevel.REGION] bis zum Kreis, also die übergeordneten Einheiten der Versammlung. */
+    /** The IDs from [OrgLevel.REGION] to the circuit, i.e. the parent units of the congregation. */
     val circuitIds: List<String> get() = ids.dropLast(1)
 
-    /** Das Land der Versammlung; seine Vortragsliste und Wochenereignisse gelten für sie. */
+    /** The country of the congregation; its talk list and week events apply to it. */
     val country: CountryRef get() = CountryRef(regionId, subregionId, branchId, countryId)
 
     val documentPath: String get() = "${OrgLevel.CONGREGATION.collectionPath(ids.dropLast(1))}/$congregationId"
@@ -28,9 +28,10 @@ data class CongregationRef(
     val adminContactsPath: String get() = "$documentPath/$ADMIN_CONTACTS_SUBCOLLECTION"
 
     /**
-     * Link, den ein Versammlungsadmin weitergeben kann, damit neue Nutzer die Versammlung nicht suchen müssen.
-     * Der Pfad ist verschlüsselt (siehe [InviteLinkCodec]); jeder Aufruf liefert einen anderen, gültigen Link;
-     * wer einen stabilen Link anzeigen will, muss ihn sich merken.
+     * Link a congregation admin can pass on so that new users need not search for the congregation.
+     * The path is encrypted (see [InviteLinkCodec]); every call returns a different, valid link; whoever wants to show
+     * a
+     * stable link must remember it.
      */
     fun toInviteLink(): String = "$INVITE_LINK_PREFIX${InviteLinkCodec.encrypt(documentPath)}"
 
@@ -46,15 +47,16 @@ data class CongregationRef(
         }
 
         /**
-         * Liest einen verschlüsselten Einladungslink (mit oder ohne Präfix); liefert `null`, wenn die Eingabe
-         * keine Versammlung beschreibt. Klartext-Pfade werden nicht mehr akzeptiert.
+         * Reads an encrypted invitation link (with or without prefix); returns `null` if the input describes no
+         * congregation.
+         * Plain-text paths are no longer accepted.
          */
         fun parse(input: String): CongregationRef? {
             val token = input.trim().removePrefix(INVITE_LINK_PREFIX).trim('/')
             return InviteLinkCodec.decrypt(token)?.let(::fromDocumentPath)
         }
 
-        /** Liest einen Versammlungspfad (`region/…/congregation/{id}`), etwa aus dem lokalen Speicher. */
+        /** Reads a congregation path (`region/…/congregation/{id}`), e.g. from the local store. */
         fun fromDocumentPath(input: String): CongregationRef? {
             val path = input.trim().trim('/')
             val segments = path.split('/')
@@ -64,13 +66,13 @@ data class CongregationRef(
             return fromIds(pairs.map { it[1] })
         }
 
-        // Firestore-IDs dürfen keinen Schrägstrich enthalten und nicht `.` oder `..` sein.
+        // Firestore IDs must not contain a slash and must not be `.` or `..`.
         private fun isValidSegment(id: String): Boolean =
             id.isNotBlank() && id != "." && id != ".." && '/' !in id && id.none(Char::isWhitespace)
     }
 }
 
-/** Die im Login gewählte Versammlung samt Anzeigename. */
+/** The congregation selected in the sign-in including its display name. */
 data class SelectedCongregation(val ref: CongregationRef, val name: String, val circuitName: String = "") {
     val displayName: String get() = name.ifBlank { ref.congregationId }
     val circuitDisplayName: String get() = circuitName.ifBlank { ref.circuitId }

@@ -6,10 +6,10 @@ import de.geosphere.congregationplaner.user.domain.repository.UserRepository
 import dev.zacsweers.metro.Inject
 
 /**
- * Speichert die eigenen Kontaktangaben des angemeldeten Mitglieds (Namen, Telefon, E-Mail, Adresse, Notfallkontakte)
- * aus [form] im eigenen Mitgliedsdokument. Beide Namen sind Pflicht; Kategorie, Taufe, Dienstamt und Redner bleiben,
- * wie der Admin sie gesetzt hat. Ein globaler Admin ohne Mitgliedsdokument speichert Namen, Telefon und E-Mail-Adressen
- * stattdessen in seinem Admin-Dokument.
+ * Saves the own contact data of the signed-in member (names, phone, e-mail, address, emergency contacts) from [form]
+ * in the own member document. Both names are mandatory; category, baptism, appointment and speaker stay as the admin
+ * set
+ * them. A global admin without member document saves names, phone and e-mail addresses in their admin document instead.
  */
 @Inject
 class UpdateOwnProfileUseCase(private val repository: UserRepository) {

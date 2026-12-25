@@ -8,11 +8,11 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 /**
- * Löscht die Benachrichtigungen der Versammlung, die älter als [RETENTION] sind, wenn [user] dort freigegebener
- * Versammlungs-Admin ist und nicht im Demomodus (CP-272). Für alle anderen passiert nichts.
+ * Deletes the notifications of the congregation that are older than [RETENTION] if [user] is an approved congregation
+ * admin there and not in demo mode (CP-272). For everyone else nothing happens.
  *
- * Die Rules prüfen die 30 Tage gegen die Serverzeit; [CUTOFF_SLACK] gleicht eine falsch gehende Uhr des Geräts aus,
- * damit die Abfrage die Rules immer erfüllt.
+ * The rules check the 30 days against server time; [CUTOFF_SLACK] compensates a wrong device clock so that the query
+ * always satisfies the rules.
  */
 @Inject
 class CleanUpOldNotificationsUseCase(private val repository: NotificationRepository) {

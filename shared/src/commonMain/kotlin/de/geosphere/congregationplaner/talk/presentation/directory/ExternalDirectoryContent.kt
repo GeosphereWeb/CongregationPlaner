@@ -45,7 +45,7 @@ import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
 import kotlinx.datetime.LocalDate
 
-/** Callbacks der Verwaltung; gebündelt, damit die Composables überschaubare Signaturen behalten. */
+/** Callbacks of the maintenance; bundled so that the composables keep manageable signatures. */
 internal data class ExternalDirectoryActions(
     val onNewCircuit: () -> Unit = {},
     val onNewCongregation: (circuitId: String) -> Unit = {},
@@ -108,7 +108,7 @@ fun ExternalDirectoryScreen(viewModel: ExternalDirectoryViewModel, modifier: Mod
     )
 }
 
-/** Filter über der Liste; die Liste ist der Baum oder, nach letztem Besuch sortiert, flach (CP-193). */
+/** Filter above the list; the list is the tree or, sorted by last visit, flat (CP-193). */
 @Composable
 private fun DirectoryListPane(
     state: ExternalDirectoryUiState,
@@ -120,7 +120,7 @@ private fun DirectoryListPane(
     CollapsingHeaderColumn(
         listState = listState,
         header = { DirectoryFilterBar(state, actions) },
-        // Während der Suche bleibt das Suchfeld sichtbar, auch wenn die Liste gescrollt ist.
+        // During the search the search field stays visible even when the list is scrolled.
         forceVisible = state.speakerQuery.isNotBlank(),
         spacing = 8.dp,
     ) {
@@ -244,7 +244,7 @@ private fun ExternalDirectoryFilteredPreview() = PreviewThemeWrapper {
     val eva = VisitingSpeaker(id = "s2", congregationId = "g2", lastName = "Muster", firstName = "Eva")
     val directory = ExternalDirectory(listOf(north, south), listOf(musterstadt, zell), listOf(tim, eva))
     Column {
-        // Nur die Versammlung gewählt: der Kreis steht auf „Alle“, die Liste zeigt nur Zell.
+        // Only the congregation selected: the circuit is on "all", the list shows only Zell.
         ExternalDirectoryContent(
             state = ExternalDirectoryUiState(
                 directory = directory,
@@ -259,7 +259,7 @@ private fun ExternalDirectoryFilteredPreview() = PreviewThemeWrapper {
     }
 }
 
-/** Speichern und Verwerfen unten auf der Detailseite; nur für Planer mit geöffnetem Eintrag. */
+/** Save and discard at the bottom of the detail page; only for planners with an open entry. */
 private fun directoryBottomBar(
     state: ExternalDirectoryUiState,
     actions: ExternalDirectoryActions,

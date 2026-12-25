@@ -21,7 +21,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.field.DropdownField
 
-/** Auswahl eines bestehenden Landes; zeigt Laden und Ladefehler mit „Erneut versuchen“. */
+/** Selection of an existing country; shows loading and load errors with "retry". */
 @Composable
 internal fun CountryPicker(
     state: CountryChoiceState,

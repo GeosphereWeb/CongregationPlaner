@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
-/** [CongregationMetadataRepository], das feste Versammlungen liefert oder mit [error] ausfällt; merkt sich den Kreis. */
+/** [CongregationMetadataRepository] that returns fixed congregations or fails with [error]; remembers the circuit. */
 internal class FakeCongregationMetadataRepository(
     private val congregations: List<CongregationMetadata> = emptyList(),
     private val error: Throwable? = null,

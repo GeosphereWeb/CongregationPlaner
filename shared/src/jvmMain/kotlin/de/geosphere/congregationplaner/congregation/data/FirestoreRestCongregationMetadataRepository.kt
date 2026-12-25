@@ -61,7 +61,7 @@ internal class FirestoreRestCongregationMetadataRepository(
         val documentPath = "${congregationCollectionPath(circuitIds)}/$id"
         val namePath = "${uniqueCongregationNamesCollectionPath(circuitIds)}/${CongregationName.key(congregation.name)}"
         val fields = congregation.toFirestoreFields().apply { add("createdBy", firestoreString(createdBy)) }
-        // Ein atomarer Schreibzugriff: Versammlung, Namensdokument und erster Admin entstehen zusammen oder gar nicht.
+        // One atomic write: congregation, name document and first admin are created together or not at all.
         val writes = buildList {
             add(client.writeUpdate(documentPath, fields))
             add(client.writeUpdate(namePath, JsonObject().apply { add("congregationId", firestoreString(id)) }))
@@ -95,7 +95,7 @@ internal class FirestoreRestCongregationMetadataRepository(
                 body = firestoreFields(congregation.toFirestoreFields()),
             )
         } else {
-            // Das Namensdokument zieht mit um: der alte Name wird frei, der neue vergeben.
+            // The name document moves along: the old name is freed, the new one is taken.
             val namesPath = uniqueCongregationNamesCollectionPath(circuitIds)
             client.commit(
                 listOf(

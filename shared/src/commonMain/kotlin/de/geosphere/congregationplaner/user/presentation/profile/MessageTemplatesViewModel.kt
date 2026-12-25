@@ -16,9 +16,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Die offene Seite einer Vorlage: [index] ist ihre Stelle in der Liste (`null` für eine neue), [original] der Stand
- * beim Öffnen, [template] die Eingaben. Eine neue Vorlage lässt sich gleich speichern, eine vorhandene erst geändert;
- * [isDirty] (für die Rückfrage beim Schließen) gilt erst nach einer Eingabe.
+ * The open page of a template: [index] is its position in the list (`null` for a new one), [original] the state at
+ * opening, [template] the inputs. A new template can be saved right away, an existing one only once changed; [isDirty]
+ * (for the confirmation on closing) applies only after an input.
  */
 data class TemplateDraft(
     val index: Int?,
@@ -30,13 +30,13 @@ data class TemplateDraft(
     val isDirty: Boolean get() = template != original
     val canSave: Boolean get() = (isNew || isDirty) && isValid
 
-    /** „Als Standard“ speichert nur die Reihenfolge; mit offenen Eingaben gingen sie verloren, also erst speichern. */
+    /** "Set as default" saves only the order; with open inputs they would be lost, so save first. */
     val canMakeDefault: Boolean get() = index != null && index > 0 && !isDirty
 }
 
 /**
- * Die eigenen WhatsApp-Vorlagen: [saved] ist der gespeicherte Stand, die erste ist Standard. Jede Aktion speichert
- * sofort; nur die Seite einer Vorlage ([draft]) sammelt Eingaben bis „Speichern“. Was erlaubt ist, entscheidet der
+ * The user's own WhatsApp templates: [saved] is the stored state, the first is the default. Every action saves
+ * immediately; only a template's page ([draft]) collects inputs until "save". What is allowed is decided by
  * [EditMessageTemplatesUseCase].
  */
 data class MessageTemplatesUiState(
@@ -67,7 +67,7 @@ class MessageTemplatesViewModel(
     private val mutableUiState = MutableStateFlow(MessageTemplatesUiState())
     val uiState = mutableUiState.asStateFlow()
 
-    /** Übernimmt den gespeicherten Stand; eine offene Seite behält ihre Eingaben. */
+    /** Takes over the stored state; an open page keeps its inputs. */
     fun onUserChanged(newUser: AppUser) {
         if (user?.uid == newUser.uid && user?.congregation == newUser.congregation) {
             user = newUser
@@ -115,7 +115,7 @@ class MessageTemplatesViewModel(
         }
     }
 
-    /** Entfernen, Standard oder Verschieben: speichert sofort; Stellen ändern sich, also schließt eine offene Seite. */
+    /** Remove, default or move: saves immediately; positions change, so an open page closes. */
     fun edit(edit: MessageTemplateEdit) {
         val state = mutableUiState.value
         if (state.isSaving || (edit is MessageTemplateEdit.MakeDefault && state.draft?.isDirty == true)) return

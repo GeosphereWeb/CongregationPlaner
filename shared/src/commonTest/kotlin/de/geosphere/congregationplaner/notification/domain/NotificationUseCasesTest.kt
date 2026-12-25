@@ -97,7 +97,7 @@ class NotificationUseCasesTest {
     fun `a changed informed status is sent to planners and helpers`() = runTest {
         assertTrue(notify(helper, slot, slot.copy(confirmed = true)).isSuccess)
         assertTrue(notify(helper, slot.copy(confirmed = true), slot).isSuccess)
-        // Ein neuer Termin, der gleich als informiert gespeichert wird, zählt als Änderung.
+        // A new slot saved as informed right away counts as a change.
         assertTrue(notify(helper, null, slot.copy(confirmed = true)).isSuccess)
 
         assertEquals(

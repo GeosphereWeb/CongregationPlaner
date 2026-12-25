@@ -31,7 +31,7 @@ internal fun contactSubtitle(open: OpenRequest): String {
     return if (congregation.isNullOrBlank()) name else "$name · $congregation"
 }
 
-/** Der Entwurf aus dem Dialog „Anfrage ohne Tag“ als Anfrage; die ID vergibt das Speichern. */
+/** The draft from the dialog "request without day" as request; saving assigns the ID. */
 internal fun requestFromDraft(draft: TalkSlot, note: String, today: LocalDate): SpeakerRequest = SpeakerRequest(
     id = "",
     createdOn = today,
@@ -55,14 +55,14 @@ internal fun requestHighlight(open: OpenRequest, focused: Boolean = false): Card
     return if (open.reminderDue || open.datePassed || followUp) CardHighlight.Warning else CardHighlight.None
 }
 
-/** Rückfrage vor der Absage; mit Tag wird dieser wieder frei. */
+/** Confirmation before declining; with a day it becomes free again. */
 internal fun declineQuestion(open: OpenRequest): String {
     val name = open.speakerDisplayName ?: "dem Redner"
     val day = open.slot?.let { " Der Tag ${it.date.toDisplayText()} wird wieder frei." }.orEmpty()
     return "Die Anfrage bei $name wird mit allen Kontaktversuchen gelöscht.$day"
 }
 
-/** Die Notiz eines Kontaktversuchs, gekürzt auf [SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH] Zeichen. */
+/** The note of a contact attempt, cut to [SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH] characters. */
 internal fun limitAttemptNote(text: String): String = text.take(SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH)
 
 internal fun LocalDate.shortText(): String =

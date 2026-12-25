@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 
-/** Hinweis nach einer Anmeldung mit einem Passwort, das die Richtlinie nicht erfüllt. */
+/** Notice after signing in with a password that does not meet the policy. */
 @Composable
 internal fun WeakPasswordNotice(hints: List<PasswordHint>, onDismiss: () -> Unit) {
     ConfirmBar(

@@ -39,10 +39,10 @@ expect fun createSpeakerRequestRepository(): SpeakerRequestRepository
 
 internal const val TALK_SCHEDULE_SUBCOLLECTION = "talkSchedule"
 
-/** Offene Redneranfragen; nur Planer und Helfer lesen sie (ADR-0039). */
+/** Open speaker requests; only planners and helpers read them (ADR-0039). */
 internal const val TALK_REQUESTS_SUBCOLLECTION = "talkRequests"
 
-/** Einstellungen der Versammlung; die Stichtage des Planungsassistenten stehen in [TALK_PLANNING_SETTINGS_ID]. */
+/** Settings of the congregation; the cut-off dates of the planning assistant are in [TALK_PLANNING_SETTINGS_ID]. */
 internal const val SETTINGS_SUBCOLLECTION = "settings"
 internal const val TALK_PLANNING_SETTINGS_ID = "talkPlanning"
 internal const val SPEAKER_FREE_SINCE_FIELD = "speakerFreeSince"
@@ -52,15 +52,15 @@ internal const val PAUSE_FIELD = "pause"
 internal const val PAUSE_FROM_FIELD = "from"
 internal const val PAUSE_TO_FIELD = "to"
 
-/** Verzeichnis externer Redner (Kreis → Versammlung → Redner), je eigener Versammlung gepflegt. */
+/** Directory of external speakers (circuit → congregation → speaker), maintained per own congregation. */
 internal const val EXTERNAL_CIRCUITS_SUBCOLLECTION = "externalCircuits"
 internal const val EXTERNAL_CONGREGATIONS_SUBCOLLECTION = "externalCongregations"
 internal const val VISITING_SPEAKERS_SUBCOLLECTION = "visitingSpeakers"
 
-/** Wochenereignisse eines Landes; sie gelten für alle Versammlungen des Landes (ADR-0034). */
+/** Week events of a country; they apply to all congregations of the country (ADR-0034). */
 internal const val WEEK_EVENTS_SUBCOLLECTION = "weekEvents"
 
-/** Vortragsliste eines Landes; die Dokument-ID ist die Vortragsnummer (ADR-0034). */
+/** Talk list of a country; the document ID is the talk number (ADR-0034). */
 internal const val TALK_CATALOG_SUBCOLLECTION = "talkCatalog"
 
 internal val CountryRef.weekEventsPath: String get() = "$documentPath/$WEEK_EVENTS_SUBCOLLECTION"
@@ -80,10 +80,10 @@ internal val CongregationRef.externalCongregationsPath: String
 
 internal val CongregationRef.visitingSpeakersPath: String get() = "$documentPath/$VISITING_SPEAKERS_SUBCOLLECTION"
 
-/** Firestore-Feld des Wochenereignisses eines Termins; Mitglieder lesen nur Termine, in denen es gesetzt ist. */
+/** Firestore field of the week event of a slot; members read only slots in which it is set. */
 internal const val WEEK_EVENT_ID_FIELD = "weekEventId"
 
-/** Die Dokument-IDs des Jahres sind ISO-Daten und damit lexikographisch geordnet. */
+/** The document IDs of the year are ISO dates and therefore ordered lexicographically. */
 internal fun yearIdRange(year: Int): ClosedRange<String> =
     LocalDate(year, 1, 1).toString()..LocalDate(year + 1, 1, 1).minus(1, DateTimeUnit.DAY).toString()
 
@@ -201,13 +201,13 @@ fun unavailableTalkPlanningSettingsRepository(platform: String): TalkPlanningSet
             Result.failure(UnsupportedOperationException("Firestore is not configured for $platform."))
     }
 
-/** Ein gespeichertes Datum (`yyyy-MM-dd`); ein fehlendes oder ungültiges gilt als nicht gesetzt. */
+/** A stored date (`yyyy-MM-dd`); a missing or invalid one counts as not set. */
 internal fun parseSettingsDate(value: String?): LocalDate? =
     value?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
 /**
- * Eine gespeicherte Pause aus ihren zwei Textfeldern; `null` heißt: ein Datum ist ungültig oder das Ende liegt vor
- * dem Beginn. Ein fehlendes Feld ist ein offenes Ende.
+ * A stored pause from its two text fields; `null` means: a date is invalid or the end is before the start. A missing
+ * field is an open end.
  */
 internal fun parseTalkPause(from: String?, to: String?): TalkPause? {
     val fromDate = from?.let { parseSettingsDate(it) ?: return null }
@@ -215,14 +215,14 @@ internal fun parseTalkPause(from: String?, to: String?): TalkPause? {
     return TalkPause(fromDate, toDate).takeIf { it.isValid }
 }
 
-/** Die Pausen aus den gespeicherten Einträgen (Nummer als Text, Beginn, Ende); fehlerhafte Einträge fehlen. */
+/** The pauses from the stored entries (number as text, start, end); faulty entries are missing. */
 internal fun talkPausesOf(entries: List<Triple<String, String?, String?>>): Map<Int, TalkPause> =
     entries.mapNotNull { (key, from, to) ->
         val number = key.toIntOrNull()?.takeIf { it in 1..Talk.MAX_NUMBER } ?: return@mapNotNull null
         parseTalkPause(from, to)?.let { number to it }
     }.toMap()
 
-/** Eine gespeicherte Titelvariante; ohne Titel wird sie übersprungen, ungültige Daten gelten als offen. */
+/** A stored title version; without a title it is skipped, invalid dates count as open. */
 internal fun talkVersionOrNull(title: String?, validFrom: String?, validTo: String?): TalkVersion? =
     title?.let { TalkVersion(it, parseSettingsDate(validFrom), parseSettingsDate(validTo)) }
 

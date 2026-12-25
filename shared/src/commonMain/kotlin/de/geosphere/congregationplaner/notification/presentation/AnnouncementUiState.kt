@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.notification.domain.model.AppNotification
 import de.geosphere.congregationplaner.notification.domain.model.NotificationCategory
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 
-/** Die Mitteilung, die gerade verfasst wird. */
+/** The announcement being written. */
 data class AnnouncementDraft(
     val title: String = "",
     val body: String = "",
@@ -15,20 +15,20 @@ data class AnnouncementDraft(
     val hasRecipients: Boolean get() = groups.isNotEmpty() || roles.isNotEmpty()
     val isComplete: Boolean get() = title.isNotBlank() && hasRecipients
 
-    /** Texte auf die erlaubte Länge gekürzt, damit die Eingabe nie mehr annimmt, als gesendet werden darf. */
+    /** Texts cut to the allowed length so that the input never accepts more than may be sent. */
     fun limited(): AnnouncementDraft = copy(
         title = title.take(AppNotification.MAX_TITLE_LENGTH),
         body = body.take(AppNotification.MAX_BODY_LENGTH),
     )
 
-    /** „Alle“ schließt alle übrigen Empfänger aus; wer eine Gruppe wählt, wählt „Alle“ ab. */
+    /** "All" excludes all other recipients; whoever selects a group deselects "all". */
     fun toggled(group: EventAudience): AnnouncementDraft = when {
         group == EventAudience.ALL && group !in groups -> copy(groups = setOf(EventAudience.ALL), roles = emptySet())
         group in groups -> copy(groups = groups - group)
         else -> copy(groups = groups - EventAudience.ALL + group)
     }
 
-    /** Eine Rolle wählt „Alle“ ab, wie eine Gruppe. */
+    /** A role deselects "all", like a group. */
     fun toggled(role: CongregationRole): AnnouncementDraft = when (role) {
         in roles -> copy(roles = roles - role)
         else -> copy(groups = groups - EventAudience.ALL, roles = roles + role)
@@ -43,7 +43,7 @@ data class AnnouncementUiState(
     val draft: AnnouncementDraft = AnnouncementDraft(),
     val isSending: Boolean = false,
     val errorMessage: String? = null,
-    /** Bestätigung nach dem Senden; verschwindet bei der nächsten Eingabe. */
+    /** Confirmation after sending; disappears at the next input. */
     val sentMessage: String? = null,
 ) {
     val canSubmit: Boolean get() = canSend && !isSending && draft.isComplete

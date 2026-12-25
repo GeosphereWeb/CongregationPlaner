@@ -5,18 +5,18 @@ import de.geosphere.congregationplaner.home.domain.model.TalkYearSummary
 import de.geosphere.congregationplaner.presentation.navigation.CongregationSection
 import kotlinx.datetime.LocalDate
 
-/** Wohin ein Tipp auf ein Ereignis der Startseite führt. */
+/** Where a tap on an event of the home page leads. */
 internal sealed interface HomeEventTarget {
-    /** Die Planung am Wochenende, beim Termin am [date]. */
+    /** The weekend planning, at the slot on [date]. */
     data class ScheduleDate(val date: LocalDate) : HomeEventTarget
 
-    /** Ein Bereich der Versammlung, z. B. die Pflege der besonderen Ereignisse. */
+    /** An area of the congregation, e.g. the maintenance of special events. */
     data class Section(val section: CongregationSection) : HomeEventTarget
 }
 
 /**
- * Wohin ein Tipp auf ein Ereignis führt: ein Termin zu seinem Tag in der Planung am Wochenende, ein Ereignis des Admins
- * in dessen Pflege; `null`, wenn der Nutzer den Bereich nicht sieht.
+ * Where a tap on an event leads: a slot to its day in the weekend planning, an admin event to its maintenance;
+ * `null` if the user does not see the area.
  */
 internal fun homeEventTarget(event: HomeEvent, sections: List<CongregationSection>): HomeEventTarget? = when {
     !event.fromSchedule -> CongregationSection.SPECIAL_EVENTS.takeIf { it in sections }?.let(HomeEventTarget::Section)
@@ -25,8 +25,8 @@ internal fun homeEventTarget(event: HomeEvent, sections: List<CongregationSectio
 }
 
 /**
- * Wohin ein Tipp auf die Jahreskarte springt: zur ersten Lücke, sonst an den Anfang eines anderen Jahres; im
- * aktuellen Jahr ohne Lücke `null` (dann zeigt die Planung wie gewohnt den nächsten Termin).
+ * Where a tap on the year card jumps to: the first gap, otherwise the beginning of another year; in the current year
+ * without a gap `null` (then the planning shows the next slot as usual).
  */
 internal fun TalkYearSummary.scheduleTarget(today: LocalDate): LocalDate? =
     openDates.firstOrNull() ?: LocalDate(year, 1, 1).takeIf { year != today.year }

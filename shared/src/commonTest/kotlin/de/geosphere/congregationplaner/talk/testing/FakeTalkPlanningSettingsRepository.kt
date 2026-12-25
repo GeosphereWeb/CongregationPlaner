@@ -12,7 +12,7 @@ internal class FakeTalkPlanningSettingsRepository(settings: TalkPlanningSettings
     val settings = MutableStateFlow(settings)
     var saveResult: Result<Unit> = Result.success(Unit)
 
-    /** Hält jedes Speichern an, bis es abgeschlossen ist; simuliert einen langsamen Schreibvorgang. */
+    /** Holds every save until it is completed; simulates a slow write. */
     var saveGate: CompletableDeferred<Unit>? = null
     val saved = mutableListOf<TalkPlanningSettings>()
     var requestedCongregation: CongregationRef? = null

@@ -13,7 +13,7 @@ internal data class FakeAuthUser(
     override val emailVerified: Boolean = true,
 ) : FirebaseUser
 
-/** Hält die Sitzung im Speicher; `null`-Ergebnisse stehen wie bei Firebase für einen Fehlschlag. */
+/** Keeps the session in memory; `null` results stand for a failure as in Firebase. */
 internal class FakeAuthRepository(var user: FirebaseUser? = null) : FirebaseAuthRepository {
     var signInResult: FirebaseUser? = FakeAuthUser()
     var registerResult: FirebaseUser? = FakeAuthUser(emailVerified = false)

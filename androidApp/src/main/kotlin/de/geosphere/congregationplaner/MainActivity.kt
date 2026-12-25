@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        // Firebase konfiguriert CongregationPlanerApplication; die Google-Anmeldung braucht zusätzlich die Activity.
+        // CongregationPlanerApplication configures Firebase; Google sign-in additionally needs the activity.
         FirebaseAndroidContextHolder.activity = this
         InviteLinkInbox.deliver(intent?.dataString)
         requestNotificationPermission()
@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
         InviteLinkInbox.deliver(intent.dataString)
     }
 
-    // Ab Android 13 braucht das Anzeigen von Benachrichtigungen die Zustimmung; Android fragt höchstens zweimal.
+    // From Android 13 on, showing notifications needs consent; Android asks at most twice.
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

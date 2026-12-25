@@ -20,7 +20,7 @@ internal fun VisitingSpeaker.displayName(): String =
 internal fun ExternalDirectory.circuitName(circuitId: String): String =
     circuits.firstOrNull { it.id == circuitId }?.name.orEmpty()
 
-/** Name der Versammlung mit ihrem Kreis, weil Namen in mehreren Kreisen vorkommen können. */
+/** Name of the congregation with its circuit, because names can occur in several circuits. */
 internal fun ExternalDirectory.congregationLabel(congregation: ExternalCongregation): String =
     "${congregation.name} (${circuitName(congregation.circuitId)})"
 

@@ -439,7 +439,7 @@ class FirestoreTalkRepositoriesTest {
         every { getString("requestId") } returns null
     }
 
-    // Ein Termin ohne Ereignis; fehlende Felder bekommen ihre Vorgaben.
+    // A slot without an event; missing fields get their defaults.
     private fun plainDocument(id: String): DocumentSnapshot = mockk {
         every { this@mockk.id } returns id
         every { getString("time") } returns "10:00"

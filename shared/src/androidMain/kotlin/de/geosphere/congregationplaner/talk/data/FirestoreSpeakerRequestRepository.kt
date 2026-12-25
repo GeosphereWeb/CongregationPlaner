@@ -43,7 +43,7 @@ internal class FirestoreSpeakerRequestRepository(private val firestore: Firebase
         }
 }
 
-// Ein ungültiges Dokument wird übersprungen, damit es nicht die ganze Übersicht blockiert.
+// An invalid document is skipped so that it does not block the whole overview.
 private fun toRequestOrNull(document: DocumentSnapshot): SpeakerRequest? = runCatching {
     SpeakerRequest(
         id = document.id,

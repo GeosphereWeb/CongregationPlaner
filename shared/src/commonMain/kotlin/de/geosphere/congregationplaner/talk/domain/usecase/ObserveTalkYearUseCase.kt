@@ -7,7 +7,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
-/** Beobachtet die Termine des Jahres in der Versammlung des Nutzers; ohne Versammlung gibt es keine. */
+/** Observes the slots of the year in the user's congregation; without a congregation there are none. */
 @Inject
 class ObserveTalkYearUseCase(private val repository: TalkScheduleRepository) {
     operator fun invoke(user: AppUser, year: Int): Flow<List<TalkSlot>> =

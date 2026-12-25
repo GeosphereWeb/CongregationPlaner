@@ -5,9 +5,9 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import dev.zacsweers.metro.Inject
 import kotlinx.datetime.LocalDate
 
-/** Eine Änderung an den Titelvarianten eines Vortrags; [index] ist die Stelle in der Liste. */
+/** A change to the title versions of a talk; [index] is the position in the list. */
 sealed interface TalkVersionEdit {
-    /** Neue Variante ab [date], vorbelegt mit dem Titel der letzten Variante. */
+    /** New version from [date], prefilled with the title of the last version. */
     data class Add(val date: LocalDate) : TalkVersionEdit
 
     data class Change(val index: Int, val version: TalkVersion) : TalkVersionEdit
@@ -15,7 +15,7 @@ sealed interface TalkVersionEdit {
     data class Remove(val index: Int) : TalkVersionEdit
 }
 
-/** Wendet eine [TalkVersionEdit] an; es bleiben 1 bis [Talk.MAX_VERSIONS] Varianten. */
+/** Applies a [TalkVersionEdit]; 1 to [Talk.MAX_VERSIONS] versions remain. */
 @Inject
 class EditTalkVersionsUseCase {
     operator fun invoke(versions: List<TalkVersion>, edit: TalkVersionEdit): List<TalkVersion> = when (edit) {

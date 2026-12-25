@@ -1,6 +1,6 @@
 package de.geosphere.congregationplaner.auth.presentation
 
-/** Callbacks der Anmeldung; gebündelt, damit die Composables überschaubare Signaturen behalten. */
+/** Callbacks of the sign-in; bundled so that the composables keep manageable signatures. */
 data class LoginActions(
     val onFormChange: (LoginForm) -> Unit = {},
     val onToggleMode: () -> Unit = {},

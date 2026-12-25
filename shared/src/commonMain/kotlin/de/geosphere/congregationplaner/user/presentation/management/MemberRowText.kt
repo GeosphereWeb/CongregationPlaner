@@ -6,17 +6,17 @@ import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
 import de.geosphere.congregationplaner.user.domain.model.ServiceGroupMembers
 import de.geosphere.congregationplaner.user.domain.model.listName
 
-/** Wartet ein Nutzer mit Konto noch auf die Freigabe? Personen ohne Konto werden nie freigegeben. */
+/** Is a user with account still waiting for approval? Persons without account are never approved. */
 internal val AppUser.isPending: Boolean get() = hasAccount && !approved
 
-/** Titel einer Zeile der Mitgliederliste; das eigene Mitglied ist mit „(du)“ markiert. */
+/** Title of a row of the member list; the own member is marked with "(du)". */
 internal fun memberTitle(member: AppUser, isCurrentUser: Boolean): String =
     if (isCurrentUser) "${member.listName} (du)" else member.listName
 
 /**
- * Zweite Zeile: Bruder oder Schwester (ungetauft: männlich oder weiblich), die Dienstgruppe [group] mit der Aufgabe
- * („Gruppe Nord (Helfer)“), dazu der Zugang („Ohne Konto“, „Wartet
- * auf Freigabe“ oder die Rollen), z. B. „Bruder · Vortragsplaner“. Ohne jede Angabe „Mitglied“.
+ * Second line: brother or sister (unbaptized: male or female), the service group [group] with the duty ("Gruppe Nord
+ * (Helfer)"), plus the access ("Ohne Konto", "Wartet auf Freigabe" or the roles), e.g. "Bruder · Vortragsplaner".
+ * Without any information "Mitglied".
  */
 internal fun memberSubtitle(member: AppUser, group: ServiceGroup? = null): String {
     val access = when {
@@ -31,7 +31,7 @@ internal fun memberSubtitle(member: AppUser, group: ServiceGroup? = null): Strin
 private fun ServiceGroup.labelFor(member: AppUser): String =
     name + member.profile.serviceGroupRole?.let { " (${it.label})" }.orEmpty()
 
-/** „Gruppe Nord · 5“: the name and the number of members. */
+/** "Gruppe Nord · 5": the name and the number of members. */
 internal fun serviceGroupTitle(group: ServiceGroupMembers): String = "${group.group.name} · ${group.members.size}"
 
 /** The choice in the member editor; a group that no longer exists counts as none. */
@@ -49,11 +49,11 @@ private fun MemberProfile.groupLabel(): String? = when {
 internal fun familyRole(member: AppUser, isHead: Boolean): String? =
     if (isHead) "Ansprechpartner" else member.profile.relationToHead?.label
 
-/** „Anmeldung: name@beispiel.de“; `null` für Personen ohne Konto oder ohne bekannte Adresse. */
+/** "Anmeldung: name@beispiel.de"; `null` for persons without account or without a known address. */
 internal fun memberLoginEmail(member: AppUser): String? =
     member.email?.takeIf { member.hasAccount && it.isNotBlank() }?.let { "Anmeldung: $it" }
 
-/** Marke am Ende der Zeile: „offen“ bei wartender Freigabe, sonst „Demo“ im Demomodus. */
+/** Badge at the end of the row: "offen" while approval is pending, otherwise "Demo" in demo mode. */
 internal fun memberBadge(member: AppUser): String? = when {
     member.isPending -> "offen"
     member.isDemo -> "Demo"

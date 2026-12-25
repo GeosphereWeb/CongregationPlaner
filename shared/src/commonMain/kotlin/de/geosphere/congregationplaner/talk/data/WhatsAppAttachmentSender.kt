@@ -2,19 +2,19 @@ package de.geosphere.congregationplaner.talk.data
 
 import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
 
-/** Was nach dem Übergeben einer Nachricht mit Kalenderdatei noch zu tun ist. */
+/** What remains to be done after handing over a message with a calendar file. */
 enum class SendOutcome {
-    /** Text und Datei sind bei WhatsApp (oder im Teilen-Dialog). */
+    /** Text and file are with WhatsApp (or in the share sheet). */
     SENT,
 
-    /** Die Datei ging nicht mit; der `wa.me`-Link öffnet WhatsApp nur mit dem Text. */
+    /** The file did not go along; the `wa.me` link opens WhatsApp with the text only. */
     OPEN_LINK,
 
-    /** Die Datei liegt in der Zwischenablage; der Link öffnet den Chat, der Nutzer fügt sie mit Strg+V ein. */
+    /** The file is on the clipboard; the link opens the chat, the user pastes it with Ctrl+V. */
     OPEN_LINK_WITH_PASTE_HINT,
 }
 
-/** Übergibt eine Nachricht samt Kalenderdatei an WhatsApp, so weit die Plattform das erlaubt (ADR-0052). */
+/** Hands a message including a calendar file to WhatsApp as far as the platform allows (ADR-0052). */
 interface WhatsAppAttachmentSender {
     fun send(message: WhatsAppMessage): SendOutcome
 }

@@ -34,7 +34,7 @@ fun SwitchRow(label: String, checked: Boolean, enabled: Boolean = true, onChecke
     }
 }
 
-/** „Ändern“/„Wählen“ und, falls etwas gewählt ist, „Entfernen“ rechts in einer [FieldCard]. */
+/** "Change"/"choose" and, if something is selected, "remove" on the right in a [FieldCard]. */
 @Composable
 fun FieldActions(changeLabel: String, enabled: Boolean, onChange: () -> Unit, onRemove: (() -> Unit)?) {
     Column(horizontalAlignment = Alignment.End) {
@@ -43,15 +43,15 @@ fun FieldActions(changeLabel: String, enabled: Boolean, onChange: () -> Unit, on
     }
 }
 
-/** Löschen eines gespeicherten Eintrags im Inhalt der Detailseite: rot, volle Breite (Speichern steht unten fest). */
+/** Delete of a saved entry in the content of the detail page: red, full width (save is fixed at the bottom). */
 @Composable
 fun DeleteEntryButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
     DangerButton(text, onClick, Modifier.fillMaxWidth(), enabled, BUTTON_HEIGHT)
 }
 
 /**
- * Feste Knopfleiste unten in einer Detailseite: [discardText] und Speichern nebeneinander in halber Breite, damit beide
- * im Daumenbereich liegen. Löschen gehört nicht hierher, sondern bleibt im Inhalt.
+ * Fixed button bar at the bottom of a detail page: [discardText] and save side by side in half width so that both are
+ * within thumb reach. Delete does not belong here but stays in the content.
  */
 @Composable
 @Suppress("LongParameterList")

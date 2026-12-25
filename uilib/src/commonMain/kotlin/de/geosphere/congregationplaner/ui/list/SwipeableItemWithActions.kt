@@ -47,14 +47,13 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * Ein Eintrag, den man zur Seite wischen kann, um Aktionen dahinter aufzudecken: nach links für [endActions], nach
- * rechts für [startActions]. Der Eintrag rastet ein, sobald die halbe Aktionsbreite aufgedeckt ist (siehe
- * [settleAnchor]).
+ * An entry that can be swiped aside to reveal actions behind it: left for [endActions], right for [startActions]. The
+ * entry snaps as soon as half the action width is revealed (see [settleAnchor]).
  *
- * Wer mehrere Einträge zeigt, hält selbst fest, welcher offen ist: [isRevealed] `false` schließt den Eintrag,
- * [onRevealedChange] meldet, wenn er sich öffnet oder schließt. So bleibt immer nur einer offen. Ein Eintrag ohne
- * Aktionen auf einer Seite lässt sich dorthin nicht wischen. Der [content] sollte einen deckenden Hintergrund haben,
- * damit die Aktionen dahinter nicht durchscheinen.
+ * Whoever shows several entries keeps track of which one is open: [isRevealed] `false` closes the entry,
+ * [onRevealedChange] reports when it opens or closes. So only one is ever open. An entry without actions on a side
+ * cannot be swiped there. The [content] should have an opaque background so that the actions behind do not shine
+ * through.
  */
 @Composable
 fun SwipeableItemWithActions(
@@ -77,15 +76,15 @@ fun SwipeableItemWithActions(
         animate(offset, anchorOffset(target, startWidth, endWidth)) { value, _ -> offset = value }
     }
 
-    // Der Aufrufer hat einen anderen Eintrag geöffnet oder will alles schließen.
+    // The caller has opened another entry or wants to close everything.
     LaunchedEffect(isRevealed) { if (!isRevealed && anchor != SwipeAnchor.Closed) animateTo(SwipeAnchor.Closed) }
-    // Ändert sich die Breite der Aktionen (z. B. kommt eine hinzu), bleibt der Eintrag am richtigen Rand.
+    // If the width of the actions changes (e.g. one is added), the entry stays at the right edge.
     LaunchedEffect(startWidth, endWidth) { if (anchor != SwipeAnchor.Closed) animateTo(anchor) }
 
     val dragState = rememberDraggableState { delta -> offset = clampOffset(offset + delta, startWidth, endWidth) }
 
     Box(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        // Solange der Eintrag geschlossen ist, sind die Aktionen unsichtbar, werden aber gemessen.
+        // While the entry is closed the actions are invisible but measured.
         val actionsAlpha = if (offset == 0f) 0f else 1f
         startActions?.let { actions ->
             Row(
@@ -123,8 +122,8 @@ fun SwipeableItemWithActions(
 }
 
 /**
- * Runder Icon-Button für eine Aktion hinter einem wischbaren Eintrag; 48 dp groß, damit er gut zu treffen ist.
- * [onLongClick] bietet bei Bedarf eine zweite Aktion (z. B. eine Auswahl) mit [longClickLabel] für TalkBack.
+ * Round icon button for an action behind a swipeable entry; 48 dp so that it is easy to hit. [onLongClick] offers a
+ * second action if needed (e.g. a selection) with [longClickLabel] for TalkBack.
  */
 @Composable
 @Suppress("LongParameterList")

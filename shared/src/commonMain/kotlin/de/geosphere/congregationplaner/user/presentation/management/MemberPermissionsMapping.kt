@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.permission.AdminRoleLock
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
 
-/** Die Rechte von [user] an jedem der [members], je Mitglieds-ID; ohne Nutzer keine. */
+/** The rights of [user] on each of [members], per member ID; none without a user. */
 internal fun memberPermissions(
     policy: UserPermissionPolicy,
     user: AppUser?,

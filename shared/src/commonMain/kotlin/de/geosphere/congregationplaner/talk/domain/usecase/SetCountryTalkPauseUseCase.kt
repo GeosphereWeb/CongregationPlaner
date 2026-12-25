@@ -10,8 +10,8 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
 /**
- * Setzt oder entfernt (`null`) die Pause eines Vortrags für das ganze Land; nur globale Administratoren dürfen das.
- * Nummer 1 bis [Talk.MAX_NUMBER], das Ende darf nicht vor dem Beginn liegen; die Titelvarianten bleiben unberührt.
+ * Sets or removes (`null`) the pause of a talk for the whole country; only global administrators may do this.
+ * Number 1 to [Talk.MAX_NUMBER], the end must not be before the start; the title versions stay untouched.
  */
 @Inject
 class SetCountryTalkPauseUseCase(

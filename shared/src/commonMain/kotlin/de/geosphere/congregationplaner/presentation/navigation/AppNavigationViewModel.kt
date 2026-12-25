@@ -10,13 +10,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 
 /**
- * Der Navigationszustand der angemeldeten App. [backStack] beginnt immer mit [AppRoute.Home]; der oberste Eintrag ist
- * der sichtbare. Die übrigen Eigenschaften lesen ihn aus.
+ * The navigation state of the signed-in app. [backStack] always starts with [AppRoute.Home]; the top entry is the
+ * visible one. The other properties read from it.
  */
 data class AppNavigationUiState(
     val visible: VisibleNavigation = VisibleNavigation(),
     val backStack: List<AppRoute> = listOf(AppRoute.Home),
-    /** Redner und Vortrag, mit denen „Anfragen“ den Dialog „Anfrage ohne Tag“ öffnet (aus der Vortragshistorie). */
+    /** Speaker and talk with which "Anfragen" opens the dialog "request without day" (from the talk history). */
     val requestTarget: RequestTarget? = null,
 ) {
     private val top: AppRoute get() = backStack.last()
@@ -24,31 +24,31 @@ data class AppNavigationUiState(
 
     val destination: TopLevelDestination get() = top.destination
 
-    /** `null`, solange die Übersicht von „Versammlung“ offen ist. */
+    /** `null` while the overview of "Versammlung" is open. */
     val congregationSection: CongregationSection? get() = congregationTop?.section
 
-    /** `null`, solange die Übersicht von „Globale Verwaltung“ offen ist. */
+    /** `null` while the overview of "Globale Verwaltung" is open. */
     val globalSection: GlobalSection? get() = (top as? AppRoute.Global)?.section
 
-    /** Der Vortrag, der in der Vortragshistorie vorausgewählt ist (Sprung aus der Planung). */
+    /** The talk preselected in the talk history (jump from the planning). */
     val historyTalkNumber: Int? get() = congregationTop?.historyTalkNumber
 
-    /** Der externe Redner, der in der Rednerliste geöffnet wird (Sprung aus der Planung). */
+    /** The external speaker opened in the speaker list (jump from the planning). */
     val directorySpeakerId: String? get() = congregationTop?.directorySpeakerId
 
-    /** Der Tag, zu dem die Planung am Wochenende springt (Sprung von der Startseite). */
+    /** The day the weekend planning jumps to (jump from the home page). */
     val scheduleDate: LocalDate? get() = congregationTop?.scheduleDate
 
-    /** Die Anfrage, die in „Anfragen“ hervorgehoben wird (Sprung aus der Planung). */
+    /** The request highlighted in "Anfragen" (jump from the planning). */
     val focusRequestId: String? get() = congregationTop?.focusRequestId
 
-    /** Auf Home liegt nichts mehr darunter; dort greift das System-Zurück. */
+    /** Nothing lies below Home any more; system back applies there. */
     val canGoBack: Boolean get() = backStack.size > 1
 }
 
 /**
- * Hält den Backstack. Normales Öffnen setzt ihn zurück (Home, Übersicht, Bereich); Sprünge zwischen Bereichen legen
- * auf, damit Zurück dorthin führt, wo man herkam. Jeder Bereich steht höchstens einmal im Stapel.
+ * Holds the back stack. Normal opening resets it (Home, overview, area); jumps between areas push, so that back leads
+ * to where one came from. Every area is at most once in the stack.
  */
 @Inject
 // One small open function per jump target keeps App.kt wiring and tests simple; splitting would only scatter them.
@@ -59,7 +59,7 @@ class AppNavigationViewModel(
     private val mutableState = MutableStateFlow(AppNavigationUiState())
     val uiState = mutableState.asStateFlow()
 
-    /** Berechnet die sichtbaren Bereiche neu; der Stapel endet vor dem ersten Eintrag, der nicht mehr sichtbar ist. */
+    /** Recomputes the visible areas; the stack ends before the first entry that is no longer visible. */
     fun onUserChanged(user: AppUser?) {
         if (user == null) {
             mutableState.value = AppNavigationUiState()
@@ -71,7 +71,7 @@ class AppNavigationViewModel(
         }
     }
 
-    /** Öffnet einen Hauptbereich mit seiner Übersicht; nicht sichtbare Bereiche werden ignoriert. */
+    /** Opens a main area with its overview; invisible areas are ignored. */
     fun select(destination: TopLevelDestination) {
         val overview = when (destination) {
             TopLevelDestination.HOME -> null
@@ -88,7 +88,7 @@ class AppNavigationViewModel(
         }
     }
 
-    /** Ein Schritt zurück. Liefert `false`, wenn die App schon auf Home steht und das System-Zurück greifen soll. */
+    /** One step back. Returns `false` if the app is already on Home and system back should apply. */
     fun back(): Boolean {
         val state = mutableState.value
         if (!state.canGoBack) return false
@@ -104,42 +104,42 @@ class AppNavigationViewModel(
         mutableState.update { it.opened(AppRoute.Global(section), AppRoute.Global()) }
     }
 
-    /** Öffnet die Vortragshistorie mit dem Vortrag [number] vorausgewählt (aus der Planung am Wochenende). */
+    /** Opens the talk history with the talk [number] preselected (from the weekend planning). */
     fun openTalkHistory(number: Int) {
         val route = AppRoute.Congregation(CongregationSection.TALK_HISTORY, historyTalkNumber = number)
         mutableState.update { it.jumpedTo(route) }
     }
 
-    /** Öffnet die Rednerliste mit dem externen Redner [speakerId] (aus der Planung am Wochenende). */
+    /** Opens the speaker list with the external speaker [speakerId] (from the weekend planning). */
     fun openExternalSpeaker(speakerId: String) {
         val route = AppRoute.Congregation(CongregationSection.EXTERNAL_SPEAKERS, directorySpeakerId = speakerId)
         mutableState.update { it.jumpedTo(route) }
     }
 
-    /** Öffnet die Planung am Wochenende beim Termin am [date] (aus „Besondere Ereignisse“ der Startseite). */
+    /** Opens the weekend planning at the slot on [date] (from "Besondere Ereignisse" of the home page). */
     fun openScheduleDate(date: LocalDate) {
         val route = AppRoute.Congregation(CongregationSection.WEEKEND_TALKS, scheduleDate = date)
         mutableState.update { it.jumpedTo(route) }
     }
 
-    /** Öffnet „Anfragen“ bei der Anfrage [requestId] (aus einem angefragten Termin der Planung). */
+    /** Opens "Anfragen" at the request [requestId] (from a requested slot of the planning). */
     fun openRequest(requestId: String) {
         val route = AppRoute.Congregation(CongregationSection.TALK_REQUESTS, focusRequestId = requestId)
         mutableState.update { it.jumpedTo(route) }
     }
 
-    /** Öffnet „Anfragen“ mit einer neuen Anfrage für [target] (aus „Mögliche Redner“ der Vortragshistorie). */
+    /** Opens "Anfragen" with a new request for [target] (from "possible speakers" of the talk history). */
     fun openRequestDraft(target: RequestTarget) {
         mutableState.update { it.jumpedTo(AppRoute.Congregation(CongregationSection.TALK_REQUESTS), target) }
     }
 
-    /** Das Ziel ist eingelöst; ein Neuaufbau der Anfragen (z. B. Dunkelmodus) öffnet den Dialog nicht noch einmal. */
+    /** The target is redeemed; rebuilding the requests (e.g. dark mode) does not open the dialog again. */
     fun consumeRequestTarget() {
         mutableState.update { it.copy(requestTarget = null) }
     }
 }
 
-/** Normales Öffnen: Home, Übersicht und – falls gewählt – der Bereich; nicht sichtbare Ziele ändern nichts. */
+/** Normal opening: Home, overview and – if selected – the area; invisible targets change nothing. */
 private fun AppNavigationUiState.opened(route: AppRoute, overview: AppRoute): AppNavigationUiState =
     if (!route.isVisibleIn(visible)) {
         this
@@ -148,8 +148,8 @@ private fun AppNavigationUiState.opened(route: AppRoute, overview: AppRoute): Ap
     }
 
 /**
- * Sprung: legt [route] auf. Steht der Bereich schon im Stapel, wird ab dort abgeschnitten; liegt kein Eintrag von
- * „Versammlung“ darunter (Sprung von der Startseite), führt Zurück über deren Übersicht.
+ * Jump: pushes [route]. If the area is already in the stack, it is cut from there on; if no entry of "Versammlung"
+ * lies below (jump from the home page), back leads through its overview.
  */
 private fun AppNavigationUiState.jumpedTo(
     route: AppRoute.Congregation,
@@ -163,7 +163,7 @@ private fun AppNavigationUiState.jumpedTo(
     return copy(backStack = base + route, requestTarget = target)
 }
 
-/** Ob [this] für die Sichtbarkeit [visible] gezeigt werden darf; Home und Einstellungen gibt es immer. */
+/** Whether [this] may be shown for the visibility [visible]; Home and settings always exist. */
 private fun AppRoute.isVisibleIn(visible: VisibleNavigation): Boolean = when (this) {
     AppRoute.Home, AppRoute.Settings -> true
     is AppRoute.Congregation ->

@@ -10,7 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** Vorschau-Hintergrund für das Nachtblau-Design (nur dunkel). */
+/** Preview background for the night blue design (dark only). */
 @Composable
 fun NightPreviewWrapper(content: @Composable () -> Unit) {
     Box(modifier = Modifier.background(NightColors.Background).padding(16.dp)) {
@@ -19,7 +19,7 @@ fun NightPreviewWrapper(content: @Composable () -> Unit) {
     }
 }
 
-/** Wie [NightPreviewWrapper], aber in Handygröße für ganze Bildschirme. */
+/** Like [NightPreviewWrapper] but phone-sized for whole screens. */
 @Composable
 fun NightPhonePreview(content: @Composable () -> Unit) {
     Box(modifier = Modifier.size(width = 390.dp, height = 844.dp).background(NightColors.Background)) {

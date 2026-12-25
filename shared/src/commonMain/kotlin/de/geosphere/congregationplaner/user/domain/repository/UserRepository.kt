@@ -6,27 +6,30 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import kotlinx.coroutines.flow.Flow
 
-/** Zugriff auf die Mitglieder einer Versammlung (`…/congregation/{id}/members/{uid}`). */
+/** Access to the members of a congregation (`…/congregation/{id}/members/{uid}`). */
 interface UserRepository {
     /**
-     * Liest das Mitglied vom Server oder legt es in [congregation] an, falls es noch nicht existiert.
-     * Neue Mitglieder werden immer mit `approved = false` angelegt.
+     * Reads the member from the server or creates it in [congregation] if it does not exist yet. New members are always
+     * created with `approved = false`.
      */
     suspend fun getOrCreateUser(authUser: FirebaseUser, congregation: CongregationRef): Result<AppUser>
 
-    /** Beobachtet das Mitgliedsdokument; emittiert `null`, solange es nicht existiert. */
+    /** Observes the member document; emits `null` while it does not exist. */
     fun observeUser(congregation: CongregationRef, uid: String): Flow<AppUser?>
 
-    /** Prüft, ob für [uid] ein Dokument in `admins/{uid}` existiert. */
+    /** Checks whether a document exists for [uid] in `admins/{uid}`. */
     suspend fun isGlobalAdmin(uid: String): Result<Boolean>
 
     /**
-     * Beobachtet die Kontaktdaten eines globalen Admins in seinem Dokument `admins/{uid}`; ein leeres Profil, solange
-     * er noch keine gepflegt hat. Globale Admins haben kein Mitgliedsdokument (ADR-0013).
+     * Observes the contact data of a global admin in their document `admins/{uid}`; an empty profile while they have
+     * not
+     * maintained any. Global admins have no member document (ADR-0013).
      */
     fun observeGlobalAdminProfile(uid: String): Flow<MemberProfile>
 
-    /** Speichert Nachnamen, Vornamen, Handy, Festnetz und E-Mail-Adressen von [profile] im Dokument `admins/{uid}`. */
+    /**
+     * Saves last name, first name, mobile, landline and e-mail addresses of [profile] in the document `admins/{uid}`.
+     */
     suspend fun updateGlobalAdminProfile(uid: String, profile: MemberProfile): Result<Unit>
 
     fun observeMembers(congregation: CongregationRef): Flow<List<AppUser>>
@@ -34,18 +37,19 @@ interface UserRepository {
     /** The members of the service group [groupId]; its leader and assistants may read them too (ADR-0055). */
     fun observeServiceGroupMembers(congregation: CongregationRef, groupId: String): Flow<List<AppUser>>
 
-    /** Legt eine Person ohne eigenes Konto mit einer von Firestore vergebenen ID an. */
+    /** Creates a person without their own account with an ID assigned by Firestore. */
     suspend fun createMemberWithoutAccount(congregation: CongregationRef, profile: MemberProfile): Result<AppUser>
 
-    /** Speichert Freigabe und Rollen; alle anderen Felder bleiben unverändert. */
+    /** Saves approval and roles; all other fields stay unchanged. */
     suspend fun updateMember(congregation: CongregationRef, member: AppUser): Result<AppUser>
 
-    /** Speichert nur die persönlichen Angaben ([AppUser.profile]); alle anderen Felder bleiben unverändert. */
+    /** Saves only the personal data ([AppUser.profile]); all other fields stay unchanged. */
     suspend fun updateMemberProfile(congregation: CongregationRef, member: AppUser): Result<AppUser>
 
     /**
-     * Speichert nur Nachnamen, Vornamen, Handy und Festnetz von [member] ([AppUser.profile]); das darf jedes Mitglied
-     * im eigenen Dokument. Alle anderen Felder bleiben unverändert.
+     * Saves only last name, first name, mobile and landline of [member] ([AppUser.profile]); every member may do this
+     * in
+     * their own document. All other fields stay unchanged.
      */
     suspend fun updateOwnProfile(congregation: CongregationRef, member: AppUser): Result<AppUser>
 

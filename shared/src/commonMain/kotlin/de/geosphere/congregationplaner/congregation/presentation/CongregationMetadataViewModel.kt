@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Aus der [CongregationPermissionPolicy] abgeleitete UI-Berechtigungen; standardmäßig ist alles verboten. */
+/** UI permissions derived from [CongregationPermissionPolicy]; by default everything is forbidden. */
 data class CongregationPermissions(
     val canCreate: Boolean = false,
     val canManage: Boolean = false,
@@ -61,8 +61,8 @@ class CongregationMetadataViewModel(
     private var observing = false
 
     /**
-     * Mit [ownOnly] zeigt die Liste nur die eigene Versammlung des Nutzers aus deren Kreis (Bereich „Versammlung“);
-     * sonst alle Versammlungen des Kreises [circuitIds] (Globale Verwaltung).
+     * With [ownOnly] the list shows only the user's own congregation from its circuit (area "congregation"); otherwise
+     * all congregations of the circuit [circuitIds] (global administration).
      */
     fun onCurrentUserChanged(user: AppUser?, ownOnly: Boolean = false, circuitIds: List<String>? = null) {
         currentUser = user
@@ -133,8 +133,7 @@ class CongregationMetadataViewModel(
     }
 
     /**
-     * Verwirft Änderungen, lässt aber die ausgewählte Versammlung geöffnet; eine neue, ungespeicherte wird
-     * geschlossen.
+     * Discards changes but keeps the selected congregation open; a new, unsaved one is closed.
      */
     fun discardChanges() {
         updateState { state ->
@@ -224,7 +223,7 @@ class CongregationMetadataViewModel(
         }
     }
 
-    // Berechtigungen werden bei jeder Zustandsänderung neu abgeleitet, damit sie zu Nutzer und Auswahl passen.
+    // Permissions are derived again on every state change so that they match user and selection.
     private fun updateState(transform: (CongregationMetadataUiState) -> CongregationMetadataUiState) {
         mutableUiState.update { state ->
             val newState = transform(state)
@@ -237,7 +236,7 @@ class CongregationMetadataViewModel(
     }
 }
 
-/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+/** Follows changes from outside as long as nothing is changed in the editor and nothing is being saved (CP-218). */
 internal fun CongregationMetadataUiState.following(
     congregations: List<CongregationMetadata>,
 ): CongregationMetadataUiState {

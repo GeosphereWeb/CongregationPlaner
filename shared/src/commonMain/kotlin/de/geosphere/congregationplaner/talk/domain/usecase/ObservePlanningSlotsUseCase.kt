@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEmpty
 
 /**
- * Die Termine, aus denen die Auswahl von Rednern und Vorträgen ihre Vorschläge bildet: nur ab dem Stichtag
- * ([TalkPlanningSettings.slotsNeededFrom], ADR-0057). Ändert sich der Stichtag, wird neu geladen.
+ * The slots from which the selection of speakers and talks builds its suggestions: only from the cut-off date on
+ * ([TalkPlanningSettings.slotsNeededFrom], ADR-0057). If the cut-off date changes, they are reloaded.
  */
 @Inject
 class ObservePlanningSlotsUseCase(

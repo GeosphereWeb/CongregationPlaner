@@ -36,19 +36,19 @@ import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightTextStyle
 
-/** Zustand einer Ebene in der Versammlungsauswahl. */
+/** State of a level in the congregation selection. */
 enum class OrgLevelStatus {
-    /** Auswahl getroffen: Häkchen. */
+    /** Selection made: check mark. */
     Done,
 
-    /** Als Nächstes zu wählen: lavendel hervorgehoben. */
+    /** To be chosen next: highlighted in lavender. */
     Active,
 
-    /** Optionen werden geladen. */
+    /** Options are loading. */
     Loading,
 }
 
-/** Eine Ebene (Region, Subregion, Zweig, Kreis, Versammlung) mit Wert, Häkchen oder Pfeil. */
+/** A level (region, subregion, branch, circuit, congregation) with value, check mark or arrow. */
 @Composable
 @Suppress("LongParameterList")
 fun OrgLevelRow(
@@ -109,7 +109,7 @@ fun OrgLevelRow(
     }
 }
 
-/** Häkchen oder Pfeil nach unten, auf dem 24er-Raster des Designs gezeichnet. */
+/** Check mark or arrow down, drawn on the 24 grid of the design. */
 @Composable
 private fun Glyph(color: Color, check: Boolean) {
     Canvas(Modifier.size(18.dp)) {

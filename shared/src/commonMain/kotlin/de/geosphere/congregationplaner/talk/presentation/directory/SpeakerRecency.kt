@@ -5,13 +5,13 @@ import de.geosphere.congregationplaner.talk.presentation.common.RecencyBadge
 import de.geosphere.congregationplaner.talk.presentation.common.recencyBadgeOf
 import kotlinx.datetime.LocalDate
 
-/** Chip „wie lange nicht da“ eines Redners; `null`, solange die Besuche nicht geladen sind (CP-193). */
+/** "How long not here" chip of a speaker; `null` while the visits are not loaded (CP-193). */
 internal fun ExternalDirectoryUiState.speakerBadge(speakerId: String, today: LocalDate): RecencyBadge? =
     visits?.let { all -> all[speakerId].let { recencyBadgeOf(it?.lastVisit, it?.count ?: 0, today) } }
 
 /**
- * Die gefilterten Redner für die Einladung: wer noch nie da war zuerst, dann der älteste Besuch; geplante Besuche
- * liegen in der Zukunft und stehen damit zuletzt. Bei Gleichstand nach Name.
+ * The filtered speakers for inviting: whoever was never here first, then the oldest visit; scheduled visits lie in the
+ * future and therefore come last. Ties by name.
  */
 internal val ExternalDirectoryUiState.speakersByLastVisit: List<VisitingSpeaker>
     get() = visibleDirectory.speakers.sortedWith(
@@ -19,12 +19,12 @@ internal val ExternalDirectoryUiState.speakersByLastVisit: List<VisitingSpeaker>
             .thenBy { it.displayName() },
     )
 
-/** Der Name der Versammlung eines Redners, leer, wenn sie fehlt. */
+/** The name of a speaker's congregation, empty if it is missing. */
 internal fun ExternalDirectoryUiState.congregationName(speaker: VisitingSpeaker): String =
     directory.congregations.firstOrNull { it.id == speaker.congregationId }?.name.orEmpty()
 
 private const val EXCLUDED_SPEAKER_ALPHA = 0.5f
 
-/** Ein von der Planung ausgeschlossener Redner steht blass in der Liste. */
+/** A speaker excluded from planning is pale in the list. */
 internal fun speakerRowAlpha(speaker: VisitingSpeaker): Float =
     if (speaker.excludedFromPlanning) EXCLUDED_SPEAKER_ALPHA else 1f

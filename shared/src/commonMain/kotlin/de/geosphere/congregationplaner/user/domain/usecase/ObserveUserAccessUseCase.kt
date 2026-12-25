@@ -19,13 +19,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
- * Ermittelt den [UserAccessState] für den angemeldeten Firebase-Nutzer in der gewählten Versammlung und
- * hält ihn aktuell, sodass Freigaben und Rollenänderungen ohne erneute Anmeldung wirksam werden.
+ * Determines the [UserAccessState] for the signed-in Firebase user in the selected congregation and keeps it up to
+ * date, so that approvals and role changes take effect without signing in again.
  *
- * Globale Admins brauchen weder Versammlung noch Freigabe; die App legt für sie kein Mitgliedsdokument an und sie
- * sehen keine Versammlungsdaten (ADR-0013). Nur wenn sie dort ausdrücklich Mitglied sind, gelten ihre Rollen.
- * Wer sich mit [globalLogin] anmeldet, aber kein globaler Admin ist, wird nicht Mitglied der lokal gemerkten
- * Versammlung, sondern bekommt [UserAccessState.NotGlobalAdmin].
+ * Global admins need neither congregation nor approval; the app creates no member document for them and they see no
+ * congregation data (ADR-0013). Only if they are explicitly a member there do their roles apply. Whoever signs in with
+ * [globalLogin] but is not a global admin does not become a member of the locally remembered congregation but gets
+ * [UserAccessState.NotGlobalAdmin].
  */
 @Inject
 class ObserveUserAccessUseCase(private val userRepository: UserRepository) {
@@ -76,7 +76,7 @@ class ObserveUserAccessUseCase(private val userRepository: UserRepository) {
     }
 
     private fun globalAdminAccess(authUser: FirebaseUser, congregation: CongregationRef?): Flow<UserAccessState> {
-        // Ein Ausfall beim Lesen der Kontaktdaten sperrt den globalen Admin nicht aus der App aus.
+        // A failure reading the contact data does not lock the global admin out of the app.
         val adminProfile = userRepository.observeGlobalAdminProfile(authUser.uid).catch { emit(MemberProfile()) }
         val globalOnly = AppUser(
             uid = authUser.uid,
@@ -90,8 +90,9 @@ class ObserveUserAccessUseCase(private val userRepository: UserRepository) {
         if (congregation == null) {
             return adminProfile.map { profile -> UserAccessState.Authorized(globalOnly.copy(profile = profile)) }
         }
-        // Ein Mitgliedsdokument wird nur beobachtet, nie angelegt: Rollen gelten nur dort, wo er ausdrücklich
-        // Mitglied ist. Ohne eines gelten die Kontaktdaten aus dem Admin-Dokument.
+        // A member document is only observed, never created: roles apply only where they are explicitly a member.
+        // Without one
+        // the contact data from the admin document applies.
         return combine(userRepository.observeUser(congregation, authUser.uid), adminProfile) { member, profile ->
             UserAccessState.Authorized((member ?: globalOnly.copy(profile = profile)).copy(isGlobalAdmin = true))
         }

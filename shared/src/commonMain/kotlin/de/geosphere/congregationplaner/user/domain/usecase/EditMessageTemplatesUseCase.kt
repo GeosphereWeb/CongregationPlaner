@@ -4,7 +4,7 @@ import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
 import de.geosphere.congregationplaner.user.domain.model.isValidTemplateList
 import dev.zacsweers.metro.Inject
 
-/** Eine Änderung an der Liste der eigenen WhatsApp-Vorlagen; [index] ist die Stelle in der Liste. */
+/** A change to the list of the user's own WhatsApp templates; [index] is the position in the list. */
 sealed interface MessageTemplateEdit {
     data class Add(val template: MessageTemplate) : MessageTemplateEdit
 
@@ -12,16 +12,16 @@ sealed interface MessageTemplateEdit {
 
     data class Remove(val index: Int) : MessageTemplateEdit
 
-    /** Die Vorlage wird Standard, indem sie an die erste Stelle rückt. */
+    /** The template becomes the default by moving to the first position. */
     data class MakeDefault(val index: Int) : MessageTemplateEdit
 
-    /** Die Vorlage an [from] rückt an [to]; Stelle 0 ist Standard. */
+    /** The template at [from] moves to [to]; position 0 is the default. */
     data class Move(val from: Int, val to: Int) : MessageTemplateEdit
 }
 
 /**
- * Wendet eine [MessageTemplateEdit] auf die Vorlagen an: höchstens [MessageTemplate.MAX_TEMPLATES], mindestens eine,
- * Name und Text auf ihre Länge gekürzt. Was die Regeln nicht erlauben, ändert nichts.
+ * Applies a [MessageTemplateEdit] to the templates: at most [MessageTemplate.MAX_TEMPLATES], at least one, name and
+ * text cut to their length. What the rules do not allow changes nothing.
  */
 @Inject
 class EditMessageTemplatesUseCase {
@@ -47,11 +47,11 @@ class EditMessageTemplatesUseCase {
 
     fun canRemove(templates: List<MessageTemplate>): Boolean = templates.size > 1
 
-    /** Lassen sich die Vorlagen so speichern (siehe [SaveMessageTemplatesUseCase])? */
+    /** Can the templates be saved like this (see [SaveMessageTemplatesUseCase])? */
     fun isValid(templates: List<MessageTemplate>): Boolean =
         templates.map { it.copy(name = it.name.trim(), text = it.text.trim()) }.isValidTemplateList()
 
-    /** Die vorbelegte Vorlage, die „Vorlage hinzufügen“ öffnet; nummeriert nach den vorhandenen. */
+    /** The prefilled template that "add template" opens; numbered after the existing ones. */
     fun newTemplate(templates: List<MessageTemplate>): MessageTemplate =
         MessageTemplate("Vorlage ${templates.size + 1}", "Hallo {Vorname}, ")
 

@@ -6,12 +6,14 @@ import de.geosphere.congregationplaner.talk.domain.model.asOf
 import dev.zacsweers.metro.Inject
 
 /**
- * Wie der Vortrag eines Termins zur Vortragsliste passt.
+ * How the talk of a slot fits the talk list.
  *
- * @param outdatedTitle Der Titel, der am Tag des Termins gilt, wenn er vom gespeicherten abweicht; sonst `null`.
- * @param inactiveNumber Die Nummer, wenn der Vortrag am Tag des Termins in der Landesliste nicht gilt; sonst `null`.
- * @param disabledNumber Die Nummer, wenn der Vortrag gilt, die Versammlung ihn am Tag aber pausiert hat; sonst `null`.
- * @param talksOnDate Die Vortragsliste mit den Titeln, die am Tag des Termins gelten (für die Auswahl).
+ * @param outdatedTitle The title valid on the day of the slot if it differs from the stored one; otherwise `null`.
+ * @param inactiveNumber The number if the talk is not valid in the country list on the day of the slot; otherwise
+ *   `null`.
+ * @param disabledNumber The number if the talk is valid but the congregation has paused it on that day; otherwise
+ *   `null`.
+ * @param talksOnDate The talk list with the titles valid on the day of the slot (for the selection).
  */
 data class SlotTalkCheck(
     val outdatedTitle: String? = null,
@@ -21,8 +23,8 @@ data class SlotTalkCheck(
 )
 
 /**
- * Prüft den Vortrag eines Termins gegen die Vortragsliste (ADR-0046). Frei eingetragene Vorträge und Nummern, die nicht
- * mehr in der Liste stehen, gelten nie als veraltet.
+ * Checks the talk of a slot against the talk list (ADR-0046). Freely entered talks and numbers no longer in the list
+ * never count as outdated.
  */
 @Inject
 class CheckSlotTalkUseCase {

@@ -20,7 +20,7 @@ import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.createGraph
 
-/** Abfrage im Hintergrund (ohne geöffnete Oberfläche) und Verfassen von Mitteilungen (ADR-0035). */
+/** Poll in the background (without an open UI) and writing of announcements (ADR-0035). */
 @DependencyGraph
 interface NotificationGraph {
     val checkNewNotifications: CheckNewNotificationsUseCase
@@ -40,14 +40,14 @@ interface NotificationGraph {
     @Provides
     fun provideNotificationRepository(): NotificationRepository = createNotificationRepository()
 
-    // Termine der Woche für die Erinnerung „Redner informieren“ (CP-167).
+    // Slots of the week for the "inform speakers" reminder (CP-167).
     @Provides
     fun provideTalkScheduleRepository(): TalkScheduleRepository = createTalkScheduleRepository()
 
-    // Open requests for the reminder „Anfragen nachfassen“ (CP-263).
+    // Open requests for the "follow up on requests" reminder (CP-263).
     @Provides
     fun provideSpeakerRequestRepository(): SpeakerRequestRepository = createSpeakerRequestRepository()
 }
 
-/** Für Plattformmodule ohne Metro-Compiler-Plugin (Android-Worker). */
+/** For platform modules without the Metro compiler plugin (Android worker). */
 fun createNotificationGraph(): NotificationGraph = createGraph<NotificationGraph>()

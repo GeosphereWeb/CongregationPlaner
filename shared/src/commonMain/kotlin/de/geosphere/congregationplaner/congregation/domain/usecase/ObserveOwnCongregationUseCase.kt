@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-/** Die Versammlung des Nutzers (Name, Saaladresse …); `null` ohne Versammlung oder solange sie fehlt. */
+/** The congregation of the user (name, hall address …); `null` without a congregation or while it is missing. */
 @Inject
 class ObserveOwnCongregationUseCase(private val repository: CongregationMetadataRepository) {
     operator fun invoke(user: AppUser): Flow<CongregationMetadata?> {

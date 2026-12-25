@@ -27,7 +27,7 @@ import org.jetbrains.compose.resources.painterResource
 
 fun main(args: Array<String>) {
     FirebaseSupport.initialize()
-    // Ein Einladungslink kann als Startargument übergeben werden.
+    // An invitation link can be passed as a start argument.
     InviteLinkInbox.deliver(args.firstOrNull())
 
     application {
@@ -38,26 +38,26 @@ fun main(args: Array<String>) {
         ) {
             MenuBar {
                 Menu("Datei") {
-                    // Die Desktop-App liest Firestore nur einmal und nach eigenem Speichern (CP-214); Änderungen
-                    // anderer erscheinen nach „Neu laden“.
+                    // The desktop app reads Firestore only once and after its own saves (CP-214); changes by
+                    // others appear after "reload".
                     Item("Neu laden", onClick = DesktopFirestoreCache::reload, shortcut = KeyShortcut(Key.F5))
                     Item(
                         "Neu",
-                        onClick = { /* Aktion */ },
+                        onClick = { /* action */ },
                         icon = painterResource(Res.drawable.dummy)
                     )
                     Item(
                         "Öffnen",
-                        onClick = { /* Aktion */ },
+                        onClick = { /* action */ },
                         icon = painterResource(Res.drawable.dummy)
                     )
-                    Item("Speichern", onClick = { /* Aktion */ })
+                    Item("Speichern", onClick = { /* action */ })
                     Separator()
                     Item("Beenden", onClick = ::exitApplication)
                 }
                 Menu("Bearbeiten") {
-                    Item("Kopieren", onClick = { /* Aktion */ })
-                    Item("Einfügen", onClick = { /* Aktion */ })
+                    Item("Kopieren", onClick = { /* action */ })
+                    Item("Einfügen", onClick = { /* action */ })
                 }
             }
             // WhatsApp links open the WhatsApp desktop app instead of the browser (CP-256).

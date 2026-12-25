@@ -23,22 +23,22 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 
-/** Platz unter dem letzten Listeneintrag, damit der [SpeedDialFab] ihn nicht verdeckt (FAB 56 dp + 2 × 16 dp Rand). */
+/** Space below the last list entry so that the [SpeedDialFab] does not cover it (FAB 56 dp + 2 × 16 dp margin). */
 val FabClearance = 88.dp
 
 /**
- * Abstand eines FABs zum Panel, das selbst 16 dp Rand hat; zusammen 32 dp wie in der Wochenplanung. Liegt der FAB
- * außerhalb eines solchen Panels, ist er doppelt so groß zu wählen.
+ * Distance of a FAB to the panel that itself has 16 dp margin; together 32 dp as in the week planning. If the FAB is
+ * outside such a panel, choose twice as much.
  */
 val SpeedDialFabEdgePadding = 16.dp
 
-/** Ein beschrifteter Knopf im Menü des [SpeedDialFab]. */
+/** A labelled button in the menu of the [SpeedDialFab]. */
 data class SpeedDialItem(val label: String, val onClick: () -> Unit)
 
 /**
- * FAB in Lavendel, der darüber beschriftete Knöpfe ([items], von oben nach unten) aufklappt, damit klar ist, was er
- * tut. Das „+“ dreht sich dabei zum „×“; ein zweiter Tipp oder die Wahl eines Knopfs schließt wieder. Solange
- * [enabled] `false` ist (z. B. beim Speichern), bleibt das Menü zu.
+ * Lavender FAB that unfolds labelled buttons ([items], top to bottom) above it so that it is clear what it does. The
+ * "+" turns into "×"; a second tap or choosing a button closes it again. While [enabled] is `false` (e.g. while saving)
+ * the menu stays closed.
  */
 @Composable
 fun SpeedDialFab(
@@ -56,7 +56,7 @@ fun SpeedDialFab(
     ) {
         if (open) {
             items.forEach { item ->
-                // Im kräftigen Lila der übrigen Knöpfe, damit sie als Knöpfe erkennbar sind.
+                // In the strong purple of the other buttons so that they are recognisable as buttons.
                 ExtendedFloatingActionButton(
                     onClick = {
                         expanded = false
@@ -69,7 +69,7 @@ fun SpeedDialFab(
                 )
             }
         }
-        // Helles Lavendel statt des dunklen primaryContainer, damit der FAB vom Hintergrund absticht.
+        // Light lavender instead of the dark primaryContainer so that the FAB stands out from the background.
         FloatingActionButton(
             onClick = { if (enabled) expanded = !expanded },
             containerColor = NightColors.Lavender,
@@ -99,7 +99,7 @@ fun AddFab(onClick: () -> Unit, contentDescription: String, modifier: Modifier =
 
 private const val OPEN_ROTATION = 45f
 
-// Das Plus aus den Material Symbols (Apache 2.0).
+// The plus from the Material Symbols (Apache 2.0).
 private val addIcon = ImageVector.Builder(
     name = "add",
     defaultWidth = 24.dp,

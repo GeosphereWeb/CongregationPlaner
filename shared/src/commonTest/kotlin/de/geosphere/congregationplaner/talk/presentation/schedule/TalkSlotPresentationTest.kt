@@ -152,7 +152,7 @@ class TalkSlotPresentationTest {
         val all = listOf(open, planned, informed, cancelled)
 
         assertEquals(all, filterSlots(all, emptySet()))
-        // Informierte Termine gehören zum Filter „Geplant“.
+        // Informed slots belong to the filter "Geplant".
         assertEquals(listOf(planned, informed), filterSlots(all, setOf(SlotStatus.PLANNED)))
         assertEquals(listOf(open, cancelled), filterSlots(all, setOf(SlotStatus.NOT_PLANNED, SlotStatus.CANCELLED)))
     }

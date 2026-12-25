@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Die externen Redner als Auswahl für die Vortragsplanung: Name, Versammlung mit Kreis und ihre Vorträge.
- * Redner, deren Versammlung fehlt, werden übersprungen.
+ * The external speakers as selection for talk planning: name, congregation with circuit and their talks. Speakers
+ * whose congregation is missing are skipped.
  */
 @Inject
 class ObserveExternalSpeakersUseCase(private val observeDirectory: ObserveExternalDirectoryUseCase) {

@@ -15,8 +15,8 @@ import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 
 /**
- * Abschnitt „Familie“ im Mitglieder-Editor: Ein Oberhaupt sieht seine Familie, alle anderen wählen ein Oberhaupt und
- * ihre Beziehung zu ihm.
+ * Section "family" in the member editor: a head sees their family, everyone else chooses a head and their relation to
+ * them.
  */
 @Composable
 internal fun MemberFamilyFields(

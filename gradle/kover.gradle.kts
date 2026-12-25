@@ -1,9 +1,9 @@
 /**
  * Kover coverage configuration template
  *
- * HINWEIS: Die Konfiguration wurde in die Root-build.gradle.kts verschoben,
- * um "Unresolved reference"-Fehler in der Kotlin DSL zu vermeiden.
+ * NOTE: The configuration was moved into the root build.gradle.kts
+ * to avoid "Unresolved reference" errors in the Kotlin DSL.
  *
- * Die Ausschlüsse für @Composable und @Preview sind jetzt zentral im 
- * Root-Projekt definiert und gelten für alle Module automatisch.
+ * The exclusions for @Composable and @Preview are now defined centrally in the
+ * root project and apply to all modules automatically.
  */

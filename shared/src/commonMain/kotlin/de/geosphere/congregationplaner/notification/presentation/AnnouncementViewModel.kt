@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Verfassen und Senden einer Mitteilung durch Mitglieder mit der Rolle „Benachrichtigungen senden“ (ADR-0035). */
+/** Writing and sending an announcement by members with the role "send notifications" (ADR-0035). */
 @Inject
 class AnnouncementViewModel(
     private val sendNotification: SendNotificationUseCase,

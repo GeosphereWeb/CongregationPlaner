@@ -20,15 +20,15 @@ interface ExternalDirectoryGraph {
     fun provideExternalSpeakerDirectoryRepository(): ExternalSpeakerDirectoryRepository =
         createExternalSpeakerDirectoryRepository()
 
-    /** Für die Besuche je Redner (CP-193). */
+    /** For the visits per speaker (CP-193). */
     @Provides
     fun provideTalkScheduleRepository(): TalkScheduleRepository = createTalkScheduleRepository()
 
-    /** Für die Titel zu den Vortragsnummern im Editor (CP-210). */
+    /** For the titles of the talk numbers in the editor (CP-210). */
     @Provides
     fun provideTalkCatalogRepository(): TalkCatalogRepository = createTalkCatalogRepository()
 
-    /** Redner ins Telefonbuch übernehmen (CP-211, nur Android). */
+    /** Copy speakers into the phone book (CP-211, Android only). */
     @Provides
     fun providePhoneContactsRepository(): PhoneContactsRepository = createPhoneContactsRepository()
 }

@@ -17,7 +17,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 
 /**
- * App Card Komponente
+ * App card component
  */
 @Composable
 fun AppCard(
@@ -38,7 +38,7 @@ fun AppCard(
 }
 
 /**
- * Elevated Card Komponente mit Schatten-Effekt
+ * Elevated card component with shadow effect
  */
 @Composable
 fun ElevatedAppCard(

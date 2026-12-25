@@ -8,7 +8,7 @@ import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 
-/** Übernimmt, was im Editor aus Listen gewählt wird: Ereignis, Vortrag, Redner und Vorsitz. */
+/** Takes over what is chosen from lists in the editor: event, talk, speaker and chairman. */
 class SlotPickerHolder(private val session: TalkScheduleSession, private val editor: SlotEditorHolder) {
     fun selectWeekEvent(event: EventType?) = pick { it.withWeekEvent(event) }
 
@@ -22,7 +22,7 @@ class SlotPickerHolder(private val session: TalkScheduleSession, private val edi
 
     fun selectChairman(chairman: Chairman?) = pick { it.withChairman(chairman) }
 
-    // `null` heißt: Ein Mitglied wäre an einem Tag Redner und Vorsitzender; die Dialoge bieten es gar nicht erst an.
+    // `null` means: a member would be speaker and chairman on one day; the dialogs do not even offer that.
     private fun pick(change: (TalkSlot) -> TalkSlot?) {
         val slot = session.store.value.editor?.slot ?: return
         val changed = change(slot)

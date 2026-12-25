@@ -30,9 +30,9 @@ import de.geosphere.congregationplaner.ui.chip.StatusTone
 import de.geosphere.congregationplaner.user.presentation.contact.whatsAppIcon
 
 /**
- * WhatsApp an der Terminkarte (Desktop, wo man nicht wischt): öffnet WhatsApp mit der ausgefüllten Vorlage. Bei nur
- * einer Vorlage sofort, bei mehreren über ein Menü. Senden tut der Nutzer selbst in WhatsApp. Liegt eine Kalenderdatei
- * in der Zwischenablage, schwebt der Hinweis zum Einfügen darunter, bis der Nutzer wieder in die App klickt.
+ * WhatsApp on the slot card (desktop, where one does not swipe): opens WhatsApp with the filled template. With only one
+ * template immediately, with several via a menu. The user sends it themselves in WhatsApp. If a calendar file is on the
+ * clipboard, the hint about pasting hovers below until the user clicks back into the app.
  */
 @Composable
 internal fun WhatsAppTemplateButton(
@@ -41,14 +41,14 @@ internal fun WhatsAppTemplateButton(
 ) {
     val uriHandler = LocalUriHandler.current
     var showPasteHint by remember { mutableStateOf(false) }
-    // Ohne WhatsApp und ohne Browser wird der Link abgelehnt; dann passiert nichts.
+    // Without WhatsApp and without a browser the link is rejected; then nothing happens.
     val send: (WhatsAppMessage) -> Unit = { message ->
         showPasteHint = sendWhatsApp(message, attachmentSender) { runCatching { uriHandler.openUri(it) } }
     }
     WhatsAppTemplateButtonContent(messages, showPasteHint, onSend = send, onHintDismiss = { showPasteHint = false })
 }
 
-/** Knopf, Vorlagenmenü und Hinweis ohne Plattform-Abhängigkeit, damit die Preview alle Zustände zeigt. */
+/** Button, template menu and hint without platform dependency so that the preview shows all states. */
 @Composable
 private fun WhatsAppTemplateButtonContent(
     messages: List<WhatsAppMessage>,

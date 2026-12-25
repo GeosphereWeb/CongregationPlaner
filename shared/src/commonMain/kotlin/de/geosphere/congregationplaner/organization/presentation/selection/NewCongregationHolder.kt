@@ -9,14 +9,14 @@ import de.geosphere.congregationplaner.presentation.state.UiStateStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Eine neue Versammlung im gewählten Kreis: Name eingeben, bestätigen und nach der Anmeldung anlegen (ADR-0018). */
+/** A new congregation in the selected circuit: enter the name, confirm and create after sign-in (ADR-0018). */
 class NewCongregationHolder(
     private val store: UiStateStore<CongregationSelectionUiState>,
     private val scope: CoroutineScope,
     private val createOwnCongregation: CreateOwnCongregationUseCase,
     private val onCreated: (SelectedCongregation) -> Unit,
 ) {
-    /** Beginnt eine neue Versammlung im gewählten Kreis; den Namen gibt der Nutzer danach ein. */
+    /** Starts a new congregation in the selected circuit; the user enters the name afterwards. */
     fun start() {
         val levels = store.value.levels
         val circuit = levels.getOrNull(OrgLevel.CIRCUIT.ordinal)?.takeIf { it.selectedId != null } ?: return
@@ -41,14 +41,15 @@ class NewCongregationHolder(
         store.update { state -> state.copy(newCongregation = state.newCongregation?.copy(confirmed = true)) }
     }
 
-    /** Zurück zur Namenseingabe, z. B. um den vorgemerkten Namen zu ändern. */
+    /** Back to the name input, e.g. to change the noted name. */
     fun edit() = store.update { state -> state.copy(newCongregation = state.newCongregation?.copy(confirmed = false)) }
 
     fun cancel() = store.update { it.copy(newCongregation = null, isCreating = false, errorMessage = null) }
 
     /**
-     * Legt die vorgemerkte Versammlung an und wählt sie; [user] wird ihr erster Admin. Das geht erst nach der
-     * Anmeldung mit bestätigter E-Mail-Adresse.
+     * Creates the noted congregation and selects it; [user] becomes its first admin. This works only after sign-in with
+     * a
+     * confirmed e-mail address.
      */
     fun create(user: FirebaseUser) {
         val draft = store.value.newCongregation

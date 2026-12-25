@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 
-/** Entfernt einen Kreis; er muss leer sein, damit keine Versammlungen ohne Kreis zurückbleiben. */
+/** Removes a circuit; it must be empty so that no congregations without circuit remain. */
 @Inject
 class DeleteExternalCircuitUseCase(
     private val repository: ExternalSpeakerDirectoryRepository,

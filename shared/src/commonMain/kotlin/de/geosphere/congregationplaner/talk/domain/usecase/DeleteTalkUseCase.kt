@@ -8,7 +8,7 @@ import de.geosphere.congregationplaner.talk.domain.repository.TalkCatalogReposit
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
-/** Entfernt einen Vortrag aus der Liste; bereits geplante Termine behalten ihre Momentaufnahme. */
+/** Removes a talk from the list; already scheduled slots keep their snapshot. */
 @Inject
 class DeleteTalkUseCase(private val repository: TalkCatalogRepository, private val policy: TalkReferenceDataPolicy) {
     suspend operator fun invoke(user: AppUser, country: CountryRef, number: Int): Result<Unit> {

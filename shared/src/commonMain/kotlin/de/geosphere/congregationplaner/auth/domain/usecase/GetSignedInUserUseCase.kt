@@ -4,7 +4,7 @@ import de.geosphere.congregationplaner.auth.domain.repository.FirebaseAuthReposi
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import dev.zacsweers.metro.Inject
 
-/** Der noch angemeldete Nutzer, z. B. nach einem Neustart; eine Sitzung ohne Nutzer wird beendet. */
+/** The user who is still signed in, e.g. after a restart; a session without a user is ended. */
 @Inject
 class GetSignedInUserUseCase(private val repository: FirebaseAuthRepository) {
     suspend operator fun invoke(): FirebaseUser? {

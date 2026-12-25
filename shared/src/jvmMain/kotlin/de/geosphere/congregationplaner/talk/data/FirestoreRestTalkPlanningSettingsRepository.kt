@@ -49,13 +49,13 @@ internal class FirestoreRestTalkPlanningSettingsRepository(
                 add(TALK_PAUSES_FIELD, pausesValue(settings.talkPauses))
             },
         )
-        // PATCH ohne updateMask ersetzt das Dokument und legt es bei Bedarf an.
+        // PATCH without updateMask replaces the document and creates it if needed.
         client.request("PATCH", client.documentUrl(congregation.settingsPath, TALK_PLANNING_SETTINGS_ID), body)
         settings
     }
 }
 
-// Die Pausen als Map von Nummer auf eine Map mit den beiden Datumsfeldern.
+// The pauses as a map from number to a map with the two date fields.
 private fun pausesValue(pauses: Map<Int, TalkPause>): JsonObject = JsonObject().apply {
     val fields = JsonObject()
     pauses.toSortedMap().forEach { (number, pause) -> fields.add(number.toString(), pauseValue(pause)) }
@@ -70,7 +70,7 @@ private fun pauseValue(pause: TalkPause): JsonObject {
     return JsonObject().apply { add("mapValue", JsonObject().apply { add("fields", entry) }) }
 }
 
-// Einträge, die keine Map sind, werden übersprungen; ein fehlendes Feld ist eine leere Liste.
+// Entries that are not a map are skipped; a missing field is an empty list.
 private fun readPauseEntries(fields: JsonObject): List<Triple<String, String?, String?>> =
     fields.get(TALK_PAUSES_FIELD)?.takeIf { it.isJsonObject }?.asJsonObject
         ?.getAsJsonObject("mapValue")?.getAsJsonObject("fields")?.entrySet()

@@ -56,7 +56,7 @@ class ExternalDirectoryLabelsTest {
 
         val filter = DirectoryFilter(circuitIds = setOf("c1"), congregationIds = setOf("n", "s"))
         assertEquals("609a", directory.circuitFilterSummary(filter))
-        // Mit gewähltem Kreis zählen nur dessen Versammlungen.
+        // With a selected circuit only its congregations count.
         assertEquals("Nord", directory.congregationFilterSummary(filter))
         assertEquals(
             "2 Versammlungen gewählt",

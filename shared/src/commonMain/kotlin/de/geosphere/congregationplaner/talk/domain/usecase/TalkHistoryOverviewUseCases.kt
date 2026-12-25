@@ -5,13 +5,13 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
 import dev.zacsweers.metro.Inject
 import kotlinx.datetime.LocalDate
 
-/** Ein Vortrag der Vortragsliste mit seiner Historie; [entry] ist `null`, wenn er noch nie gehalten wurde. */
+/** A talk of the talk list with its history; [entry] is `null` if it has never been given. */
 data class TalkHistoryRow(val talk: Talk, val entry: TalkHistoryEntry?)
 
-/** Die Vorträge, die [count]-mal gehalten wurden; `0` ist die Gruppe der nie gehaltenen. */
+/** The talks given [count] times; `0` is the group of those never given. */
 data class FrequencyGroup(val count: Int, val rows: List<TalkHistoryRow>)
 
-/** Die Übersicht der Historie: [rows] nach Nummer, [groups] nach Häufigkeit. */
+/** The overview of the history: [rows] by number, [groups] by frequency. */
 data class TalkHistoryOverview(
     val rows: List<TalkHistoryRow> = emptyList(),
     val groups: List<FrequencyGroup> = emptyList(),
@@ -20,8 +20,8 @@ data class TalkHistoryOverview(
 }
 
 /**
- * Ordnet jedem Vortrag der Liste seine Historie zu (nach Nummer) und gruppiert nach Häufigkeit: häufigste zuerst, nie
- * gehaltene zuletzt, innerhalb einer Gruppe nach Nummer.
+ * Assigns each talk of the list its history (by number) and groups by frequency: most frequent first, never given
+ * last, within a group by number.
  */
 @Inject
 class BuildTalkHistoryOverviewUseCase {
@@ -36,17 +36,17 @@ class BuildTalkHistoryOverviewUseCase {
 }
 
 /**
- * Die Tage, an denen der Redner den Vortrag [talkNumber] gehalten hat, neueste zuerst; [talk] fehlt, wenn er nicht mehr
- * in der Liste steht.
+ * The days on which the speaker gave the talk [talkNumber], newest first; [talk] is missing if it is no longer in the
+ * list.
  */
 data class SpeakerTalkDays(val talkNumber: Int, val talk: Talk?, val days: List<LocalDate>)
 
-/** Was ein Redner gehalten hat: seine Vorträge nach Nummer mit den Tagen. */
+/** What a speaker has given: their talks by number with the days. */
 data class SpeakerHistory(val speaker: String, val talks: List<SpeakerTalkDays>)
 
 /**
- * Die Redner, deren Name [query] enthält (ab [MIN_LENGTH] Zeichen, ohne Groß-/Kleinschreibung), mit ihren Vorträgen
- * und Tagen. Die Namen stammen aus der Historie; Mitglieder und Gäste werden gleich gefunden.
+ * The speakers whose name contains [query] (from [MIN_LENGTH] characters, ignoring case), with their talks and days.
+ * The names come from the history; members and guests are found alike.
  */
 @Inject
 class SearchSpeakerHistoryUseCase {
@@ -66,7 +66,7 @@ class SearchSpeakerHistoryUseCase {
             .sortedBy { it.speaker.lowercase() }
     }
 
-    /** Die Suche läuft erst ab [MIN_LENGTH] Zeichen. */
+    /** The search only runs from [MIN_LENGTH] characters on. */
     fun isActive(query: String): Boolean = query.trim().length >= MIN_LENGTH
 
     companion object {

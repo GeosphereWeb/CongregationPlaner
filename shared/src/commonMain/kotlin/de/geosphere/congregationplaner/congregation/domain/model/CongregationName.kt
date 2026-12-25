@@ -1,8 +1,8 @@
 package de.geosphere.congregationplaner.congregation.domain.model
 
 /**
- * Der Name einer Versammlung ist pro Kreis eindeutig. Die Eindeutigkeit erzwingt das Namensdokument
- * `uniqueCongregationNames/{key}` unter dem Kreis (Firestore-Regeln); [key] bildet die Regel nach.
+ * The name of a congregation is unique per circuit. Uniqueness is enforced by the name document
+ * `uniqueCongregationNames/{key}` below the circuit (Firestore rules); [key] mirrors the rule.
  */
 object CongregationName {
     const val MAX_LENGTH = 100
@@ -14,10 +14,10 @@ object CongregationName {
     // out of names (CP-243).
     private val allowed = Regex("^[\\p{L}\\p{N}][\\p{L}\\p{N}.,()'&-]*( [\\p{L}\\p{N}.,()'&-]+)*$")
 
-    /** Schlüssel des Namens: getrimmt, klein geschrieben, Leerzeichen zusammengezogen. */
+    /** Key of the name: trimmed, lower case, blanks collapsed. */
     fun key(name: String): String = name.trim().lowercase().replace(blanks, " ")
 
-    /** Der Fehler eines ungültigen Namens oder `null`, wenn er passt. */
+    /** The error of an invalid name, or `null` if it fits. */
     fun validate(name: String): CongregationException? = when {
         name.isBlank() -> CongregationException.MissingName()
         name.trim().length > MAX_LENGTH -> CongregationException.NameTooLong()
@@ -26,7 +26,7 @@ object CongregationName {
     }
 }
 
-/** Fachliche Fehler beim Anlegen und Umbenennen; die Nachrichten werden direkt in der UI angezeigt. */
+/** Domain errors when creating and renaming; the messages are shown directly in the UI. */
 sealed class CongregationException(message: String) : Exception(message) {
     class NotAllowed : CongregationException("Dafür fehlt dir die Berechtigung.")
 
@@ -52,7 +52,7 @@ sealed class CongregationException(message: String) : Exception(message) {
         CongregationException("Bitte bestätige zuerst deine E-Mail-Adresse, bevor du eine Versammlung anlegst.")
 }
 
-/** Der Nutzer, der mit einer neuen Versammlung zu deren erstem, freigegebenen Admin wird. */
+/** The user who becomes the first, approved admin of a new congregation. */
 data class NewCongregationAdmin(
     val uid: String,
     val email: String?,

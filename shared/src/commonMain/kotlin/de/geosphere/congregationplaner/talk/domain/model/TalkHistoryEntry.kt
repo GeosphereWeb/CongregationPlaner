@@ -3,24 +3,24 @@ package de.geosphere.congregationplaner.talk.domain.model
 import kotlinx.datetime.LocalDate
 
 /**
- * Wann ein Vortrag in der Versammlung gehalten wurde. Die Historie wird aus den Terminen berechnet ([talkHistoryOf]);
- * ein Vortrag ohne Eintrag wurde noch nie gehalten. Nachgetragen wird ein Tag als Termin in der Vergangenheit.
+ * When a talk was given in the congregation. The history is computed from the slots ([talkHistoryOf]); a talk without
+ * entry has never been given. A day is added later as a slot in the past.
  *
- * @param heldOn Die Tage, an denen der Vortrag gehalten wurde oder geplant ist; aufsteigend und nie leer.
- * @param speakers Der Redner je Tag aus [heldOn] als Anzeigename des Termins; Tage ohne Redner fehlen.
+ * @param heldOn The days on which the talk was given or is scheduled; ascending and never empty.
+ * @param speakers The speaker per day from [heldOn] as display name of the slot; days without speaker are missing.
  */
 data class TalkHistoryEntry(
     val talkNumber: Int,
     val heldOn: List<LocalDate>,
     val speakers: Map<LocalDate, String> = emptyMap(),
 ) {
-    /** Der Tag, an dem der Vortrag zuletzt gehalten wurde. */
+    /** The day on which the talk was last given. */
     val lastHeldOn: LocalDate? get() = heldOn.maxOrNull()
 }
 
 /**
- * Die Historie aus den Terminen [slots]: je Vortragsnummer die Tage mit Redner, nach Nummer sortiert. Nur ein Termin
- * mit Vortrag, der nicht abgesagt ist, zählt; ein geplanter Termin in der Zukunft zählt schon mit.
+ * The history from the [slots]: per talk number the days with speaker, sorted by number. Only a slot with a talk that
+ * is not cancelled counts; a scheduled slot in the future already counts.
  */
 fun talkHistoryOf(slots: List<TalkSlot>): List<TalkHistoryEntry> = slots
     .filter { it.talkNumber != null && !it.talkCancelled }

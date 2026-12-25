@@ -26,12 +26,12 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Füllung eines Sterns der Bewertung. */
+/** Fill of a rating star. */
 enum class StarFill { Empty, Half, Full }
 
 /**
- * Bewertung in gezeichneten Sternen im Goldton; [stars] sagt je Stern, wie weit er gefüllt ist (halb = linke Hälfte).
- * [onTap] bekommt die Nummer des Sterns (ab 1).
+ * Rating in drawn stars in gold; [stars] says per star how far it is filled (half = left half). [onTap] gets the number
+ * of the star (from 1).
  */
 @Composable
 fun StarRating(stars: List<StarFill>, label: String = "Bewertung", onTap: (Int) -> Unit) {
@@ -60,7 +60,7 @@ private fun DrawScope.drawStar(fill: StarFill, color: Color) {
     drawPath(star, color, style = Stroke(width = 1.5.dp.toPx()))
 }
 
-/** Fünfzackiger Stern um [center] mit Spitze oben; die inneren Ecken liegen auf 40 % des Radius. */
+/** Five-pointed star around [center] with tip at the top; the inner corners lie at 40 % of the radius. */
 private fun starPath(center: Offset, radius: Float): Path = Path().apply {
     repeat(10) { i ->
         val r = if (i % 2 == 0) radius else radius * 0.4f

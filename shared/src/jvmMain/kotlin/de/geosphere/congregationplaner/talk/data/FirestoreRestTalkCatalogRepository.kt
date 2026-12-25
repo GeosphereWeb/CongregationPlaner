@@ -26,7 +26,7 @@ internal class FirestoreRestTalkCatalogRepository(
 ) : TalkCatalogRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing the talk list.")
 
-    // Ein Dokument ohne gültige Nummer als ID wird übersprungen, damit es nicht die ganze Liste blockiert.
+    // A document without a valid number as ID is skipped so that it does not block the whole list.
     override fun observeTalks(country: CountryRef): Flow<List<Talk>> =
         live.observeCollection(client, country.talkCatalogPath) { documents -> talksOf(documents) }
 

@@ -2,7 +2,7 @@ package de.geosphere.congregationplaner.talk.presentation.schedule
 
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 
-/** Die Angaben eines Termins für den Helfer, der sie nur lesen darf; leere Angaben entfallen. */
+/** The information of a slot for the helper who may only read it; empty information is dropped. */
 internal fun slotReadOnlyLines(slot: TalkSlot): List<String> = listOfNotNull(
     slot.weekEventName?.let { "Ereignis: $it" },
     "Zeit: ${slot.time}",

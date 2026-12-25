@@ -59,7 +59,7 @@ import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
 import kotlinx.datetime.LocalDate
 
-/** Callbacks der Historie; gebündelt, damit die Composables überschaubare Signaturen behalten. */
+/** Callbacks of the history; bundled so that the composables keep manageable signatures. */
 internal data class TalkHistoryActions(
     val onSelect: (Talk) -> Unit = {},
     val onSelectNumber: (Int) -> Unit = {},
@@ -265,7 +265,7 @@ private fun TalkRowCard(row: TalkHistoryRow, state: TalkHistoryUiState, actions:
     }
 }
 
-/** Je gefundenem Redner seine Vorträge mit den Tagen; ein Tipp öffnet den Vortrag. */
+/** For each found speaker their talks with the days; a tap opens the talk. */
 private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: TalkHistoryActions, today: LocalDate) {
     val results = state.speakerResults
     if (results.isEmpty()) item { Text("Kein Redner gefunden.") }
@@ -301,7 +301,7 @@ private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: Tal
     }
 }
 
-/** Zeigt die Tage eines Vortrags; geändert werden sie nur in der Planung am Wochenende. */
+/** Shows the days of a talk; they are changed only in the weekend planning. */
 @Composable
 private fun TalkHistoryDetail(state: TalkHistoryUiState, onCreateRequest: (RequestTarget) -> Unit, today: LocalDate) {
     val row = state.selected

@@ -10,13 +10,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 
-/** Die Besuche externer ([external]) und eigener Redner ([members]) je ID. */
+/** The visits of external ([external]) and own speakers ([members]) per ID. */
 data class SpeakerVisitIndex(
     val external: Map<String, SpeakerVisits> = emptyMap(),
     val members: Map<String, SpeakerVisits> = emptyMap(),
 )
 
-/** Die Besuche aller Redner, wie [ObserveExternalSpeakerVisitsUseCase] laufend beobachtet. */
+/** The visits of all speakers, observed continuously like [ObserveExternalSpeakerVisitsUseCase]. */
 @Inject
 class ObserveSpeakerVisitsUseCase(private val repository: TalkScheduleRepository) {
     operator fun invoke(user: AppUser): Flow<SpeakerVisitIndex> = user.congregation?.let { congregation ->

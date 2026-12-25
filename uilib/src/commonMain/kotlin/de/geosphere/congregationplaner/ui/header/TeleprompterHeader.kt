@@ -42,13 +42,13 @@ import de.geosphere.congregationplaner.ui.common.topCutoutInset
 
 private val FADE_ALPHAS = listOf(0.3f, 0.55f)
 
-/** Abstufung der bereits abgeschlossenen Zeilen: die jüngste ist am deutlichsten. */
+/** Grading of the already completed lines: the newest is the most distinct. */
 internal fun fadeAlphas(count: Int): List<Float> = FADE_ALPHAS.takeLast(count)
 
 /**
- * Kopfbereich im Teleprompter-Stil: App-Name und Schrittanzeige oben, darunter die abgeschlossenen Schritte
- * ausgeblendet und der aktuelle Schritt zwischen zwei Linien hervorgehoben. [compact] verkleinert die Abstände für
- * die Übersichten der angemeldeten App.
+ * Header area in teleprompter style: app name and step indicator at the top, below the completed steps faded out and
+ * the
+ * current step highlighted between two lines. [compact] reduces the spacing for the overviews of the signed-in app.
  */
 @Composable
 fun TeleprompterHeader(
@@ -124,10 +124,9 @@ private fun PlayMarker() {
 }
 
 /**
- * Inhaltsfläche unter dem [TeleprompterHeader] mit abgerundeter Ecke oben links. Scrollt bei wenig Platz;
- * Kinder mit `weight(1f)` füllen die Resthöhe, sodass sich Aktionen am unteren Rand verankern lassen.
- * Mit `scrollable = false` scrollt die Fläche nicht und der Inhalt bekommt die feste Höhe; das ist für Inhalte, die
- * selbst scrollen (z. B. Listen).
+ * Content area below the [TeleprompterHeader] with rounded top-left corner. Scrolls when space is short; children with
+ * `weight(1f)` fill the remaining height, so actions can be anchored at the bottom. With `scrollable = false` the area
+ * does not scroll and the content gets the fixed height; this is for content that scrolls itself (e.g. lists).
  */
 @Composable
 fun NightPanel(
@@ -153,7 +152,7 @@ fun NightPanel(
     }
 }
 
-/** Überschrift mit Untertitel am Anfang einer [NightPanel]. */
+/** Heading with subtitle at the start of a [NightPanel]. */
 @Composable
 fun PanelTitle(title: String, subtitle: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -163,8 +162,8 @@ fun PanelTitle(title: String, subtitle: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Gerüst der Anmelde-Bildschirme: [TeleprompterHeader] über einer [NightPanel], auf großen Fenstern
- * auf 480 dp Breite zentriert und über der Tastatur.
+ * Frame of the sign-in screens: [TeleprompterHeader] above a [NightPanel], on large windows centred at 480 dp width and
+ * above the keyboard.
  */
 @Composable
 fun NightScreen(

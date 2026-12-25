@@ -91,7 +91,7 @@ internal fun MemberEditor(
     }
 }
 
-/** Der Schalter „Redner“ und für Redner die Nummern ihrer Vorträge. */
+/** The "speaker" switch and for speakers the numbers of their talks. */
 @Composable
 private fun SpeakerFields(
     editor: MemberEditorState,

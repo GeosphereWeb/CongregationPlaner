@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Das gerade bearbeitete Wochenereignis; [original] ist `null`, solange ein neues entsteht. */
+/** The week event being edited; [original] is `null` while a new one is being created. */
 data class WeekEventEditorState(val name: String, val cancelsTalk: Boolean, val original: WeekEvent? = null) {
     val isNew: Boolean get() = original == null
     val event: WeekEvent get() = WeekEvent(original?.id.orEmpty(), name, cancelsTalk)
@@ -32,7 +32,7 @@ data class WeekEventUiState(
     val events: List<WeekEvent> = emptyList(),
     val isLoading: Boolean = true,
     val canManage: Boolean = false,
-    /** Das Land, dessen Ereignisse gepflegt werden. */
+    /** The country whose events are maintained. */
     val country: CountryChoiceState = CountryChoiceState(),
     val editor: WeekEventEditorState? = null,
     override val errorMessage: String? = null,
@@ -41,7 +41,7 @@ data class WeekEventUiState(
     override val hasDetail: Boolean get() = editor != null
 }
 
-/** Pflege der Wochenereignisse eines Landes durch globale Administratoren; das Land wird zuerst gewählt. */
+/** Maintenance of a country's week events by global administrators; the country is chosen first. */
 @Inject
 class WeekEventManagementViewModel(
     private val observeEvents: ObserveWeekEventsUseCase,
@@ -149,7 +149,7 @@ class WeekEventManagementViewModel(
         }
     }
 
-    /** Schließt die Fehlermeldung; war es ein Ladefehler, wird dabei erneut geladen. */
+    /** Closes the error message; if it was a load error, loading is retried. */
     fun dismissError() {
         mutableUiState.update { it.copy(errorMessage = null) }
         if (currentUser?.let(policy::canManage) == true) observe()
@@ -186,7 +186,7 @@ class WeekEventManagementViewModel(
 private fun WeekEventUiState.failed(exception: Throwable, fallback: String) =
     copy(isSaving = false, errorMessage = exception.message ?: fallback)
 
-/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+/** Follows changes from outside as long as nothing is changed in the editor and nothing is being saved (CP-218). */
 internal fun WeekEventEditorState.following(events: List<WeekEvent>, isSaving: Boolean): WeekEventEditorState =
     followLatest(original, events.find { it.id == original?.id }, isDirty || isSaving)
         ?.let { WeekEventEditorState(it.name, it.cancelsTalk, it) } ?: this

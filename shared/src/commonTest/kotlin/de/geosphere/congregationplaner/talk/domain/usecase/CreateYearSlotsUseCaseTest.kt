@@ -27,7 +27,7 @@ class CreateYearSlotsUseCaseTest {
     )
     private val member = AppUser(uid = "2", approved = true, congregation = testCongregation)
 
-    // Standard: Sonntag 17:30; 2027 abweichend Samstag 09:30.
+    // Default: Sunday 17:30; 2027 differs with Saturday 09:30.
     private val congregation = CongregationMetadata(
         id = testCongregation.congregationId,
         weekendMeetingWeekday = 7,

@@ -211,7 +211,7 @@ class CongregationSelectionViewModelTest {
         val viewModel = createViewModel()
         assertEquals(berlinSelection, viewModel.uiState.value.activeSelection)
 
-        // „Ändern“ im Login: die gespeicherte Auswahl bleibt, bis eine andere feststeht.
+        // "Change" in the sign-in: the stored selection stays until another one is fixed.
         viewModel.startPicking()
         viewModel.selectCircuit()
         assertEquals(berlinSelection, viewModel.uiState.value.activeSelection)
@@ -302,7 +302,7 @@ class CongregationSelectionViewModelTest {
         viewModel.selectUnit(OrgLevel.BRANCH, "central-europe")
         viewModel.selectUnit(OrgLevel.COUNTRY, "de")
         viewModel.selectUnit(OrgLevel.CIRCUIT, "609a")
-        // Versammlungen werden nach Namen sortiert.
+        // Congregations are sorted by name.
         assertEquals(listOf("berlin", "hamburg"), viewModel.uiState.value.levels.last().options.map { it.id })
 
         viewModel.selectUnit(OrgLevel.CONGREGATION, "berlin")

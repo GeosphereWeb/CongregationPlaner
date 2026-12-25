@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 
-/** Die Vortragshistorie der Versammlung des Nutzers, aus allen Terminen berechnet und nach Vortragsnummer sortiert. */
+/** The talk history of the user's congregation, computed from all slots and sorted by talk number. */
 @Inject
 class ObserveTalkHistoryUseCase(private val repository: TalkScheduleRepository) {
     operator fun invoke(user: AppUser): Flow<List<TalkHistoryEntry>> =

@@ -16,7 +16,7 @@ actual fun createTalkPlanningSettingsRepository(): TalkPlanningSettingsRepositor
 
 internal class FirestoreTalkPlanningSettingsRepository(private val firestore: FirebaseFirestore) :
     TalkPlanningSettingsRepository {
-    // Die Collection hält nur Einstellungsdokumente; so genügt der vorhandene Collection-Listener.
+    // The collection holds only settings documents, so the existing collection listener is enough.
     override fun observe(congregation: CongregationRef): Flow<TalkPlanningSettings> =
         observeDocuments(firestore.collection(congregation.settingsPath), "setting") { document ->
             document.id to TalkPlanningSettings(
@@ -49,7 +49,7 @@ internal class FirestoreTalkPlanningSettingsRepository(private val firestore: Fi
     }
 }
 
-// Nur Einträge mit Textdaten; ein Eintrag, der keine Map ist, wird übersprungen.
+// Only entries with text data; an entry that is not a map is skipped.
 private fun readPauseEntries(value: Any?): List<Triple<String, String?, String?>> =
     (value as? Map<*, *>).orEmpty().mapNotNull { (key, entry) ->
         val fields = entry as? Map<*, *> ?: return@mapNotNull null

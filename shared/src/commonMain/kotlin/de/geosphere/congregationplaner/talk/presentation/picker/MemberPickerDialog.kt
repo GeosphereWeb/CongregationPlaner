@@ -22,7 +22,7 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 
-/** Auswahl aus Mitgliedern der Versammlung (Redner oder Vorsitzende) mit Suche nach Name. */
+/** Selection from members of the congregation (speakers or chairmen) with search by name. */
 @Composable
 internal fun MemberPickerDialog(
     title: String,

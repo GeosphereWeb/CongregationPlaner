@@ -4,9 +4,9 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
 /**
- * Berechtigung für die Pflege der Vortragsliste und der Wochenereignisse eines Landes; sie gelten für alle
- * Versammlungen des Landes, deshalb dürfen sie nur globale Administratoren ändern.
- * Hinweis: Die verbindliche Durchsetzung muss zusätzlich in den Firestore Security Rules erfolgen.
+ * Permission for maintaining the talk list and the week events of a country; they apply to all congregations of the
+ * country, so only global administrators may change them.
+ * Note: the binding enforcement must additionally happen in the Firestore security rules.
  */
 @Inject
 class TalkReferenceDataPolicy {

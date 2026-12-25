@@ -13,18 +13,18 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
-/** Überschrift einer Häufigkeitsgruppe, z. B. „3× gehalten“. */
+/** Heading of a frequency group, e.g. "3× gehalten". */
 internal val FrequencyGroup.title: String get() = if (count == 0) "Noch nie gehalten" else "$count× gehalten"
 
-/** Die Tage, an denen der Redner den Vortrag gehalten hat, z. B. `So, 25.10.2026, So, 08.11.2026`. */
+/** The days on which the speaker gave the talk, e.g. `So, 25.10.2026, So, 08.11.2026`. */
 internal fun SpeakerTalkDays.daysText(): String = days.joinToString(", ") { it.toDisplayText() }
 
-/** True, wenn [talk] in der Vortragsliste steht, aber am [today] nicht verfügbar ist. */
+/** True if [talk] is in the talk list but not available on [today]. */
 internal fun isInactive(talk: Talk?, today: LocalDate): Boolean = talk?.isAvailableOn(today) == false
 
 /**
- * Warum [talk] am [today] nicht frei zur Planung ist, mit Zeitraum; `null`, wenn er frei ist oder nicht in der Liste
- * steht. Die Landespause geht vor, dann die Gültigkeit der Titel, dann die Pause der Versammlung.
+ * Why [talk] is not free for planning on [today], with period; `null` if it is free or not in the list. The country
+ * pause takes precedence, then the validity of the titles, then the pause of the congregation.
  */
 internal fun blockedReason(talk: Talk?, today: LocalDate): String? {
     val countryPause = talk?.pause?.takeIf { it.covers(today) }
@@ -36,7 +36,7 @@ internal fun blockedReason(talk: Talk?, today: LocalDate): String? {
     }
 }
 
-/** Kein Titel gilt am [today]: der nächste Beginn, sonst der erste Tag nach dem letzten Ende. */
+/** No title applies on [today]: the next start, otherwise the first day after the last end. */
 private fun titleReason(talk: Talk, today: LocalDate): String {
     val nextStart = talk.versions.mapNotNull { it.validFrom }.filter { it > today }.minOrNull()
     val lastEnd = talk.versions.mapNotNull { it.validTo }.filter { it < today }.maxOrNull()
@@ -47,6 +47,6 @@ private fun titleReason(talk: Talk, today: LocalDate): String {
     }
 }
 
-/** Der Chip „wie lange her“ zur Zeile: letzter Tag und Zahl aller Tage aus der Historie (CP-191). */
+/** The "how long ago" chip of the row: last day and number of all days from the history (CP-191). */
 internal fun TalkHistoryRow.badge(today: LocalDate): RecencyBadge =
     recencyBadgeOf(entry?.lastHeldOn, entry?.heldOn?.size ?: 0, today)

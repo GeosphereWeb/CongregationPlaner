@@ -3,7 +3,7 @@ package de.geosphere.congregationplaner.organization.domain.usecase
 import de.geosphere.congregationplaner.organization.domain.model.OrgUnit
 import dev.zacsweers.metro.Inject
 
-/** Die Eingaben einer Einheit: die ID bleibt die von [original] (sie ist Pfadsegment), Namen auf die erlaubte Länge. */
+/** The inputs of a unit: the ID stays that of [original] (it is a path segment), names cut to the allowed length. */
 @Inject
 class LimitOrgUnitInputUseCase {
     operator fun invoke(unit: OrgUnit, original: OrgUnit): OrgUnit = unit.copy(

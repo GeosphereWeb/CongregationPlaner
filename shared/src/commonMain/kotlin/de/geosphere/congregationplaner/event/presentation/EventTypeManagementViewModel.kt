@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Die gerade bearbeitete Ereignisart; [original] ist `null`, solange eine neue entsteht. */
+/** The event type being edited; [original] is `null` while a new one is being created. */
 data class EventTypeEditorState(val type: EventType, val original: EventType? = null) {
     val isNew: Boolean get() = original == null
     val isDirty: Boolean get() = isNew || type != original
@@ -30,7 +30,7 @@ data class EventTypeUiState(
     val isLoading: Boolean = true,
     val canManage: Boolean = false,
     val editor: EventTypeEditorState? = null,
-    /** Die Art, deren Löschen gerade bestätigt werden soll. */
+    /** The type whose deletion is about to be confirmed. */
     val pendingDelete: EventType? = null,
     val infoMessage: String? = null,
     override val errorMessage: String? = null,
@@ -39,19 +39,19 @@ data class EventTypeUiState(
     override val hasDetail: Boolean get() = editor != null
 }
 
-/** Hinweis vor dem Löschen: Verweise bleiben, verlieren aber ihr Icon (ADR-0036). */
+/** Hint before deleting: references remain but lose their icon (ADR-0036). */
 internal fun deleteEventTypeHint(type: EventType): String =
     "„${type.name}“ wird gelöscht. Termine und Ereignisse, die diese Art nutzen, behalten ihren Namen, " +
         "zeigen aber das Standard-Icon."
 
-/** Rückmeldung nach „Vorlage übernehmen“. */
+/** Feedback after "apply template". */
 internal fun blueprintMessage(added: Int): String = when (added) {
     0 -> "Alle Arten der Vorlage sind schon vorhanden."
     1 -> "1 Art aus der Vorlage ergänzt."
     else -> "$added Arten aus der Vorlage ergänzt."
 }
 
-/** Pflege der Ereignisarten durch den Versammlungsadmin (ADR-0036). */
+/** Maintenance of the event types by the congregation admin (ADR-0036). */
 @Inject
 class EventTypeManagementViewModel(
     private val observeTypes: ObserveEventTypesUseCase,
@@ -74,14 +74,14 @@ class EventTypeManagementViewModel(
         if (changed || observeJob == null) observe(user)
     }
 
-    /** Öffnet [type] im Editor; `null` beginnt eine neue Art. */
+    /** Opens [type] in the editor; `null` starts a new type. */
     fun editType(type: EventType?) {
         if (mutableUiState.value.isSaving || !checkAllowed()) return
         val editor = EventTypeEditorState(type ?: EventType(), type)
         mutableUiState.update { it.copy(editor = editor, errorMessage = null) }
     }
 
-    /** Übernimmt die Eingaben; `null` schließt den Editor und seine Fehlermeldung. */
+    /** Takes over the inputs; `null` closes the editor and its error message. */
     fun updateEditor(editor: EventTypeEditorState?) {
         mutableUiState.update {
             when {
@@ -115,7 +115,7 @@ class EventTypeManagementViewModel(
         }
     }
 
-    /** Fragt vor dem Löschen von [type] nach; `null` schließt die Rückfrage. */
+    /** Asks before deleting [type]; `null` closes the confirmation. */
     fun requestDelete(type: EventType?) {
         if (type != null && (mutableUiState.value.isSaving || !checkAllowed())) return
         mutableUiState.update { it.copy(pendingDelete = type, errorMessage = null) }
@@ -155,7 +155,7 @@ class EventTypeManagementViewModel(
         }
     }
 
-    /** Schließt Hinweis und Fehlermeldung; war es ein Ladefehler, wird dabei erneut geladen. */
+    /** Closes hint and error message; if it was a load error, loading is retried. */
     fun dismissMessages() {
         mutableUiState.update { it.copy(errorMessage = null, infoMessage = null) }
         if (observeJob?.isActive != true) currentUser?.let(::observe)
@@ -187,7 +187,7 @@ class EventTypeManagementViewModel(
 private fun EventTypeUiState.failed(exception: Throwable, fallback: String) =
     copy(isSaving = false, errorMessage = exception.message ?: fallback)
 
-/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+/** Follows changes from outside as long as nothing is changed in the editor and nothing is being saved (CP-218). */
 internal fun EventTypeEditorState.following(types: List<EventType>, isSaving: Boolean): EventTypeEditorState =
     followLatest(original, types.find { it.id == original?.id }, isDirty || isSaving)
         ?.let { EventTypeEditorState(it, it) } ?: this

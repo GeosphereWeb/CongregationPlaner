@@ -1,6 +1,6 @@
 package de.geosphere.congregationplaner.user.domain.model
 
-/** Werte des Firestore-Felds `relationToHead`: die Beziehung zum Familienoberhaupt (ADR-0032). */
+/** Values of the Firestore field `relationToHead`: the relation to the family head (ADR-0032). */
 enum class FamilyRelation(val label: String) {
     SPOUSE("Ehepartner"),
     CHILD("Kind"),
@@ -13,9 +13,8 @@ enum class FamilyRelation(val label: String) {
 }
 
 /**
- * Die Mitglieder, die [uid] als Familienoberhaupt wählen kann, nach Namen sortiert: alle anderen ohne eigenes
- * Oberhaupt. Wer selbst Oberhaupt ist, kann keinem zugeordnet werden (keine Ketten); [uid] ist `null` für eine neue
- * Person.
+ * The members [uid] can choose as family head, sorted by name: all others without a head of their own. Whoever is a
+ * head themselves cannot be assigned to anyone (no chains); [uid] is `null` for a new person.
  */
 fun familyHeadCandidates(members: List<AppUser>, uid: String?): List<AppUser> =
     if (uid != null && familyOf(members, uid).isNotEmpty()) {
@@ -24,6 +23,6 @@ fun familyHeadCandidates(members: List<AppUser>, uid: String?): List<AppUser> =
         members.filter { it.uid != uid && it.profile.familyHeadId == null }.sortedBy { it.label.lowercase() }
     }
 
-/** Die Mitglieder, die [headUid] als Familienoberhaupt haben, nach Namen sortiert. */
+/** The members that have [headUid] as family head, sorted by name. */
 fun familyOf(members: List<AppUser>, headUid: String): List<AppUser> =
     members.filter { it.profile.familyHeadId == headUid }.sortedBy { it.label.lowercase() }

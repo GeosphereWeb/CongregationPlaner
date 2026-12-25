@@ -14,17 +14,17 @@ expect fun createOrganizationRepository(): OrganizationRepository
 
 expect fun createOrgUnitRepository(): OrgUnitRepository
 
-/** Feldnamen der Organisationsdokumente in Firestore; den Kreisaufseher haben nur Kreise. */
+/** Field names of the organization documents in Firestore; only circuits have the circuit overseer. */
 internal const val ORG_UNIT_NAME_FIELD = "name"
 internal const val ORG_UNIT_OVERSEER_FIELD = "overseer_name"
 
-/** Die Felder, die für [level] gespeichert werden. */
+/** The fields stored for [level]. */
 internal fun OrgUnit.firestoreFields(level: OrgLevel): Map<String, String> = buildMap {
     put(ORG_UNIT_NAME_FIELD, name)
     if (level == OrgLevel.CIRCUIT) put(ORG_UNIT_OVERSEER_FIELD, overseerName)
 }
 
-/** Einfacher Schlüssel-Wert-Speicher der jeweiligen Plattform (SharedPreferences, Java Preferences, NSUserDefaults). */
+/** Simple key-value store of the platform (SharedPreferences, Java Preferences, NSUserDefaults). */
 interface KeyValueStorage {
     fun getString(key: String): String?
 
@@ -68,7 +68,7 @@ internal class KeyValueCongregationSelectionStore(private val storage: KeyValueS
 }
 
 /**
- * Fallback, falls die Plattform keinen dauerhaften Speicher bereitstellt; die Auswahl gilt dann nur bis zum Neustart.
+ * Fallback if the platform provides no persistent store; the selection then only lasts until restart.
  */
 internal class InMemoryKeyValueStorage : KeyValueStorage {
     private val values = mutableMapOf<String, String>()

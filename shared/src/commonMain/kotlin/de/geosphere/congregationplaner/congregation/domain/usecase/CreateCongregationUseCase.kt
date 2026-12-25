@@ -8,8 +8,8 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
 /**
- * Der globale Admin [user] legt eine Versammlung im Kreis [circuitIds] an, ohne ihr Mitglied zu werden (ADR-0013).
- * Der Name muss im Kreis noch frei sein.
+ * The global admin [user] creates a congregation in the circuit [circuitIds] without becoming its member (ADR-0013).
+ * The name must still be free in the circuit.
  */
 @Inject
 class CreateCongregationUseCase(

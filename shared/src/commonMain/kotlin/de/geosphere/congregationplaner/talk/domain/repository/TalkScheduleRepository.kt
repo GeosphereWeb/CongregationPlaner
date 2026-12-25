@@ -6,12 +6,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 
 interface TalkScheduleRepository {
-    /** Alle Termine des Kalenderjahres, aufsteigend nach Datum. */
+    /** All slots of the calendar year, ascending by date. */
     fun observeYear(congregation: CongregationRef, year: Int): Flow<List<TalkSlot>>
 
     /**
-     * Alle Termine der Versammlung über alle Jahre, aufsteigend nach Datum (Grundlage der Vortragshistorie); mit
-     * [from] nur die ab diesem Tag, ältere werden dann nicht geladen.
+     * All slots of the congregation across all years, ascending by date (basis of the talk history); with [from] only
+     * those from this day on, older ones are then not loaded.
      */
     fun observeAll(congregation: CongregationRef, from: LocalDate? = null): Flow<List<TalkSlot>>
 
@@ -22,27 +22,29 @@ interface TalkScheduleRepository {
     suspend fun loadAll(congregation: CongregationRef): List<TalkSlot>
 
     /**
-     * Die Termine mit Wochenereignis über alle Jahre, aufsteigend nach Datum. Sie dürfen auch freigegebene Mitglieder
-     * ohne Planerrolle lesen (Startseite, ADR-0037).
+     * The slots with a week event across all years, ascending by date. Approved members without planner role may read
+     * them too (home page, ADR-0037).
      */
     fun observeWeekEventSlots(congregation: CongregationRef): Flow<List<TalkSlot>>
 
     suspend fun saveSlot(congregation: CongregationRef, slot: TalkSlot): Result<TalkSlot>
 
-    /** Speichert alle [slots] in einem Schreibvorgang: entweder alle oder keiner (z. B. beim Tauschen). */
+    /** Saves all [slots] in one write: all or none (e.g. when swapping). */
     suspend fun saveSlots(congregation: CongregationRef, slots: List<TalkSlot>): Result<Unit>
 
     /**
-     * Legt nur die Termine aus [slots] an, deren Datum noch keinen Termin hat; bestehende Termine bleiben
-     * unverändert. Liefert die Zahl der neu angelegten Termine.
+     * Creates only the slots from [slots] whose date has no slot yet; existing slots stay unchanged. Returns the number
+     * of
+     * newly created slots.
      */
     suspend fun createMissingSlots(congregation: CongregationRef, slots: List<TalkSlot>): Result<Int>
 
     suspend fun deleteSlot(congregation: CongregationRef, date: LocalDate): Result<Unit>
 
     /**
-     * Setzt nur das Feld `confirmed` des Termins vom [date]; alle anderen Felder bleiben unverändert. Ein Termin, den
-     * es nicht gibt, wird nicht angelegt, sondern meldet einen Fehler.
+     * Sets only the field `confirmed` of the slot on [date]; all other fields stay unchanged. A slot that does not
+     * exist
+     * is not created but reports an error.
      */
     suspend fun setConfirmed(congregation: CongregationRef, date: LocalDate, confirmed: Boolean): Result<Unit>
 }

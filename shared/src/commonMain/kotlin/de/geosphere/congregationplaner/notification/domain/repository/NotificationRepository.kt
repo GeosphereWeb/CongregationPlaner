@@ -7,14 +7,14 @@ import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import kotlin.time.Instant
 
-/** Zugriff auf die Benachrichtigungen einer Versammlung (`…/congregation/{id}/notifications/{id}`). */
+/** Access to the notifications of a congregation (`…/congregation/{id}/notifications/{id}`). */
 interface NotificationRepository {
-    /** Legt die Benachrichtigung mit [senderUid] als Absender an; die Zeit setzt der Server. */
+    /** Creates the notification with [senderUid] as sender; the server sets the time. */
     suspend fun send(congregation: CongregationRef, senderUid: String, notification: AppNotification): Result<Unit>
 
     /**
-     * Die Benachrichtigungen nach [since], die sich an eine der [groups] oder [roles] richten, nach Zeit sortiert.
-     * Mitglieder dürfen nur so abfragen, und nur mit ihren eigenen Gruppen und Rollen (ADR-0035).
+     * The notifications after [since] addressed to one of the [groups] or [roles], sorted by time.
+     * Members may only query this way, and only with their own groups and roles (ADR-0035).
      */
     suspend fun fetchSince(
         congregation: CongregationRef,
@@ -24,8 +24,9 @@ interface NotificationRepository {
     ): Result<List<ReceivedNotification>>
 
     /**
-     * Löscht höchstens `DELETE_LIMIT` Benachrichtigungen, die vor [cutoff] angelegt wurden. Nur der
-     * Versammlungs-Admin darf das, und nur für Benachrichtigungen älter als 30 Tage (CP-272).
+     * Deletes at most `DELETE_LIMIT` notifications created before [cutoff]. Only the congregation admin may do this,
+     * and
+     * only for notifications older than 30 days (CP-272).
      */
     suspend fun deleteCreatedBefore(congregation: CongregationRef, cutoff: Instant): Result<Unit>
 }

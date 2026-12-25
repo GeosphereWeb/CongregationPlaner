@@ -23,10 +23,10 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.DangerButton
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 
-/** Die Wache der App (im [OverlayHost]); `null` in Previews, dort wird ohne Rückfrage verlassen. */
+/** The guard of the app (in the [OverlayHost]); `null` in previews, there one leaves without confirmation. */
 val LocalUnsavedChanges: ProvidableCompositionLocal<UnsavedChangesState?> = staticCompositionLocalOf { null }
 
-/** Meldet ein Formular an, solange die Aufrufstelle in der Komposition ist; `null` ohne Wache (Previews). */
+/** Registers a form while the call site is in the composition; `null` without a guard (previews). */
 @Composable
 fun rememberUnsavedForm(isDirty: Boolean): FormEntry? {
     val state = LocalUnsavedChanges.current ?: return null
@@ -37,8 +37,8 @@ fun rememberUnsavedForm(isDirty: Boolean): FormEntry? {
 }
 
 /**
- * Verlassen mit Rückfrage: führt die Aktion sofort aus oder erst nach „Verwerfen“, wenn ein angemeldetes Formular
- * ungespeicherte Änderungen hat.
+ * Leave with confirmation: runs the action immediately or only after "discard" if a registered form has unsaved
+ * changes.
  */
 @Composable
 fun rememberLeave(): (() -> Unit) -> Unit {
@@ -46,14 +46,14 @@ fun rememberLeave(): (() -> Unit) -> Unit {
     return remember(state) { { leave -> state?.leave(leave) ?: leave() } }
 }
 
-/** Für einen Editor: meldet ihn an und gibt das Verlassen mit Rückfrage zurück (Eintrag wechseln, neu anlegen). */
+/** For an editor: registers it and returns leaving with confirmation (switch entry, create new). */
 @Composable
 fun rememberFormLeave(isDirty: Boolean): (() -> Unit) -> Unit {
     rememberUnsavedForm(isDirty)
     return rememberLeave()
 }
 
-/** Die Rückfrage der Wache, solange ein Verlassen wartet. */
+/** The guard's confirmation while a leave is waiting. */
 @Composable
 internal fun UnsavedChangesPrompt(state: UnsavedChangesState) {
     if (state.pending == null) return
@@ -63,8 +63,8 @@ internal fun UnsavedChangesPrompt(state: UnsavedChangesState) {
 private val BUTTON_HEIGHT = 48.dp
 
 /**
- * Leiste von unten: Änderungen sind nicht gespeichert; Weiter bearbeiten (dann im Formular speichern) oder Verwerfen
- * (rot), beide in voller Breite untereinander.
+ * Bar from the bottom: changes are not saved; keep editing (then save in the form) or discard (red), both full width
+ * one below the other.
  */
 @Composable
 fun UnsavedChangesBar(onDiscard: () -> Unit, onKeepEditing: () -> Unit) {

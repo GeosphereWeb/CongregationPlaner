@@ -1,38 +1,38 @@
 package de.geosphere.congregationplaner
 
 /**
- * Repräsentiert eine spezifische Laufzeit-Plattform (z. B. Android, iOS, JVM).
+ * Represents a specific runtime platform (e.g. Android, iOS, JVM).
  */
 interface Platform {
     /**
-     * Der Anzeigename der Plattform inklusive Version.
+     * The display name of the platform including the version.
      */
     val name: String
 
     /**
-     * Gibt an, ob es sich um eine Desktop-Plattform handelt.
+     * States whether this is a desktop platform.
      */
     val isDesktop: Boolean
 }
 
 /**
- * Erzeugt eine Instanz der aktuellen [Platform].
+ * Creates an instance of the current [Platform].
  *
- * @return Die plattformspezifische Implementierung.
+ * @return The platform-specific implementation.
  */
 expect fun getPlatform(): Platform
 
 /**
- * Ein zentraler Helfer, um Plattform-Eigenschaften abzufragen.
+ * A central helper to query platform properties.
  */
 object HostPlatform {
     /**
-     * Die Instanz der aktuellen Plattform. Wird beim ersten Zugriff initialisiert.
+     * The instance of the current platform. Initialized on first access.
      */
     val current: Platform by lazy { getPlatform() }
 
     /**
-     * Kurzschreibweise, um zu prüfen, ob die App auf einem Desktop läuft.
+     * Shorthand to check whether the app runs on a desktop.
      */
     val isDesktop: Boolean get() = current.isDesktop
 }

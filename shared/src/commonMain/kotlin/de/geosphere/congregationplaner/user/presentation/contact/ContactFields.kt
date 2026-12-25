@@ -28,8 +28,8 @@ import de.geosphere.congregationplaner.user.domain.model.EmergencyContact
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 
 /**
- * Telefon, E-Mail-Adressen, Adresse und Notfallkontakte eines Mitglieds; gemeinsam für „Mein Profil“ und den Editor
- * der Versammlungsadmins. Die Angaben sehen das Mitglied, die Admins und die Planer der Versammlung (ADR-0016).
+ * Phone, e-mail addresses, address and emergency contacts of a member; shared by "my profile" and the congregation
+ * admins' editor. The member, the admins and the planners of the congregation see the data (ADR-0016).
  */
 @Composable
 internal fun ContactFields(
@@ -54,7 +54,7 @@ internal fun ContactFields(
                 onValueChange = { onChange(profile.withEmail(index, it)) },
                 label = { Text("E-Mail ${index + 1}") },
                 leadingIcon = { Icon(mailIcon, contentDescription = null, tint = NightColors.OnBackgroundMuted) },
-                // Das erste Feld bleibt immer; nur die weiteren lassen sich entfernen.
+                // The first field always stays; only further ones can be removed.
                 trailingIcon = if (index > 0) {
                     {
                         IconButton(onClick = { onChange(profile.withoutEmail(index)) }, enabled = enabled) {
@@ -111,7 +111,7 @@ private fun AddressFields(profile: MemberProfile, enabled: Boolean, onChange: (M
     }
 }
 
-/** Die Notfallkontakte eines Mitglieds mit Hinzufügen und Entfernen; in „Mein Profil“ ein eigener Reiter. */
+/** The emergency contacts of a member with adding and removing; in "my profile" a tab of its own. */
 @Composable
 internal fun EmergencyContactFields(profile: MemberProfile, enabled: Boolean, onChange: (MemberProfile) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -220,7 +220,7 @@ private fun EmergencyContactCard(
     }
 }
 
-/** Telefonfeld mit Symbol vorn; beim Tippen schon so gruppiert, wie es gespeichert wird. */
+/** Phone field with a symbol in front; grouped while typing as it will be saved. */
 @Composable
 private fun PhoneField(
     value: String,

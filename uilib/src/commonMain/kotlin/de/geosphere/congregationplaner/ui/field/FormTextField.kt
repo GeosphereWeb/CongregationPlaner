@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 
-/** Einzeiliges Eingabefeld eines Formulars über die volle Breite. */
+/** Single-line input field of a form across the full width. */
 @Composable
 fun FormTextField(label: String, value: String, enabled: Boolean = true, onValueChange: (String) -> Unit) {
     OutlinedTextField(

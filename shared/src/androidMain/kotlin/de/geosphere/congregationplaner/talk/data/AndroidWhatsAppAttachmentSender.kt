@@ -14,7 +14,7 @@ import java.io.File
 
 actual fun createWhatsAppAttachmentSender(): WhatsAppAttachmentSender = AndroidWhatsAppAttachmentSender
 
-/** WhatsApp, dann WhatsApp Business. */
+/** WhatsApp, then WhatsApp Business. */
 internal val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
 
 private const val CALENDAR_MIME = "text/calendar"
@@ -22,10 +22,10 @@ private const val CALENDAR_CACHE_DIRECTORY = "calendar"
 internal const val PASTE_TEXT_HINT = "Text kopiert – in WhatsApp lange drücken und einfügen"
 
 /**
- * Teilt Text und Kalenderdatei mit WhatsApp. Zuerst direkt in den Chat des Redners über das inoffizielle Extra `jid`
- * (WhatsApp, dann WhatsApp Business); ist keins installiert, öffnet der Teilen-Dialog des Systems (ADR-0052). Ob
- * WhatsApp `jid` still übergeht, lässt sich nicht erkennen. Den Text eines Dokuments übernimmt WhatsApp nicht; er liegt
- * deshalb zusätzlich in der Zwischenablage.
+ * Shares text and calendar file with WhatsApp. First directly into the speaker's chat via the unofficial extra `jid`
+ * (WhatsApp, then WhatsApp Business); if neither is installed, the system share sheet opens (ADR-0052). Whether
+ * WhatsApp silently ignores `jid` cannot be detected. WhatsApp does not take over the text of a document, so it is
+ * additionally put on the clipboard.
  */
 internal object AndroidWhatsAppAttachmentSender : WhatsAppAttachmentSender {
     override fun send(message: WhatsAppMessage): SendOutcome {
@@ -65,8 +65,8 @@ internal object AndroidWhatsAppAttachmentSender : WhatsAppAttachmentSender {
     }
 }
 
-/** Die Chat-Adresse, die WhatsApp im Extra `jid` erwartet. */
+/** The chat address that WhatsApp expects in the `jid` extra. */
 internal fun whatsAppJid(phone: String): String = "$phone@s.whatsapp.net"
 
-/** Startet das erste Paket, das sich starten lässt; `false`, wenn keins klappt. */
+/** Starts the first package that can be started; `false` if none works. */
 internal fun launchFirst(packages: List<String>, tryStart: (String) -> Boolean): Boolean = packages.any(tryStart)

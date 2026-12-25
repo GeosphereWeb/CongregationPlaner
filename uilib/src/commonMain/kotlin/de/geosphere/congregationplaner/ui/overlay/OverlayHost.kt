@@ -41,19 +41,19 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 
-/** Ab dieser Breite ist eine Seite eine Spalte rechts statt des ganzen Fensters (wie `WIDTH_DP_MEDIUM_LOWER_BOUND`). */
+/** From this width a page is a column on the right instead of the whole window (like `WIDTH_DP_MEDIUM_LOWER_BOUND`). */
 private val WIDE_BREAKPOINT = 600.dp
 private val PAGE_WIDTH = 420.dp
 private val BAR_MAX_WIDTH = 560.dp
 private const val SCRIM_ALPHA = 0.5f
 
-/** Der Host der App; `null` in Previews, dort zeichnen Seiten und Leisten an Ort und Stelle. */
+/** The host of the app; `null` in previews, there pages and bars draw in place. */
 val LocalOverlayHost: ProvidableCompositionLocal<OverlayHostState?> = staticCompositionLocalOf { null }
 
 /**
- * Zeichnet [content] und darüber alle offenen Seiten und Leisten in der Reihenfolge des Öffnens. Liegt an der Wurzel
- * der App, damit eine Seite nie nur in einer Spalte oder einem Pane landet. Hier schließt sich auch die Tastatur, wenn
- * man daneben tippt, per Touch scrollt oder „Fertig“ drückt.
+ * Draws [content] and above it all open pages and bars in the order of opening. Lies at the root of the app so that a
+ * page never ends up in just one column or pane. Here the keyboard also closes when you tap beside, scroll by touch or
+ * press "done".
  */
 @Composable
 fun OverlayHost(content: @Composable () -> Unit) {
@@ -80,7 +80,7 @@ private fun BoxScope.OverlayLayer(entry: OverlayEntry, wide: Boolean, state: Ove
     LaunchedEffect(transition.isIdle, transition.currentState) {
         if (transition.isIdle && !transition.currentState) state.remove(entry.id)
     }
-    // Auf dem Handy deckt die Seite alles ab; daneben tippen gibt es dort nicht.
+    // On the phone the page covers everything; there is no tapping beside it.
     val scrimCloses = entry.kind == OverlayKind.BAR || wide
     AnimatedVisibility(transition, enter = fadeIn(), exit = fadeOut()) {
         Box(
@@ -109,7 +109,7 @@ private fun BoxScope.OverlayLayer(entry: OverlayEntry, wide: Boolean, state: Ove
     }
 }
 
-/** Der Inhalt; während des Hinausfahrens fängt eine Schicht darüber alle Berührungen ab. */
+/** The content; while sliding out a layer above catches all touches. */
 @Composable
 private fun OverlayContent(entry: OverlayEntry) {
     Box {
@@ -127,8 +127,8 @@ private fun OverlayContent(entry: OverlayEntry) {
 }
 
 /**
- * Meldet [body] beim Host an, solange die Aufrufstelle in der Komposition ist, und fängt Zurück ab. Ohne Host
- * (Previews) wird [body] an Ort und Stelle gezeichnet.
+ * Registers [body] with the host while the call site is in the composition and intercepts back. Without a host
+ * (previews) [body] is drawn in place.
  */
 @Composable
 internal fun Overlay(kind: OverlayKind, onDismiss: () -> Unit, enabled: Boolean, body: @Composable () -> Unit) {
@@ -150,7 +150,7 @@ internal fun Overlay(kind: OverlayKind, onDismiss: () -> Unit, enabled: Boolean,
             it.enabled = enabled
         }
     }
-    // Hier und nicht im Host: Die zuletzt geöffnete Aufrufstelle meldet sich zuletzt an und bekommt Zurück zuerst.
+    // Here and not in the host: the call site opened last registers last and gets back first.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = entry != null,

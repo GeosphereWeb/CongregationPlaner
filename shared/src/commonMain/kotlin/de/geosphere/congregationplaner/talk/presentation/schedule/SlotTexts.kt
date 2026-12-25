@@ -11,19 +11,19 @@ import de.geosphere.congregationplaner.talk.domain.model.SpeakerContact
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
 
-/** Name des Wochenereignisses als Zeile über dem Titel in der Liste; nur dort steht er. */
+/** Name of the week event as a line above the title in the list; only there is it shown. */
 internal fun slotEventLine(slot: TalkSlot): String? = slot.weekEventName
 
-/** Icon-Name der Ereignisart des Termins; `null`, wenn sie fehlt oder gelöscht ist (die Liste zeigt das Quadrat). */
+/** Icon name of the event type of the slot; `null` if it is missing or deleted (the list shows the square). */
 internal fun slotEventIcon(slot: TalkSlot, eventTypes: List<EventType>): String? =
     slot.weekEventId?.let { id -> eventTypes.firstOrNull { it.id == id }?.icon }
 
-/** „Nr. 12 – Thema“; ohne gespeichertes Thema nur die Nummer, ein frei eingetragener Vortrag nur mit Titel. */
+/** "Nr. 12 – Thema"; without a stored topic only the number, a freely entered talk only with title. */
 internal fun slotTitle(slot: TalkSlot): String = slotTalkText(slot) ?: "Noch nicht geplant"
 
 /**
- * Titel in der Liste mit fetter Vortragsnummer („**Nr. 34** – Thema“); an einem entfallenden Termin ist nichts geplant,
- * also steht dort nichts.
+ * Title in the list with bold talk number ("**Nr. 34** – Thema"); nothing is planned on a cancelled slot, so nothing
+ * is shown there.
  */
 internal fun slotListTitle(slot: TalkSlot): AnnotatedString? {
     if (slot.talkCancelled) return null
@@ -32,16 +32,16 @@ internal fun slotListTitle(slot: TalkSlot): AnnotatedString? {
     return AnnotatedString(slotTitle(slot), listOf(bold))
 }
 
-/** Redner in der Liste; an einem entfallenden Termin steht dort nichts (siehe [slotListTitle]). */
-/** „Informiert“ lässt sich nur für einen Termin mit Vortrag und zugesagtem Redner setzen, der nicht entfällt. */
+/** Speaker in the list; nothing is shown on a cancelled slot (see [slotListTitle]). */
+/** "Informed" can only be set for a slot with a talk and an accepted speaker that is not cancelled. */
 internal val TalkSlot.canBeInformed: Boolean
     get() = hasTalk && hasSpeaker && !talkCancelled && !isRequested
 
 internal fun slotListSpeakerLine(slot: TalkSlot): String? = slotSpeakerLine(slot).takeUnless { slot.talkCancelled }
 
 /**
- * Wie sich der eingeteilte Redner erreichen lässt; `null` ohne Redner, ohne seine Nummern in [speakers] bzw.
- * [externalSpeakers] (fehlende Berechtigung) oder ohne wählbare Nummer und ohne E-Mail.
+ * How the assigned speaker can be reached; `null` without a speaker, without their numbers in [speakers] or
+ * [externalSpeakers] (missing permission) or without a diallable number and without e-mail.
  */
 internal fun slotContact(
     slot: TalkSlot,
@@ -61,8 +61,8 @@ internal fun slotContact(
 }
 
 /**
- * Redner mit Herkunft: „Muster, Max · eigene Versammlung“, „Extern, Eva · Nord“, ein frei eingetragener Redner nur mit
- * Namen oder „Redner noch offen“.
+ * Speaker with origin: "Muster, Max · eigene Versammlung", "Extern, Eva · Nord", a freely entered speaker only with the
+ * name, or "Redner noch offen".
  */
 internal fun slotSpeakerLine(slot: TalkSlot): String {
     val external = slot.externalSpeaker
@@ -77,8 +77,8 @@ internal fun slotSpeakerLine(slot: TalkSlot): String {
 private fun personName(slot: TalkSlot): String =
     listOf(slot.speakerLastName, slot.speakerFirstName).filter { !it.isNullOrBlank() }.joinToString(", ")
 
-/** Überschrift einer Monatsgruppe der Liste, z. B. „November 2026“. */
+/** Heading of a month group of the list, e.g. "November 2026". */
 internal fun slotMonthLabel(date: LocalDate): String = "${germanMonthName(date)} ${date.year}"
 
-/** Datum für die Überschrift des Detailbereichs, z. B. „1. November 2026“. */
+/** Date for the heading of the detail area, e.g. "1. November 2026". */
 internal fun slotDateHeadline(date: LocalDate): String = "${date.day}. ${germanMonthName(date)} ${date.year}"

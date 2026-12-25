@@ -58,7 +58,7 @@ class UserAccessViewModel(
             .launchIn(viewModelScope)
     }
 
-    /** Die Admins der Versammlung, solange der Nutzer auf seine Freigabe wartet. */
+    /** The congregation's admins while the user waits for approval. */
     val adminContacts: StateFlow<AdminContactsState> = combine(accessState, session, contactsRetry) {
             state,
             session,
@@ -83,8 +83,9 @@ class UserAccessViewModel(
         }.stateIn(viewModelScope, SharingStarted.Eagerly, AdminContactsState.Loading)
 
     /**
-     * [congregation] ist die im Login gewählte Versammlung; `null`, solange noch keine gewählt wurde. [globalLogin]
-     * ist gesetzt, wenn sich der Nutzer als globaler Admin angemeldet hat.
+     * [congregation] is the congregation selected in the sign-in; `null` while none has been selected yet.
+     * [globalLogin] is
+     * set if the user signed in as global admin.
      */
     fun onSignedIn(user: FirebaseUser, congregation: CongregationRef?, globalLogin: Boolean = false) {
         session.value = AuthSession.SignedIn(user, congregation, globalLogin, retry = 0)
@@ -94,7 +95,7 @@ class UserAccessViewModel(
         session.value = AuthSession.SignedOut
     }
 
-    /** Liest den Nutzerstatus erneut vom Server, z. B. nachdem ein Admin die Freigabe erteilt hat. */
+    /** Reads the user state from the server again, e.g. after an admin granted approval. */
     fun refresh() {
         contactsRetry.update { it + 1 }
         session.update { current ->

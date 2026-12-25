@@ -7,10 +7,10 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
- * Verschlüsselt den Versammlungspfad eines Einladungslinks mit AES-GCM, damit er nicht im Klartext lesbar ist.
+ * Encrypts the congregation path of an invitation link with AES-GCM so that it is not readable in plain text.
  *
- * Der Schlüssel liegt in der App, denn die Links werden ohne Server geöffnet. Das verbirgt den Pfad vor
- * Mitlesenden, ersetzt aber keinen Zugriffsschutz: Wer die App zerlegt, kann Links entschlüsseln.
+ * The key lies in the app because the links are opened without a server. This hides the path from onlookers but is no
+ * access protection: whoever takes the app apart can decrypt links.
  */
 @OptIn(ExperimentalEncodingApi::class)
 internal object InviteLinkCodec {
@@ -27,11 +27,11 @@ internal object InviteLinkCodec {
     }
 
     /**
-     * Liefert den URL-sicheren Text für [path]; der Nonce ist zufällig, daher ergibt jeder Aufruf einen anderen Text.
+     * Returns the URL-safe text for [path]; the nonce is random, so every call yields a different text.
      */
     fun encrypt(path: String): String = base64.encode(cipher.encryptBlocking(path.encodeToByteArray(), associatedData))
 
-    /** Liefert den Pfad zu [token] oder `null`, wenn der Text nicht von der App erzeugt wurde. */
+    /** Returns the path for [token] or `null` if the text was not produced by the app. */
     fun decrypt(token: String): String? = runCatching {
         cipher.decryptBlocking(base64.decode(token), associatedData).decodeToString()
     }.getOrNull()

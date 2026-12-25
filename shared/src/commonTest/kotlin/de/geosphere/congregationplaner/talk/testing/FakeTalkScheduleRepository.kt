@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 
-/** In-Memory-[TalkScheduleRepository]; Fehler lassen sich über die `*Result`-Felder einstellen. */
+/** In-memory [TalkScheduleRepository]; errors can be set via the `*Result` fields. */
 internal class FakeTalkScheduleRepository(slots: List<TalkSlot> = emptyList()) : TalkScheduleRepository {
     val slots = MutableStateFlow(slots)
 
@@ -20,16 +20,16 @@ internal class FakeTalkScheduleRepository(slots: List<TalkSlot> = emptyList()) :
     var deleteResult: Result<Unit> = Result.success(Unit)
     var confirmResult: Result<Unit> = Result.success(Unit)
 
-    /** Wie die Desktop-Abfrage: [observeAll] liefert nur den Stand beim Abonnieren. */
+    /** Like the desktop query: [observeAll] delivers only the state at subscription. */
     var frozen = false
 
     /** What the server holds when it differs from the local cache [slots]; `null` = same as [slots]. */
     var serverSlots: List<TalkSlot>? = null
 
-    /** Lässt [observeYear] mit diesem Fehler enden. */
+    /** Makes [observeYear] end with this error. */
     var observeError: Throwable? = null
 
-    /** Hält [saveSlot] an, bis das Signal gesetzt ist; so lässt sich der Zustand während des Speicherns prüfen. */
+    /** Holds [saveSlot] until the signal is set; so the state during saving can be checked. */
     var saveGate: CompletableDeferred<Unit>? = null
 
     var requestedCongregation: CongregationRef? = null
@@ -37,7 +37,7 @@ internal class FakeTalkScheduleRepository(slots: List<TalkSlot> = emptyList()) :
     var requestedYear: Int? = null
         private set
 
-    /** Wie oft [observeAll] abonniert wurde; jede Abfrage liest auf dem Desktop die ganze Sammlung. */
+    /** How often [observeAll] was subscribed; every query reads the whole collection on the desktop. */
     var observeAllCalls = 0
         private set
 

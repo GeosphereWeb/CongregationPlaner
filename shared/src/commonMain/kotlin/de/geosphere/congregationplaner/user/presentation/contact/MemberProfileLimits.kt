@@ -2,7 +2,7 @@ package de.geosphere.congregationplaner.user.presentation.contact
 
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 
-/** Kürzt die Eingaben auf die Längen, die das Speichern erlaubt. */
+/** Cuts the inputs to the lengths that saving allows. */
 internal fun MemberProfile.withinInputLimits(): MemberProfile = copy(
     lastName = lastName.take(MemberProfile.MAX_NAME_LENGTH),
     firstName = firstName.take(MemberProfile.MAX_NAME_LENGTH),

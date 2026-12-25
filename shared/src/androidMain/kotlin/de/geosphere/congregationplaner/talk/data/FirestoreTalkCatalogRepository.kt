@@ -61,7 +61,7 @@ internal class FirestoreTalkCatalogRepository(private val firestore: FirebaseFir
     }
 }
 
-// Ein Dokument ohne gültige Nummer als ID wird übersprungen, damit es nicht die ganze Liste blockiert.
+// A document without a valid number as ID is skipped so that it does not block the whole list.
 private fun toTalkOrNull(document: DocumentSnapshot): Talk? {
     val number = document.id.toIntOrNull()?.takeIf { it >= 1 }
     if (number == null) {

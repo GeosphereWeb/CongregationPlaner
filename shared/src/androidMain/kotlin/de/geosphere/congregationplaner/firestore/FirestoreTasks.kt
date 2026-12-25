@@ -44,8 +44,8 @@ private suspend fun <T> Task<T>.awaitTask(): T = suspendCancellableCoroutine { c
 }
 
 /**
- * Führt [block] aus und bildet Fehler (außer Abbruch) auf [Result.failure] ab. Fehler, für die
- * [isExpected] zutrifft, sind fachliche Ergebnisse und werden nicht geloggt.
+ * Runs [block] and maps errors (except cancellation) to [Result.failure]. Errors for which [isExpected] is true are
+ * domain results and are not logged.
  */
 internal suspend fun <T> runFirestoreCatching(
     operation: String,
@@ -73,7 +73,7 @@ internal suspend fun <T> runFirestoreWrite(
     block()
 }
 
-/** Beobachtet alle Dokumente von [query] und bildet sie mit [toDomain] ab; Fehler beenden den Flow. */
+/** Observes all documents of [query] and maps them with [toDomain]; errors end the flow. */
 internal fun <T> observeDocuments(query: Query, entity: String, toDomain: (DocumentSnapshot) -> T): Flow<List<T>> =
     callbackFlow {
         val registration = query.addSnapshotListener { snapshot, error ->

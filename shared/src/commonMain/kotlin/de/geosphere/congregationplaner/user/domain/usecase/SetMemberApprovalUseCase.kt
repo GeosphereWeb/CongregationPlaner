@@ -6,7 +6,7 @@ import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPoli
 import de.geosphere.congregationplaner.user.domain.repository.UserRepository
 import dev.zacsweers.metro.Inject
 
-/** Der Versammlungsadmin [user] gibt [member] frei oder nimmt die Freigabe zurück. */
+/** The congregation admin [user] approves [member] or withdraws the approval. */
 @Inject
 class SetMemberApprovalUseCase(private val repository: UserRepository, private val policy: UserPermissionPolicy) {
     suspend operator fun invoke(user: AppUser, member: AppUser, approved: Boolean): Result<AppUser> {

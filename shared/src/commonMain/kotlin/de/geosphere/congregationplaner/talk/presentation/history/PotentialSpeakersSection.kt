@@ -27,8 +27,8 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import kotlinx.datetime.LocalDate
 
 /**
- * „Mögliche Redner“ eines Vortrags zum Einladen (CP-213): externe, darunter eigene Redner. Planer ([canPlan]) können
- * sie kontaktieren und eine Anfrage anlegen.
+ * "Possible speakers" of a talk to invite (CP-213): external, below them own speakers. Planners ([canPlan]) can
+ * contact them and create a request.
  */
 @Composable
 internal fun PotentialSpeakersSection(

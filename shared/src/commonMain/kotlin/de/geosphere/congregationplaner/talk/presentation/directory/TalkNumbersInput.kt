@@ -32,8 +32,8 @@ import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 
 /**
- * Die Vortragsnummern eines Redners: eintippen, aus der Vortragsliste wählen oder aufsteigend sortieren; darunter die
- * Titel zu den Nummern (Redner im Verzeichnis und Mitglieder, CP-215).
+ * The talk numbers of a speaker: type them, choose from the talk list or sort ascending; below the titles for the
+ * numbers (speakers in the directory and members, CP-215).
  */
 @Composable
 internal fun TalkNumbersInput(
@@ -75,7 +75,7 @@ internal fun TalkNumbersInput(
     }
 }
 
-/** Mehrfachauswahl aus den heute verfügbaren Vorträgen mit Suche nach Nummer oder Titel. */
+/** Multiple selection from the talks available today with search by number or title. */
 @Composable
 private fun TalkNumbersDialog(
     talks: List<Talk>,

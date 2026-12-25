@@ -24,7 +24,7 @@ private const val PLANNED_YEARS_AHEAD = 2
 internal fun rememberCurrentYear(): Int = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()).year }
 
 /**
- * Erlaubt je einem der nächsten zwei Kalenderjahre abweichende Zusammenkunftszeiten (z. B. für die Vortragsplanung).
+ * Allows different meeting times for each of the next two calendar years (e.g. for talk planning).
  */
 @Composable
 internal fun YearlyMeetingTimesEditor(congregation: CongregationMetadata, onChange: (CongregationMetadata) -> Unit) {

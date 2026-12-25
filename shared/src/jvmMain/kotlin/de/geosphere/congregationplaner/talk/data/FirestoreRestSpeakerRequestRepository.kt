@@ -29,7 +29,7 @@ internal class FirestoreRestSpeakerRequestRepository(
 ) : SpeakerRequestRepository {
     private val client = FirestoreRestClient(httpClient, idTokenProvider, "Sign in before accessing speaker requests.")
 
-    // Ein ungültiges Dokument wird übersprungen, damit es nicht die ganze Übersicht blockiert.
+    // An invalid document is skipped so that it does not block the whole overview.
     override fun observeRequests(congregation: CongregationRef): Flow<List<SpeakerRequest>> =
         live.observeCollection(client, congregation.talkRequestsPath) { documents ->
             documents.mapNotNull {

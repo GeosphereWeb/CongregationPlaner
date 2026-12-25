@@ -34,7 +34,7 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 
-/** Farbliche Hervorhebung eines Listeneintrags: Info (blau) oder Warnung (rötlich). */
+/** Coloured highlight of a list entry: info (blue) or warning (reddish). */
 enum class CardHighlight {
     None,
     Info,
@@ -58,11 +58,12 @@ enum class CardHighlight {
 }
 
 /**
- * Listeneintrag einer Listen-/Detailansicht: hervorgehoben, wenn [selected], und mit Löschen-Icon rechts,
- * sofern [canDelete]; mit [onEdit] steht davor ein Bearbeiten-Icon (wenn ein Tipp auf den Eintrag etwas anderes
- * tut). [accent] färbt einen Streifen links, z. B. je Ebene einer Hierarchie. Die Aktionen stehen neben dem Inhalt,
- * damit die Einträge niedrig bleiben. [highlight] hebt den Eintrag farblich mit einem leichten Schein ab. Der fachliche Inhalt kommt aus
- * [content]. [topAction] ist ein weiterer Knopf rechts oben; das Löschen-Icon rückt dann nach unten.
+ * List entry of a list/detail view: highlighted when [selected], and with a delete icon on the right if [canDelete];
+ * with [onEdit] an edit icon precedes it (when a tap on the entry does something else). [accent] colours a stripe on
+ * the left, e.g. per level of a hierarchy. The actions are next to the content so that the entries stay low.
+ * [highlight]
+ * sets the entry off in colour with a soft glow. The domain content comes from [content]. [topAction] is another button
+ * at the top right; the delete icon then moves down.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -115,7 +116,7 @@ fun SelectableListCard(
         }
         if (topAction != null) {
             Column(
-                // Mehr Luft zum Kartenrand, damit die beiden Knöpfe nicht am Rand kleben.
+                // More space to the card edge so that the two buttons do not stick to the edge.
                 Modifier.fillMaxHeight().padding(vertical = 10.dp, horizontal = 6.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -156,7 +157,7 @@ private fun SelectableListCardPreview() = PreviewThemeWrapper {
         ) {
             Text("Nicht geplant", style = MaterialTheme.typography.titleMedium)
         }
-        // Mit weiterem Knopf oben: das Löschen rückt nach unten.
+        // With another button at the top: delete moves down.
         SelectableListCard(
             selected = false,
             onSelect = {},

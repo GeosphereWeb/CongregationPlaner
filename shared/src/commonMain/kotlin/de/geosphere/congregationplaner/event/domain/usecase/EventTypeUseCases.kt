@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-/** Die Ereignisarten der eigenen Versammlung, nach Name sortiert; ohne Freigabe leer, ohne dass abgefragt wird. */
+/** The event types of the own congregation, sorted by name; without approval empty, without any query. */
 @Inject
 class ObserveEventTypesUseCase(private val repository: EventTypeRepository, private val policy: EventTypePolicy) {
     operator fun invoke(user: AppUser): Flow<List<EventType>> {
@@ -24,8 +24,8 @@ class ObserveEventTypesUseCase(private val repository: EventTypeRepository, priv
 }
 
 /**
- * Legt eine Ereignisart an oder ändert sie: Der Name wird zugeschnitten und ist Pflicht, das Icon muss ein Icon des
- * App-Satzes sein. Ändern darf nur der Versammlungsadmin, anlegen auch der Vortragsplaner (Import).
+ * Creates or changes an event type: the name is trimmed and mandatory, the icon must be an icon of the app set.
+ * Only the congregation admin may change, the talk planner may also create (import).
  */
 @Inject
 class SaveEventTypeUseCase(private val repository: EventTypeRepository, private val policy: EventTypePolicy) {
@@ -44,7 +44,7 @@ class SaveEventTypeUseCase(private val repository: EventTypeRepository, private 
     }
 }
 
-/** Löscht eine Ereignisart; Termine und Ereignisse, die darauf verweisen, behalten ihren Namen (ADR-0036). */
+/** Deletes an event type; slots and events that refer to it keep their name (ADR-0036). */
 @Inject
 class DeleteEventTypeUseCase(private val repository: EventTypeRepository, private val policy: EventTypePolicy) {
     suspend operator fun invoke(user: AppUser, id: String): Result<Unit> {
@@ -58,8 +58,8 @@ class DeleteEventTypeUseCase(private val repository: EventTypeRepository, privat
 }
 
 /**
- * Übernimmt die Wochenereignisse des Landes als Vorlage: Ergänzt werden nur Arten, deren Name in der Versammlung
- * fehlt; vorhandene bleiben unverändert. Liefert die Zahl der ergänzten Arten.
+ * Takes over the week events of the country as template: only types whose name is missing in the congregation are
+ * added; existing ones stay unchanged. Returns the number of added types.
  */
 @Inject
 class AdoptEventTypeBlueprintUseCase(
@@ -81,7 +81,7 @@ class AdoptEventTypeBlueprintUseCase(
     }
 }
 
-/** Die Vorlagen, deren Name (ohne Groß-/Kleinschreibung und Leerraum am Rand) noch keine Art trägt, als neue Arten. */
+/** The templates whose name (ignoring case and surrounding blanks) no type carries yet, as new types. */
 internal fun missingFromBlueprint(blueprint: List<WeekEvent>, existing: List<EventType>): List<EventType> {
     val known = existing.map { it.name.trim().lowercase() }.toMutableSet()
     return blueprint.mapNotNull { event ->

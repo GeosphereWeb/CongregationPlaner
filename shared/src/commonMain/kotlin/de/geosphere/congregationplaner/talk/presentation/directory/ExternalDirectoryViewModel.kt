@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 /**
- * Pflege des Verzeichnisses externer Redner (Kreis → Versammlung → Redner) durch die Planer der Versammlung. Das
- * ViewModel beobachtet das Verzeichnis; Filter, Editor und Änderungen übernehmen die Zustandshalter (ADR-0025).
+ * Maintenance of the directory of external speakers (circuit → congregation → speaker) by the congregation's planners.
+ * The ViewModel observes the directory; filter, editor and changes are handled by the state holders (ADR-0025).
  */
 @Inject
 class ExternalDirectoryViewModel(
@@ -37,7 +37,7 @@ class ExternalDirectoryViewModel(
     private var visitsJob: Job? = null
     private var catalogJob: Job? = null
 
-    /** Der Redner, der geöffnet wird, sobald das Verzeichnis geladen ist (Sprung aus der Planung). */
+    /** The speaker that is opened as soon as the directory is loaded (jump from the planning). */
     private var pendingSpeakerId: String? = null
 
     val filter = DirectoryFilterHolder(store)
@@ -71,8 +71,9 @@ class ExternalDirectoryViewModel(
     }
 
     /**
-     * Öffnet den Redner [speakerId], sobald das Verzeichnis geladen ist. Filter und Suche werden zurückgesetzt, damit
-     * er in der Liste steht; einen Redner, den es nicht mehr gibt, ignoriert die Liste.
+     * Opens the speaker [speakerId] as soon as the directory is loaded. Filter and search are reset so that they are in
+     * the
+     * list; a speaker that no longer exists is ignored by the list.
      */
     fun openSpeaker(speakerId: String) {
         pendingSpeakerId = speakerId
@@ -88,14 +89,14 @@ class ExternalDirectoryViewModel(
         editor.select(speaker)
     }
 
-    /** Schaltet zwischen Baum und flacher Liste nach letztem Besuch um. */
+    /** Toggles between tree and flat list by last visit. */
     fun setSortByLastVisit(enabled: Boolean) {
         store.update { it.copy(sortByLastVisit = enabled) }
     }
 
     fun dismissError() {
         store.update { it.copy(errorMessage = null) }
-        // Nach einem Ladefehler erneut laden.
+        // Reload after a load error.
         currentUser?.takeIf(policy::canViewTalkPlanning)?.let(::observe)
     }
 
@@ -122,7 +123,9 @@ class ExternalDirectoryViewModel(
         }
     }
 
-    /** Ohne Besuche (z. B. ohne Leserecht auf die Planung) bleibt die Liste ohne Farben; das ist kein Fehler. */
+    /**
+     * Without visits (e.g. without read permission on the planning) the list stays without colours; that is no error.
+     */
     private fun observeVisits(user: AppUser) {
         if (visitsJob?.isActive == true) return
         visitsJob = viewModelScope.launch {
@@ -132,7 +135,7 @@ class ExternalDirectoryViewModel(
         }
     }
 
-    /** Ohne Vortragsliste zeigt der Editor nur die Nummern; das ist kein Fehler. */
+    /** Without a talk list the editor shows only the numbers; that is no error. */
     private fun observeCatalog(user: AppUser) {
         if (catalogJob?.isActive == true) return
         catalogJob = viewModelScope.launch {

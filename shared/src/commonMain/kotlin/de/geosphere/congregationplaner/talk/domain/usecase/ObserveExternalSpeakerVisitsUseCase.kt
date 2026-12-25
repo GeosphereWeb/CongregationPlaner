@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 
 /**
- * Die Besuche je externem Redner in der Versammlung des Nutzers, aus allen Terminen berechnet (CP-193). Der Flow
- * läuft weiter, weil der erste Stand aus einem unvollständigen Zwischenspeicher kommen kann (CP-287).
+ * The visits per external speaker in the user's congregation, computed from all slots (CP-193). The flow keeps running
+ * because the first state may come from an incomplete cache (CP-287).
  */
 @Inject
 class ObserveExternalSpeakerVisitsUseCase(private val repository: TalkScheduleRepository) {

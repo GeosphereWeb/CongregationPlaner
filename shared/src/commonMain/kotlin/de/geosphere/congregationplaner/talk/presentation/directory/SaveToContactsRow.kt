@@ -15,7 +15,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 
-/** „In Kontakte übernehmen“ für den gespeicherten Redner, darunter das Ergebnis der letzten Übernahme. */
+/** "In Kontakte übernehmen" for the saved speaker, below it the result of the last copy. */
 @Composable
 internal fun SaveToContactsRow(isSaving: Boolean, message: String?, onSave: () -> Unit, onDismiss: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

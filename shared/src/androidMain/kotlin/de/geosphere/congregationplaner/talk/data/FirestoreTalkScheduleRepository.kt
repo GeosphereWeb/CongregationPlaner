@@ -65,8 +65,8 @@ internal class FirestoreTalkScheduleRepository(private val firestore: FirebaseFi
             Unit
         }
 
-    // Die Transaktion liest zuerst alle Tage und schreibt nur die fehlenden; so überschreibt auch ein zweites Gerät
-    // nichts, das zwischenzeitlich angelegt wurde.
+    // The transaction first reads all days and writes only the missing ones; so a second device does not overwrite
+    // anything that was created in the meantime.
     override suspend fun createMissingSlots(congregation: CongregationRef, slots: List<TalkSlot>): Result<Int> =
         runFirestoreWrite("create talk slots") {
             val collection = firestore.collection(congregation.talkSchedulePath)
@@ -82,7 +82,7 @@ internal class FirestoreTalkScheduleRepository(private val firestore: FirebaseFi
             firestore.collection(congregation.talkSchedulePath).document(date.toString()).delete().awaitResult()
         }
 
-    // update() ändert nur dieses Feld und legt keinen fehlenden Termin an; die Rules erlauben dem Helfer genau das.
+    // update() changes only this field and creates no missing slot; the rules allow the helper exactly that.
     override suspend fun setConfirmed(
         congregation: CongregationRef,
         date: LocalDate,
@@ -94,7 +94,7 @@ internal class FirestoreTalkScheduleRepository(private val firestore: FirebaseFi
     }
 }
 
-// Ein Dokument mit ungültiger ID oder Zeit wird übersprungen, damit es nicht das ganze Jahr blockiert.
+// A document with an invalid ID or time is skipped so that it does not block the whole year.
 private fun toSlotOrNull(document: DocumentSnapshot): TalkSlot? = runCatching { toSlot(document) }
     .onFailure { logFirestoreFailure("parse talk slot ${document.id}", it) }
     .getOrNull()
@@ -120,7 +120,7 @@ private fun toSlot(document: DocumentSnapshot): TalkSlot = TalkSlot(
     requestId = document.getString("requestId"),
 )
 
-// LocalTime.toString() liefert HH:mm, solange keine Sekunden gesetzt sind; die Rules verlangen genau dieses Format.
+// LocalTime.toString() returns HH:mm as long as no seconds are set; the rules require exactly this format.
 internal fun TalkSlot.toFirestoreFields(): Map<String, Any?> = mapOf(
     "time" to time.toString(),
     "talkCancelled" to talkCancelled,

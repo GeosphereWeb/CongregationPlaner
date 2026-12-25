@@ -9,8 +9,8 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import kotlin.time.Instant
 
 /**
- * Merkt sich die gesendeten Benachrichtigungen mit Absender und die Abfragen; [result] steuert Erfolg oder Fehler
- * beim Senden, [fetchResult] die Antwort auf Abfragen, [deleteResult] die auf das Löschen alter Benachrichtigungen.
+ * Remembers the sent notifications with sender and the queries; [result] controls success or error when sending,
+ * [fetchResult] the answer to queries, [deleteResult] that to deleting old notifications.
  */
 internal class FakeNotificationRepository(var result: Result<Unit> = Result.success(Unit)) : NotificationRepository {
     val sent = mutableListOf<Pair<String, AppNotification>>()

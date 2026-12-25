@@ -10,7 +10,7 @@ import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import kotlinx.datetime.LocalDate
 
-/** Der Eintrag im Detail; `original` ist `null`, solange der Eintrag neu und noch nicht gespeichert ist. */
+/** The entry in the detail; `original` is `null` while the entry is new and not saved yet. */
 sealed interface ExternalDirectoryEditor {
     val id: String?
     val isDirty: Boolean
@@ -27,7 +27,7 @@ sealed interface ExternalDirectoryEditor {
         override val isDirty: Boolean get() = congregation != original
     }
 
-    /** [talksText] ist die Eingabe der Vortragsnummern; sie wird erst beim Speichern in Zahlen umgewandelt. */
+    /** [talksText] is the input of the talk numbers; it is converted to numbers only when saving. */
     data class Speaker(val speaker: VisitingSpeaker, val talksText: String, val original: VisitingSpeaker? = null) :
         ExternalDirectoryEditor {
         override val id: String? get() = original?.id
@@ -36,7 +36,7 @@ sealed interface ExternalDirectoryEditor {
     }
 }
 
-/** Was der FAB anlegen kann; [CIRCUIT] braucht keinen Elternteil, die anderen den Kreis bzw. die Versammlung. */
+/** What the FAB can create; [CIRCUIT] needs no parent, the others the circuit or congregation. */
 enum class AddTarget(val label: String) {
     CIRCUIT("Kreis hinzufügen"),
     CONGREGATION("Versammlung hinzufügen"),
@@ -46,8 +46,8 @@ enum class AddTarget(val label: String) {
 data class AddAction(val target: AddTarget, val parentId: String = "")
 
 /**
- * Die Anlege-Aktion des FAB: Ist ein gespeicherter Kreis bzw. eine gespeicherte Versammlung geöffnet, legt er nur
- * die Unterebene dort an (Versammlung bzw. Redner); sonst einen Kreis.
+ * The create action of the FAB: if a saved circuit or congregation is open, it creates only the sub-level there
+ * (congregation or speaker); otherwise a circuit.
  */
 val ExternalDirectoryUiState.addAction: AddAction
     get() = when (val current = editor) {
@@ -63,8 +63,8 @@ val ExternalDirectoryUiState.addAction: AddAction
 internal fun List<Int>.toText(): String = joinToString(", ")
 
 /**
- * Zu jeder eingegebenen Vortragsnummer eine Zeile mit dem Titel, der am [date] gilt, in der Reihenfolge der Eingabe;
- * Nummern ohne Vortrag in der Liste sind markiert, Einträge, die keine Zahl sind, fehlen.
+ * For every entered talk number a line with the title valid on [date], in input order; numbers without a talk in the
+ * list are marked, entries that are not a number are missing.
  */
 internal fun talkTitleLines(text: String, talks: List<Talk>, date: LocalDate): List<String> {
     val byNumber = talks.associateBy { it.number }
@@ -73,11 +73,11 @@ internal fun talkTitleLines(text: String, talks: List<Talk>, date: LocalDate): L
     }
 }
 
-/** Die Nummern der Eingabe in ihrer Reihenfolge, ohne Doppelte; Einträge, die keine Zahl sind, fehlen. */
+/** The numbers of the input in their order, without duplicates; entries that are not a number are missing. */
 internal fun talkNumbersIn(text: String): List<Int> =
     text.split(',', ';', ' ').mapNotNull { it.trim().toIntOrNull() }.distinct()
 
-/** Die Eingabe aufsteigend sortiert; Einträge ohne Zahl bleiben am Ende stehen, damit nichts verloren geht. */
+/** The input sorted ascending; entries without a number stay at the end so that nothing gets lost. */
 internal fun sortedTalkText(text: String): String {
     val entries = text.split(',', ';', ' ').map(String::trim).filter(String::isNotEmpty)
     val (numbers, others) = entries.partition { it.toIntOrNull() != null }
@@ -85,9 +85,8 @@ internal fun sortedTalkText(text: String): String {
 }
 
 /**
- * Übernimmt die Auswahl [selected] aus der Vortragsliste in die Eingabe [text]: Nummern, die die Auswahl nicht zeigt
- * (nicht verfügbare oder unbekannte Vorträge), bleiben erhalten, Einträge ohne Zahl fallen weg; das Ergebnis ist
- * aufsteigend sortiert.
+ * Applies the selection [selected] from the talk list to the input [text]: numbers the selection does not show
+ * (unavailable or unknown talks) are kept, entries without a number are dropped; the result is sorted ascending.
  */
 internal fun withTalkSelection(text: String, selected: Set<Int>, talks: List<Talk>, today: LocalDate): String {
     val listed = talks.filter { it.isAvailableOn(today) }.map { it.number }.toSet()
@@ -96,7 +95,7 @@ internal fun withTalkSelection(text: String, selected: Set<Int>, talks: List<Tal
 
 internal fun Set<Int>.toggled(number: Int): Set<Int> = if (number in this) this - number else this + number
 
-/** Zahlen getrennt durch Komma, Semikolon oder Leerzeichen; `null`, wenn ein Eintrag keine Zahl ist. */
+/** Numbers separated by comma, semicolon or blanks; `null` if an entry is not a number. */
 internal fun parseTalkNumbers(text: String): List<Int>? {
     val numbers = text.split(',', ';', ' ').filter(String::isNotBlank).map { it.toIntOrNull() ?: return null }
     return numbers.distinct().sorted()
@@ -112,43 +111,46 @@ data class ExternalDirectoryUiState(
     val isDeleting: Boolean = false,
     val filter: DirectoryFilter = DirectoryFilter(),
     val congregationQuery: String = "",
-    /** Die Suche nach Rednern (Familien-, Vorname oder Versammlung), zusätzlich zum Filter. */
+    /** The speaker search (family name, first name or congregation), in addition to the filter. */
     val speakerQuery: String = "",
-    /** Die Vortragsliste, damit der Editor zu den Nummern die Titel zeigt; leer, solange sie fehlt. */
+    /** The talk list so that the editor shows the titles for the numbers; empty while it is missing. */
     val talks: List<Talk> = emptyList(),
-    /** Ob der Redner ins Telefonbuch übernommen werden kann (Android und Leserecht), CP-211. */
+    /** Whether the speaker can be copied into the phone book (Android and read permission), CP-211. */
     val canSaveToContacts: Boolean = false,
     val isSavingContact: Boolean = false,
-    /** Ergebnis der letzten Übernahme ins Telefonbuch, z. B. „Kontakt angelegt“. */
+    /** Result of the last copy into the phone book, e.g. "Kontakt angelegt". */
     val contactsMessage: String? = null,
-    /** Besuche je Redner (CP-193); `null`, solange sie nicht geladen sind oder nicht gelesen werden dürfen. */
+    /** Visits per speaker (CP-193); `null` while they are not loaded or may not be read. */
     val visits: Map<String, SpeakerVisits>? = null,
-    /** Flache Liste nach letztem Besuch statt des Baums. */
+    /** Flat list by last visit instead of the tree. */
     val sortByLastVisit: Boolean = false,
     override val errorMessage: String? = null,
 ) : ListDetailState {
     override val hasDetail: Boolean get() = editor != null
 
-    /** „In Kontakte übernehmen“ gibt es nur für einen gespeicherten Redner. */
+    /** "In Kontakte übernehmen" exists only for a saved speaker. */
     val showSaveToContacts: Boolean
         get() = canSaveToContacts && (editor as? ExternalDirectoryEditor.Speaker)?.original != null
 
-    /** Das Verzeichnis, wie es die Liste zeigt: auf Kreis, Versammlung und die Rednersuche eingegrenzt. */
+    /** The directory as the list shows it: narrowed to circuit, congregation and the speaker search. */
     val visibleDirectory: ExternalDirectory get() = directory.filtered(filter).searched(speakerQuery)
 
     val isFiltered: Boolean get() = filter.isActive || speakerQuery.isNotBlank()
 
-    /** Nach letztem Besuch sortieren geht nur mit geladenen Besuchen; ohne sie (oder ohne Leserecht) kein Schalter. */
+    /**
+     * Sorting by last visit only works with loaded visits; without them (or without read permission) there is no
+     * switch.
+     */
     val canSortByLastVisit: Boolean get() = visits != null
 
-    /** Die flache Liste braucht die Besuche; ohne sie bleibt der Baum. */
+    /** The flat list needs the visits; without them the tree stays. */
     val showsVisitList: Boolean get() = sortByLastVisit && canSortByLastVisit
 }
 
 internal fun <T> List<T>.upsert(item: T, id: (T) -> String): List<T> =
     if (any { id(it) == id(item) }) map { if (id(it) == id(item)) item else it } else this + item
 
-/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+/** Follows changes from outside as long as nothing is changed in the editor and nothing is being saved (CP-218). */
 internal fun ExternalDirectoryEditor.following(
     directory: ExternalDirectory,
     isSaving: Boolean,

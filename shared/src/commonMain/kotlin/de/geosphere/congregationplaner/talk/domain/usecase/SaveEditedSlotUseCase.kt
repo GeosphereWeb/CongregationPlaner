@@ -12,17 +12,17 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.datetime.LocalDate
 
-/** Ein Termin aus dem Editor: [edited] ersetzt [original] vom Tag [from]; [requested] ist der Schalter „Angefragt“. */
+/** A slot from the editor: [edited] replaces [original] of day [from]; [requested] is the "requested" switch. */
 data class SlotEdit(val from: LocalDate?, val original: TalkSlot?, val edited: TalkSlot, val requested: Boolean)
 
 /**
- * Speichert einen im Editor bearbeiteten Termin samt Anfrage (ADR-0039) in einem Schreibvorgang:
- * [SlotEdit.requested] ist der Schalter „Angefragt“. Ein geänderter Tag verschiebt den Termin (der alte Tag wird
- * gelöscht); der Aufrufer muss wie bisher sicherstellen, dass am Zieltag kein anderer Termin liegt.
+ * Saves a slot edited in the editor including the request (ADR-0039) in one write: [SlotEdit.requested] is the
+ * "requested" switch. A changed day moves the slot (the old day is deleted); the caller must ensure as before that no
+ * other slot is on the target day.
  *
- * shortcut: bearbeiten zwei Planer denselben Termin gleichzeitig, gewinnt der letzte Schreiber und eine Anfrage kann
- * verwaisen (ausgeblendet, später von [ObserveOpenRequestsUseCase] gelöscht). Bei Bedarf eine Transaktion, die die
- * gespeicherte `requestId` vergleicht.
+ * shortcut: if two planners edit the same slot at the same time, the last writer wins and a request can become orphaned
+ * (hidden, later deleted by [ObserveOpenRequestsUseCase]). If needed, a transaction that compares the stored
+ * `requestId`.
  */
 @Inject
 class SaveEditedSlotUseCase(
@@ -44,12 +44,12 @@ class SaveEditedSlotUseCase(
 }
 
 /**
- * Was beim Speichern von [SlotEdit.edited] geschrieben wird, und der gespeicherte Termin:
- * - angefragt ohne bisherige Anfrage oder mit anderem Redner → neue Anfrage [newId] (die alte wird gelöscht),
- * - angefragt mit demselben Redner → die Anfrage bleibt,
- * - nicht (mehr) angefragt → die bisherige Anfrage wird gelöscht (Zusage oder Redner entfernt),
- * - anderer Tag als [SlotEdit.from] → der alte Tag wird gelöscht.
- * Eine Anfrage braucht einen Redner und einen Vortrag, der nicht entfällt; „Informiert“ gilt erst nach der Zusage.
+ * What is written when saving [SlotEdit.edited], and the saved slot:
+ * - requested without an existing request or with another speaker → new request [newId] (the old one is deleted),
+ * - requested with the same speaker → the request stays,
+ * - not (any more) requested → the existing request is deleted (accepted or speaker removed),
+ * - another day than [SlotEdit.from] → the old day is deleted.
+ * A request needs a speaker and a talk that is not cancelled; "informed" applies only after the acceptance.
  */
 fun planSlotEdit(edit: SlotEdit, newId: String, today: LocalDate): Result<Pair<ScheduleWrite, TalkSlot>> {
     val original = edit.original

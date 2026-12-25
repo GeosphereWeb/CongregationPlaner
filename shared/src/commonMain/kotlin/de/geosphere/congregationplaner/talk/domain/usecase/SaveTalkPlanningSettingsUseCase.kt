@@ -9,8 +9,8 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 
 /**
- * Speichert die Stichtage der Versammlung des Nutzers; nur Planer dürfen sie ändern. Von [settings] zählen nur die
- * Stichtage: Alles andere im Dokument, etwa die Pausen der Vorträge, bleibt so, wie es gespeichert ist.
+ * Saves the cut-off dates of the user's congregation; only planners may change them. Of [settings] only the cut-off
+ * dates count: everything else in the document, such as the talk pauses, stays as stored.
  */
 @Inject
 class SaveTalkPlanningSettingsUseCase(

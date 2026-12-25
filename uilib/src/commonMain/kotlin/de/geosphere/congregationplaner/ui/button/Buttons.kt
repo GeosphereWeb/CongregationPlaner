@@ -28,7 +28,7 @@ import de.geosphere.congregationplaner.theming.nightTextStyle
 
 private val ButtonShape = RoundedCornerShape(8.dp)
 
-/** Hauptaktion in Lila. Die Breite bestimmt der Aufrufer (z. B. `fillMaxWidth()`). */
+/** Main action in purple. The caller determines the width (e.g. `fillMaxWidth()`). */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -42,7 +42,7 @@ fun PrimaryButton(
         modifier = modifier.height(height),
         enabled = enabled,
         shape = ButtonShape,
-        // Deaktiviert wie eine Fläche mit Rand, damit sie nicht als Hauptaktion gelesen wird.
+        // Disabled like a surface with border so that it is not read as main action.
         border = if (enabled) null else BorderStroke(1.dp, NightColors.Border),
         colors = ButtonDefaults.buttonColors(
             containerColor = NightColors.Primary,
@@ -56,8 +56,8 @@ fun PrimaryButton(
 }
 
 /**
- * Nebenaktion: mit Fläche und Rand ([outlined]) oder als Textaktion ohne Hintergrund.
- * [leading] ist für ein Icon vor dem Text gedacht.
+ * Secondary action: with surface and border ([outlined]) or as text action without background.
+ * [leading] is meant for an icon before the text.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -91,7 +91,9 @@ fun SecondaryButton(
     }
 }
 
-/** Gefährliche Aktion (Löschen, Entfernen): gefüllt in der Fehlerfarbe des Themes, damit sie als Knopf erkennbar ist. */
+/**
+ * Dangerous action (delete, remove): filled in the error colour of the theme so that it is recognisable as a button.
+ */
 @Composable
 fun DangerButton(
     text: String,

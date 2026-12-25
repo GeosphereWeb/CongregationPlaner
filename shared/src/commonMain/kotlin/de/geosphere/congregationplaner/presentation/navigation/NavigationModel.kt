@@ -3,7 +3,7 @@ package de.geosphere.congregationplaner.presentation.navigation
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import kotlinx.datetime.LocalDate
 
-/** Die vier Hauptbereiche der App (Leiste unten auf dem Handy, seitlich auf Tablet und Desktop). */
+/** The four main areas of the app (bar at the bottom on the phone, at the side on tablet and desktop). */
 /** [navLabel] is the short label of the bottom bar, which has room for one line only. */
 enum class TopLevelDestination(val label: String, val navLabel: String = label) {
     HOME("Home"),
@@ -12,15 +12,15 @@ enum class TopLevelDestination(val label: String, val navLabel: String = label) 
     SETTINGS("Einstellungen"),
 }
 
-/** Die Gruppen der Übersicht im Hauptbereich „Versammlung“. */
+/** The groups of the overview in the main area "Versammlung". */
 enum class CongregationGroup(val label: String) {
     ADMINISTRATION("Verwaltung"),
     PLANNING("Planung"),
 }
 
 /**
- * Die Unterbereiche von „Versammlung“. [nested] markiert Einträge, die in der Übersicht eingerückt unter dem
- * vorigen Eintrag stehen (die Teile der Vortragsplanung unter der Planung).
+ * The sub-areas of "Versammlung". [nested] marks entries shown indented below the previous entry in the overview (the
+ * parts of the talk planning below the planning).
  */
 enum class CongregationSection(
     val label: String,
@@ -69,7 +69,7 @@ enum class CongregationSection(
     ;
 
     companion object {
-        /** Die Unterbereiche der Vortragsplanung; auf dem Handy sind sie Tabs, auf großen Fenstern eingerückt. */
+        /** The sub-areas of the talk planning; on the phone they are tabs, on large windows indented. */
         val talkPlanning: List<CongregationSection> =
             listOf(
                 WEEKEND_TALKS,
@@ -82,9 +82,9 @@ enum class CongregationSection(
     }
 }
 
-/** Die Unterbereiche von „Globale Verwaltung“. */
+/** The sub-areas of "Globale Verwaltung". */
 enum class GlobalSection(val label: String) {
-    /** Regionen bis Versammlungen zum Durchklicken (ADR-0017). */
+    /** Regions to congregations to click through (ADR-0017). */
     ORGANIZATION("Organisation"),
     TALK_REFERENCE("Vortragsliste & Ereignisse"),
 
@@ -92,7 +92,7 @@ enum class GlobalSection(val label: String) {
     APP_VERSION("App-Version"),
 }
 
-/** Was der angemeldete Nutzer sehen darf. Die Hauptbereiche ergeben sich aus den sichtbaren Unterbereichen. */
+/** What the signed-in user may see. The main areas follow from the visible sub-areas. */
 data class VisibleNavigation(
     val congregationSections: List<CongregationSection> = emptyList(),
     val globalSections: List<GlobalSection> = emptyList(),
@@ -105,7 +105,7 @@ data class VisibleNavigation(
     }
 }
 
-/** Aktionen der Navigation; gebündelt, damit die Composables überschaubare Signaturen behalten. */
+/** Actions of the navigation; bundled so that the composables keep manageable signatures. */
 data class AppNavigationActions(
     val onSelect: (TopLevelDestination) -> Unit = {},
     val onOpenCongregationSection: (CongregationSection?) -> Unit = {},

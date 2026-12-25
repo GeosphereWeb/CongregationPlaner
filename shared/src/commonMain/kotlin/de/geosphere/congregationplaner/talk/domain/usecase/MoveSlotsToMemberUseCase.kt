@@ -10,8 +10,8 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
 /**
- * Stellt alle Termine der Versammlung, die [SlotPerson] nennen, in einem Schreibvorgang auf das Mitglied um (siehe
- * [withPersonReplaced]); liefert die Zahl der geänderten Termine. Nur Planer lesen und schreiben Termine.
+ * Switches all slots of the congregation that name [SlotPerson] to the member in one write (see [withPersonReplaced]);
+ * returns the number of changed slots. Only planners read and write slots.
  */
 @Inject
 class MoveSlotsToMemberUseCase(

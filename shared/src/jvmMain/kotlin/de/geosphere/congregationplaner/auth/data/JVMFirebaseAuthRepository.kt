@@ -19,7 +19,7 @@ import java.util.Base64
 actual fun createFirebaseAuthPlatformService(): FirebaseAuthRepository = FirebaseAuthPlatformService()
 
 class FirebaseAuthPlatformService(
-    // Die Live-Listener (CP-217) brauchen eine eigene Anmeldung im Firebase-SDK mit denselben Zugangsdaten.
+    // The live listeners (CP-217) need their own sign-in in the Firebase SDK with the same credentials.
     private val liveSignIn: (email: String, password: String) -> Unit = DesktopLiveFirestore::signIn,
     private val liveSignOut: () -> Unit = DesktopLiveFirestore::signOut,
     private val apiKeyProvider: () -> String? = ::resolveDesktopApiKey,
@@ -51,7 +51,7 @@ class FirebaseAuthPlatformService(
 
         val idToken = created.idToken ?: return@withContext created
         val name = displayName?.trim().orEmpty()
-        // Scheitert nur das Speichern des Namens, bleibt das Konto bestehen; der Name lässt sich im Profil nachtragen.
+        // If only saving the name fails, the account remains; the name can be added in the profile.
         val user = if (name.isNotEmpty() && updateDisplayNameRequest(idToken, name)) {
             created.withDisplayName(name).also { currentUser = it }
         } else {
@@ -67,7 +67,7 @@ class FirebaseAuthPlatformService(
     override suspend fun signOut() {
         currentUser = null
         liveSignOut()
-        // Keine Daten des vorherigen Nutzers im Zwischenspeicher lassen (CP-214).
+        // Leave no data of the previous user in the cache (CP-214).
         DesktopFirestoreCache.clear()
     }
 
@@ -211,7 +211,7 @@ class FirebaseAuthPlatformService(
             return null
         }
 
-        // Ein neu angemeldetes Konto sieht nichts, was mit den Rechten eines anderen gelesen wurde (CP-214).
+        // A newly signed-in account sees nothing that was read with the rights of another (CP-214).
         DesktopFirestoreCache.clear()
         liveSignIn(email, password)
         currentUser = object : FirebaseUser {
@@ -284,8 +284,8 @@ class FirebaseAuthPlatformService(
 private val WRONG_PASSWORD_CODES = listOf("INVALID_LOGIN_CREDENTIALS", "INVALID_PASSWORD", "EMAIL_NOT_FOUND")
 
 /**
- * Liest die Behauptung `email_verified` aus dem ID-Token. Die Desktop-Anmeldung hat keinen Refresh-Token: nach dem
- * Bestätigen der E-Mail-Adresse trägt erst ein neuer Token (neue Anmeldung) die Bestätigung.
+ * Reads the claim `email_verified` from the ID token. The desktop sign-in has no refresh token: after confirming the
+ * e-mail address only a new token (new sign-in) carries the confirmation.
  */
 internal fun emailVerifiedFromToken(idToken: String?): Boolean {
     val payload = idToken?.split('.')?.getOrNull(1) ?: return false
@@ -305,7 +305,7 @@ private fun buildDesktopAuthUrl(endpoint: String, apiKey: String): String {
     return buildDesktopAuthUrl(endpoint, apiKey, configuredHost, configuredPort)
 }
 
-/** Die Adresse des Auth-Emulators (z. B. `http://127.0.0.1:9099/…`), `null` für die Online-Anmeldung (CP-217). */
+/** The address of the auth emulator (e.g. `http://127.0.0.1:9099/…`), `null` for the online sign-in (CP-217). */
 internal fun desktopAuthEmulatorUrl(): String? = buildDesktopAuthUrl("", "").takeIf { isFirebaseAuthEmulatorEnabled() }
 
 private fun isFirebaseAuthEmulatorEnabled(): Boolean = authEmulatorEnabled(
@@ -316,8 +316,8 @@ private fun isFirebaseAuthEmulatorEnabled(): Boolean = authEmulatorEnabled(
 )
 
 /**
- * Der Schalter `FIREBASE_USE_EMULATOR` hat Vorrang; fehlt er, entscheidet `FIREBASE_AUTH_EMULATOR_ENABLED`, und
- * ohne beides gilt der Emulator, sobald ein Host oder Port gesetzt ist.
+ * The switch `FIREBASE_USE_EMULATOR` takes precedence; without it `FIREBASE_AUTH_EMULATOR_ENABLED` decides, and without
+ * both the emulator applies as soon as a host or port is set.
  */
 internal fun authEmulatorEnabled(
     useEmulator: Boolean?,

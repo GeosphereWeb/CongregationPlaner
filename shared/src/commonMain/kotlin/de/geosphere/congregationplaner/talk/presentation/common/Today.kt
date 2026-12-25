@@ -13,7 +13,7 @@ import kotlin.time.Duration.Companion.minutes
 /** Polling instead of one long delay: a sleeping device would otherwise wake up long after midnight. */
 private val TODAY_CHECK_PERIOD = 1.minutes
 
-/** Der heutige Tag; meldet einen Datumswechsel spätestens eine Minute danach, auch bei offener Anzeige (CP-192). */
+/** Today's date; reports a date change at most one minute later, even while the display is open (CP-192). */
 fun todayFlow(clock: Clock = Clock.System, zone: TimeZone = TimeZone.currentSystemDefault()): Flow<LocalDate> = flow {
     while (true) {
         emit(clock.todayIn(zone))

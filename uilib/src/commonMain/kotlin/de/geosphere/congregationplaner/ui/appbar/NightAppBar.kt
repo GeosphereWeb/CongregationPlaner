@@ -31,8 +31,8 @@ import de.geosphere.congregationplaner.ui.common.topCutoutInset
 private val TOUCH_TARGET = 44.dp
 
 /**
- * Obere Leiste der Unterbereiche: Zurück-Pfeil, Titel und optional ein Untertitel (z. B. der Versammlungsname).
- * [backDescription] ist die Beschreibung für Screenreader, z. B. „Zurück zu Versammlung“.
+ * Top bar of the sub-areas: back arrow, title and optionally a subtitle (e.g. the congregation name).
+ * [backDescription] is the description for screen readers, e.g. "Zurück zu Versammlung".
  */
 @Composable
 fun NightTopBar(
@@ -61,7 +61,7 @@ fun NightTopBar(
     }
 }
 
-/** Tabs unter der [NightTopBar]: transparent, Indikator in Lavendel und eine feine Linie darunter. */
+/** Tabs below the [NightTopBar]: transparent, indicator in lavender and a fine line below. */
 @Composable
 fun NightTabRow(
     labels: List<String>,

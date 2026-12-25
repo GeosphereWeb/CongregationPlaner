@@ -40,12 +40,12 @@ import de.geosphere.congregationplaner.ui.button.SecondaryButton
 
 private val WIDE_PADDING = PaddingValues(horizontal = 32.dp, vertical = 28.dp)
 
-/** Der Rand, den jede Pflegeseite (`padding(16.dp)`) um Kopf und Liste/Detail legt. */
+/** The margin every maintenance page (`padding(16.dp)`) puts around header and list/detail. */
 private val PAGE_PADDING = 16.dp
 
 /**
- * Lässt den Inhalt [end] und [bottom] über den Rand des Elternelements hinausragen, ohne dessen Größe zu ändern.
- * So reicht der Detailbereich bis an den Fensterrand, obwohl die Seite einen Rand um alles legt.
+ * Lets the content reach beyond the edge of the parent by [end] and [bottom] without changing its size. So the detail
+ * area reaches the window edge although the page puts a margin around everything.
  */
 private fun Modifier.bleed(end: Dp, bottom: Dp): Modifier = layout { measurable, constraints ->
     val extraWidth = if (constraints.hasBoundedWidth) end.roundToPx() else 0
@@ -64,10 +64,10 @@ private fun Modifier.bleed(end: Dp, bottom: Dp): Modifier = layout { measurable,
 }
 
 /**
- * Detailbereich einer Listen-/Detailansicht. Auf großen Fenstern (Liste sichtbar) liegt er auf `SurfaceDetail` mit
- * 28 × 32 dp Innenabstand und ragt rechts und unten über den Seitenrand bis an den Fensterrand. Auf dem Handy
- * ([showBack]) verdeckt er die Liste und erscheint wie eine Seite: oben [title] mit Zurück-Pfeil. [bottomBar] (z. B.
- * Speichern) steht fest unten im Daumenbereich, der Inhalt darüber scrollt.
+ * Detail area of a list/detail view. On large windows (list visible) it lies on `SurfaceDetail` with 28 × 32 dp inner
+ * padding and reaches beyond the page margin on the right and bottom to the window edge. On the phone ([showBack]) it
+ * covers the list and appears like a page: [title] with back arrow at the top. [bottomBar] (e.g. save) is fixed at the
+ * bottom within thumb reach, the content above scrolls.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -109,7 +109,7 @@ fun DetailPane(
     }
 }
 
-/** Ruhiger Hinweis mittig im Detailbereich, solange nichts ausgewählt ist. */
+/** Quiet hint centred in the detail area while nothing is selected. */
 @Composable
 fun DetailPlaceholder(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
@@ -123,9 +123,9 @@ fun DetailPlaceholder(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * Kopf einer Liste: Titel, optional ein Untertitel und – wenn [onPrevious] bzw. [onNext] gesetzt sind – zwei
- * Pfeile zum Blättern (z. B. Jahr zurück/vor), je 44 dp groß; [pageLabel] steht zwischen den Pfeilen (z. B. das Jahr),
- * darunter [onToday] als Kalender-Icon „Heute“.
+ * Header of a list: title, optionally a subtitle and – if [onPrevious] or [onNext] are set – two arrows for paging
+ * (e.g. year back/forward), each 44 dp; [pageLabel] is between the arrows (e.g. the year), below [onToday] as calendar
+ * icon "today".
  */
 @Composable
 @Suppress("LongParameterList")
@@ -166,7 +166,7 @@ fun ListPaneHeader(
                 }
                 if (onNext != null) {
                     FilledTonalIconButton(onClick = onNext, modifier = Modifier.size(44.dp)) {
-                        // Der Pfeil nach rechts ist der gespiegelte Zurück-Pfeil.
+                        // The arrow to the right is the mirrored back arrow.
                         Icon(arrowBackIcon, nextDescription, Modifier.scale(scaleX = -1f, scaleY = 1f))
                     }
                 }

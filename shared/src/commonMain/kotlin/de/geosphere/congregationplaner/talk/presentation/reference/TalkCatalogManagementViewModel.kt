@@ -36,28 +36,28 @@ import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
 /**
- * Der gerade bearbeitete Vortrag. Die Nummer ist die Dokument-ID und nur bei einem neuen Vortrag änderbar;
- * [original] ist `null`, solange ein neuer Vortrag entsteht.
+ * The talk being edited. The number is the document ID and can only be changed for a new talk; [original] is `null`
+ * while a new talk is being created.
  */
 data class TalkEditorState(
     val numberText: String,
     val original: Talk? = null,
-    /** Die Titelvarianten mit Gültigkeit; anfangs die des [original] oder eine leere. */
+    /** The title versions with validity; initially those of [original] or an empty one. */
     val versions: List<TalkVersion> = original?.versions ?: listOf(TalkVersion("")),
-    /** Ob sich eine Variante hinzufügen oder entfernen lässt; entscheidet der [EditTalkVersionsUseCase]. */
+    /** Whether a version can be added or removed; decided by [EditTalkVersionsUseCase]. */
     val canAddVersion: Boolean = false,
     val canRemoveVersion: Boolean = false,
-    /** Warum die Varianten so nicht gespeichert werden können; `null` heißt gültig. */
+    /** Why the versions cannot be saved like this; `null` means valid. */
     val problem: TalkVersionProblem? = null,
 ) {
     val isNew: Boolean get() = original == null
 
-    /** Der Vortrag mit den bearbeiteten Varianten; die Pause des Landes bleibt die des [original]. */
+    /** The talk with the edited versions; the pause of the country stays that of [original]. */
     val talk: Talk? get() = numberText.toIntOrNull()?.let { Talk(it, versions, pause = original?.pause) }
     val isDirty: Boolean get() = isNew || talk != original
 }
 
-/** Der Hinweis im Editor, warum die Varianten so nicht gespeichert werden können. */
+/** The hint in the editor why the versions cannot be saved like this. */
 internal fun talkVersionProblemText(problem: TalkVersionProblem): String = when (problem) {
     TalkVersionProblem.NO_VERSIONS -> "Ein Vortrag braucht mindestens einen Titel."
     TalkVersionProblem.TOO_MANY -> "Höchstens ${Talk.MAX_VERSIONS} Titelvarianten."
@@ -67,7 +67,7 @@ internal fun talkVersionProblemText(problem: TalkVersionProblem): String = when 
     TalkVersionProblem.OVERLAP -> "Die Zeiträume der Titel überschneiden sich."
 }
 
-/** Ändert die Varianten des offenen Vortrags über den [EditTalkVersionsUseCase] (ADR-0025). */
+/** Changes the versions of the open talk via [EditTalkVersionsUseCase] (ADR-0025). */
 class TalkVersionsHolder(
     private val state: MutableStateFlow<TalkCatalogUiState>,
     private val editVersions: EditTalkVersionsUseCase,
@@ -81,7 +81,7 @@ class TalkVersionsHolder(
         }
     }
 
-    /** Der Editor mit den Angaben, die UseCase und Prüfung über ihn entscheiden. */
+    /** The editor with the information that use case and check decide about it. */
     fun withFlags(editor: TalkEditorState): TalkEditorState = editor.copy(
         canAddVersion = editVersions.canAdd(editor.versions),
         canRemoveVersion = editVersions.canRemove(editor.versions),
@@ -91,14 +91,14 @@ class TalkVersionsHolder(
 
 data class TalkCatalogUiState(
     val talks: List<Talk> = emptyList(),
-    /** Heute; die Liste zeigt den Titel, der heute gilt. */
+    /** Today; the list shows the title that applies today. */
     val today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     val isLoading: Boolean = true,
     val canManage: Boolean = false,
-    /** Das Land, dessen Liste gepflegt wird. */
+    /** The country whose list is maintained. */
     val country: CountryChoiceState = CountryChoiceState(),
     val editor: TalkEditorState? = null,
-    /** Die offene Seite „Pause“; unabhängig vom Editor. */
+    /** The open "pause" page; independent of the editor. */
     val pauseEditor: TalkPauseEditor? = null,
     override val errorMessage: String? = null,
     override val isSaving: Boolean = false,
@@ -106,7 +106,7 @@ data class TalkCatalogUiState(
     override val hasDetail: Boolean get() = editor != null
 }
 
-/** Die UseCases für die Eingaben im Vortrags-Editor. */
+/** The use cases for the inputs in the talk editor. */
 @Inject
 class TalkInputUseCases(
     val cleanNumber: CleanTalkNumberInputUseCase,
@@ -114,7 +114,7 @@ class TalkInputUseCases(
     val editVersions: EditTalkVersionsUseCase,
 )
 
-/** Die UseCases, die die Vortragsliste schreiben. */
+/** The use cases that write the talk list. */
 @Inject
 class TalkCatalogWrites(
     val saveTalk: SaveTalkUseCase,
@@ -122,7 +122,7 @@ class TalkCatalogWrites(
     val setPause: SetCountryTalkPauseUseCase,
 )
 
-/** Pflege der Vortragsliste eines Landes durch globale Administratoren; das Land wird zuerst gewählt. */
+/** Maintenance of a country's talk list by global administrators; the country is chosen first. */
 @Inject
 class TalkCatalogManagementViewModel(
     private val observeCatalog: ObserveTalkCatalogUseCase,
@@ -196,7 +196,7 @@ class TalkCatalogManagementViewModel(
         mutableUiState.update { it.copy(editor = editor, errorMessage = null) }
     }
 
-    /** Die Nummer bereinigt der UseCase; bei einem vorhandenen Vortrag bleibt sie unverändert. */
+    /** The use case cleans up the number; for an existing talk it stays unchanged. */
     fun updateEditor(editor: TalkEditorState) {
         mutableUiState.update { state ->
             if (state.isSaving) return@update state
@@ -261,7 +261,7 @@ class TalkCatalogManagementViewModel(
         }
     }
 
-    /** Schließt die Fehlermeldung; war es ein Ladefehler, wird dabei erneut geladen. */
+    /** Closes the error message; if it was a load error, loading is retried. */
     fun dismissError() {
         mutableUiState.update { it.copy(errorMessage = null) }
         if (currentUser?.let(policy::canManage) == true) observe()
@@ -303,6 +303,6 @@ class TalkCatalogManagementViewModel(
 private fun TalkCatalogUiState.failed(exception: Throwable, fallback: String) =
     copy(isSaving = false, errorMessage = exception.message ?: fallback)
 
-/** Der neue Stand des offenen Vortrags, wenn der Editor ihm folgen soll (CP-218); sonst `null`. */
+/** The new state of the open talk if the editor should follow it (CP-218); otherwise `null`. */
 internal fun TalkEditorState.latestFrom(talks: List<Talk>, isSaving: Boolean): Talk? =
     followLatest(original, talks.find { it.number == original?.number }, isDirty || isSaving)

@@ -8,21 +8,21 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 
-/** In-Memory-[TalkCatalogRepository]; Fehler lassen sich über die `*Result`- und `observeError`-Felder einstellen. */
+/** In-memory [TalkCatalogRepository]; errors can be set via the `*Result` and `observeError` fields. */
 internal class FakeTalkCatalogRepository(talks: List<Talk> = emptyList()) : TalkCatalogRepository {
     val talks = MutableStateFlow(talks)
 
-    /** `false` simuliert einen verzögerten Snapshot-Flow: Schreibvorgänge erreichen [observeTalks] nicht. */
+    /** `false` simulates a delayed snapshot flow: writes do not reach [observeTalks]. */
     var publishesChanges = true
 
     var saveResult: Result<Unit> = Result.success(Unit)
     var deleteResult: Result<Unit> = Result.success(Unit)
     var setPauseResult: Result<Unit> = Result.success(Unit)
 
-    /** Die Länder aller Aufrufe, in Reihenfolge. */
+    /** The countries of all calls, in order. */
     val countries = mutableListOf<CountryRef>()
 
-    /** Lässt [observeTalks] mit diesem Fehler enden. */
+    /** Makes [observeTalks] end with this error. */
     var observeError: Throwable? = null
 
     val savedTalks = mutableListOf<Talk>()

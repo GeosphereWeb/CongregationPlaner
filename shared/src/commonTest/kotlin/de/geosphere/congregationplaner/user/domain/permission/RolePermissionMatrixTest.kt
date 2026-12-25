@@ -13,8 +13,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Rolle × Berechtigung über alle Policies, als Gegenstück zum Firestore-Rules-Test: Jede Zeile nennt die
- * Berechtigungen, die eine Person hat; alle übrigen hat sie nicht.
+ * Role × permission across all policies, as a counterpart to the Firestore rules test: every row names the permissions
+ * a person has; all others they do not have.
  */
 class RolePermissionMatrixTest {
     private val user = UserPermissionPolicy()

@@ -20,7 +20,7 @@ import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import kotlinx.datetime.LocalDate
 
-/** Eine Karte der Landesliste mit dem Schalter der Landespause; der Zeitraum öffnet die Seite „Pause“. */
+/** A card of the country list with the switch of the country pause; the period opens the "pause" page. */
 @Composable
 @Suppress("LongParameterList")
 internal fun CatalogTalkCard(

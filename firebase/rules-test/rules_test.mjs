@@ -1,5 +1,5 @@
-// Prüft ../firestore.rules gegen den Firestore-Emulator mit echten Auth-Tokens (Auth-Emulator).
-// Aufruf siehe README.md; das Skript braucht die laufenden Emulatoren aus firebase.json.
+// Checks ../firestore.rules against the Firestore emulator with real auth tokens (auth emulator).
+// For usage see README.md; the script needs the running emulators from firebase.json.
 
 const PROJECT = 'demo-rules-test';
 const FS = `http://127.0.0.1:18080/v1/projects/${PROJECT}/databases/(default)/documents`;
@@ -31,7 +31,7 @@ async function call(method, url, body, token) {
 
 const api = (method, path, body, token) => call(method, `${FS}/${path}`, body, token);
 
-// Mehrere Schreibzugriffe atomar, wie der Batch der App; die Rules sehen den Zustand danach (getAfter/existsAfter).
+// Several writes atomically, like the app's batch; the rules see the state afterwards (getAfter/existsAfter).
 const DOCS = `projects/${PROJECT}/databases/(default)/documents`;
 const setDoc = (path, data) => ({ update: { name: `${DOCS}/${path}`, ...fields(data) } });
 const delDoc = (path) => ({ delete: `${DOCS}/${path}` });
@@ -48,7 +48,7 @@ async function signUp(email) {
   return { uid: data.localId, token: data.idToken };
 }
 
-/** Nutzer mit bestätigter E-Mail-Adresse: der Auth-Emulator setzt das Flag, der neue Token trägt `email_verified`. */
+/** User with a confirmed e-mail address: the auth emulator sets the flag, the new token carries `email_verified`. */
 async function signUpVerified(email) {
   const user = await signUp(email);
   const marked = await call('POST', `${AUTH.replace('/v1', '/v1/projects/' + PROJECT)}/accounts:update`,
@@ -59,7 +59,7 @@ async function signUpVerified(email) {
   return { uid: user.uid, token: JSON.parse(signedIn.text).idToken };
 }
 
-/** allowed = true erwartet 200, allowed = false erwartet 403 (die Rules lehnen ab); jede andere Antwort ist ein Fehler. */
+/** allowed = true expects 200, allowed = false expects 403 (the rules deny); any other answer is an error. */
 async function expect(name, pending, allowed) {
   count += 1;
   const { status, text } = await pending;
@@ -67,7 +67,7 @@ async function expect(name, pending, allowed) {
   if (!ok) failures.push(`${name}: expected ${allowed ? 200 : 403}, got ${status} ${text.slice(0, 160)}`);
 }
 
-// Vollständiges Mitgliedsdokument: die Rules verlangen alle Profilfelder, die App schreibt sie immer.
+// Complete member document: the rules require all profile fields, the app always writes them.
 const fullProfile = {
   lastName: '', firstName: '', gender: null, baptized: false, appointment: 'NONE', mobilePhone: '', landlinePhone: '',
   isSpeaker: false, talkNumbers: [], familyHeadId: null, relationToHead: null, serviceGroupId: null, serviceGroupRole: null, emails: [], street: '', postalCode: '', city: '', emergencyContacts: [],
@@ -75,13 +75,13 @@ const fullProfile = {
 const memberFields = (email, roles, extra = {}) =>
   ({ email, displayName: email, approved: true, roles, hasAccount: true, demo: false, ...fullProfile, ...extra });
 const memberDoc = (email, roles, extra = {}) => fields(memberFields(email, roles, extra));
-// Alle Zeitfelder einer Versammlung; die Rules verlangen sie vollständig.
+// All time fields of a congregation; the rules require them completely.
 const fullMeeting = {
   midweek_meeting_time: '19:00', midweek_meeting_weekday: 3, weekend_meeting_time: '17:30', weekend_meeting_weekday: 7,
   yearly_meeting_times: [], event_horizon: '3M', hall_address: '',
 };
 
-// ---------- Nutzer und Daten (Seeding mit dem Owner-Token umgeht die Rules) ----------
+// ---------- Users and data (seeding with the owner token bypasses the rules) ----------
 const admin = await signUp('admin@test.de');
 const planner = await signUp('planner@test.de');
 const taskPlanner = await signUp('taskplanner@test.de');
@@ -96,12 +96,12 @@ const congAdmin = await signUp('congadmin@test.de');
 await api('PATCH', `${CONG}/members/${congAdmin.uid}`, memberDoc('congadmin@test.de', ['CONGREGATION_ADMIN'], { displayName: 'ca' }), owner);
 const adminPlanner = await signUp('adminplanner@test.de');
 await api('PATCH', `${CONG}/members/${adminPlanner.uid}`, memberDoc('adminplanner@test.de', ['CONGREGATION_ADMIN', 'TALK_PLANNER'], { displayName: 'ap' }), owner);
-// Ein eigener Admin für die Tests, in denen ein Admin die eigene Rollenliste ändert.
+// A separate admin for the tests in which an admin changes the own role list.
 const selfAdmin = await signUp('selfadmin@test.de');
 await api('PATCH', `${CONG}/members/${selfAdmin.uid}`, memberDoc('selfadmin@test.de', ['CONGREGATION_ADMIN']), owner);
 await api('PATCH', 'region/R/subregion/S/branch/B/country/L/circuit/C/uniqueCongregationNames/berlin', fields({ congregationId: 'K' }), owner);
 const OTHER_CONG ='region/R/subregion/S/branch/B/country/L/circuit/C/congregation/OTHER';
-// Die Kreise müssen existieren: eine Versammlung entsteht nur in einem vorhandenen Kreis.
+// The circuits must exist: a congregation is only created in an existing circuit.
 await api('PATCH', CIRCUIT, fields({ name: 'Kreis C' }), owner);
 await api('PATCH', 'region/R/subregion/S/branch/B/country/L/circuit/C2', fields({ name: 'Kreis C2' }), owner);
 await api('PATCH', CONG, fields({ name: 'Berlin', ...fullMeeting }), owner);
@@ -123,7 +123,7 @@ const externalWithoutCongregation = Object.fromEntries(
 
 const putSlot = (day, data, token = planner.token) => api('PATCH', `${SLOT}/${day}`, fields(data), token);
 
-// ---------- Termine ----------
+// ---------- Slots ----------
 await expect('Termin minimal', putSlot('2026-10-25', base), true);
 await expect('Termin mit Mitglied als Redner und Vorsitzendem', putSlot('2026-10-25', { ...base, ...speaker, ...chairman }), true);
 await expect(
@@ -140,7 +140,7 @@ await expect('externer Redner', putSlot('2026-10-25', { ...base, ...external }),
 await expect('externer Redner mit Vorsitzendem', putSlot('2026-10-25', { ...base, ...external, ...chairman }), true);
 await expect('externer Redner ohne Versammlung', putSlot('2026-10-25', { ...base, ...externalWithoutCongregation }), false);
 await expect('Versammlung ohne externen Redner', putSlot('2026-10-25', { ...base, ...speaker, speakerCongregation: 'Nord' }), false);
-// CP-140: Redner und Vortrag frei eintragen (ohne ID bzw. Nummer)
+// CP-140: enter speaker and talk freely (without ID or number)
 await expect('frei eingetragener Redner (Name ohne ID)', putSlot('2026-10-25', { ...base, speakerLastName: 'Muster (Hamburg)', speakerFirstName: '' }), true);
 await expect('frei eingetragener Redner ohne Vornamen-Feld', putSlot('2026-10-25', { ...base, speakerLastName: 'Muster' }), false);
 await expect('frei eingetragener Redner mit leerem Namen', putSlot('2026-10-25', { ...base, speakerLastName: '', speakerFirstName: '' }), false);
@@ -178,7 +178,7 @@ await expect('Planer liest Termin', api('GET', `${SLOT}/2026-10-25`, undefined, 
 await expect('Nutzer ohne Planerrolle schreibt Termin', putSlot('2026-11-01', base, plain.token), false);
 await expect('Nutzer ohne Planerrolle liest Termin', api('GET', `${SLOT}/2026-10-25`, undefined, plain.token), false);
 await expect('Planer löscht Termin', api('DELETE', `${SLOT}/2026-10-25`, undefined, planner.token), true);
-// ADR-0037: Mitglieder lesen die Termine mit Wochenereignis (Home), sonst keine.
+// ADR-0037: members read the slots with a week event (home), otherwise none.
 const queryEventSlots = (token) => call('POST', `${FS}/${CONG}:runQuery`, {
   structuredQuery: {
     from: [{ collectionId: 'talkSchedule' }],
@@ -196,7 +196,7 @@ await expect('Mitglied einer anderen Versammlung liest Termin mit Wochenereignis
   },
 }, plain.token), false);
 
-// ---------- Verzeichnis externer Redner (Kreis → Versammlung → Redner) ----------
+// ---------- Directory of external speakers (circuit → congregation → speaker) ----------
 const EXT_CIRCUITS = `${CONG}/externalCircuits`;
 const EXT_CONGREGATIONS = `${CONG}/externalCongregations`;
 const EXT_SPEAKERS = `${CONG}/visitingSpeakers`;
@@ -241,12 +241,12 @@ await expect('externe Kreise lesen ohne Planerrolle', api('GET', EXT_CIRCUITS, u
 await expect('externe Redner lesen ohne Planerrolle', api('GET', EXT_SPEAKERS, undefined, plain.token), false);
 await expect('externen Redner anlegen ohne Planerrolle', post(EXT_SPEAKERS, validSpeaker, plain.token), false);
 
-// ---------- Vortragshistorie (CP-139: aus den Terminen berechnet, keine eigene Collection mehr) ----------
+// ---------- Talk history (CP-139: computed from the slots, no separate collection any more) ----------
 const HIST = `${CONG}/talkHistory`;
 await expect('Planer schreibt keine talkHistory mehr', api('PATCH', `${HIST}/7`, fields({ heldOn: ['2026-03-01'] }), planner.token), false);
 await expect('Planer liest keine talkHistory mehr', api('GET', HIST, undefined, planner.token), false);
 
-// ---------- Stichtage des Planungsassistenten (CP-141) ----------
+// ---------- Cut-off dates of the planning assistant (CP-141) ----------
 const SETTINGS = `${CONG}/settings`;
 const putSettings = (id, data, token = planner.token) => api('PATCH', `${SETTINGS}/${id}`, fields(data), token);
 await expect('Planer setzt Stichtage', putSettings('talkPlanning', { speakerFreeSince: '2025-11-01', talkFreeSince: '2024-01-15' }), true);
@@ -266,7 +266,7 @@ await expect('Stichtage lesen ohne Planerrolle', api('GET', `${SETTINGS}/talkPla
 await expect('Stichtage setzen ohne Planerrolle', putSettings('talkPlanning', { speakerFreeSince: null }, plain.token), false);
 await expect('Planer löscht die Stichtage nicht', api('DELETE', `${SETTINGS}/talkPlanning`, undefined, planner.token), false);
 
-// ---------- Mitglieder lesen (Planerrollen) ----------
+// ---------- Reading members (planner roles) ----------
 const MEMBERS = `${CONG}/members`;
 await expect('Vortragsplaner listet Mitglieder', api('GET', MEMBERS, undefined, planner.token), true);
 await expect('Vortragsplaner liest das eigene Mitglied', api('GET', `${MEMBERS}/${planner.uid}`, undefined, planner.token), true);
@@ -287,7 +287,7 @@ await expect('Mitglied ohne Rolle listet Mitglieder', api('GET', MEMBERS, undefi
 await expect('Mitglied ohne Rolle liest ein fremdes Mitglied', api('GET', `${MEMBERS}/${planner.uid}`, undefined, plain.token), false);
 await expect('Global Admin listet Mitglieder nicht', api('GET', MEMBERS, undefined, admin.token), false);
 
-// ---------- Vortragsliste und Wochenereignisse (je Land, ADR-0034) ----------
+// ---------- Talk list and week events (per country, ADR-0034) ----------
 const COUNTRY = 'region/R/subregion/S/branch/B/country/L';
 await api('PATCH', COUNTRY, fields({ name: 'Land L' }), owner);
 const version = (title = 'T', extra = {}) => ({ title, ...extra });
@@ -339,7 +339,7 @@ await expect('Wochenereignis in einem nicht vorhandenen Land', api('PATCH', `${G
 await expect('Globale Vortragsliste gibt es nicht mehr', api('PATCH', 'talkCatalog/12', talk(), admin.token), false);
 await expect('Globale Wochenereignisse gibt es nicht mehr', api('GET', 'weekEvents', undefined, plain.token), false);
 
-// ---------- Versammlungs-Metadaten (Versammlungsadmin nur für die eigene Versammlung) ----------
+// ---------- Congregation metadata (congregation admin only for the own congregation) ----------
 const mask = (name) => `?updateMask.fieldPaths=${name}`;
 const time = (value) => ({ fields: { midweek_meeting_time: { stringValue: value } } });
 await expect('Versammlungsadmin ändert Zeiten der eigenen Versammlung', api('PATCH', `${CONG}${mask('midweek_meeting_time')}`, time('18:30'), congAdmin.token), true);
@@ -375,7 +375,7 @@ await expect('Versammlungsadmin ändert Zeiten einer fremden Versammlung', api('
 await expect('Versammlungsadmin löscht die eigene Versammlung', api('DELETE', CONG, undefined, congAdmin.token), false);
 await expect('Planer ändert Zeiten der Versammlung', api('PATCH', `${CONG}${mask('midweek_meeting_time')}`, time('18:30'), planner.token), false);
 
-// ---------- Admin ändert das eigene Mitglied: Rollenliste ja (aber nie ohne Admin-Rolle), Freigabe nein ----------
+// ---------- Admin changes the own member: role list yes (but never without the admin role), approval no ----------
 const rolesMask = (uid) => `${CONG}/members/${uid}?updateMask.fieldPaths=roles`;
 const rolesBody = (...roles) => ({ fields: { roles: { arrayValue: { values: roles.map((stringValue) => ({ stringValue })) } } } });
 await expect('Admin ergänzt die eigene Planerrolle', api('PATCH', rolesMask(selfAdmin.uid), rolesBody('CONGREGATION_ADMIN', 'TALK_PLANNER'), selfAdmin.token), true);
@@ -393,7 +393,7 @@ await api('PATCH', rolesMask(adminPlanner.uid), rolesBody('CONGREGATION_ADMIN', 
 await expect('Vortragsplaner vergibt sich eine Rolle', api('PATCH', rolesMask(planner.uid), rolesBody('TALK_PLANNER', 'CONGREGATION_ADMIN'), planner.token), false);
 await expect('Mitglied ohne Rolle vergibt sich eine Rolle', api('PATCH', rolesMask(plain.uid), rolesBody('TASK_PLANNER'), plain.token), false);
 
-// ---------- Eigener Name: jedes Mitglied darf nur Vor- und Nachnamen im eigenen Dokument ändern ----------
+// ---------- Own name: every member may change only first and last name in the own document ----------
 const ownName = (uid, ...names) => `${CONG}/members/${uid}?${names.map((n) => `updateMask.fieldPaths=${n}`).join('&')}`;
 const nameBody = (lastName, firstName) => ({ fields: { lastName: { stringValue: lastName }, firstName: { stringValue: firstName } } });
 await expect('Mitglied ändert den eigenen Namen', api('PATCH', ownName(plain.uid, 'lastName', 'firstName'), nameBody('Muster', 'Max'), plain.token), true);
@@ -408,12 +408,12 @@ await expect('Mitglied setzt sich als Redner', api('PATCH', ownName(plain.uid, '
 await expect('Vortragsplaner ändert den eigenen Namen', api('PATCH', ownName(planner.uid, 'lastName', 'firstName'), nameBody('Planer', 'Paul'), planner.token), true);
 await expect('Admin ändert den eigenen Namen', api('PATCH', ownName(adminPlanner.uid, 'lastName', 'firstName'), nameBody('Admin', 'Anna'), adminPlanner.token), true);
 
-// ---------- Eigene Telefonnummern im Mitgliedsdokument ----------
+// ---------- Own phone numbers in the member document ----------
 await expect('Mitglied ändert die eigenen Telefonnummern', api('PATCH', ownName(plain.uid, 'mobilePhone', 'landlinePhone'), { fields: { mobilePhone: { stringValue: '0170 123456' }, landlinePhone: { stringValue: '+49 (30) 1234-56' } } }, plain.token), true);
 await expect('Mitglied mit ungültiger Telefonnummer', api('PATCH', ownName(plain.uid, 'mobilePhone'), { fields: { mobilePhone: { stringValue: '0170-abc' } } }, plain.token), false);
 await expect('Mitglied ändert die Telefonnummer eines anderen', api('PATCH', ownName(planner.uid, 'mobilePhone'), { fields: { mobilePhone: { stringValue: '0170' } } }, plain.token), false);
 
-// ---------- Eigene zusätzliche E-Mail-Adressen im Mitgliedsdokument ----------
+// ---------- Own additional e-mail addresses in the member document ----------
 const emailsBody = (...emails) => ({ fields: { emails: { arrayValue: { values: emails.map((stringValue) => ({ stringValue })) } } } });
 await expect('Mitglied speichert drei E-Mail-Adressen', api('PATCH', ownName(plain.uid, 'emails'), emailsBody('a@b.de', 'c.d@e-f.org', 'x+y@z.com'), plain.token), true);
 await expect('Mitglied speichert vier E-Mail-Adressen', api('PATCH', ownName(plain.uid, 'emails'), emailsBody('a@b.de', 'c@d.de', 'e@f.de', 'g@h.de'), plain.token), false);
@@ -421,7 +421,7 @@ await expect('Mitglied speichert ungültige E-Mail-Adresse', api('PATCH', ownNam
 await expect('Mitglied ändert die E-Mail-Adressen eines anderen', api('PATCH', ownName(planner.uid, 'emails'), emailsBody('a@b.de'), plain.token), false);
 await expect('Mitglied ändert die Anmelde-E-Mail', api('PATCH', ownName(plain.uid, 'email'), { fields: { email: { stringValue: 'neu@b.de' } } }, plain.token), false);
 
-// ---------- Eigene WhatsApp-Vorlagen (members/{uid}/settings/messageTemplates) ----------
+// ---------- Own WhatsApp templates (members/{uid}/settings/messageTemplates) ----------
 const templatesPath = (uid, id = 'messageTemplates') => `${CONG}/members/${uid}/settings/${id}`;
 const putTemplates = (uid, templates, token, id) => api('PATCH', templatesPath(uid, id), fields({ templates }), token);
 const tenTemplates = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => ({ name: 'V'.repeat(40), text: `Hallo {Vorname} ${i} `.padEnd(1000, 'x') }));
@@ -444,7 +444,7 @@ await expect('Mitglied liest die Vorlagen eines anderen', api('GET', templatesPa
 await expect('Versammlungsadmin ändert die Vorlagen eines Mitglieds', putTemplates(plain.uid, [{ name: 'A', text: 'T' }], congAdmin.token), false);
 await expect('Versammlungsadmin liest die Vorlagen eines Mitglieds', api('GET', templatesPath(plain.uid), undefined, congAdmin.token), false);
 
-// ---------- Adresse und Notfallkontakte im Mitgliedsdokument (ADR-0016) ----------
+// ---------- Address and emergency contacts in the member document (ADR-0016) ----------
 const ADDRESS_FIELDS = ['street', 'postalCode', 'city', 'emergencyContacts'];
 const phonesValue = (phones) => ({ arrayValue: { values: phones.map((stringValue) => ({ stringValue })) } });
 const emergency = (name, phone, relation, more = [], city = undefined) => ({ mapValue: { fields: { name: { stringValue: name }, phones: phonesValue([phone, ...more]), ...(relation === undefined ? {} : { relation: { stringValue: relation } }), ...(city === undefined ? {} : { city: { stringValue: city } }) } } });
@@ -481,13 +481,13 @@ await expect('Vortragsplaner ändert die Adresse eines Mitglieds', putAddress(pl
 await expect('Vortragsplaner liest ein Mitglied mit Adresse', api('GET', `${CONG}/members/${plain.uid}`, undefined, planner.token), true);
 await expect('Mitglied ohne Rolle liest kein fremdes Mitglied', api('GET', `${CONG}/members/${planner.uid}`, undefined, plain.token), false);
 
-// ---------- Planen nur als Vortragsplaner: die Rolle Versammlungsadmin allein genügt nicht ----------
+// ---------- Planning only as talk planner: the congregation admin role alone is not enough ----------
 await expect('Versammlungsadmin ohne Planerrolle schreibt Termin', putSlot('2026-11-08', base, congAdmin.token), false);
 await expect('Versammlungsadmin ohne Planerrolle liest Termine', api('GET', SLOT, undefined, congAdmin.token), false);
 await expect('Aufgabenplaner schreibt keinen Termin', putSlot('2026-11-08', base, taskPlanner.token), false);
 await expect('Versammlungsadmin mit Vortragsplaner-Rolle schreibt Termin', putSlot('2026-11-08', base, adminPlanner.token), true);
 
-// ---------- Selbstregistrierung: ohne Rollen und ohne die veralteten Felder ----------
+// ---------- Self-registration: without roles and without the obsolete fields ----------
 const registerFields = (email, extra = {}) => ({ email, displayName: 'n', approved: false, roles: [], hasAccount: true, demo: false, ...fullProfile, ...extra });
 const registerBody = (email, extra = {}) => fields(registerFields(email, extra));
 const newcomer = await signUpVerified('newcomer@test.de');
@@ -508,7 +508,7 @@ const unconfirmedNewcomer = await signUp('unconfirmednewcomer@test.de');
 await expect('Selbstregistrierung ohne bestätigte E-Mail-Adresse', api('PATCH', registerPath(unconfirmedNewcomer), registerBody('unconfirmednewcomer@test.de'), unconfirmedNewcomer.token), false);
 
 
-// ---------- Admin-Kontakte: Namen der Admins, auch vor der Freigabe lesbar ----------
+// ---------- Admin contacts: names of the admins, readable even before approval ----------
 const pending = await signUp('pending@test.de');
 await api('PATCH', `${CONG}/members/${pending.uid}`, memberDoc('pending@test.de', [], { displayName: 'p', approved: false }), owner);
 const outsider = await signUp('outsider@test.de');
@@ -542,7 +542,7 @@ await expect('eigenen Admin-Kontakt löschen auch ohne Admin-Rolle', api('DELETE
 await expect('Admin-Kontakt löschen als Versammlungsadmin', api('DELETE', `${CONTACTS}/${namedAdmin.uid}`, undefined, congAdmin.token), true);
 
 
-// ---------- Globaler Admin ohne Einblick in Versammlungsdaten (ADR-0013) ----------
+// ---------- Global admin without access to congregation data (ADR-0013) ----------
 const approvedMask = '?updateMask.fieldPaths=approved';
 const falseApproved = { fields: { approved: { booleanValue: false } } };
 await expect('Global Admin liest ein Mitglied nicht', api('GET', `${MEMBERS}/${plain.uid}`, undefined, admin.token), false);
@@ -613,7 +613,7 @@ await expect('Global Admin löscht eine Versammlung ohne Namensdokument mit Grab
 await expect('Global Admin pflegt weiter die Kreise', api('PATCH', 'region/R2', fields({ name: 'Region 2' }), admin.token), true);
 await expect('Normaler Nutzer pflegt keine Kreise', api('PATCH', 'region/R3', fields({ name: 'Region 3' }), plain.token), false);
 
-// ---------- Organisationsbaum: nur der globale Admin, nur bekannte Felder (CP-72) ----------
+// ---------- Organization tree: only the global admin, only known fields (CP-72) ----------
 const ORG_UNITS = ['region/OR', 'region/OR/subregion/OS', 'region/OR/subregion/OS/branch/OB', 'region/OR/subregion/OS/branch/OB/country/OL'];
 for (const unit of ORG_UNITS) {
   const level = unit.split('/').at(-2);
@@ -641,7 +641,7 @@ for (const unit of [...ORG_UNITS].reverse()) {
   await expect(`Global Admin löscht ${unit.split('/').at(-2)}`, api('DELETE', unit, undefined, admin.token), true);
 }
 
-// Doppelrolle: ein globaler Admin, der zugleich Vortragsplaner einer Versammlung ist, plant über seine Rolle.
+// Double role: a global admin who is also talk planner of a congregation plans through that role.
 const dualAdmin = await signUp('dualadmin@test.de');
 await api('PATCH', `admins/${dualAdmin.uid}`, { fields: {} }, owner);
 await api('PATCH', `${MEMBERS}/${dualAdmin.uid}`, memberDoc('dualadmin@test.de', ['TALK_PLANNER']), owner);
@@ -651,7 +651,7 @@ await expect('Global Admin mit Planerrolle ändert trotzdem kein Mitglied', api(
 await expect('Global Admin mit Planerrolle pflegt weiter die Vortragsliste', api('PATCH', `${COUNTRY}/talkCatalog/77`, talk('Dual'), dualAdmin.token), true);
 
 
-// ---------- Versammlung anlegen: der Ersteller wird Admin, der Name ist pro Kreis eindeutig ----------
+// ---------- Creating a congregation: the creator becomes admin, the name is unique per circuit ----------
 const CIRCUIT_2 = 'region/R/subregion/S/branch/B/country/L/circuit/C2';
 const creator = await signUpVerified('creator@test.de');
 const unverified = await signUp('unverified@test.de');
@@ -710,7 +710,7 @@ await expect('Admin benennt um und führt das Namensdokument mit', commit([
 await expect('Der alte Name ist nach dem Umbenennen wieder frei', commit(createBatch(CIRCUIT, 'AGAIN', 'Grafing Süd', 'grafing süd', intruder, 'intruder@test.de'), intruder.token), true);
 await expect('Namensdokumente sind ohne Anmeldung lesbar', api('GET', `${CIRCUIT}/uniqueCongregationNames/${encodeURIComponent('grafing nord')}`), true);
 
-// ---------- Härtung (CP-123): nur existierende Pfade, vollständige Dokumente, Admin bleibt Admin ----------
+// ---------- Hardening (CP-123): only existing paths, complete documents, an admin stays admin ----------
 const GHOST_CIRCUIT = 'region/R/subregion/S/branch/B/country/L/circuit/GHOST';
 await expect('Versammlung in einem nicht existierenden Kreis', commit(createBatch(GHOST_CIRCUIT, 'G1', 'Geist', 'geist', intruder, 'intruder@test.de'), intruder.token), false);
 await expect('Global Admin legt keine Versammlung in einem nicht existierenden Kreis an', commit([
@@ -736,7 +736,7 @@ const noEmails = await signUpVerified('noemails@test.de');
 const { emails: _noEmails, ...withoutEmails } = registerFields('noemails@test.de');
 await expect('Selbstregistrierung ohne emails', api('PATCH', registerPath(noEmails), fields(withoutEmails), noEmails.token), false);
 
-// Personen ohne Konto: nur der Versammlungsadmin, vollständig und ohne Zugang.
+// Persons without an account: only the congregation admin, complete and without access.
 const accountless = { email: null, displayName: null, hasAccount: false, approved: false, roles: [], demo: false, ...fullProfile, lastName: 'Muster', firstName: 'Lena' };
 await expect('Versammlungsadmin erfasst eine Person ohne Konto', call('POST', `${FS}/${MEMBERS}`, fields(accountless), congAdmin.token), true);
 await expect('Person ohne Konto mit Freigabe', call('POST', `${FS}/${MEMBERS}`, fields({ ...accountless, approved: true }), congAdmin.token), false);
@@ -744,14 +744,14 @@ await expect('Person ohne Konto mit Rolle', call('POST', `${FS}/${MEMBERS}`, fie
 await expect('Person ohne Konto ohne Namen', call('POST', `${FS}/${MEMBERS}`, fields({ ...accountless, lastName: '', firstName: '' }), congAdmin.token), false);
 await expect('Vortragsplaner erfasst keine Person ohne Konto', call('POST', `${FS}/${MEMBERS}`, fields(accountless), planner.token), false);
 
-// Vorträge heimischer Redner (CP-157): nur bei Rednern, höchstens 200 Nummern, das Mitglied pflegt sie nicht selbst.
+// Talks of local speakers (CP-157): only for speakers, at most 200 numbers, the member does not maintain them.
 const speakerless = { ...accountless, gender: 'MALE', baptized: true, appointment: 'ELDER' };
 await expect('Redner ohne Dienstamt', call('POST', `${FS}/${MEMBERS}`, fields({ ...speakerless, appointment: 'NONE', isSpeaker: true }), congAdmin.token), false);
 await expect('Dienstamt bei einer Schwester', call('POST', `${FS}/${MEMBERS}`, fields({ ...speakerless, gender: 'FEMALE' }), congAdmin.token), false);
 await expect('Dienstamt ohne Taufe', call('POST', `${FS}/${MEMBERS}`, fields({ ...speakerless, baptized: false }), congAdmin.token), false);
 await expect('Unbekanntes Geschlecht', call('POST', `${FS}/${MEMBERS}`, fields({ ...accountless, gender: 'CHILD' }), congAdmin.token), false);
 await expect('Altes Feld category', call('POST', `${FS}/${MEMBERS}`, fields({ ...accountless, category: 'BROTHER' }), congAdmin.token), false);
-// Familien (CP-159): Oberhaupt und Beziehung nur zusammen, nur der Admin pflegt sie.
+// Families (CP-159): head and relation only together, only the admin maintains them.
 await expect('Versammlungsadmin ordnet eine Person einer Familie zu', call('POST', `${FS}/${MEMBERS}`, fields({ ...accountless, familyHeadId: 'head-uid', relationToHead: 'CHILD' }), congAdmin.token), true);
 await expect('Familienoberhaupt ohne Beziehung', call('POST', `${FS}/${MEMBERS}`, fields({ ...accountless, familyHeadId: 'head-uid' }), congAdmin.token), false);
 await expect('Beziehung ohne Familienoberhaupt', call('POST', `${FS}/${MEMBERS}`, fields({ ...accountless, relationToHead: 'SPOUSE' }), congAdmin.token), false);
@@ -764,7 +764,7 @@ await expect('Mehr als 200 Vorträge', call('POST', `${FS}/${MEMBERS}`, fields({
 await expect('Vorträge keine Liste', call('POST', `${FS}/${MEMBERS}`, fields({ ...speakerless, isSpeaker: true, talkNumbers: 12 }), congAdmin.token), false);
 await expect('Mitglied setzt die eigenen Vorträge', api('PATCH', ownName(plain.uid, 'talkNumbers'), { fields: { talkNumbers: { arrayValue: { values: [{ integerValue: '12' }] } } } }, plain.token), false);
 
-// Löschen: ein Mitglied darf gehen, ein Admin nicht das eigene Dokument löschen (sonst bleibt die Versammlung ohne Admin).
+// Deleting: a member may leave, an admin may not delete the own document (else the congregation has no admin).
 const leaver = await signUp('leaver@test.de');
 const spare = await signUp('spare@test.de');
 const lastAdmin = await signUp('lastadmin@test.de');
@@ -777,7 +777,7 @@ await expect('Mitglied löscht ein fremdes Mitglied nicht', api('DELETE', `${MEM
 await expect('Admin löscht ein anderes Mitglied', api('DELETE', `${MEMBERS}/${spare.uid}`, undefined, congAdmin.token), true);
 await expect('Admin löscht einen anderen Admin', api('DELETE', `${MEMBERS}/${lastAdmin.uid}`, undefined, congAdmin.token), true);
 
-// ---------- Globaler Admin pflegt die eigenen Kontaktdaten im Admin-Dokument (CP-125) ----------
+// ---------- Global admin maintains the own contact data in the admin document (CP-125) ----------
 const ADMIN_DOC = `admins/${admin.uid}`;
 const adminProfile = { lastName: 'Admin', firstName: 'Anna', mobilePhone: '0170 123456', landlinePhone: '', emails: ['a@b.de'] };
 const putAdminProfile = (uid, data, token) => api('PATCH', `admins/${uid}`, fields(data), token);
@@ -802,7 +802,7 @@ await expect('Global Admin liest das eigene Admin-Dokument', api('GET', ADMIN_DO
 await expect('Anderer Nutzer liest ein Admin-Dokument nicht', api('GET', ADMIN_DOC, undefined, plain.token), false);
 await expect('Admin-Dokumente lassen sich nicht auflisten', api('GET', 'admins', undefined, admin.token), false);
 
-// ---------- Mindestversion der App (CP-286, ADR-0056) ----------
+// ---------- Minimum app version (CP-286, ADR-0056) ----------
 const RELEASE_DOC = 'appConfig/release';
 const requirement = { minVersion: '0.7.0', downloadUrl: 'https://1drv.ms/f/x' };
 const putRelease = (data, token) => api('PATCH', RELEASE_DOC, fields(data), token);
@@ -825,7 +825,7 @@ await expect('Mindestversion ohne Download-Link', putRelease(withoutKey(requirem
 await expect('Download-Link ohne Mindestversion', putRelease(withoutKey(requirement, 'minVersion'), admin.token), false);
 await expect('Mindestversion mit Zusatzfeld', putRelease({ ...requirement, note: 'x' }, admin.token), false);
 
-// ---------- Vortragsplanungs-Helfer (CP-127, ADR-0023) ----------
+// ---------- Talk planning helper (CP-127, ADR-0023) ----------
 const helper = await signUp('helper@test.de');
 const pendingHelper = await signUp('pendinghelper@test.de');
 const roleTarget = await signUp('roletarget@test.de');
@@ -848,7 +848,7 @@ await expect('Helfer liest die externen Redner', api('GET', EXT_SPEAKERS, undefi
 await expect('Helfer liest keine talkHistory', api('GET', HIST, undefined, helper.token), false);
 await expect('Helfer liest die Stichtage', api('GET', `${CONG}/settings/talkPlanning`, undefined, helper.token), true);
 await expect('Helfer setzt keine Stichtage', api('PATCH', `${CONG}/settings/talkPlanning`, fields({ speakerFreeSince: null }), helper.token), false);
-// Aushang (CP-197): Einstellungen und Bilder
+// Notice (CP-197): settings and images
 const NOTICE = `${CONG}/settings/talkNotice`;
 const noticeSettings = { title: 'Zusammenkünfte', colorSet: 'blue', defaultImageId: null };
 const IMAGES = `${CONG}/noticeImages`;
@@ -911,7 +911,7 @@ await expect('Admin vergibt die Helfer-Rolle', api('PATCH', rolesMask(roleTarget
 await expect('Helfer-Rolle zusammen mit der Planerrolle', api('PATCH', rolesMask(roleTarget.uid), rolesBody('TALK_HELPER', 'TALK_PLANNER'), congAdmin.token), true);
 await expect('Selbstregistrierung mit Helfer-Rolle', api('PATCH', registerPath(helperNewcomer), registerBody('helpernewcomer@test.de', { roles: ['TALK_HELPER'] }), helperNewcomer.token), false);
 
-// ---------- Redneranfragen (CP-188, ADR-0039) ----------
+// ---------- Speaker requests (CP-188, ADR-0039) ----------
 const REQ = `${CONG}/talkRequests`;
 const attempt = (extra = {}) => ({ date: '2026-11-12', kind: 'CALL', result: 'NOT_REACHED', note: null, ...extra });
 const requestDoc = (extra = {}) => ({
@@ -969,11 +969,11 @@ const requestedMask = `${SLOT}/2027-02-07?updateMask.fieldPaths=confirmed`;
 await expect('Helfer markiert angefragten Termin nicht als informiert', api('PATCH', requestedMask, confirmedBody(true), helper.token), false);
 await expect('Planer löscht Anfrage', api('DELETE', `${REQ}/r3`, undefined, planner.token), true);
 
-// ---------- Besondere Ereignisse (CP-160) ----------
+// ---------- Special events (CP-160) ----------
 const EVENTS = `${CONG}/events`;
 const event = (audience, extra = {}) => fields({ title: 'Kongress', startDate: '2027-06-11', endDate: '2027-06-13', audience, ...extra });
 const putEvent = (id, data, token = congAdmin.token) => api('PATCH', `${EVENTS}/${id}`, data, token);
-// Abfrage wie die App: nur Ereignisse für die eigenen Gruppen.
+// Query like the app: only events for the own groups.
 const queryEvents = (groups, token, cong = CONG) => call('POST', `${FS}/${cong}:runQuery`, {
   structuredQuery: {
     from: [{ collectionId: 'events' }],
@@ -1014,7 +1014,7 @@ await expect('Nicht freigegebenes Mitglied fragt nicht ab', queryEvents(['ALL'],
 await expect('Fremde Versammlung fragt nicht ab', queryEvents(['ALL'], sister.token, OTHER_CONG), false);
 await expect('Admin löscht ein Ereignis', api('DELETE', `${EVENTS}/day`, undefined, congAdmin.token), true);
 
-// ---------- Ereignisarten der Versammlung (ADR-0036) ----------
+// ---------- Event types of the congregation (ADR-0036) ----------
 const TYPES = `${CONG}/eventTypes`;
 const eventType = (extra = {}) => fields({ name: 'Kreiskongress', cancelsTalk: true, icon: 'ic_cp_arena_duo', ...extra });
 const putType = (id, data, token = congAdmin.token) => api('PATCH', `${TYPES}/${id}`, data, token);
@@ -1034,19 +1034,19 @@ await expect('Nicht freigegebenes Mitglied liest keine Ereignisarten', api('GET'
 await expect('Fremder liest keine Ereignisarten', api('GET', TYPES, undefined, outsider.token), false);
 await expect('Admin löscht eine Ereignisart', api('DELETE', `${TYPES}/dw`, undefined, congAdmin.token), true);
 
-// ---------- Benachrichtigungen (CP-163, ADR-0035) ----------
+// ---------- Notifications (CP-163, ADR-0035) ----------
 const NOTES = `${CONG}/notifications`;
 const note = (sender, extra = {}) => ({
   category: 'TALK_PLANNING', title: 'Redner informiert', body: 'Vortrag am 22.11.2026',
   audience: ['TALK_PLANNER', 'TALK_HELPER'], senderUid: sender.uid, ...extra,
 });
-// Wie die App: ein neues Dokument, `createdAt` als Serverzeit über eine Transformation.
+// Like the app: a new document, `createdAt` as server time via a transform.
 const sendNote = (id, data, token, { withTime = true, cong = CONG } = {}) => commit([{
   ...setDoc(`${cong}/notifications/${id}`, data),
   currentDocument: { exists: false },
   ...(withTime ? { updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }] } : {}),
 }], token);
-// Abfrage wie die App: nur Benachrichtigungen für die eigenen Gruppen und Rollen.
+// Query like the app: only notifications for the own groups and roles.
 const queryNotes = (audience, token) => call('POST', `${FS}/${CONG}:runQuery`, {
   structuredQuery: {
     from: [{ collectionId: 'notifications' }],
@@ -1075,7 +1075,7 @@ await expect('Helfer ändert keine Benachrichtigung', api('PATCH', `${NOTES}/n1`
 await expect('Helfer löscht keine Benachrichtigung', api('DELETE', `${NOTES}/n1`, undefined, helper.token), false);
 
 await expect('Helfer fragt seine Benachrichtigungen ab', queryNotes(['ALL', 'TALK_HELPER'], helper.token), true);
-// Genau wie die Android-App (CP-164): nach Zeit gefiltert und sortiert, höchstens 20.
+// Exactly like the Android app (CP-164): filtered and sorted by time, at most 20.
 await expect('Helfer fragt neue Benachrichtigungen ab', call('POST', `${FS}/${CONG}:runQuery`, {
   structuredQuery: {
     from: [{ collectionId: 'notifications' }],
@@ -1094,7 +1094,7 @@ await expect('Schwester fragt Meldungen an Helfer ab', queryNotes(['TALK_HELPER'
 await expect('Mitglied listet alle Benachrichtigungen', api('GET', NOTES, undefined, plain.token), false);
 await expect('Nicht freigegebener Helfer fragt nicht ab', queryNotes(['TALK_HELPER'], pendingHelper.token), false);
 
-// ---------- Mitteilungen und Rolle „Benachrichtigungen senden“ (CP-165) ----------
+// ---------- Announcements and the role "send notifications" (CP-165) ----------
 const announcer = await signUp('announcer@test.de');
 await api('PATCH', `${MEMBERS}/${announcer.uid}`, memberDoc('announcer@test.de', ['NOTIFICATION_SENDER']), owner);
 const pendingAnnouncer = await signUp('pendingannouncer@test.de');
@@ -1122,7 +1122,7 @@ await expect('Mitglied liest keine Mitteilung an Aufgabenplaner', api('GET', `${
 await expect('Aufgabenplaner fragt mit seiner Rolle ab', queryNotes(['ALL', 'TASK_PLANNER'], taskPlanner.token), true);
 await expect('Mitglied fragt mit fremder Rolle ab', queryNotes(['TASK_PLANNER'], plain.token), false);
 
-// ---------- Alte Benachrichtigungen aufräumen (CP-272): nur der Admin, nur älter als 30 Tage ----------
+// ---------- Cleaning up old notifications (CP-272): only the admin, only older than 30 days ----------
 const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 const seedNote = (cong, id, days) => api('PATCH', `${cong}/notifications/${id}`, {
   fields: { ...fields(note(helper)).fields, createdAt: { timestampValue: daysAgo(days) } },
@@ -1132,7 +1132,7 @@ await seedNote(CONG, 'old2', 40);
 await seedNote(CONG, 'old3', 40);
 await seedNote(CONG, 'young1', 5);
 await seedNote(OTHER_CONG, 'old1', 40);
-// Wie die App: nur nach `createdAt` unter der Grenze (31 Tage), höchstens 200.
+// Like the app: only by `createdAt` below the limit (31 days), at most 200.
 const cleanupQuery = (token, cong = CONG) => call('POST', `${FS}/${cong}:runQuery`, {
   structuredQuery: {
     from: [{ collectionId: 'notifications' }],
@@ -1151,7 +1151,7 @@ await expect('Mitglied löscht keine alte Benachrichtigung', api('DELETE', `${NO
 await expect('Admin fragt in einer fremden Versammlung nicht ab', cleanupQuery(congAdmin.token, OTHER_CONG), false);
 await expect('Admin löscht nicht in einer fremden Versammlung', api('DELETE', `${OTHER_CONG}/notifications/old1`, undefined, congAdmin.token), false);
 
-// ---------- Demomodus (CP-264, ADR-0051): alles lesen wie mit den Rollen, nichts schreiben ----------
+// ---------- Demo mode (CP-264, ADR-0051): read everything as with the roles, write nothing ----------
 const demo = await signUp('demo@test.de');
 await api('PATCH', `${CONG}/members/${demo.uid}`, memberDoc('demo@test.de', ['CONGREGATION_ADMIN', 'TALK_PLANNER', 'NOTIFICATION_SENDER'], { displayName: 'demo', demo: true }), owner);
 const demoMask = (uid) => `${CONG}/members/${uid}?updateMask.fieldPaths=demo`;
@@ -1184,7 +1184,7 @@ const demoNewcomer = await signUpVerified('demonewcomer@test.de');
 await expect('Selbstregistrierung im Demomodus', api('PATCH', registerPath(demoNewcomer), registerBody('demonewcomer@test.de', { demo: true }), demoNewcomer.token), false);
 await expect('Selbstregistrierung ohne Demo-Feld', api('PATCH', registerPath(demoNewcomer), fields(Object.fromEntries(Object.entries(registerFields('demonewcomer@test.de')).filter(([key]) => key !== 'demo'))), demoNewcomer.token), false);
 
-// ---------- Dienstgruppen (CP-285, ADR-0055): Leiter und Helfer lesen nur die eigene Gruppe ----------
+// ---------- Service groups (CP-285, ADR-0055): leaders and assistants read only their own group ----------
 const GROUPS = `${CONG}/serviceGroups`;
 const seedMember = async (email, extra, cong = CONG) => {
   const user = await signUp(email);
@@ -1197,7 +1197,7 @@ const pendingLeader = await seedMember('pendingleader@test.de', { approved: fals
 const inGroup1 = await seedMember('ingroup1@test.de', { serviceGroupId: 'g1' });
 const inGroup2 = await seedMember('ingroup2@test.de', { serviceGroupId: 'g2' });
 const foreignLeader = await seedMember('foreignleader@test.de', { serviceGroupId: 'g1', serviceGroupRole: 'LEADER' }, OTHER_CONG);
-// Abfrage wie die App: Gleichheitsfilter auf die Gruppe.
+// Query like the app: equality filter on the group.
 const queryGroup = (id, token) => call('POST', `${FS}/${CONG}:runQuery`, {
   structuredQuery: {
     from: [{ collectionId: 'members' }],

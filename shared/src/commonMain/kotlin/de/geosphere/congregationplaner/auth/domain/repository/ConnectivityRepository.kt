@@ -2,8 +2,8 @@ package de.geosphere.congregationplaner.auth.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 
-/** Ob das Gerät gerade eine Internetverbindung hat. */
+/** Whether the device currently has an internet connection. */
 interface ConnectivityRepository {
-    /** Emittiert den aktuellen Stand und danach jede Änderung. */
+    /** Emits the current state and then every change. */
     fun observeOnline(): Flow<Boolean>
 }

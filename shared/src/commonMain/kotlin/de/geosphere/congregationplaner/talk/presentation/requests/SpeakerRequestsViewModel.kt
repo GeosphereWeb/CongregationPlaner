@@ -42,7 +42,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
-/** Der offene Dialog der Übersicht; `null` im Zustand heißt: keiner. */
+/** The open dialog of the overview; `null` in the state means: none. */
 sealed interface RequestDialog {
     /** Contact form; [request] gives the history, [form] the inputs. */
     data class Contact(val request: SpeakerRequest, val form: ContactForm) : RequestDialog
@@ -55,8 +55,9 @@ sealed interface RequestDialog {
     data class RevertStep(val open: OpenRequest, val step: RequestStep) : RequestDialog
 
     /**
-     * Neue Anfrage ohne Tag; Redner und Vortrag stehen im [draft], damit die Auswahl wie im Termin funktioniert.
-     * [opened] ist der Entwurf beim Öffnen; `copy` behält ihn.
+     * New request without day; speaker and talk are in the [draft] so that the selection works as in the slot. [opened]
+     * is
+     * the draft at opening; `copy` keeps it.
      */
     data class New(val draft: TalkSlot, val note: String = "", val opened: TalkSlot = draft) : RequestDialog {
         val isDirty: Boolean get() = draft != opened || note.isNotEmpty()
@@ -119,7 +120,7 @@ data class SpeakerRequestsUiState(
         }
 }
 
-/** Die UseCases, die eine Anfrage ändern. */
+/** The use cases that change a request. */
 @Inject
 class SpeakerRequestChangeUseCases(
     val save: SaveSpeakerRequestUseCase,
@@ -139,7 +140,7 @@ class RequestStepUseCases(
     val deleteAttempt: DeleteContactAttemptUseCase,
 )
 
-/** Redner und Vorträge für den Dialog „Anfrage ohne Tag“. */
+/** Speakers and talks for the dialog "request without day". */
 @Inject
 class RequestReferenceUseCases(
     val members: ObserveTalkMembersUseCase,
@@ -148,8 +149,8 @@ class RequestReferenceUseCases(
 )
 
 /**
- * Übersicht der offenen Redneranfragen (ADR-0039): Planer ändern sie, Helfer sehen sie nur. Die Änderungen liegen in
- * [changes] (bestehende Anfragen) und [draft] (neue Anfrage ohne Tag).
+ * Overview of the open speaker requests (ADR-0039): planners change them, helpers only see them. The changes are in
+ * [changes] (existing requests) and [draft] (new request without day).
  */
 @Inject
 class SpeakerRequestsViewModel(
@@ -172,7 +173,7 @@ class SpeakerRequestsViewModel(
     private var referenceJob: Job? = null
     private var referenceLoaded = false
 
-    /** Redner und Vortrag aus der Vortragshistorie; der Dialog öffnet sich, sobald Redner und Vorträge geladen sind. */
+    /** Speaker and talk from the talk history; the dialog opens as soon as speakers and talks are loaded. */
     private var pendingTarget: RequestTarget? = null
 
     fun onCurrentUserChanged(user: AppUser) {
@@ -194,12 +195,12 @@ class SpeakerRequestsViewModel(
                     emit(session.state.value.copy(isLoading = false, errorMessage = messageOf(error)))
                 }.collect { next -> session.state.value = next }
         }
-        // Das Kontaktmenü am Rednernamen braucht die Nummern sofort, nicht erst beim Anlegen einer Anfrage.
+        // The contact menu on the speaker name needs the numbers immediately, not only when creating a request.
         loadReference()
         openPendingDraft()
     }
 
-    /** Öffnet „Anfrage ohne Tag“ mit Redner und Vortrag aus [target]; nur für Planer, genau einmal. */
+    /** Opens "request without day" with speaker and talk from [target]; only for planners, exactly once. */
     fun openDraftFor(target: RequestTarget) {
         pendingTarget = target
         openPendingDraft()
@@ -219,8 +220,8 @@ class SpeakerRequestsViewModel(
     }
 
     /**
-     * Redner und Vorträge für das Kontaktmenü und „Anfrage ohne Tag“, einmalig gelesen statt laufend abgefragt
-     * (CP-189); für Auswahl und Kontakt reicht dieser Stand. Nach einem Fehler versucht es der Dialog erneut.
+     * Speakers and talks for the contact menu and "request without day", read once instead of queried continuously
+     * (CP-189); this state is enough for selection and contact. After an error the dialog tries again.
      */
     private fun loadReference() {
         val user = session.user ?: return

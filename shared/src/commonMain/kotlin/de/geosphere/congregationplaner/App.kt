@@ -31,7 +31,9 @@ import de.geosphere.congregationplaner.user.domain.model.UserAccessState
 import de.geosphere.congregationplaner.user.presentation.access.UserAccessGateScreen
 import dev.zacsweers.metro.createGraph
 
-/** Wurzel der App: Darstellung und Mindestversion; eine zu alte App zeigt nur noch den Weg zum Update (ADR-0056). */
+/**
+ * Root of the app: appearance and minimum version; an app that is too old only shows the way to the update (ADR-0056).
+ */
 @Composable
 fun App() {
     val themeViewModel = remember { createGraph<ThemeGraph>().themeViewModel }
@@ -48,8 +50,8 @@ fun App() {
 }
 
 /**
- * Anmeldung, Freigabe und danach die Bereiche, je nach Sitzung und Nutzerstatus. Seiten und Leisten liegen über allem,
- * auch über der Anmeldung und der Navigationsleiste. Wird die App gesperrt, enden die ViewModels und ihre Abfragen.
+ * Sign-in, approval and then the areas, depending on session and user status. Pages and bars lie above everything,
+ * also above the sign-in and the navigation bar. When the app is blocked, the ViewModels and their queries end.
  */
 @Suppress("LongMethod")
 @Composable
@@ -74,23 +76,23 @@ private fun AppContent() = OverlayHost {
         sessionViewModel.onFirebaseInitialized(FirebaseSupport.isReady())
     }
 
-    // Eine geglückte Anmeldung übernimmt die Sitzung; die Anmeldung beginnt danach wieder von vorn.
+    // A successful sign-in takes over the session; the sign-in starts from the beginning afterwards.
     LaunchedEffect(loginState.signedInUser) {
         val user = loginState.signedInUser ?: return@LaunchedEffect
         sessionViewModel.onSignedIn(user, loginState.globalLogin, loginState.weakPasswordHints)
         loginViewModel.onSignInHandled()
     }
 
-    // Ein Einladungslink, mit dem die App gestartet wurde, wählt die Versammlung vor; eine bestehende Auswahl
-    // ersetzt er nicht ohne Rückfrage.
+    // An invitation link the app was started with preselects the congregation; it does not replace an existing
+    // selection without asking.
     LaunchedEffect(pendingInviteLink) {
         val link = pendingInviteLink ?: return@LaunchedEffect
         selectionViewModel.inviteLink.offer(link)
         InviteLinkInbox.consume()
     }
 
-    // Die Nutzerdaten liegen unterhalb der Versammlung; ohne gewählte Versammlung gibt es keinen Zugriff,
-    // außer für globale Admins (ADR-0013).
+    // The user data lies below the congregation; without a selected congregation there is no access,
+    // except for global admins (ADR-0013).
     LaunchedEffect(authUser, selectedCongregation, authState.globalLogin) {
         if (authUser == null) {
             userAccessViewModel.onSignedOut()
@@ -110,14 +112,14 @@ private fun AppContent() = OverlayHost {
         navigationViewModel.onUserChanged(null)
     }
 
-    // Erst nach erteilter Freigabe ist die App nutzbar; Rollen steuern die sichtbaren Bereiche.
+    // The app is usable only after approval; roles control the visible areas.
     val accessState by userAccessViewModel.accessState.collectAsState()
     val adminContacts by userAccessViewModel.adminContacts.collectAsState()
     val currentUser = (accessState as? UserAccessState.Authorized)?.user
     LaunchedEffect(currentUser) { navigationViewModel.onUserChanged(currentUser) }
     LaunchedEffect(currentUser) { homeViewModel.onCurrentUserChanged(currentUser) }
     if (currentUser == null) {
-        // Wer eine neue Versammlung vorgemerkt hat, legt sie an, sobald die E-Mail-Adresse bestätigt ist.
+        // Whoever has noted a new congregation creates it as soon as the e-mail address is confirmed.
         if (selectedCongregation == null &&
             newCongregation != null &&
             accessState == UserAccessState.CongregationRequired
@@ -136,7 +138,7 @@ private fun AppContent() = OverlayHost {
             )
             return@OverlayHost
         }
-        // Wer schon angemeldet ist, aber (noch) keine Versammlung gewählt hat, wählt sie hier.
+        // Whoever is already signed in but has not (yet) selected a congregation selects it here.
         if (selectedCongregation == null && accessState == UserAccessState.CongregationRequired) {
             CongregationRequiredScreen(onSignOut = signOut) {
                 CongregationSelector(selectionViewModel, selectionState)
