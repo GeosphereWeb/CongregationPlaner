@@ -26,17 +26,23 @@ class AreaHeaderTest {
 
     @Test
     fun `congregation header shows circuit and name`() {
-        assertEquals(AreaHeader("KREIS 609a", listOf("Versammlung"), "Berlin-Mitte"), congregationHeader(congregation))
+        assertEquals(
+            AreaHeader("KREIS 609a", listOf("Versammlung"), "Berlin-Mitte"),
+            congregationHeader(congregation, "Versammlung", "KREIS 609a"),
+        )
     }
 
     @Test
     fun `global admin without congregation gets empty lines`() {
         assertEquals("", homeHeader(null, LocalDate(2026, 11, 1)).stepLabel)
-        assertEquals(AreaHeader("", listOf("Versammlung"), ""), congregationHeader(null))
+        assertEquals(AreaHeader("", listOf("Versammlung"), ""), congregationHeader(null, "Versammlung", ""))
     }
 
     @Test
     fun `global header has no previous line`() {
-        assertEquals(AreaHeader("GLOBAL", emptyList(), "Globale Verwaltung"), globalHeader())
+        assertEquals(
+            AreaHeader("GLOBAL", emptyList(), "Globale Verwaltung"),
+            globalHeader("Globale Verwaltung", "GLOBAL"),
+        )
     }
 }

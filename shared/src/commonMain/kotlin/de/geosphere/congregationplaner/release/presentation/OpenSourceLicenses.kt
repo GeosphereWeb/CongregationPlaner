@@ -10,9 +10,12 @@ import androidx.compose.ui.Modifier
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.libraries_intro
+import congregationplaner.shared.generated.resources.libraries_title
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.SidePage
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The third-party libraries in this build with their licenses; the plugin writes the list at build time for Android
@@ -31,9 +34,9 @@ internal fun OpenSourceLicensesPage(onDismiss: () -> Unit) {
 
 @Composable
 private fun OpenSourceLicensesPage(libraries: Libs?, onDismiss: () -> Unit) {
-    SidePage(title = "Verwendete Bibliotheken", onDismiss = onDismiss) {
+    SidePage(title = stringResource(Res.string.libraries_title), onDismiss = onDismiss) {
         Column {
-            Text("Diese App nutzt die folgenden fremden Bibliotheken. Antippen zeigt den Lizenztext.")
+            Text(stringResource(Res.string.libraries_intro))
             LibrariesContainer(libraries, Modifier.fillMaxSize())
         }
     }

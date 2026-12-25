@@ -1,11 +1,13 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
+import org.jetbrains.compose.resources.StringResource
+
 /** The tabs of the talk planning; empty if it does not appear as tabs. */
 internal data class TalkPlanningTabs(val sections: List<CongregationSection>, val selected: CongregationSection?) {
     val isActive: Boolean get() = sections.isNotEmpty()
 
     /** Label and selection per tab. */
-    val labels: List<Pair<String, Boolean>> get() = sections.map { it.tabLabel to (it == selected) }
+    val labels: List<Pair<StringResource, Boolean>> get() = sections.map { it.tabLabel to (it == selected) }
 }
 
 /**

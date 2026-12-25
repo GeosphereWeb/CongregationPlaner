@@ -39,14 +39,12 @@ internal fun homeHeader(congregation: SelectedCongregation?, today: LocalDate) =
     current = "Diese Woche",
 )
 
-internal fun congregationHeader(congregation: SelectedCongregation?) = AreaHeader(
-    stepLabel = congregation?.let { "KREIS ${it.circuitDisplayName}" }.orEmpty(),
-    previous = listOf(TopLevelDestination.CONGREGATION.label),
-    current = congregation?.displayName.orEmpty(),
-)
+internal fun congregationHeader(congregation: SelectedCongregation?, areaLabel: String, circuitLabel: String) =
+    AreaHeader(
+        stepLabel = circuitLabel,
+        previous = listOf(areaLabel),
+        current = congregation?.displayName.orEmpty(),
+    )
 
-internal fun globalHeader() = AreaHeader(
-    stepLabel = "GLOBAL",
-    previous = emptyList(),
-    current = TopLevelDestination.GLOBAL_ADMIN.label,
-)
+internal fun globalHeader(areaLabel: String, stepLabel: String) =
+    AreaHeader(stepLabel = stepLabel, previous = emptyList(), current = areaLabel)

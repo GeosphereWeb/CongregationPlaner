@@ -1,5 +1,13 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.section_congregation_talks_tab
+import congregationplaner.shared.generated.resources.section_external_speakers_tab
+import congregationplaner.shared.generated.resources.section_general_data
+import congregationplaner.shared.generated.resources.section_import_export_tab
+import congregationplaner.shared.generated.resources.section_talk_history
+import congregationplaner.shared.generated.resources.section_talk_requests_tab
+import congregationplaner.shared.generated.resources.section_weekend_talks_tab
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -163,10 +171,17 @@ class AppNavigationViewModelTest {
     @Test
     fun `the talk planning sections are tabs of one area`() {
         assertEquals(
-            listOf("Wochenplanung", "Anfragen", "Vorträge", "Rednerliste", "Vortragshistorie", "Import/Export"),
+            listOf(
+                Res.string.section_weekend_talks_tab,
+                Res.string.section_talk_requests_tab,
+                Res.string.section_congregation_talks_tab,
+                Res.string.section_external_speakers_tab,
+                Res.string.section_talk_history,
+                Res.string.section_import_export_tab,
+            ),
             CongregationSection.talkPlanning.map { it.tabLabel },
         )
-        assertEquals("Allgemeine Versammlungsdaten", CongregationSection.GENERAL_DATA.tabLabel)
+        assertEquals(Res.string.section_general_data, CongregationSection.GENERAL_DATA.tabLabel)
     }
 
     @Test

@@ -1,21 +1,58 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.global_app_version
+import congregationplaner.shared.generated.resources.global_organization
+import congregationplaner.shared.generated.resources.global_talk_reference
+import congregationplaner.shared.generated.resources.group_administration
+import congregationplaner.shared.generated.resources.group_planning
+import congregationplaner.shared.generated.resources.nav_congregation
+import congregationplaner.shared.generated.resources.nav_global_admin
+import congregationplaner.shared.generated.resources.nav_global_admin_short
+import congregationplaner.shared.generated.resources.nav_home
+import congregationplaner.shared.generated.resources.nav_settings
+import congregationplaner.shared.generated.resources.section_announcements
+import congregationplaner.shared.generated.resources.section_announcements_hint
+import congregationplaner.shared.generated.resources.section_congregation_talks
+import congregationplaner.shared.generated.resources.section_congregation_talks_tab
+import congregationplaner.shared.generated.resources.section_event_types
+import congregationplaner.shared.generated.resources.section_event_types_hint
+import congregationplaner.shared.generated.resources.section_external_speakers
+import congregationplaner.shared.generated.resources.section_external_speakers_tab
+import congregationplaner.shared.generated.resources.section_general_data
+import congregationplaner.shared.generated.resources.section_general_data_hint
+import congregationplaner.shared.generated.resources.section_import_export
+import congregationplaner.shared.generated.resources.section_import_export_tab
+import congregationplaner.shared.generated.resources.section_midweek_planning
+import congregationplaner.shared.generated.resources.section_midweek_planning_hint
+import congregationplaner.shared.generated.resources.section_my_service_group
+import congregationplaner.shared.generated.resources.section_my_service_group_hint
+import congregationplaner.shared.generated.resources.section_special_events
+import congregationplaner.shared.generated.resources.section_special_events_hint
+import congregationplaner.shared.generated.resources.section_talk_history
+import congregationplaner.shared.generated.resources.section_talk_requests
+import congregationplaner.shared.generated.resources.section_talk_requests_tab
+import congregationplaner.shared.generated.resources.section_user_management
+import congregationplaner.shared.generated.resources.section_user_management_hint
+import congregationplaner.shared.generated.resources.section_weekend_talks
+import congregationplaner.shared.generated.resources.section_weekend_talks_tab
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.StringResource
 
 /** The four main areas of the app (bar at the bottom on the phone, at the side on tablet and desktop). */
 /** [navLabel] is the short label of the bottom bar, which has room for one line only. */
-enum class TopLevelDestination(val label: String, val navLabel: String = label) {
-    HOME("Home"),
-    CONGREGATION("Versammlung"),
-    GLOBAL_ADMIN("Globale Verwaltung", navLabel = "Global"),
-    SETTINGS("Einstellungen"),
+enum class TopLevelDestination(val label: StringResource, val navLabel: StringResource = label) {
+    HOME(Res.string.nav_home),
+    CONGREGATION(Res.string.nav_congregation),
+    GLOBAL_ADMIN(Res.string.nav_global_admin, navLabel = Res.string.nav_global_admin_short),
+    SETTINGS(Res.string.nav_settings),
 }
 
 /** The groups of the overview in the main area "Versammlung". */
-enum class CongregationGroup(val label: String) {
-    ADMINISTRATION("Verwaltung"),
-    PLANNING("Planung"),
+enum class CongregationGroup(val label: StringResource) {
+    ADMINISTRATION(Res.string.group_administration),
+    PLANNING(Res.string.group_planning),
 }
 
 /**
@@ -23,49 +60,78 @@ enum class CongregationGroup(val label: String) {
  * parts of the talk planning below the planning).
  */
 enum class CongregationSection(
-    val label: String,
+    val label: StringResource,
     val group: CongregationGroup,
     val nested: Boolean = false,
-    val tabLabel: String = label,
-    val supportingText: String? = null,
+    val tabLabel: StringResource = label,
+    val supportingText: StringResource? = null,
 ) {
     GENERAL_DATA(
-        "Allgemeine Versammlungsdaten",
+        Res.string.section_general_data,
         CongregationGroup.ADMINISTRATION,
-        supportingText = "Name, Zusammenkunftszeiten",
+        supportingText = Res.string.section_general_data_hint,
     ),
     USER_MANAGEMENT(
-        "Userverwaltung",
+        Res.string.section_user_management,
         CongregationGroup.ADMINISTRATION,
-        supportingText = "Mitglieder, Rollen, Freigaben",
+        supportingText = Res.string.section_user_management_hint,
     ),
     SPECIAL_EVENTS(
-        "Besondere Ereignisse",
+        Res.string.section_special_events,
         CongregationGroup.ADMINISTRATION,
-        supportingText = "Termine auf der Startseite",
+        supportingText = Res.string.section_special_events_hint,
     ),
     EVENT_TYPES(
-        "Ereignisarten",
+        Res.string.section_event_types,
         CongregationGroup.ADMINISTRATION,
-        supportingText = "Kongress, Dienstwoche … mit Icon",
+        supportingText = Res.string.section_event_types_hint,
     ),
     ANNOUNCEMENTS(
-        "Mitteilungen",
+        Res.string.section_announcements,
         CongregationGroup.ADMINISTRATION,
-        supportingText = "Benachrichtigung an Gruppen senden",
+        supportingText = Res.string.section_announcements_hint,
     ),
     MY_SERVICE_GROUP(
-        "Meine Dienstgruppe",
+        Res.string.section_my_service_group,
         CongregationGroup.ADMINISTRATION,
-        supportingText = "Mitglieder und Kontaktdaten",
+        supportingText = Res.string.section_my_service_group_hint,
     ),
-    MIDWEEK_PLANNING("Planung unter der Woche", CongregationGroup.PLANNING, supportingText = "Aufgabenplaner"),
-    WEEKEND_TALKS("Planung am Wochenende", CongregationGroup.PLANNING, nested = true, tabLabel = "Wochenplanung"),
-    TALK_REQUESTS("Redneranfragen", CongregationGroup.PLANNING, nested = true, tabLabel = "Anfragen"),
-    CONGREGATION_TALKS("Vorträge der Versammlung", CongregationGroup.PLANNING, nested = true, tabLabel = "Vorträge"),
-    EXTERNAL_SPEAKERS("Externe Redner", CongregationGroup.PLANNING, nested = true, tabLabel = "Rednerliste"),
-    TALK_HISTORY("Vortragshistorie", CongregationGroup.PLANNING, nested = true, tabLabel = "Vortragshistorie"),
-    TALK_IMPORT_EXPORT("Import / Export", CongregationGroup.PLANNING, nested = true, tabLabel = "Import/Export"),
+    MIDWEEK_PLANNING(
+        Res.string.section_midweek_planning,
+        CongregationGroup.PLANNING,
+        supportingText = Res.string.section_midweek_planning_hint,
+    ),
+    WEEKEND_TALKS(
+        Res.string.section_weekend_talks,
+        CongregationGroup.PLANNING,
+        nested = true,
+        tabLabel = Res.string.section_weekend_talks_tab,
+    ),
+    TALK_REQUESTS(
+        Res.string.section_talk_requests,
+        CongregationGroup.PLANNING,
+        nested = true,
+        tabLabel = Res.string.section_talk_requests_tab,
+    ),
+    CONGREGATION_TALKS(
+        Res.string.section_congregation_talks,
+        CongregationGroup.PLANNING,
+        nested = true,
+        tabLabel = Res.string.section_congregation_talks_tab,
+    ),
+    EXTERNAL_SPEAKERS(
+        Res.string.section_external_speakers,
+        CongregationGroup.PLANNING,
+        nested = true,
+        tabLabel = Res.string.section_external_speakers_tab,
+    ),
+    TALK_HISTORY(Res.string.section_talk_history, CongregationGroup.PLANNING, nested = true),
+    TALK_IMPORT_EXPORT(
+        Res.string.section_import_export,
+        CongregationGroup.PLANNING,
+        nested = true,
+        tabLabel = Res.string.section_import_export_tab,
+    ),
     ;
 
     companion object {
@@ -82,14 +148,14 @@ enum class CongregationSection(
     }
 }
 
-/** The sub-areas of "Globale Verwaltung". */
-enum class GlobalSection(val label: String) {
+/** The sub-areas of Res.string.nav_global_admin. */
+enum class GlobalSection(val label: StringResource) {
     /** Regions to congregations to click through (ADR-0017). */
-    ORGANIZATION("Organisation"),
-    TALK_REFERENCE("Vortragsliste & Ereignisse"),
+    ORGANIZATION(Res.string.global_organization),
+    TALK_REFERENCE(Res.string.global_talk_reference),
 
     /** The oldest app version that may still be used (ADR-0056). */
-    APP_VERSION("App-Version"),
+    APP_VERSION(Res.string.global_app_version),
 }
 
 /** What the signed-in user may see. The main areas follow from the visible sub-areas. */

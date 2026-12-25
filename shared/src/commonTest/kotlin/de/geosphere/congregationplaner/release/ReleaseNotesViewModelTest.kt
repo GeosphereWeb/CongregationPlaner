@@ -50,10 +50,12 @@ class ReleaseNotesViewModelTest {
     @Test
     fun startsWithVersionNoticeAndHistory() {
         val state = viewModel(Stored("1.3.0")).state.value
-        assertEquals("Version 1.4.0", state.versionLabel)
-        assertEquals("Neu in Version 1.4.0", state.noticeTitle)
-        assertEquals(listOf("Version 1.4.0 · 20.12.2026"), state.notice?.map { it.title })
-        assertEquals(listOf("Version 1.4.0 · 20.12.2026", "Version 1.3.0 · 01.12.2026"), state.history.map { it.title })
+        assertEquals("1.4.0", state.version)
+        assertEquals(listOf("1.4.0" to "20.12.2026"), state.notice?.map { it.version to it.date })
+        assertEquals(
+            listOf("1.4.0" to "20.12.2026", "1.3.0" to "01.12.2026"),
+            state.history.map { it.version to it.date },
+        )
         assertFalse(state.showHistory)
     }
 
@@ -78,11 +80,11 @@ class ReleaseNotesViewModelTest {
     @Test
     fun sectionsSplitNewAndFixedAndNameUnreleasedAndEmptyReleases() {
         assertEquals(
-            ReleaseSection("Version 1.4.0 · 20.12.2026", listOf("Neu B"), listOf("Behoben A")),
+            ReleaseSection("1.4.0", "20.12.2026", listOf("Neu B"), listOf("Behoben A")),
             releaseSection(build.releases[0]),
         )
         val empty = releaseSection(build.releases[1])
         assertTrue(empty.isInternalOnly)
-        assertEquals("Noch nicht veröffentlicht", releaseSection(AppRelease("unreleased", null, emptyList())).title)
+        assertEquals(null, releaseSection(AppRelease("unreleased", null, emptyList())).version)
     }
 }

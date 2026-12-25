@@ -1,25 +1,28 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
-import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.talk_planning
+import congregationplaner.shared.generated.resources.talk_planning_hint
 import congregationplaner.uilib.generated.resources.ic_cp_assembly_hall_duo
 import congregationplaner.uilib.generated.resources.ic_cp_speaker_audience_duo
 import de.geosphere.congregationplaner.home.presentation.approvalsBadge
 import de.geosphere.congregationplaner.ui.chip.StatusTone
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
+import congregationplaner.uilib.generated.resources.Res as UiRes
 
-internal const val TALK_PLANNING_LABEL = "Vortragsplanung"
-private const val TALK_PLANNING_SUPPORTING_TEXT = "Vortragsplaner · Wochenende, Redner, Historie"
+internal val TALK_PLANNING_LABEL = Res.string.talk_planning
 
 /**
  * An entry of the overview or the second column. [group] structures the list, [nested] indents the entry,
  * [tone] colours the subtext, [badge] is a short mark such as "1 offen" and [heading] a non-clickable entry.
  */
 internal data class NavEntry(
-    val label: String,
+    val label: StringResource,
     val group: CongregationGroup? = null,
     val nested: Boolean = false,
     val selected: Boolean = false,
-    val supportingText: String? = null,
+    val supportingText: StringResource? = null,
     val tone: StatusTone? = null,
     val badge: String? = null,
     val heading: Boolean = false,
@@ -33,8 +36,8 @@ internal val CongregationGroup.tone: StatusTone?
 /** Icon before the group heading. */
 internal val CongregationGroup.icon: DrawableResource
     get() = when (this) {
-        CongregationGroup.ADMINISTRATION -> Res.drawable.ic_cp_assembly_hall_duo
-        CongregationGroup.PLANNING -> Res.drawable.ic_cp_speaker_audience_duo
+        CongregationGroup.ADMINISTRATION -> UiRes.drawable.ic_cp_assembly_hall_duo
+        CongregationGroup.PLANNING -> UiRes.drawable.ic_cp_speaker_audience_duo
     }
 
 /**
@@ -83,7 +86,7 @@ internal fun congregationEntries(
                         label = TALK_PLANNING_LABEL,
                         group = section.group,
                         selected = selected in talk,
-                        supportingText = TALK_PLANNING_SUPPORTING_TEXT,
+                        supportingText = Res.string.talk_planning_hint,
                         tone = StatusTone.Mint,
                         onClick = { onOpen(talk.first()) },
                     ),

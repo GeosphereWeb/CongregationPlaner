@@ -17,6 +17,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.area_choose
+import congregationplaner.shared.generated.resources.back_to
+import congregationplaner.shared.generated.resources.header_circuit
+import congregationplaner.shared.generated.resources.talk_planning
 import de.geosphere.congregationplaner.congregation.presentation.CongregationMetadataRoute
 import de.geosphere.congregationplaner.event.presentation.EventTypeRoute
 import de.geosphere.congregationplaner.event.presentation.SpecialEventRoute
@@ -44,6 +49,9 @@ import de.geosphere.congregationplaner.ui.nav.SectionHeading
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.presentation.management.UserManagementRoute
 import de.geosphere.congregationplaner.user.presentation.servicegroup.OwnServiceGroupRoute
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
 private val secondColumnWidth = 280.dp
 
 /**
@@ -66,7 +74,7 @@ internal fun EntryList(entries: List<NavEntry>, isWide: Boolean, header: AreaHea
             if (group != null && group != lastGroup) {
                 val heading: @Composable () -> Unit = {
                     SectionHeading(
-                        group.label,
+                        stringResource(group.label),
                         group.icon,
                         // The background covers the cards that scroll below the sticky heading.
                         Modifier.fillMaxWidth()
@@ -85,21 +93,22 @@ internal fun EntryList(entries: List<NavEntry>, isWide: Boolean, header: AreaHea
 
 @Composable
 private fun EntryRow(entry: NavEntry, isWide: Boolean) {
+    val label = stringResource(entry.label)
     when {
         entry.heading -> Text(
-            entry.label,
+            label,
             style = MaterialTheme.typography.bodyLarge,
             color = NightColors.OnBackgroundMuted,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
         )
 
-        isWide -> NavColumnItem(entry.label, entry.onClick, selected = entry.selected, nested = entry.nested)
+        isWide -> NavColumnItem(label, entry.onClick, selected = entry.selected, nested = entry.nested)
 
         else -> NavCardRow(
-            title = entry.label,
+            title = label,
             onClick = entry.onClick,
             modifier = Modifier.padding(bottom = 8.dp),
-            supportingText = entry.supportingText,
+            supportingText = entry.supportingText?.let { stringResource(it) },
             supportingTone = entry.tone,
             selected = entry.selected,
             nested = entry.nested,
@@ -131,11 +140,12 @@ private fun SectionScreen(
     onSelectTab: (Int) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
+    val backLabel = stringResource(backTo.label)
     Column(Modifier.fillMaxSize()) {
         NightTopBar(
             title = title,
             backIcon = arrowBackIcon,
-            backDescription = "Zurück zu ${backTo.label}",
+            backDescription = stringResource(Res.string.back_to, backLabel),
             onBack = onBack,
             subtitle = subtitle,
         )
@@ -158,9 +168,9 @@ private fun AreaLayout(
     header: AreaHeader,
     area: TopLevelDestination,
     subtitle: String?,
-    selectedTitle: String?,
+    selectedTitle: StringResource?,
     onBack: () -> Unit,
-    tabs: List<Pair<String, Boolean>> = emptyList(),
+    tabs: List<Pair<StringResource, Boolean>> = emptyList(),
     onSelectTab: (Int) -> Unit = {},
     content: (@Composable () -> Unit)?,
 ) {
@@ -174,7 +184,11 @@ private fun AreaLayout(
             )
             VerticalDivider()
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                if (content != null) content() else Text("Wähle einen Bereich.", Modifier.padding(16.dp))
+                if (content != null) {
+                    content()
+                } else {
+                    Text(stringResource(Res.string.area_choose), Modifier.padding(16.dp))
+                }
             }
         }
 
@@ -190,7 +204,15 @@ private fun AreaLayout(
             }
         }
 
-        else -> SectionScreen(selectedTitle, subtitle, area, onBack, tabs, onSelectTab, content)
+        else -> SectionScreen(
+            title = stringResource(selectedTitle),
+            subtitle = subtitle,
+            backTo = area,
+            onBack = onBack,
+            tabs = tabs.map { stringResource(it.first) to it.second },
+            onSelectTab = onSelectTab,
+            content = content,
+        )
     }
 }
 
@@ -217,10 +239,16 @@ internal fun CongregationArea(
     AreaLayout(
         isWide = isWide,
         entries = entries,
-        header = congregationHeader(congregation),
+        header = congregationHeader(
+            congregation,
+            areaLabel = stringResource(TopLevelDestination.CONGREGATION.label),
+            circuitLabel = congregation
+                ?.let { stringResource(Res.string.header_circuit, it.circuitDisplayName) }
+                .orEmpty(),
+        ),
         area = TopLevelDestination.CONGREGATION,
         subtitle = congregation?.displayName,
-        selectedTitle = if (talkTabs.isActive) TALK_PLANNING_LABEL else selected?.label,
+        selectedTitle = if (talkTabs.isActive) Res.string.talk_planning else selected?.label,
         onBack = actions.onBack,
         tabs = talkTabs.labels,
         onSelectTab = { index -> actions.onOpenCongregationSection(talkTabs.sections[index]) },
@@ -244,7 +272,10 @@ internal fun GlobalArea(
     AreaLayout(
         isWide = isWide,
         entries = entries,
-        header = globalHeader(),
+        header = globalHeader(
+            areaLabel = stringResource(TopLevelDestination.GLOBAL_ADMIN.label),
+            stepLabel = stringResource(TopLevelDestination.GLOBAL_ADMIN.navLabel).uppercase(),
+        ),
         area = TopLevelDestination.GLOBAL_ADMIN,
         subtitle = congregation?.displayName,
         selectedTitle = selected?.label,
