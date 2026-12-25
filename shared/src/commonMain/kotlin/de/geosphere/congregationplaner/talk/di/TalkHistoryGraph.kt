@@ -21,15 +21,15 @@ interface TalkHistoryGraph {
     @Provides
     fun provideTalkCatalogRepository(): TalkCatalogRepository = createTalkCatalogRepository()
 
-    // Vorträge, die die Versammlung abgeschaltet hat.
+    // Talks the congregation has disabled.
     @Provides
     fun provideTalkPlanningSettingsRepository(): TalkPlanningSettingsRepository = createTalkPlanningSettingsRepository()
 
-    // Die Historie wird aus den Terminen berechnet.
+    // The history is computed from the slots.
     @Provides
     fun provideTalkScheduleRepository(): TalkScheduleRepository = createTalkScheduleRepository()
 
-    // Mögliche Redner (CP-213): externe Redner aus der Rednerliste, eigene aus den Mitgliedern.
+    // Possible speakers (CP-213): external speakers from the speaker list, own ones from the members.
     @Provides
     fun provideExternalSpeakerDirectoryRepository(): ExternalSpeakerDirectoryRepository =
         createExternalSpeakerDirectoryRepository()

@@ -9,7 +9,7 @@ import de.geosphere.congregationplaner.talk.domain.repository.WeekEventRepositor
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
-/** Legt ein Wochenereignis des Landes an oder ändert es; der Name ist Pflicht und wird zugeschnitten. */
+/** Creates or changes a week event of the country; the name is mandatory and trimmed. */
 @Inject
 class SaveWeekEventUseCase(private val repository: WeekEventRepository, private val policy: TalkReferenceDataPolicy) {
     suspend operator fun invoke(user: AppUser, country: CountryRef, event: WeekEvent): Result<WeekEvent> {

@@ -43,7 +43,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Jede Desktop-Abfrage liest mit Live-Quelle genau die Live-Abfrage, die ihrer REST-Abfrage entspricht (CP-219). */
+/** With a live source every desktop query reads exactly the live query that corresponds to its REST query (CP-219). */
 class DesktopLiveRepositoriesTest {
     private val congregation = CongregationRef("EMEA", "europe", "central-europe", "de", "609a", "berlin")
     private val country = CountryRef("EMEA", "europe", "central-europe", "de")

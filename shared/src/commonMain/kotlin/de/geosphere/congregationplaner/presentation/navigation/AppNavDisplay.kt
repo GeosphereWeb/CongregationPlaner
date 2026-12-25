@@ -10,18 +10,19 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.runtime.NavEntry as Nav3Entry
 
 /**
- * Der Backstack als [NavDisplay]; jeder Eintrag rendert seine Route mit [content]. Während der Zurück-Geste sind zwei
- * gleichzeitig sichtbar; auf Home liegt nichts darunter, dort greift das System-Zurück.
+ * The back stack as [NavDisplay]; every entry renders its route with [content]. During the back gesture two are
+ * visible at once; nothing lies below Home, system back applies there.
  */
 @Composable
 internal fun AppNavDisplay(backStack: List<AppRoute>, onBack: () -> Unit, content: @Composable (AppRoute) -> Unit) {
-    // NavDisplay baut die Einträge nur neu, wenn sich der Backstack ändert; ohne den aktuellen Inhalt blieben sie beim
-    // Stand ihres Aufbaus stehen (CP-229: Home ohne Rollen nach dem Start).
+    // NavDisplay rebuilds the entries only when the back stack changes; without the current content they would stay at
+    // the
+    // state of their creation (CP-229: home without roles after start).
     val currentContent by rememberUpdatedState(content)
     NavDisplay(
         backStack = backStack,
         onBack = onBack,
-        // Tabs und Spalteneinträge tauschen nur den Inhalt; nur die Zurück-Geste zeigt eine Vorschau.
+        // Tabs and column entries only swap the content; only the back gesture shows a preview.
         transitionSpec = { ContentTransform(EnterTransition.None, ExitTransition.None) },
         popTransitionSpec = { ContentTransform(EnterTransition.None, ExitTransition.None) },
         entryProvider = { route -> Nav3Entry(route) { currentContent(route) } },

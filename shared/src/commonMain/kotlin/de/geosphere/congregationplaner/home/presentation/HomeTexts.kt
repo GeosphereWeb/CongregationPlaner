@@ -17,18 +17,18 @@ internal const val NO_NEXT_TALK_DETAILS = "Lege in der Planung am Wochenende ein
 
 internal fun nextTalkTitle(slot: TalkSlot): String = germanDayAndMonth(slot.date)
 
-/** Vortragsnummer und darunter der Titel; ohne Vortrag „Noch nicht geplant“. Der Redner steht darunter. */
+/** Talk number and below it the title; without a talk "Noch nicht geplant". The speaker is below that. */
 internal fun nextTalkText(slot: TalkSlot): String =
     slot.talkNumber?.let { number -> listOfNotNull("Vortrag Nr. $number", slot.talkTitle).joinToString("\n") }
         ?: "Noch nicht geplant"
 
-/** „Nächster“ nur, solange der Redner noch nicht informiert ist; danach steht nur noch „Informiert“. */
+/** "Nächster" only while the speaker is not informed yet; after that only "Informiert" is shown. */
 internal fun nextTalkBadge(slot: TalkSlot): String? = statusLabel(SlotStatus.NEXT).takeUnless { slot.confirmed }
 
-/** Zweite Marke: „Informiert“, sobald der Redner informiert ist. */
+/** Second badge: "Informiert" as soon as the speaker is informed. */
 internal fun nextTalkInformedBadge(slot: TalkSlot): String? = statusLabel(SlotStatus.INFORMED).takeIf { slot.confirmed }
 
-/** „2026: 3 Wochenenden noch offen“, „2026: Alles geplant“ oder ohne Termine „2027: Noch keine Termine angelegt“. */
+/** "2026: 3 Wochenenden noch offen", "2026: Alles geplant" or without slots "2027: Noch keine Termine angelegt". */
 internal fun openWeekendsTitle(year: TalkYearSummary): String = "${year.year}: " + when {
     !year.hasSlots -> "Noch keine Termine angelegt"
     year.openDates.isEmpty() -> "Alles geplant"
@@ -36,7 +36,7 @@ internal fun openWeekendsTitle(year: TalkYearSummary): String = "${year.year}: "
     else -> "${year.openDates.size} Wochenenden noch offen"
 }
 
-/** „Nächste Lücke: So, 15. November“; ohne Lücke gibt es keinen Zusatz. */
+/** "Nächste Lücke: So, 15. November"; without a gap there is no addition. */
 internal fun openWeekendsDetails(openDates: List<LocalDate>): String? = openDates.firstOrNull()?.let {
     "Nächste Lücke: ${germanWeekdayName(it).take(WEEKDAY_SHORT_LENGTH)}, ${it.day}. ${germanMonthName(it)}"
 }
@@ -47,13 +47,13 @@ internal fun approvalsTitle(count: Int): String = when (count) {
     else -> "$count Freigaben offen"
 }
 
-/** Marke an der Userverwaltung; ohne offene Freigaben gibt es keine. */
+/** Badge on the user management; without open approvals there is none. */
 internal fun approvalsBadge(count: Int?): String? = count?.takeIf { it > 0 }?.let { "$it offen" }
 
 /**
- * Zeitraum eines Ereignisses auf der Startseite: „Fr, 11. Juni“ für einen Tag, „11.–13. Juni“ im selben Monat,
- * sonst „30. Mai – 2. Juni“. shortcut: ohne Jahr, weil nur kommende Ereignisse erscheinen; bei Ereignissen mehr als
- * ein Jahr im Voraus das Jahr ergänzen.
+ * Period of an event on the home page: "Fr, 11. Juni" for one day, "11.–13. Juni" within a month, otherwise
+ * "30. Mai – 2. Juni". shortcut: without year because only upcoming events appear; add the year for events more than
+ * a year ahead.
  */
 internal fun eventDatesText(event: HomeEvent): String {
     val start = event.startDate

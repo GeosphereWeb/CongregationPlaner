@@ -11,7 +11,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Die UseCases für den Zugang eines Mitglieds. */
+/** The use cases for a member's access. */
 @Inject
 class MemberAccessUseCases(
     val setMemberApproval: SetMemberApprovalUseCase,
@@ -20,7 +20,7 @@ class MemberAccessUseCases(
     val setMemberDemo: SetMemberDemoUseCase,
 )
 
-/** Freigabe, Rollen und Entfernen eines Mitglieds; jede Änderung wirkt sofort. */
+/** Approval, roles and removal of a member; every change takes effect immediately. */
 class MemberAccessHolder(
     private val store: UiStateStore<UserManagementUiState>,
     private val scope: CoroutineScope,
@@ -55,8 +55,9 @@ class MemberAccessHolder(
     }
 
     /**
-     * Führt [action] für [member] aus, sofern für ihn nichts anderes läuft; das Ergebnis liefert die Änderung am
-     * Zustand, ein Fehler die Meldung (sonst [fallback]).
+     * Runs [action] for [member] unless something else is running for them; the result provides the change of the
+     * state, an
+     * error the message (otherwise [fallback]).
      */
     private fun change(
         member: AppUser,

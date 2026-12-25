@@ -11,7 +11,7 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import dev.zacsweers.metro.Inject
 import kotlinx.datetime.number
 
-/** Sendet eine Benachrichtigung an die eigene Versammlung, wenn der Nutzer die Kategorie senden darf. */
+/** Sends a notification to the own congregation if the user may send the category. */
 @Inject
 class SendNotificationUseCase(
     private val repository: NotificationRepository,
@@ -36,8 +36,8 @@ class SendNotificationUseCase(
 private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')
 
 /**
- * Meldet Vortragsplanern und Helfern, dass sich „Informiert“ eines Termins geändert hat: von [previous] (`null` für
- * einen neuen Termin) zu [saved]. Ohne Änderung wird nichts gesendet.
+ * Reports to talk planners and helpers that "informed" of a slot changed: from [previous] (`null` for a new slot) to
+ * [saved]. Without a change nothing is sent.
  */
 @Inject
 class NotifyConfirmedChangedUseCase(private val send: SendNotificationUseCase) {
@@ -57,7 +57,7 @@ class NotifyConfirmedChangedUseCase(private val send: SendNotificationUseCase) {
     }
 
     companion object {
-        /** Empfänger der Meldungen zur Vortragsplanung; die Rules lassen für die Kategorie nur genau diese zu. */
+        /** Recipients of the talk planning reports; the rules allow exactly these for the category. */
         val TALK_PLANNING_ROLES = setOf(CongregationRole.TALK_PLANNER, CongregationRole.TALK_HELPER)
     }
 }

@@ -7,13 +7,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import de.geosphere.congregationplaner.theming.NightColors
 
-/** Hinweistext für Konten, die auf die Freigabe des Versammlungsadmins warten; die E-Mail ist hervorgehoben. */
+/** Hint text for accounts waiting for the approval of the congregation admin; the e-mail is highlighted. */
 internal fun approvalMessage(email: String): AnnotatedString = accountMessage(
     email,
     " wurde angelegt, ist aber noch nicht freigegeben. Bitte wende dich an den Admin deiner Versammlung.",
 )
 
-/** Hinweistext für Konten, die sich als globaler Admin angemeldet haben, aber nicht eingetragen sind. */
+/** Hint text for accounts that signed in as global admin but are not registered. */
 internal fun globalAdminMessage(email: String): AnnotatedString = accountMessage(
     email,
     " ist noch nicht als globaler Admin eingetragen. Globale Admins gehören zu keiner Versammlung; " +
@@ -21,7 +21,7 @@ internal fun globalAdminMessage(email: String): AnnotatedString = accountMessage
         "melde dich ab und wähle sie bei der Anmeldung.",
 )
 
-/** Hinweistext für neue Konten, die ihre E-Mail-Adresse vor dem Beitritt zu einer Versammlung bestätigen müssen. */
+/** Hint text for new accounts that must confirm their e-mail address before joining a congregation. */
 internal fun joinVerificationMessage(email: String): AnnotatedString = accountMessage(
     email,
     " ist noch nicht bestätigt. Wir haben dir eine E-Mail geschickt: Öffne den Link darin, dann kannst du den " +

@@ -33,16 +33,16 @@ import de.geosphere.congregationplaner.ui.button.SecondaryButton
 
 private val CARD_RADIUS = 8.dp
 
-/** Gestrichelter Rahmen mit abgerundeten Ecken, z. B. für eine Angabe, die noch fehlt. */
+/** Dashed border with rounded corners, e.g. for information that is still missing. */
 fun Modifier.dashedBorder(color: Color, cornerRadius: Dp, width: Dp = 1.dp): Modifier = drawBehind {
     val stroke = Stroke(width = width.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
     drawRoundRect(color, cornerRadius = CornerRadius(cornerRadius.toPx()), style = stroke)
 }
 
 /**
- * Feldkarte im Detailbereich: links Beschriftung, Wert und Zusatz, rechts eine Aktion. Mit [missing] zeigt sie
- * einen gestrichelten Koralle-Rand und den Wert gedämpft, weil die Angabe noch fehlt. Mit [onClick] lässt sich die
- * ganze Karte antippen (die Aktion rechts behält ihren eigenen Klick).
+ * Field card in the detail area: label, value and addition on the left, an action on the right. With [missing] it shows
+ * a dashed coral border and the value muted because the information is still missing. With [onClick] the whole card can
+ * be tapped (the action on the right keeps its own click).
  */
 @Composable
 fun FieldCard(
@@ -86,7 +86,7 @@ fun FieldCard(
     }
 }
 
-/** Kompakter Datumsblock: Wochentag kurz über dem Tag, 48 dp breit. */
+/** Compact date block: short weekday above the day, 48 dp wide. */
 @Composable
 fun DateBadge(weekday: String, day: String, modifier: Modifier = Modifier) {
     Column(modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {

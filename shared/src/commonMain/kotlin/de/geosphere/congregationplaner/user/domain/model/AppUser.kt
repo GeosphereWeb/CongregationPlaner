@@ -3,20 +3,20 @@ package de.geosphere.congregationplaner.user.domain.model
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 
 /**
- * Ein Mitglied einer Versammlung aus `…/congregation/{id}/members/{uid}`.
+ * A member of a congregation from `…/congregation/{id}/members/{uid}`.
  *
- * @param uid Die ID aus Firebase Authentication; dient als Dokument-ID. Bei Personen ohne Konto ist es
- *   eine von Firestore vergebene ID.
- * @param approved Gibt an, ob der Versammlungsadmin den Nutzer freigeschaltet hat.
- * @param roles Die Rollen des Nutzers in der Versammlung (ADR-0012); ohne Rolle ist er ein einfaches Mitglied.
- * @param congregation Die Versammlung, zu der das Mitglied gehört.
- * @param isGlobalAdmin Globale Administratoren (Dokument in `admins/{uid}`) verwalten Kreise und
- *   Versammlungen und haben in jeder Versammlung Zugriff.
- * @param hasAccount `false` für Personen (z. B. Kinder), die der Admin ohne eigenes Login erfasst hat;
- *   sie sind nie freigegeben und haben keine Rolle.
- * @param profile Persönliche Angaben, die der Admin pflegt.
- * @param isMember `false` für einen globalen Admin, für den es kein Mitgliedsdokument gibt: Seine Angaben sind aus dem
- *   Login zusammengestellt, und es gibt nichts, das er als Mitglied speichern könnte.
+ * @param uid The ID from Firebase Authentication; serves as document ID. For persons without an account it is an ID
+ *   assigned by Firestore.
+ * @param approved States whether the congregation admin has approved the user.
+ * @param roles The roles of the user in the congregation (ADR-0012); without a role they are a plain member.
+ * @param congregation The congregation the member belongs to.
+ * @param isGlobalAdmin Global administrators (document in `admins/{uid}`) manage circuits and congregations and have
+ *   access in every congregation.
+ * @param hasAccount `false` for persons (e.g. children) the admin recorded without their own login; they are never
+ *   approved and have no role.
+ * @param profile Personal data the admin maintains.
+ * @param isMember `false` for a global admin for whom there is no member document: their data is assembled from the
+ *   login, and there is nothing they could save as a member.
  */
 data class AppUser(
     val uid: String = "",
@@ -38,6 +38,6 @@ data class AppUser(
             ?: email?.takeIf(String::isNotBlank)
             ?: uid
 
-    /** `true`, wenn der Nutzer freigegeben ist und [role] hat; ohne Freigabe berechtigt keine Rolle. */
+    /** `true` if the user is approved and has [role]; without approval no role entitles. */
     fun hasRole(role: CongregationRole): Boolean = approved && role in roles
 }

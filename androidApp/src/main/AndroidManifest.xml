@@ -2,15 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Für den Hinweis „Keine Internetverbindung“ in der Statuszeile. -->
+    <!-- For the "no internet connection" hint in the status bar. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Benachrichtigungen zur Vortragsplanung (ADR-0035); ab Android 13 fragt die App beim Start danach. -->
+    <!--
+        Talk planning notifications (ADR-0035); from Android 13 on the app asks for them at
+        start.
+    -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Redner in die Handy-Kontakte übernehmen (CP-211) -->
+    <!-- Copy speakers into the phone contacts (CP-211) -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
 
-    <!-- Keine Versammlungsdaten und keine Sitzung in Backup oder Geräteübertragung (CP-245). -->
+    <!-- No congregation data and no session in backup or device transfer (CP-245). -->
     <application
         android:name=".CongregationPlanerApplication"
         android:allowBackup="false"
@@ -23,8 +26,9 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <!--
-            Drehen und Größenänderungen behandelt Compose selbst. Sonst wird die Activity neu erstellt und der
-            Navigationszustand ist weg, weil die ViewModels in App() nicht an die Activity gebunden sind (ADR-0019).
+            Compose handles rotation and resizing itself. Otherwise the activity is recreated
+            and the navigation state is lost,
+            because the ViewModels in App() are not bound to the activity (ADR-0019).
         -->
         <activity
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
@@ -36,7 +40,10 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Einladungslinks des Versammlungsadmins: congregationplaner://join/{verschlüsselter Pfad} -->
+            <!--
+                Invitation links of the congregation admin:
+                congregationplaner://join/{encrypted path}
+            -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 

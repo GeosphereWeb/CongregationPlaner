@@ -11,8 +11,8 @@ internal const val TALK_PLANNING_LABEL = "Vortragsplanung"
 private const val TALK_PLANNING_SUPPORTING_TEXT = "Vortragsplaner · Wochenende, Redner, Historie"
 
 /**
- * Ein Eintrag der Übersicht bzw. der zweiten Spalte. [group] gliedert die Liste, [nested] rückt den Eintrag ein,
- * [tone] färbt den Untertext, [badge] ist eine kurze Marke wie „1 offen“ und [heading] ein nicht klickbarer Eintrag.
+ * An entry of the overview or the second column. [group] structures the list, [nested] indents the entry,
+ * [tone] colours the subtext, [badge] is a short mark such as "1 offen" and [heading] a non-clickable entry.
  */
 internal data class NavEntry(
     val label: String,
@@ -26,11 +26,11 @@ internal data class NavEntry(
     val onClick: () -> Unit = {},
 )
 
-/** Farbe der Gruppen-Überschrift und der Kante eingerückter Einträge; „Planung“ bleibt gedämpft. */
+/** Colour of the group heading and the edge of indented entries; "Planung" stays muted. */
 internal val CongregationGroup.tone: StatusTone?
     get() = if (this == CongregationGroup.ADMINISTRATION) StatusTone.Gold else null
 
-/** Icon vor der Gruppen-Überschrift. */
+/** Icon before the group heading. */
 internal val CongregationGroup.icon: DrawableResource
     get() = when (this) {
         CongregationGroup.ADMINISTRATION -> Res.drawable.ic_cp_assembly_hall_duo
@@ -38,8 +38,8 @@ internal val CongregationGroup.icon: DrawableResource
     }
 
 /**
- * Die Einträge von „Versammlung“. Die Vortragsplanung ist auf dem Handy ein einzelner Eintrag, dessen Teile Tabs
- * sind; auf großen Fenstern steht sie als Überschrift mit den drei Teilen darunter.
+ * The entries of "Versammlung". The talk planning is a single entry on the phone whose parts are tabs; on large
+ * windows it is a heading with the three parts below.
  */
 internal fun congregationEntries(
     sections: List<CongregationSection>,

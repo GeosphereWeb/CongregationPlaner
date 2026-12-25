@@ -16,7 +16,7 @@ internal fun TalkHistoryRoute(
 ) {
     val viewModel = rememberScopedViewModel { createGraph<TalkHistoryGraph>().talkHistoryViewModel }
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
-    // Nach dem Nutzer, weil der Wechsel des Nutzers die Auswahl zurücksetzt.
+    // Keyed by the user because a change of user resets the selection.
     LaunchedEffect(viewModel, initialTalkNumber) { initialTalkNumber?.let(viewModel::selectTalkNumber) }
     TalkHistoryScreen(viewModel, onCreateRequest = onCreateRequest)
 }

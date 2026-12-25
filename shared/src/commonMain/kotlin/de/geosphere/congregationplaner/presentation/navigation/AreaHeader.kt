@@ -4,7 +4,7 @@ import de.geosphere.congregationplaner.organization.domain.model.SelectedCongreg
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 
-/** Texte des Kopfbereichs einer Übersicht (siehe `TeleprompterHeader`). */
+/** Texts of the header area of an overview (see `TeleprompterHeader`). */
 internal data class AreaHeader(val stepLabel: String, val previous: List<String>, val current: String)
 
 private val WEEKDAYS = listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
@@ -28,11 +28,11 @@ internal fun germanWeekdayName(date: LocalDate): String = WEEKDAYS[date.dayOfWee
 
 internal fun germanMonthName(date: LocalDate): String = MONTHS[date.month.ordinal]
 
-/** „Sonntag, 1. November“ */
+/** "Sonntag, 1. November" */
 internal fun germanDayAndMonth(date: LocalDate): String =
     "${germanWeekdayName(date)}, ${date.day}. ${germanMonthName(date)}"
 
-/** Globale Admins haben keine Versammlung ([congregation] ist `null`, ADR-0013); die Zeile bleibt dann leer. */
+/** Global admins have no congregation ([congregation] is `null`, ADR-0013); the line then stays empty. */
 internal fun homeHeader(congregation: SelectedCongregation?, today: LocalDate) = AreaHeader(
     stepLabel = congregation?.displayName?.uppercase().orEmpty(),
     previous = listOf(germanDayAndMonth(today)),

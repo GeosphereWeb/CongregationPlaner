@@ -60,7 +60,7 @@ internal fun CongregationTalksRoute(currentUser: AppUser) {
     )
 }
 
-/** Was der Bereich „Vorträge“ auslösen kann. */
+/** What the "talks" area can trigger. */
 internal data class CongregationTalksActions(
     val onQueryChange: (String) -> Unit = {},
     val onSwitch: (number: Int, on: Boolean) -> Unit = { _, _ -> },
@@ -69,7 +69,7 @@ internal data class CongregationTalksActions(
     val pause: TalkPauseActions = TalkPauseActions(),
 )
 
-/** Suchfeld und die Vorträge der Landesliste; ein Schalter steht nur bei Vorträgen, die heute im Land gelten. */
+/** Search field and the talks of the country list; a switch exists only for talks valid in the country today. */
 @Composable
 internal fun CongregationTalksContent(
     state: CongregationTalksUiState,

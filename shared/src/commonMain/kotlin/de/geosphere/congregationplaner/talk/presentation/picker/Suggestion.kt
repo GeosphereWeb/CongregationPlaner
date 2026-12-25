@@ -8,15 +8,15 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import kotlinx.datetime.LocalDate
 
-/** Ein Eintrag im Auswahldialog mit dem Tag, an dem er zuletzt eingeplant ist, und ob ein Stichtag ihn sperrt. */
+/** An entry in the picker dialog with the day it was last scheduled and whether a cut-off date blocks it. */
 internal data class Suggestion<T>(
     val item: T,
     val lastPlanned: LocalDate?,
     val blocked: Boolean,
-    /** Ältere Termine sind nicht geladen; ohne [lastPlanned] ist dann nur „seit diesem Tag nicht“ bekannt. */
+    /** Older slots are not loaded; without [lastPlanned] only "not since this day" is then known. */
     val knownFrom: LocalDate? = null,
 ) {
-    /** Hinweis unter dem Namen, z. B. „zuletzt eingeplant So, 02.11.2025“. */
+    /** Hint below the name, e.g. "zuletzt eingeplant So, 02.11.2025". */
     val note: String
         get() = when {
             lastPlanned == null && knownFrom != null -> "seit ${knownFrom.toDisplayText()} nicht eingeplant"
@@ -27,8 +27,8 @@ internal data class Suggestion<T>(
 }
 
 /**
- * Die Vorschläge: zuerst die freien Einträge, die am längsten nicht eingeplant sind (nie eingeplante ganz oben), dann
- * mit [showBlocked] die gesperrten. Bei gleichem Tag bleibt die Reihenfolge der Liste (Name bzw. Nummer).
+ * The suggestions: first the free entries not scheduled for the longest (never scheduled at the top), then with
+ * [showBlocked] the blocked ones. With the same day the order of the list (name or number) is kept.
  */
 internal fun <T> List<T>.suggested(
     lastPlanned: (T) -> LocalDate?,
@@ -65,30 +65,30 @@ internal fun List<ExternalSpeaker>.suggestedExternal(
 )
 
 /**
- * Externe Redner, die den Vortrag [talkNumber] halten; wer keine Vorträge hinterlegt hat, bleibt immer wählbar.
- * Von der Planung ausgeschlossene Redner bietet die Auswahl nie an.
+ * External speakers who give the talk [talkNumber]; whoever has no talks stored is always selectable.
+ * The selection never offers speakers excluded from planning.
  */
 internal fun List<ExternalSpeaker>.offering(talkNumber: Int?): List<ExternalSpeaker> =
     filter { !it.excludedFromPlanning && talkNumber.isOfferedIn(it.talkNumbers) }
 
-/** Heimische Redner, die den Vortrag [talkNumber] halten; wer keine Vorträge hinterlegt hat, bleibt immer wählbar. */
+/** Local speakers who give the talk [talkNumber]; whoever has no talks stored is always selectable. */
 internal fun List<MemberRef>.offeringMembers(talkNumber: Int?): List<MemberRef> =
     filter { talkNumber.isOfferedIn(it.talkNumbers) }
 
 private fun Int?.isOfferedIn(talkNumbers: List<Int>): Boolean =
     this == null || talkNumbers.isEmpty() || this in talkNumbers
 
-/** Die Vorträge mit den Nummern [talkNumbers]; ohne Redner (`null`) oder ohne hinterlegte Vorträge alle. */
+/** The talks with the numbers [talkNumbers]; without speaker (`null`) or without stored talks all of them. */
 internal fun List<Talk>.offeredBy(talkNumbers: List<Int>?): List<Talk> {
     val numbers = talkNumbers?.takeIf { it.isNotEmpty() } ?: return this
     return filter { it.number in numbers }
 }
 
-/** Der im Termin eingeteilte externe Redner aus der Liste; `null` ohne externen Redner oder wenn er fehlt. */
+/** The external speaker from the list assigned in the slot; `null` without external speaker or if missing. */
 internal fun TalkSlot.selectedExternal(speakers: List<ExternalSpeaker>): ExternalSpeaker? =
     externalSpeakerId?.let { id -> speakers.firstOrNull { it.id == id } }
 
-/** Die Vorträge des im Termin eingeteilten Redners, heimisch oder extern; `null` ohne (bekannten) Redner. */
+/** The talks of the speaker assigned in the slot, local or external; `null` without (known) speaker. */
 internal fun TalkSlot.selectedSpeakerTalks(members: List<MemberRef>, externals: List<ExternalSpeaker>): List<Int>? =
     speakerMemberId?.let { id -> members.firstOrNull { it.memberId == id }?.talkNumbers }
         ?: selectedExternal(externals)?.talkNumbers

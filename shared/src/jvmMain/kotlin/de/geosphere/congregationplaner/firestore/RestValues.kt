@@ -9,8 +9,8 @@ import java.time.Instant
 import java.util.Base64
 
 /**
- * Die Felder eines Dokuments aus dem Firebase-SDK im Format der REST-API, damit die vorhandenen REST-Leser
- * (z. B. `optionalStringField`) auch für Live-Listener gelten (CP-217).
+ * The fields of a document from the Firebase SDK in the format of the REST API, so that the existing REST readers
+ * (e.g. `optionalStringField`) apply to live listeners too (CP-217).
  */
 internal fun restFields(data: Map<String, Any?>): JsonObject =
     JsonObject().apply { data.forEach { (name, value) -> add(name, restValue(value)) } }
@@ -19,7 +19,7 @@ internal fun restValue(value: Any?): JsonObject = JsonObject().apply {
     when (value) {
         null -> add("nullValue", JsonNull.INSTANCE)
         is Boolean -> addProperty("booleanValue", value)
-        // Die REST-API überträgt 64-Bit-Ganzzahlen als String.
+        // The REST API transmits 64-bit integers as strings.
         is Long, is Int -> addProperty("integerValue", value.toString())
         is Double -> addProperty("doubleValue", value)
         is String -> addProperty("stringValue", value)

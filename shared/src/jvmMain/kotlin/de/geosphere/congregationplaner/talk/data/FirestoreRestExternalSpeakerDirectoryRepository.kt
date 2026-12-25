@@ -101,7 +101,7 @@ internal class FirestoreRestExternalSpeakerDirectoryRepository(
         runCatchingIo {
             val body = firestoreFields(fields)
             if (id.isBlank()) {
-                // Ohne documentId vergibt Firestore eine zufällige ID.
+                // Without documentId Firestore assigns a random ID.
                 withId(parseDocument(client.request("POST", client.collectionUrl(path), body)).id)
             } else {
                 client.request("PATCH", client.documentUrl(path, id), body)

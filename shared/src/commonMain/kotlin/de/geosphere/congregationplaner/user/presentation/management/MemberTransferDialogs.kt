@@ -33,7 +33,7 @@ import de.geosphere.congregationplaner.ui.overlay.SidePage
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 
-/** Mehrfachauswahl der Redner aus dem Verzeichnis, die Mitglieder der eigenen Versammlung werden. */
+/** Multiple selection of the speakers from the directory who become members of the own congregation. */
 @Composable
 internal fun AdoptSpeakersDialog(
     dialog: AdoptSpeakersDialogState,
@@ -80,7 +80,7 @@ internal fun AdoptSpeakersDialog(
     }
 }
 
-/** Gemeinsame Seite der Übernahmen: Hinweis, Auswahl, „Abbrechen“ und Bestätigen; während der Arbeit gesperrt. */
+/** Shared page of the takeovers: hint, selection, "cancel" and confirm; locked while working. */
 @Composable
 @Suppress("LongParameterList")
 private fun TransferPage(
@@ -109,7 +109,7 @@ private fun TransferPage(
     }
 }
 
-/** Auswahl „Alle Versammlungen“ oder eine Versammlung des Verzeichnisses. */
+/** Selection "all congregations" or one congregation of the directory. */
 @Composable
 private fun CongregationFilter(dialog: AdoptSpeakersDialogState, onFilter: (String?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
@@ -131,7 +131,7 @@ private fun CongregationFilter(dialog: AdoptSpeakersDialogState, onFilter: (Stri
     }
 }
 
-/** Auswahl der Person ohne Konto, deren Angaben und Termine auf das Konto übergehen. */
+/** Selection of the person without account whose data and slots move to the account. */
 @Composable
 internal fun LinkAccountDialog(
     dialog: LinkAccountDialogState,

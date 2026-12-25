@@ -12,8 +12,8 @@ actual fun createWhatsAppAttachmentSender(): WhatsAppAttachmentSender = Clipboar
 ) { Toolkit.getDefaultToolkit().systemClipboard.setContents(it, null) }
 
 /**
- * WhatsApp Desktop nimmt keine Datei von außen an: die Kalenderdatei landet in [directory] und als Datei in der
- * Zwischenablage, der Link öffnet den Chat, und der Nutzer fügt sie dort mit Strg+V ein.
+ * WhatsApp Desktop accepts no file from outside: the calendar file goes into [directory] and as a file onto the
+ * clipboard, the link opens the chat, and the user pastes it there with Ctrl+V.
  */
 internal class ClipboardWhatsAppAttachmentSender(
     private val directory: File,
@@ -31,7 +31,7 @@ internal class ClipboardWhatsAppAttachmentSender(
     }
 }
 
-/** Eine einzelne Datei als Dateiliste, so wie der Explorer sie beim Kopieren in die Zwischenablage legt. */
+/** A single file as a file list, as the Explorer puts it on the clipboard when copying. */
 internal class FileListTransferable(private val file: File) : Transferable {
     override fun getTransferDataFlavors(): Array<DataFlavor> = arrayOf(DataFlavor.javaFileListFlavor)
 

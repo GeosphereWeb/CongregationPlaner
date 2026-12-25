@@ -28,7 +28,7 @@ object FirebaseAndroidContextHolder {
     var authEmulatorHost: String = "10.0.2.2"
         private set
 
-    /** [activity] ist `null`, wenn die App ohne Oberfläche startet, z. B. für die Abfrage im Hintergrund. */
+    /** [activity] is `null` when the app starts without a UI, e.g. for the background poll. */
     fun configure(
         context: Context,
         activity: Activity?,

@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Beobachtet die Mitglieder einer Versammlung; noch nicht freigegebene Nutzer stehen oben, danach wird nach
- * Familienname und Vorname sortiert. Personen ohne Konto warten nie auf eine Freigabe.
+ * Observes the members of a congregation; users not yet approved are at the top, then sorted by family and first name.
+ * Persons without account never wait for approval.
  */
 @Inject
 class ObserveMembersUseCase(private val repository: UserRepository) {

@@ -17,7 +17,7 @@ import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import kotlinx.datetime.LocalDate
 
-/** Alle gefilterten Redner in einer Liste, wer am längsten nicht da war zuerst; zum Einladen (CP-193). */
+/** All filtered speakers in one list, whoever has not been here longest first; for inviting (CP-193). */
 @Composable
 internal fun SpeakerVisitList(
     state: ExternalDirectoryUiState,
@@ -32,7 +32,7 @@ internal fun SpeakerVisitList(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        // Platz unter dem letzten Eintrag, damit der FAB ihn nicht verdeckt.
+        // Space below the last entry so that the FAB does not cover it.
         contentPadding = PaddingValues(bottom = FabClearance),
     ) {
         if (speakers.isEmpty()) {

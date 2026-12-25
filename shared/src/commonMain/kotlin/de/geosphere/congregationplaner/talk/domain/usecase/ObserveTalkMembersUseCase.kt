@@ -9,9 +9,9 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 
 /**
- * Redner (Mitglieder mit `isSpeaker`) und Vorsitzende (Brüder mit Dienstamt) der Versammlung, jeweils mit
- * Familiennamen und nach Namen sortiert. Beide kommen aus einer gemeinsamen Beobachtung der Mitglieder. Das Lesen
- * der Mitglieder erfordert Adminrechte oder eine Planerrolle (ADR-0012), sonst lehnen die Rules ab.
+ * Speakers (members with `isSpeaker`) and chairmen (brothers with appointment) of the congregation, each with family
+ * name and sorted by name. Both come from one shared observation of the members. Reading the members requires admin
+ * rights or a planner role (ADR-0012), otherwise the rules deny it.
  */
 @Inject
 class ObserveTalkMembersUseCase(private val observeMembers: ObserveMembersUseCase) {

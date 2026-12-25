@@ -19,8 +19,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 
 /**
- * Die Termine der Vortragsplanung mit Wochenereignis von [today] bis zum Ende des Zeitraums, den der
- * Versammlungsadmin eingestellt hat (ADR-0037). Für freigegebene Mitglieder; sonst leer, ohne dass abgefragt wird.
+ * The slots of the talk planning with a week event from [today] to the end of the period the congregation admin has
+ * set (ADR-0037). For approved members; otherwise empty, without querying.
  */
 @Inject
 class ObserveScheduleEventsUseCase(
@@ -42,9 +42,8 @@ class ObserveScheduleEventsUseCase(
 }
 
 /**
- * „Besondere Ereignisse“ der Startseite: die Ereignisse des Admins und die Termine mit Wochenereignis, mit Titel und
- * Icon aus den Ereignisarten. Ohne Ereignisarten oder Termine (z. B. Regeln noch nicht deployt) bleiben die Ereignisse
- * des Admins sichtbar.
+ * "Special events" of the home page: the admin's events and the slots with a week event, with title and icon from the
+ * event types. Without event types or slots (e.g. rules not deployed yet) the admin's events stay visible.
  */
 @Inject
 class ObserveHomeEventsUseCase(

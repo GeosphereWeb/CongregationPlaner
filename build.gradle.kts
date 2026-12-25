@@ -15,14 +15,14 @@ plugins {
     alias(libs.plugins.sonarcube)
 }
 
-// --- Zentrale Exclusions Definition ---
+// --- Central exclusion definitions ---
 val koverExclusions = listOf(
     "de.geosphere.congregationplaner.AppKt",
     "de.geosphere.congregationplaner.Greeting",
     "de.geosphere.congregationplaner.MainKt",
     "de.geosphere.congregationplaner.MainActivity",
     "de.geosphere.congregationplaner.MainViewControllerKt",
-    // Reine Vorschaudaten für @Preview-Composables
+    // Pure preview data for @Preview composables
     "*PreviewDataKt",
 )
 
@@ -41,133 +41,139 @@ val sonarExclusions = listOf(
     "**/iosMain/**",
     "**/src/iosMain/**",
     "shared/src/iosMain/**",
-    // Reine Vorschaudaten für @Preview-Composables
+    // Pure preview data for @Preview composables
     "**/*PreviewData.kt",
-    // Reine Compose-Oberfläche ohne Unit-Tests: Lambdas in @Composable-Funktionen zählt Kover trotz Annotation mit
+    // Pure Compose UI without unit tests: Kover counts lambdas in @Composable functions despite the annotation
     "**/*Content.kt",
     "**/ListDetailNavigation.kt",
     "**/YearlyMeetingTimesEditor.kt",
     "**/CongregationSelector.kt",
     "**/UserAccessGateScreen.kt",
-    // Compose-Rahmen, Bereichsansichten und Vektor-Icons der Hauptnavigation; Auswahl und Sichtbarkeit sind in AppNavigationViewModel getestet
+    // Compose frame, area views and vector icons of the main navigation; selection and visibility are tested in
+    // AppNavigationViewModel
     "**/AppScaffold.kt",
-    // Anzeige des Backstacks (NavDisplay); das Weiterreichen des aktuellen Inhalts prüft AppScaffoldTest (Compose-UI-Test)
+    // Display of the back stack (NavDisplay); passing on the current content is checked by AppScaffoldTest (Compose UI
+    // test)
     "**/AppNavDisplay.kt",
-    // Routen verdrahten nur Graph, ViewModel und Screen (rememberScopedViewModel, ScopedViewModelTest); Logik ist in
-    // den ViewModels getestet
+    // Routes only wire graph, ViewModel and screen (rememberScopedViewModel, ScopedViewModelTest); the logic is tested
+    // in
+    // the ViewModels
     "**/*Route.kt",
     "**/AreaScreens.kt",
     "**/NavigationIcons.kt",
-    // Gemeinsame Compose-Bausteine der Listen-/Detailansichten und die reinen Compose-Dateien der Pflegeseiten
+    // Shared Compose building blocks of the list/detail views and the pure Compose files of the maintenance pages
     "**/ListDetailPane.kt",
     "**/SelectableListCard.kt",
-    // Vektor-Icons (Löschen, Bearbeiten) der Listeneinträge, wie die Navigations-Icons reine Pfaddaten
+    // Vector icons (delete, edit) of the list entries, pure path data like the navigation icons
     "**/ListIcons.kt",
-    // Kontakt-Icons (reine Pfaddaten) und Compose-Kontaktmenü; die Menüeinträge sind in ContactMenuEntriesTest getestet
+    // Contact icons (pure path data) and Compose contact menu; the menu entries are tested in ContactMenuEntriesTest
     "**/ContactIcons.kt",
     "**/SpeakerContactMenu.kt",
     "**/CongregationDetail.kt",
     "**/TalkScheduleScreen.kt",
     "**/TalkSlotEditor.kt",
-    // Compose-Karten und Wochenereignis-Menü des Termin-Editors; die angezeigte Auswahl ist in weekEventSelection getestet
+    // Compose cards and week event menu of the slot editor; the shown selection is tested in weekEventSelection
     "**/SlotEditorCards.kt",
-    // Reiner Compose-Auswahldialog; Suche und freier Eintrag (matching, freeEntryOf) sind in TalkPickerSearchTest getestet
+    // Pure Compose picker dialog; search and free entry (matching, freeEntryOf) are tested in TalkPickerSearchTest
     "**/TalkPickerDialog.kt",
-    // Compose-Eingabe und Auswahldialog der Vortragsnummern; Sortieren, Auswahl übernehmen und Umschalten
-    // (sortedTalkText, withTalkSelection, toggled) sind in TalkTitleLinesTest getestet
+    // Compose input and picker dialog of the talk numbers; sorting, applying the selection and toggling
+    // (sortedTalkText, withTalkSelection, toggled) are tested in TalkTitleLinesTest
     "**/TalkNumbersInput.kt",
-    // Start, Anmeldung und Listener des Firebase-SDK auf dem Desktop (CP-217); braucht einen laufenden Emulator, den
-    // die CI nicht hat. Übersetzung ins REST-Format (RestValuesTest) und Anbindung im Repository sind getestet
+    // Start, sign-in and listeners of the Firebase SDK on the desktop (CP-217); needs a running emulator, which CI does
+    // not
+    // have. The translation into the REST format (RestValuesTest) and the hookup in the repository are tested
     "**/DesktopLiveFirestore.kt",
-    // Compose-Zeile der Stichtage mit Datumswähler; Beschriftung (cutoffLabel) und Speichern sind getestet
+    // Compose row of the cut-off dates with date picker; label (cutoffLabel) and saving are tested
     "**/PlanningCutoffRow.kt",
-    // Compose-Dialog „Tag zuweisen“ mit Liste und Kalender; Blättern, freie Tage und Tagessuche sind in
-    // AssignDayCalendarTest getestet
+    // Compose dialog "assign day" with list and calendar; paging, free days and day search are tested in
+    // AssignDayCalendarTest
     "**/AssignDayDialog.kt",
-    // Compose-Zeilen der Auswahldialoge; Reihenfolge, Sperre und Hinweistext (Suggestion) sind getestet
+    // Compose rows of the picker dialogs; order, blocking and hint text (Suggestion) are tested
     "**/SuggestionRows.kt",
-    // Compose-Hinweis und Tausch-Dialog beim Umplanen; Ablauf (ReassignHolder) und Texte sind getestet
+    // Compose hint and swap dialog when rescheduling; flow (ReassignHolder) and texts are tested
     "**/ReassignViews.kt",
-    // Bottom-Sheet und Detailinhalt des Wochenplans: reine Compose-Hüllen um den Editor; Navigation ist getestet
+    // Bottom sheet and detail content of the week plan: pure Compose shells around the editor; navigation is tested
     "**/SlotEditorSheet.kt",
     "**/SlotDetailContent.kt",
-    // Compose-Hülle für die Wisch-Aktionen am Termin; Kontakt und Links sind in SpeakerContact und slotContact getestet
+    // Compose shell for the swipe actions on a slot; contact and links are tested in SpeakerContact and slotContact
     "**/SwipeableSlotItem.kt",
-    // Reines Compose-Formular „Mein Profil“; Eingaben und Speichern sind in OwnProfileViewModel getestet
+    // Pure Compose form "my profile"; inputs and saving are tested in OwnProfileViewModel
     "**/OwnProfileSection.kt",
-    // Reines Compose-Formular der WhatsApp-Vorlagen; Bearbeiten und Speichern sind in MessageTemplatesViewModel getestet
+    // Pure Compose form of the WhatsApp templates; editing and saving are tested in MessageTemplatesViewModel
     "**/MessageTemplatesSection.kt",
-    // Compose-Hülle für das Sortieren per Ziehen; Zielstelle, Ausweichen und Mitscrollen sind in ReorderMath getestet
+    // Compose shell for drag-to-sort; target position, making room and auto-scroll are tested in ReorderMath
     "**/ReorderableColumn.kt",
-    // Reine Compose-Dialoge für Redner übernehmen und Konto verknüpfen; die Abläufe sind in MemberTransferHolder getestet
+    // Pure Compose dialogs for taking over speakers and linking an account; the flows are tested in
+    // MemberTransferHolder
     "**/MemberTransferDialogs.kt",
-    // Reines Compose-Formular der Anmeldung; der Vergleich von E-Mail und Passwort ist in RegisterUseCase getestet
+    // Pure Compose sign-in form; comparing e-mail and password is tested in RegisterUseCase
     "**/CredentialsForm.kt",
-    // Compose-Oberfläche, deren einzige neue Zeilen die @ThemePreviews-Vorschau sind; Logik liegt in ViewModels/Modellen
+    // Compose UI whose only new lines are the @ThemePreviews preview; the logic lives in ViewModels/models
     "**/ContactFields.kt",
     "**/TalkDateInput.kt",
-    // Reine Compose-Seiten (ADR-0045): Icon-, Mitglieder- und Uhrzeitauswahl sowie die Anfrage-Formulare; Suche,
-    // Auswahl und Speichern sind in den ViewModels und Suchfunktionen getestet
+    // Pure Compose pages (ADR-0045): icon, member and time pickers as well as the request forms; search,
+    // selection and saving are tested in the ViewModels and search functions
     "**/EventIconPickerDialog.kt",
     "**/MemberPickerDialog.kt",
     "**/MeetingTimeInput.kt",
     "**/RequestDialogs.kt",
     "**/NewCongregationScreen.kt",
-    // Reiner Compose-Löschdialog und Callback-Bündel mit leeren Standard-Lambdas; Löschen ist im ViewModel getestet
+    // Pure Compose delete dialog and callback bundle with empty default lambdas; deleting is tested in the ViewModel
     "**/DeleteCongregationDialog.kt",
     "**/CongregationMetadataActions.kt",
-    // Callback-Bündel der Ereignis-Pflege mit leeren Standard-Lambdas; die Aktionen sind im ViewModel getestet
+    // Callback bundle of the event maintenance with empty default lambdas; the actions are tested in the ViewModel
     "**/SpecialEventActions.kt",
-    // Callback-Bündel der Anfragen-Übersicht mit leeren Standard-Lambdas; die Aktionen sind im ViewModel getestet
+    // Callback bundle of the request overview with empty default lambdas; the actions are tested in the ViewModel
     "**/SpeakerRequestsActions.kt",
-    // Import: Swing-Dateidialog braucht ein Display, ImportGraph ist reine DI-Verdrahtung, Android hat nur den Stub
+    // Import: the Swing file dialog needs a display, ImportGraph is pure DI wiring, Android only has the stub
     "**/SwingImportFileSource.kt",
     "**/ImportGraph.kt",
     "**/AndroidImportFileSource.kt",
-    // Benachrichtigungen (ADR-0035): androidApp hat keine Tests in der Pipeline, die Dateien rufen nur Android-APIs
-    // auf (Firebase-Start, WorkManager, NotificationCompat); die Abfrage ist in CheckNewNotificationsUseCase getestet.
-    // NotificationGraph ist reine DI-Verdrahtung.
+    // Notifications (ADR-0035): androidApp has no tests in the pipeline, the files only call Android APIs
+    // (Firebase start, WorkManager, NotificationCompat); the poll is tested in CheckNewNotificationsUseCase.
+    // NotificationGraph is pure DI wiring.
     "**/CongregationPlanerApplication.kt",
     "**/NotificationCheckWorker.kt",
     "**/NotificationPresenter.kt",
     "**/NotificationGraph.kt",
-    // Aushang-PDF (ADR-0041): DI-Verdrahtung, Callback-Bündel mit leeren Standard-Lambdas und plattformnahe Dateien
-    // (PDF-Rendering mit Android-/AWT-Klassen, Datei-Dialoge); Logik ist in ViewModel, UseCases und Layout getestet
+    // Notice PDF (ADR-0041): DI wiring, callback bundle with empty default lambdas and platform-bound files
+    // (PDF rendering with Android/AWT classes, file dialogs); the logic is tested in ViewModel, use cases and layout
     "**/TalkNoticeGraph.kt",
     "**/TalkNoticeActions.kt",
     "**/AndroidNoticePdfRenderer.kt",
     "**/DesktopNoticePdfRenderer.kt",
     "**/*NoticeFileSource.kt",
-    // Android-Telefonbuch (ContentResolver) und Activity-Ergebnisse ohne Unit-Tests; die Abbildung Redner → Kontakt ist
-    // in SaveSpeakerToPhoneContactsUseCaseTest getestet
+    // Android phone book (ContentResolver) and activity results without unit tests; the mapping speaker → contact is
+    // tested in SaveSpeakerToPhoneContactsUseCaseTest
     "**/AndroidPhoneContactsRepository.kt",
     "**/ActivityResults.kt",
-    // Reine Compose-Zeile „In Kontakte übernehmen“; Sichtbarkeit und Speichern sind in ExternalDirectoryViewModelTest getestet
+    // Pure Compose row "add to contacts"; visibility and saving are tested in ExternalDirectoryViewModelTest
     "**/SaveToContactsRow.kt",
-    // Reiner Compose-Abschnitt „Mögliche Redner“; Liste, Rechte und Texte sind in FindPotentialSpeakersUseCaseTest,
-    // TalkHistoryViewModelTest und PotentialSpeakerTextsTest getestet
+    // Pure Compose section "possible speakers"; list, permissions and texts are tested in
+    // FindPotentialSpeakersUseCaseTest,
+    // TalkHistoryViewModelTest and PotentialSpeakerTextsTest
     "**/PotentialSpeakersSection.kt",
-    // Reine Compose-Bausteine der Skala „wie lange her“ (Streifen, Chip, Kachel, Schloss, Legende); Farben und Texte
-    // sind in RecencyColorsTest, RecencyBadgeTest und TalkHistoryTextsTest getestet
+    // Pure Compose building blocks of the "how long ago" scale (stripe, chip, tile, lock, legend); colours and texts
+    // are tested in RecencyColorsTest, RecencyBadgeTest and TalkHistoryTextsTest
     "**/RecencyDecorations.kt",
-    // Seite „Verwendete Bibliotheken“ (reine Compose-Anzeige); das Laden der Liste prüft LibraryDefinitionsTest
+    // Page "used libraries" (pure Compose display); loading the list is checked by LibraryDefinitionsTest
     "**/OpenSourceLicenses.kt",
     // Exclude theming and ui modules from coverage
     "theming/**",
     "ui/**"
 )
 
-// Unterprojekte nicht separat analysieren – verhindert doppelte Indexierung,
-// wenn sonar.sources am Root zusätzlich zu Gradle-Auto-Detect gesetzt ist.
+// Do not analyse subprojects separately – prevents double indexing
+// when sonar.sources is set at the root in addition to Gradle auto-detection.
 subprojects {
     sonar {
         isSkipProject = true
     }
 }
 
-// KMP source sets (commonMain, jvmMain, …) explizit setzen, damit SonarCloud
-// Kover-Reports (package + Dateiname) den Quelldateien zuordnen kann.
-// Nur echte src/<sourceSet>/kotlin-Ordner – keine build/-Artefakte.
+// Set the KMP source sets (commonMain, jvmMain, …) explicitly so that SonarCloud can map the
+// Kover reports (package + file name) to the source files.
+// Only real src/<sourceSet>/kotlin folders – no build/ artifacts.
 fun collectKotlinSourceDirs(includeTests: Boolean): String =
     subprojects.flatMap { project ->
         val srcDir = project.file("src")
@@ -193,17 +199,17 @@ val koverInstrumentedTestTasks = listOf(
     "test",
 )
 
-// Zentraler Ausschluss für Kover (gilt für alle Module)
+// Central exclusion for Kover (applies to all modules)
 allprojects {
     plugins.withId("org.jetbrains.kotlinx.kover") {
         configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> {
             reports {
                 filters {
                     excludes {
-                        // Nutze die zentrale Liste für Annotationen (z.B. @Composable)
+                        // Use the central list for annotations (e.g. @Composable)
                         koverAnnotationExclusions.forEach { annotatedBy(it) }
 
-                        // Nutze die zentrale Liste für Klassen
+                        // Use the central list for classes
                         classes(koverExclusions)
                     }
                 }
@@ -211,7 +217,7 @@ allprojects {
         }
     }
 
-    // WICHTIG: Auch für Sonar die Exclusions pro Projekt setzen
+    // IMPORTANT: set the exclusions per project for Sonar as well
     plugins.withId("org.sonarqube") {
         configure<org.sonarqube.gradle.SonarExtension> {
             properties {
@@ -248,7 +254,7 @@ sonar {
             ).joinToString(","),
         )
 
-        // Nutze die zentrale Liste für Coverage Exclusions auch am Root
+        // Use the central list of coverage exclusions at the root too
         property("sonar.coverage.exclusions", sonarExclusions.joinToString(","))
         
         // Use the system Java for scanning to avoid 403 JRE provisioning error
@@ -302,7 +308,7 @@ gradle.projectsEvaluated {
             group = "verification"
             description = "Merge per-module Kover XML reports into build/reports/kover/merged/report.xml"
 
-            // Explizite Abhängigkeiten zu den Reports der Unterprojekte hinzufügen
+            // Add explicit dependencies on the reports of the subprojects
             subprojects.forEach { sp ->
                 sp.tasks.findByName("koverXmlReport")?.let { dependsOn(it) }
             }

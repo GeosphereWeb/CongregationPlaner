@@ -15,13 +15,13 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.number
 
 /**
- * Result of the check: the requests whose „Erinnern am“ is due, and whether to remind now. Without due requests the
+ * Result of the check: the requests whose "remind on" is due, and whether to remind now. Without due requests the
  * device removes a reminder that is still shown.
  */
 data class RequestReminderCheck(val due: List<OpenRequest>, val remindNow: Boolean) {
     val title: String get() = "Anfragen nachfassen"
 
-    /** One line per request, e.g. „Burger, Marc: Anruf 15.12. – nicht erreicht“. */
+    /** One line per request, e.g. "Burger, Marc: Anruf 15.12. – nicht erreicht". */
     val body: String
         get() = due.joinToString("\n") { open ->
             val name = open.speakerDisplayName ?: "Ohne Redner"

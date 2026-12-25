@@ -24,7 +24,7 @@ interface UserManagementGraph {
     @Provides
     fun provideServiceGroupRepository(): ServiceGroupRepository = createServiceGroupRepository()
 
-    // Redner übernehmen und Konten verknüpfen stellen Termine um und lesen das Rednerverzeichnis.
+    // Taking over speakers and linking accounts change slots and read the speaker directory.
     @Provides
     fun provideTalkScheduleRepository(): TalkScheduleRepository = createTalkScheduleRepository()
 
@@ -32,7 +32,7 @@ interface UserManagementGraph {
     fun provideExternalSpeakerDirectoryRepository(): ExternalSpeakerDirectoryRepository =
         createExternalSpeakerDirectoryRepository()
 
-    /** Für die Titel zu den Vortragsnummern im Editor (CP-210). */
+    /** For the titles of the talk numbers in the editor (CP-210). */
     @Provides
     fun provideTalkCatalogRepository(): TalkCatalogRepository = createTalkCatalogRepository()
 }

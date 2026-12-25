@@ -1,16 +1,15 @@
 package de.geosphere.congregationplaner.user.domain.model
 
 /**
- * Formatiert eine deutsche Telefonnummer national gruppiert: Vorwahl und Rufnummer durch ein Leerzeichen getrennt,
- * z. B. „0170 1234567“, „030 123456“, „0201 123456“ oder „+49 170 1234567“.
+ * Formats a German phone number in national grouping: area code and subscriber number separated by a blank, e.g.
+ * "0170 1234567", "030 123456", "0201 123456" or "+49 170 1234567".
  *
- * Handynummern (015/016/017) werden nach vier Ziffern getrennt, Festnetznummern nach der Ortsnetzkennzahl aus dem
- * Vorwahlverzeichnis der Bundesnetzagentur ([GERMAN_AREA_CODES]); passen mehrere, gilt die längste (z. B. 02129 Haan
- * vor 0212 Solingen). Andere Nummern (Sonderrufnummern, Ausland außer +49) bleiben unverändert.
+ * Mobile numbers (015/016/017) are separated after four digits, landline numbers after the local network code from the
+ * Bundesnetzagentur area code directory ([GERMAN_AREA_CODES]); if several match, the longest applies (e.g. 02129 Haan
+ * before 0212 Solingen). Other numbers (special numbers, abroad except +49) stay unchanged.
  *
- * Nur Eingaben aus Ziffern (optional mit führendem „+“) werden umgeformt; enthält die Eingabe schon Trennzeichen,
- * hat sie der Nutzer selbst gesetzt und sie bleibt, wie sie ist. Wird die Nummer dadurch länger als erlaubt, bleibt
- * sie ebenfalls unverändert.
+ * Only inputs of digits (optionally with a leading "+") are reformatted; if the input already contains separators, the
+ * user set them and it stays as it is. If the number would become longer than allowed, it also stays unchanged.
  */
 fun formatPhoneNumber(raw: String): String {
     val input = raw.trim()
@@ -31,14 +30,14 @@ private const val MOBILE_PREFIX_LENGTH = 4
 private const val MIN_AREA_CODE_LENGTH = 2
 private const val MAX_AREA_CODE_LENGTH = 5
 
-/** „01701234567“ → „0170 1234567“, „0201123456“ → „0201 123456“; `null` ohne erkennbare Vorwahl. */
+/** "01701234567" → "0170 1234567", "0201123456" → "0201 123456"; `null` without a recognisable area code. */
 private fun formatNational(number: String): String? {
     val prefixLength = if (MOBILE_PREFIXES.any(number::startsWith)) MOBILE_PREFIX_LENGTH else areaCodeLength(number)
     if (prefixLength == null || number.length <= prefixLength) return null
     return "${number.take(prefixLength)} ${number.drop(prefixLength)}"
 }
 
-/** Länge der längsten passenden Ortsnetzkennzahl einschließlich der führenden 0, sonst `null`. */
+/** Length of the longest matching local network code including the leading 0, otherwise `null`. */
 private fun areaCodeLength(number: String): Int? {
     val digits = number.drop(1)
     return (MAX_AREA_CODE_LENGTH downTo MIN_AREA_CODE_LENGTH)
@@ -47,8 +46,8 @@ private fun areaCodeLength(number: String): Int? {
 }
 
 /**
- * Die Nummer international mit „+“ ohne Trennzeichen („0170 1234567“ → „+491701234567“, „0043 660 1“ → „+436601“);
- * `null`, wenn sie keine Vorwahl hat oder zu kurz ist.
+ * The number international with "+" without separators ("0170 1234567" → "+491701234567", "0043 660 1" → "+436601");
+ * `null` if it has no area code or is too short.
  */
 fun internationalNumber(raw: String): String? {
     val compact = raw.filter { it.isDigit() || it == '+' }
@@ -64,14 +63,14 @@ fun internationalNumber(raw: String): String? {
 
 private const val MIN_INTERNATIONAL_DIGITS = 8
 
-/** Art einer Telefonnummer, erkannt an der Vorwahl. */
+/** Kind of a phone number, recognised by the area code. */
 enum class PhoneKind {
     MOBILE,
     LANDLINE,
     UNKNOWN,
 }
 
-/** Handy (015/016/017), Festnetz (bekannte Ortsnetzkennzahl) oder unbekannt; Trennzeichen und +49 sind erlaubt. */
+/** Mobile (015/016/017), landline (known local network code) or unknown; separators and +49 are allowed. */
 fun phoneKind(raw: String): PhoneKind {
     val national = nationalDigits(raw) ?: return PhoneKind.UNKNOWN
     return when {
@@ -81,7 +80,7 @@ fun phoneKind(raw: String): PhoneKind {
     }
 }
 
-/** Der Ortsnetzname zur Vorwahl einer Festnetznummer, z. B. „Essen“ für „0201 123456“; sonst `null`. */
+/** The local network name for the area code of a landline number, e.g. "Essen" for "0201 123456"; otherwise `null`. */
 fun areaName(raw: String): String? {
     if (phoneKind(raw) != PhoneKind.LANDLINE) return null
     val national = nationalDigits(raw) ?: return null
@@ -89,7 +88,7 @@ fun areaName(raw: String): String? {
     return GERMAN_AREA_NAMES[national.substring(1, length)]
 }
 
-/** Die Nummer national ohne Trennzeichen („+49 201 1“ → „02011“); `null`, wenn sie nicht deutsch beginnt. */
+/** The number national without separators ("+49 201 1" → "02011"); `null` if it does not start German. */
 private fun nationalDigits(raw: String): String? {
     val compact = raw.filter { it.isDigit() || it == '+' }
     val digits = compact.filter(Char::isDigit)

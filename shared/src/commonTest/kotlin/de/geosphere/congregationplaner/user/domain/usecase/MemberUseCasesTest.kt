@@ -65,7 +65,7 @@ class MemberUseCasesTest {
         val useCase = SetMemberApprovalUseCase(repository, policy)
 
         assertIs<IllegalArgumentException>(useCase(admin, AppUser(uid = " "), true).exceptionOrNull())
-        // Der Admin sperrt sich nicht selbst aus.
+        // The admin does not lock themselves out.
         assertIs<MemberProfileException.NotAllowed>(useCase(admin, admin, false).exceptionOrNull())
         assertIs<MemberProfileException.AccessWithoutAccount>(
             useCase(admin, AppUser(uid = "1", hasAccount = false), true).exceptionOrNull(),
@@ -178,7 +178,7 @@ class MemberUseCasesTest {
         assertIs<MemberProfileException.InvalidTalks>(errorFor(brother.copy(talkNumbers = (1..201).toList())))
         assertIs<MemberProfileException.InvalidPhone>(errorFor(MemberProfile(landlinePhone = "030-abc")))
         assertIs<MemberProfileException.NameTooLong>(errorFor(MemberProfile(lastName = "x".repeat(101))))
-        // Mitglieder mit Konto sind über ihr Login erkennbar; ohne Konto ist der Name Pflicht.
+        // Members with account are recognisable by their login; without account the name is mandatory.
         assertIs<MemberProfileException.MissingName>(errorFor(MemberProfile(), hasAccount = false))
         assertTrue(repository.updatedProfiles.isEmpty())
 
@@ -290,7 +290,7 @@ class MemberUseCasesTest {
     fun `a global admin without a member document saves the own profile in the admin document`() = runBlocking {
         val repository = FakeUserRepository()
         val useCase = UpdateOwnProfileUseCase(repository)
-        // Auch mit einer lokal gemerkten Versammlung: gespeichert wird nie im Mitgliedsdokument.
+        // Even with a locally remembered congregation: nothing is ever saved in the member document.
         val globalAdmins = listOf(
             AppUser(uid = "1", approved = true, isGlobalAdmin = true, isMember = false),
             AppUser(

@@ -9,14 +9,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
-/** In-Memory-[SpecialEventRepository]; neue Ereignisse bekommen die IDs `ev-1`, `ev-2` … */
+/** In-memory [SpecialEventRepository]; new events get the IDs `ev-1`, `ev-2` … */
 internal class FakeSpecialEventRepository(events: List<SpecialEvent> = emptyList()) : SpecialEventRepository {
     val events = MutableStateFlow(events)
 
     var saveResult: Result<Unit> = Result.success(Unit)
     var deleteResult: Result<Unit> = Result.success(Unit)
 
-    /** Lässt [observeAll] mit diesem Fehler enden. */
+    /** Makes [observeAll] end with this error. */
     var observeError: Throwable? = null
 
     val savedEvents = mutableListOf<SpecialEvent>()
@@ -25,7 +25,7 @@ internal class FakeSpecialEventRepository(events: List<SpecialEvent> = emptyList
     override fun observeAll(congregation: CongregationRef): Flow<List<SpecialEvent>> =
         observeError?.let { error -> flow { throw error } } ?: events
 
-    /** Die Gruppen der letzten Abfrage über [observeFor]. */
+    /** The groups of the last query via [observeFor]. */
     var requestedGroups: Set<EventAudience>? = null
 
     override fun observeFor(congregation: CongregationRef, groups: Set<EventAudience>): Flow<List<SpecialEvent>> {

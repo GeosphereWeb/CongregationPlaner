@@ -24,7 +24,7 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
 import kotlinx.datetime.LocalDate
 
-/** Die Titelvarianten: je Variante Titel und Zeitraum; geplante Termine nehmen die Variante ihres Tages. */
+/** The title versions: per version title and period; scheduled slots take the version of their day. */
 @Composable
 internal fun TalkVersions(
     editor: TalkEditorState,
@@ -72,7 +72,7 @@ internal fun TalkVersions(
     }
 }
 
-/** Ein Datum, das auch offen bleiben darf: „setzen“ legt es auf heute, „Leeren“ macht es wieder offen. */
+/** A date that may also stay open: "set" puts it on today, "clear" makes it open again. */
 @Composable
 internal fun OptionalDate(
     label: String,

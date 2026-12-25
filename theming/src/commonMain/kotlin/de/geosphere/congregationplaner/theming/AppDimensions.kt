@@ -4,11 +4,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Zentrale Spacing- und Dimensions-Definitionen für die App
+ * Central spacing and dimension definitions for the app
  */
 object AppDimensions {
 
-    // Padding und Margins
+    // Padding and margins
     val PaddingXXSmall = 2.dp
     val PaddingXSmall = 4.dp
     val PaddingSmall = 8.dp

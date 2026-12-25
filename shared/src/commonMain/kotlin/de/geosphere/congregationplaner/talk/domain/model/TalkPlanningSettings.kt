@@ -3,9 +3,9 @@ package de.geosphere.congregationplaner.talk.domain.model
 import kotlinx.datetime.LocalDate
 
 /**
- * Stichtage des Planungsassistenten einer Versammlung aus `…/congregation/{id}/settings/talkPlanning`: Ein Redner bzw.
- * ein Vortrag, der an einem Tag ab dem Stichtag eingeplant ist, wird nicht vorgeschlagen. `null` heißt: keine Sperre.
- * [talkPauses] sind die Pausen, die die Versammlung für einzelne Vorträge (Nummer) festgelegt hat.
+ * Cut-off dates of the planning assistant of a congregation from `…/congregation/{id}/settings/talkPlanning`: a speaker
+ * or a talk scheduled on a day from the cut-off date on is not suggested. `null` means: no block. [talkPauses] are the
+ * pauses the congregation has set for individual talks (number).
  */
 data class TalkPlanningSettings(
     val speakerFreeSince: LocalDate? = null,

@@ -1,5 +1,5 @@
-// Startet den Rules-Test: kopiert ../firestore.rules in diesen Ordner (die Firebase CLI erlaubt keine Rules außerhalb
-// des Projektordners; die Kopie ist per .gitignore ausgeschlossen) und führt rules_test.mjs im Emulator aus.
+// Starts the rules test: copies ../firestore.rules into this folder (the Firebase CLI allows no rules outside the
+// project folder; the copy is excluded via .gitignore) and runs rules_test.mjs in the emulator.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

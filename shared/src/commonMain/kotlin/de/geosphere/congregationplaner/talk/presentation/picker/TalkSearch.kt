@@ -5,19 +5,19 @@ import kotlinx.datetime.LocalDate
 
 internal fun Talk.label(date: LocalDate): String = "$number – ${titleOn(date)}"
 
-/** Nur Vorträge, die am [date] verfügbar sind und zur Eingabe passen ([matchesQuery]). */
+/** Only talks that are available on [date] and match the input ([matchesQuery]). */
 internal fun List<Talk>.matching(query: String, date: LocalDate): List<Talk> =
     filter { it.isAvailableOn(date) && it.matchesQuery(query, date) }
 
-/** Die Eingabe passt auf den Anfang der Nummer oder in den Titel am [date]; eine leere Eingabe passt immer. */
+/** The input matches the beginning of the number or the title on [date]; an empty input always matches. */
 internal fun Talk.matchesQuery(query: String, date: LocalDate): Boolean {
     val text = query.trim().lowercase()
     return text.isEmpty() || number.toString().startsWith(text) || titleOn(date).lowercase().contains(text)
 }
 
 /**
- * Der Suchtext als frei eingetragener Eintrag (Vortragstitel oder Rednername), der in keiner Liste steht: ohne
- * Leerzeichen am Rand; `null`, wenn er leer oder länger als [maxLength] ist.
+ * The search text as a freely entered entry (talk title or speaker name) that is in no list: without surrounding
+ * blanks; `null` if it is empty or longer than [maxLength].
  */
 internal fun freeEntryOf(query: String, maxLength: Int): String? = query.trim().takeIf {
     it.isNotEmpty() &&

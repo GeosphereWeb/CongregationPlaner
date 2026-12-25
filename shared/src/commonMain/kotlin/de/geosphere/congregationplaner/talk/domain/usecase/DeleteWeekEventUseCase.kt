@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.talk.domain.repository.WeekEventRepositor
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
-/** Entfernt ein Wochenereignis; bereits geplante Termine behalten den Namen. */
+/** Removes a week event; already scheduled slots keep the name. */
 @Inject
 class DeleteWeekEventUseCase(
     private val repository: WeekEventRepository,

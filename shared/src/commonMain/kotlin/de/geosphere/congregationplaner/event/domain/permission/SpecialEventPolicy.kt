@@ -5,13 +5,13 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import dev.zacsweers.metro.Inject
 
 /**
- * Besondere Ereignisse pflegt der Versammlungsadmin seiner Versammlung.
- * Hinweis: Die verbindliche Durchsetzung erfolgt zusätzlich in den Firestore Security Rules.
+ * The congregation admin of the congregation maintains special events.
+ * Note: the binding enforcement happens additionally in the Firestore security rules.
  */
 @Inject
 class SpecialEventPolicy {
     fun canManage(user: AppUser): Boolean = user.hasRole(CongregationRole.CONGREGATION_ADMIN)
 
-    /** Freigegebene Mitglieder sehen die Ereignisse ihrer Gruppen; globale Admins ohne Mitgliedsdokument nicht. */
+    /** Approved members see the events of their groups; global admins without a member document do not. */
     fun canSeeEvents(user: AppUser): Boolean = user.approved && user.isMember && user.congregation != null
 }

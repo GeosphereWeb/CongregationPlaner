@@ -33,10 +33,10 @@ import org.jetbrains.compose.resources.painterResource
 
 private val ACTION_HEIGHT = 44.dp
 
-/** Auswahl, Entfernen und Sprung einer Feldkarte des Editors. */
+/** Selection, removal and jump of a field card of the editor. */
 internal class CardActions(val onPick: () -> Unit, val onRemove: () -> Unit, val onOpen: () -> Unit)
 
-/** Auswahl des Wochenereignisses als Menü: je Woche gibt es höchstens eines. */
+/** Selection of the week event as menu: there is at most one per week. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WeekEventDropdown(slot: TalkSlot, eventTypes: List<EventType>, onSelect: (EventType?) -> Unit) {
@@ -79,7 +79,7 @@ private fun WeekEventIcon(icon: String) {
     Icon(painterResource(eventTypeIcon(icon)), contentDescription = null, Modifier.size(20.dp))
 }
 
-/** Der Vortrag; mit [historyTalk] führt ein Tipp auf die Karte zur Vortragshistorie. */
+/** The talk; with [historyTalk] a tap on the card leads to the talk history. */
 @Composable
 internal fun TalkCard(slot: TalkSlot, talkText: String?, talkHint: String?, historyTalk: Int?, actions: CardActions) {
     FieldCard(
@@ -106,7 +106,7 @@ internal fun TalkCard(slot: TalkSlot, talkText: String?, talkHint: String?, hist
     )
 }
 
-/** Der Redner; mit [directorySpeaker] führt ein Tipp auf die Karte zu seinem Eintrag in der Rednerliste. */
+/** The speaker; with [directorySpeaker] a tap on the card leads to their entry in the speaker list. */
 @Composable
 internal fun SpeakerCard(
     slot: TalkSlot,
@@ -178,10 +178,10 @@ private fun SlotEditorCardsPreview() = PreviewThemeWrapper {
         val kongress = EventType("kongress", "Kongress", cancelsTalk = true, icon = "ic_cp_arena_duo")
         WeekEventDropdown(slot, listOf(kongress), {})
         WeekEventDropdown(slot.copy(weekEventId = "kongress", weekEventName = "Kongress"), listOf(kongress), {})
-        // Gespeichert: beide Karten führen weiter.
+        // Saved: both cards lead on.
         TalkCard(slot, slotTalkText(slot), talkHint = null, historyTalk = 12, actions = actions)
         SpeakerCard(slot, slotSpeakerText(slot), supporting = null, directorySpeaker = "e1", actions = actions)
-        // Ungespeichert bzw. leer: kein Sprung, der Redner fehlt.
+        // Unsaved or empty: no jump, the speaker is missing.
         TalkCard(slot, slotTalkText(slot), talkHint = unavailableTalkHint(12), historyTalk = null, actions = actions)
         TalkCard(slot, slotTalkText(slot), talkHint = disabledTalkHint(12), historyTalk = null, actions = actions)
         SpeakerCard(

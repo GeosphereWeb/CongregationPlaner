@@ -19,7 +19,7 @@ class AdminContactSyncingUserRepositoryTest {
     private val contacts = FakeAdminContactRepository(log = log)
     private val users = FakeUserRepository()
 
-    // Protokolliert die Aufrufe des eigentlichen Repositorys in derselben Liste wie die Kontakte.
+    // Records the calls of the actual repository in the same list as the contacts.
     private val repository: UserRepository = object : UserRepository by users {
         override suspend fun updateMember(congregation: CongregationRef, member: AppUser) =
             users.updateMember(congregation, member).also { log += "update ${member.uid}" }

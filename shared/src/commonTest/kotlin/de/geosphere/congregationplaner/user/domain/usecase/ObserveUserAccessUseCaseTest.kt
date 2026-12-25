@@ -71,7 +71,7 @@ class ObserveUserAccessUseCaseTest {
         ObserveUserAccessUseCase(repository)(authUser, testCongregation).test {
             assertEquals(UserAccessState.Loading, awaitItem())
             assertEquals(UserAccessState.NeedsApproval(pending), awaitItem())
-            // Das Mitgliedsdokument wird anschließend beobachtet und liefert zunächst denselben Stand.
+            // The member document is observed afterwards and first delivers the same state.
             assertEquals(UserAccessState.NeedsApproval(pending), awaitItem())
 
             val approved = pending.copy(approved = true)

@@ -5,10 +5,10 @@ import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import kotlinx.coroutines.flow.Flow
 
 interface WeekEventRepository {
-    /** Die Wochenereignisse des Landes. */
+    /** The week events of the country. */
     fun observeWeekEvents(country: CountryRef): Flow<List<WeekEvent>>
 
-    /** Legt das Ereignis an, wenn [WeekEvent.id] leer ist, sonst überschreibt es ihn; liefert es mit seiner ID. */
+    /** Creates the event if [WeekEvent.id] is empty, otherwise overwrites it; returns it with its ID. */
     suspend fun save(country: CountryRef, event: WeekEvent): Result<WeekEvent>
 
     suspend fun delete(country: CountryRef, id: String): Result<Unit>

@@ -3,12 +3,12 @@ package de.geosphere.congregationplaner.talk.domain.model
 import kotlinx.datetime.LocalDate
 
 /**
- * Wann Redner und Vorträge zuletzt eingeplant sind (über alle Termine, vergangen oder zukünftig) und welche davon die
- * Stichtage aus [settings] sperren: gesperrt ist, wer an einem Tag ab dem Stichtag eingeplant ist.
+ * When speakers and talks were last scheduled (across all slots, past or future) and which of them are blocked by the
+ * cut-off dates from [settings]: blocked is whoever is scheduled on a day from the cut-off date on.
  *
- * Mitglieder und externe Redner zählen über ihre ID, Vorträge über ihre Nummer; frei eingetragene Redner und
- * Vorträge haben keine und werden daher weder gezählt noch gesperrt. [talkHeldCount] ist die Zahl der Tage je Vortrag,
- * [externalVisitCount] die je externem Redner.
+ * Members and external speakers count via their ID, talks via their number; freely entered speakers and talks have
+ * none and are therefore neither counted nor blocked. [talkHeldCount] is the number of days per talk,
+ * [externalVisitCount] that per external speaker.
  */
 data class PlanningUsage(
     val settings: TalkPlanningSettings = TalkPlanningSettings(),
@@ -29,8 +29,8 @@ data class PlanningUsage(
 }
 
 /**
- * Die Nutzung aus allen Terminen [slots]. Der Termin am [excludedDate] (der gerade bearbeitete) zählt nicht mit,
- * damit seine eigene Belegung ihn nicht sperrt; abgesagte Vorträge zählen weder für den Vortrag noch für den Redner.
+ * The usage from all [slots]. The slot on [excludedDate] (the one being edited) does not count, so that its own
+ * assignment does not block it; cancelled talks count neither for the talk nor for the speaker.
  */
 fun planningUsageOf(slots: List<TalkSlot>, settings: TalkPlanningSettings, excludedDate: LocalDate?): PlanningUsage {
     val held = slots.filter { !it.talkCancelled && it.date != excludedDate }

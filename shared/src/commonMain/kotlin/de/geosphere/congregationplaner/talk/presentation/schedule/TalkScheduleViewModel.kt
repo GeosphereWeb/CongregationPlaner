@@ -21,8 +21,8 @@ import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
 /**
- * Vortragsplanung der Versammlung des angemeldeten Nutzers. Das ViewModel hält Terminliste, Filter und Jahr; Editor,
- * Auswahl im Editor, Speichern und Jahresverwaltung übernehmen die Zustandshalter (ADR-0025).
+ * Talk planning of the signed-in user's congregation. The ViewModel holds slot list, filter and year; editor, selection
+ * in the editor, saving and year management are handled by the state holders (ADR-0025).
  */
 @Inject
 class TalkScheduleViewModel(
@@ -35,8 +35,9 @@ class TalkScheduleViewModel(
 ) : ViewModel() {
     private val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
     private val session = TalkScheduleSession(
-        // Die WhatsApp-Links und die Prüfung des Vortrags im Editor folgen jeder Änderung von Terminen, Rednern,
-        // Vorlagen, Absender und Vortragsliste.
+        // The WhatsApp links and the check of the talk in the editor follow every change of slots, speakers, templates,
+        // sender
+        // and talk list.
         UiStateStore(TalkScheduleUiState(year = today.year)) { state ->
             state.copy(
                 editor = state.editor?.let { editor ->
@@ -90,10 +91,10 @@ class TalkScheduleViewModel(
         observeSlots()
     }
 
-    /** Ein Termin in der Liste wurde angetippt: beim Umplanen ist er der Zieltag, sonst öffnet er sich. */
+    /** A slot in the list was tapped: while rescheduling it is the target day, otherwise it opens. */
     fun selectSlot(slot: TalkSlot) = if (store.value.reassign != null) reassign.pickTarget(slot) else editor.edit(slot)
 
-    /** Nimmt einen Stand in den Filter auf oder heraus; mehrere Stände ergänzen sich. */
+    /** Adds a state to the filter or removes it; several states add up. */
     fun toggleStatusFilter(status: SlotStatus) = store.update { state ->
         val filter = if (status in state.statusFilter) state.statusFilter - status else state.statusFilter + status
         state.copy(statusFilter = filter)
@@ -101,12 +102,12 @@ class TalkScheduleViewModel(
 
     fun changeYear(year: Int) {
         if (year == store.value.year) return
-        // Ein Sprungziel aus einem anderen Jahr gilt nicht mehr; dann zeigt die Liste wieder den nächsten Termin.
+        // A jump target from another year no longer applies; then the list shows the next slot again.
         store.update { it.copy(year = year, focusDate = it.focusDate?.takeIf { date -> date.year == year }) }
         observeSlots()
     }
 
-    /** Zeigt den Termin am [date]: wechselt in sein Jahr und merkt den Tag für den Sprung der Liste. */
+    /** Shows the slot on [date]: switches to its year and remembers the day for the list jump. */
     fun showDate(date: LocalDate) {
         store.update { it.copy(focusDate = date) }
         changeYear(date.year)
@@ -114,7 +115,7 @@ class TalkScheduleViewModel(
 
     fun dismissInfo() = store.update { it.copy(infoMessage = null) }
 
-    /** Schließt die Fehlermeldung; war es ein Ladefehler, wird dabei erneut geladen. */
+    /** Closes the error message; if it was a load error, loading is retried. */
     fun dismissError() {
         store.update { it.copy(errorMessage = null) }
         session.user?.let { user ->
@@ -141,7 +142,7 @@ class TalkScheduleViewModel(
         slotsJob = viewModelScope.launch {
             observeYear(user, year)
                 .catch { exception ->
-                    // Der Flow ist beendet; ohne Zurücksetzen würde observeSlots() nie wieder laden.
+                    // The flow has ended; without resetting, observeSlots() would never load again.
                     observing = false
                     val message = exception.message ?: "Termine konnten nicht geladen werden."
                     store.update { it.copy(isLoading = false, errorMessage = message) }

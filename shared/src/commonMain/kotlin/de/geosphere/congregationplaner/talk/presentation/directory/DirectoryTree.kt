@@ -45,7 +45,7 @@ internal fun ExternalDirectoryTree(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        // Platz unter dem letzten Eintrag, damit der FAB ihn nicht verdeckt.
+        // Space below the last entry so that the FAB does not cover it.
         contentPadding = PaddingValues(bottom = FabClearance),
     ) {
         if (directory.circuits.isEmpty()) {
@@ -98,8 +98,8 @@ internal fun ExternalDirectoryTree(
 }
 
 /**
- * Ein Redner der Liste; ein von der Planung ausgeschlossener trägt einen Hinweis und steht blass. Mit [badge] zeigt
- * die Zeile Streifen und Chip „wie lange nicht da“ (CP-193), mit [congregation] die Versammlung darunter.
+ * A speaker of the list; one excluded from planning carries a hint and is pale. With [badge] the row shows stripe and
+ * chip "how long not here" (CP-193), with [congregation] the congregation below.
  */
 @Composable
 internal fun SpeakerRow(

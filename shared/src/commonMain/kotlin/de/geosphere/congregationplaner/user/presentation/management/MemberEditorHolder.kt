@@ -11,27 +11,27 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Die UseCases des Profil-Editors. */
+/** The use cases of the profile editor. */
 @Inject
 class MemberEditorUseCases(
     val createMemberWithoutAccount: CreateMemberWithoutAccountUseCase,
     val updateMemberProfile: UpdateMemberProfileUseCase,
 )
 
-/** Bearbeitet die persönlichen Angaben eines Mitglieds oder erfasst eine Person ohne Konto. */
+/** Edits the personal data of a member or records a person without account. */
 class MemberEditorHolder(
     private val store: UiStateStore<UserManagementUiState>,
     private val scope: CoroutineScope,
     private val useCases: MemberEditorUseCases,
     private val currentUser: () -> AppUser?,
 ) {
-    /** Öffnet einen leeren Editor, sofern der Nutzer Mitglieder verwalten darf. */
+    /** Opens an empty editor if the user may manage members. */
     fun add() = open(store.value.canManage, MemberEditorState())
 
     fun edit(member: AppUser) =
         open(store.value.permissionsOf(member).canEditProfile, MemberEditorState(member.profile, member))
 
-    /** Hält die Angaben stimmig, z. B. verliert ein Kind die Taufe und ein Nicht-Bruder das Dienstamt. */
+    /** Keeps the data consistent, e.g. a child loses the baptism and a non-brother the appointment. */
     fun update(profile: MemberProfile) = store.update { state ->
         state.copy(editor = state.editor?.copy(profile = profile.normalized().withinInputLimits()))
     }
@@ -44,7 +44,7 @@ class MemberEditorHolder(
         if (!store.value.isSaving) store.update { it.copy(editor = null, errorMessage = null) }
     }
 
-    /** Verwirft Änderungen, lässt aber das Mitglied offen; eine neue, ungespeicherte Person wird geschlossen. */
+    /** Discards changes but keeps the member open; a new, unsaved person is closed. */
     fun discard() {
         if (store.value.isSaving) return
         store.update { state ->
@@ -60,7 +60,7 @@ class MemberEditorHolder(
         val uid = editor?.member?.uid
         val busy = state.isSaving || uid in state.busyMemberIds
         if (editor == null || user == null || busy) return
-        // Wer kein Redner ist, hat keine Vorträge; die Eingabe zählt dann nicht.
+        // Whoever is no speaker has no talks; the input then does not count.
         val talks = if (editor.profile.isSpeaker) parseTalkNumbers(editor.talksText) else emptyList()
         if (talks == null) {
             store.update { it.copy(errorMessage = INVALID_TALKS_MESSAGE) }

@@ -4,7 +4,7 @@ import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.domain.model.AdminContact
 import de.geosphere.congregationplaner.user.domain.repository.AdminContactRepository
 
-/** In-Memory-[AdminContactRepository]; jeder Aufruf landet in [calls], Fehler lassen sich einstellen. */
+/** In-memory [AdminContactRepository]; every call lands in [calls], errors can be set. */
 internal class FakeAdminContactRepository(
     var contacts: List<AdminContact> = emptyList(),
     private val log: MutableList<String> = mutableListOf(),

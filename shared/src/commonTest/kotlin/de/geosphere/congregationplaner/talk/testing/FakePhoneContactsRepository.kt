@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.talk.domain.model.PhoneContactSaved
 import de.geosphere.congregationplaner.talk.domain.repository.PhoneContactsRepository
 import kotlinx.coroutines.CompletableDeferred
 
-/** In-Memory-[PhoneContactsRepository]; [gate] hält `save` an, bis er erfüllt ist. */
+/** In-memory [PhoneContactsRepository]; [gate] holds `save` until it is completed. */
 internal class FakePhoneContactsRepository(override val isAvailable: Boolean = true) : PhoneContactsRepository {
     val saved = mutableListOf<PhoneContact>()
     var result: Result<PhoneContactSaved> = Result.success(PhoneContactSaved.CREATED)

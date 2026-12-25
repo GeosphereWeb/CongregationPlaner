@@ -8,7 +8,7 @@ import de.geosphere.congregationplaner.organization.domain.repository.OrgUnitRep
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
-/** Legt eine neue Einheit an (leere ID) oder speichert eine bestehende; nur für globale Admins. */
+/** Creates a new unit (empty ID) or saves an existing one; only for global admins. */
 @Inject
 class SaveOrgUnitUseCase(private val repository: OrgUnitRepository, private val policy: OrganizationPermissionPolicy) {
     suspend operator fun invoke(
@@ -21,7 +21,7 @@ class SaveOrgUnitUseCase(private val repository: OrgUnitRepository, private val 
         if (!policy.canManage(user)) return Result.failure(IllegalStateException(MISSING_PERMISSION))
         val cleaned = unit.copy(
             name = unit.name.trim(),
-            // Nur Kreise haben einen Kreisaufseher.
+            // Only circuits have a circuit overseer.
             overseerName = unit.overseerName.trim().takeIf { level == OrgLevel.CIRCUIT }.orEmpty(),
         )
         val error = when {

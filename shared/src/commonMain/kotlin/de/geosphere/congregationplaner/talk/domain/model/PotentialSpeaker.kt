@@ -3,8 +3,8 @@ package de.geosphere.congregationplaner.talk.domain.model
 import kotlinx.datetime.LocalDate
 
 /**
- * Ein Redner, der einen Vortrag in seiner Liste hat und dazu eingeladen werden könnte. [congregation] nur bei externen
- * Rednern; [lastVisit] ist `null`, wenn er noch nie bei uns war; [ranking] 0 = keine Bewertung.
+ * A speaker who has a talk in their list and could be invited for it. [congregation] only for external speakers;
+ * [lastVisit] is `null` if they have never been with us; [ranking] 0 = no rating.
  */
 data class PotentialSpeaker(
     val target: RequestTarget,
@@ -16,7 +16,7 @@ data class PotentialSpeaker(
     val contact: SpeakerContact,
 )
 
-/** Die möglichen Redner eines Vortrags: externe und eigene getrennt. */
+/** The possible speakers of a talk: external and own ones separately. */
 data class PotentialSpeakers(
     val external: List<PotentialSpeaker> = emptyList(),
     val members: List<PotentialSpeaker> = emptyList(),

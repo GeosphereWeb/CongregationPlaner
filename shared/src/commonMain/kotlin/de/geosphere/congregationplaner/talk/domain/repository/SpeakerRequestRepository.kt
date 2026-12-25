@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 
-/** Änderungen an Terminen und Anfragen, die zusammen gelingen oder zusammen scheitern. */
+/** Changes to slots and requests that succeed or fail together. */
 data class ScheduleWrite(
     val saveSlots: List<TalkSlot> = emptyList(),
     val deleteSlotDates: List<LocalDate> = emptyList(),
@@ -15,7 +15,7 @@ data class ScheduleWrite(
     val deleteRequestIds: List<String> = emptyList(),
 )
 
-/** Die offenen Redneranfragen der Versammlung in `talkRequests` (ADR-0039). */
+/** The open speaker requests of the congregation in `talkRequests` (ADR-0039). */
 interface SpeakerRequestRepository {
     fun observeRequests(congregation: CongregationRef): Flow<List<SpeakerRequest>>
 
@@ -23,6 +23,6 @@ interface SpeakerRequestRepository {
     suspend fun loadRequests(congregation: CongregationRef): List<SpeakerRequest> =
         observeRequests(congregation).first()
 
-    /** Schreibt alles in [write] in einem Batch: entweder alles oder nichts. */
+    /** Writes everything in [write] in one batch: all or nothing. */
     suspend fun commit(congregation: CongregationRef, write: ScheduleWrite): Result<Unit>
 }

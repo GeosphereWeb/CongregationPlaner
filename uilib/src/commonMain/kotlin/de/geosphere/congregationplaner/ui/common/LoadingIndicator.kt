@@ -15,7 +15,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 
 /**
- * Loading Indicator Komponente
+ * Loading indicator component
  */
 @Composable
 fun LoadingIndicator(

@@ -12,13 +12,12 @@ import kotlinx.coroutines.flow.first
 import kotlin.time.Instant
 
 /**
- * Holt die Benachrichtigungen nach [seenUntil] für das angemeldete, freigegebene Mitglied der gewählten Versammlung
- * (ADR-0035): alles an seine Gruppen und Rollen, ohne die eigenen Meldungen. Eigene Mitteilungen bleiben drin: Der
- * Absender sieht so, dass sie angekommen ist (CP-273). Der neue Stand ist die Zeit der neuesten gelesenen
- * Benachrichtigung.
+ * Fetches the notifications after [seenUntil] for the signed-in, approved member of the selected congregation
+ * (ADR-0035): everything to their groups and roles, without their own reports. Own announcements stay in: this way the
+ * sender sees that they arrived (CP-273). The new state is the time of the newest read notification.
  *
- * Beim ersten Aufruf ([seenUntil] ist `null`) und solange niemand Berechtigtes angemeldet ist, gibt es nichts, und der
- * Stand springt auf [now]: Alte Benachrichtigungen kommen so nicht nachträglich auf einmal.
+ * On the first call ([seenUntil] is `null`) and while nobody entitled is signed in, there is nothing and the state
+ * jumps to [now]: old notifications therefore do not arrive all at once afterwards.
  */
 @Inject
 class CheckNewNotificationsUseCase(

@@ -10,7 +10,7 @@ expect fun createFirebaseAuthPlatformService(): FirebaseAuthRepository
 
 internal var firebaseAuthPlatformServiceFactory: () -> FirebaseAuthRepository = { createFirebaseAuthPlatformService() }
 
-/** Führt die Aufrufe der Plattform-Implementierung außerhalb des Main-Threads aus. */
+/** Runs the calls of the platform implementation off the main thread. */
 object FirebaseAuthManager : FirebaseAuthRepository {
     private val service: FirebaseAuthRepository by lazy { firebaseAuthPlatformServiceFactory() }
 

@@ -14,9 +14,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Setzt oder entfernt (`null`) die Pause eines Vortrags für die Versammlung des Nutzers; nur Planer dürfen das. Liest
- * die gespeicherten Einstellungen frisch, damit gleichzeitig geänderte Stichtage erhalten bleiben, und schreibt
- * nacheinander, damit zwei schnelle Änderungen sich nicht gegenseitig überschreiben.
+ * Sets or removes (`null`) the pause of a talk for the user's congregation; only planners may do this. Reads the stored
+ * settings fresh so that cut-off dates changed at the same time are kept, and writes sequentially so that two quick
+ * changes do not overwrite each other.
  */
 @Inject
 class SetTalkPauseUseCase(

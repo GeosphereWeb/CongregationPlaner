@@ -21,17 +21,17 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDate
 
-/** Die offenen Anfragen und alle Termine, aus denselben Abfragen (die Termine braucht „Tag zuweisen“). */
+/** The open requests and all slots, from the same queries ("assign day" needs the slots). */
 data class RequestOverview(val open: List<OpenRequest> = emptyList(), val slots: List<TalkSlot> = emptyList())
 
 /**
- * Die offenen Anfragen für die Übersicht; Planer und Helfer sehen sie, alle anderen nichts. Die Termine werden nur
- * einmal abgefragt und mitgeliefert, denn jede Abfrage liest auf dem Desktop die ganze Sammlung (CP-189).
+ * The open requests for the overview; planners and helpers see them, everyone else nothing. The slots are queried only
+ * once and delivered along, because every query on the desktop reads the whole collection (CP-189).
  *
- * Beim ersten Stand löscht ein Planer verwaiste Anfragen ([orphanRequestIds]); ein Fehler dabei bleibt folgenlos, der
- * nächste Aufruf versucht es erneut.
- * shortcut: schreibt ein anderer Planer genau zwischen den beiden ersten Abfragen „Tag zuweisen“, kann dessen Anfrage
- * als verwaist gelten und gelöscht werden; bei Bedarf in einer Transaktion gegen den Termin prüfen.
+ * On the first state a planner deletes orphaned requests ([orphanRequestIds]); an error there has no consequences, the
+ * next call tries again.
+ * shortcut: if another planner writes "assign day" exactly between the two first queries, their request may count as
+ * orphaned and be deleted; if needed, check against the slot in a transaction.
  */
 @Inject
 class ObserveOpenRequestsUseCase(
@@ -54,7 +54,7 @@ class ObserveOpenRequestsUseCase(
     }
 }
 
-/** Legt eine Anfrage ohne Tag an oder ändert sie; eine leere ID bekommt eine neue ID und [today] als Anlagetag. */
+/** Creates or changes a request without day; an empty ID gets a new ID and [today] as creation day. */
 @Inject
 class SaveSpeakerRequestUseCase(
     private val repository: SpeakerRequestRepository,
@@ -107,7 +107,7 @@ class AddContactAttemptUseCase(
     }
 }
 
-/** Der Redner hat zugesagt: der Termin verliert den Verweis, die Anfrage wird gelöscht. Nur für Anfragen mit Tag. */
+/** The speaker accepted: the slot loses the reference, the request is deleted. Only for requests with day. */
 @Inject
 class AcceptSpeakerRequestUseCase(
     private val repository: SpeakerRequestRepository,
@@ -146,8 +146,8 @@ class UndoAcceptSpeakerRequestUseCase(
 }
 
 /**
- * Der Redner hat abgesagt: mit Tag werden Vortrag, Redner und Verweis am Termin geleert (Uhrzeit, Ereignis, Vorsitz und
- * Notiz bleiben), und die Anfrage wird gelöscht; ohne Tag wird nur die Anfrage gelöscht.
+ * The speaker declined: with a day, talk, speaker and reference on the slot are cleared (time, event, chairman and note
+ * stay) and the request is deleted; without a day only the request is deleted.
  */
 @Inject
 class DeclineSpeakerRequestUseCase(
@@ -165,8 +165,8 @@ class DeclineSpeakerRequestUseCase(
 }
 
 /**
- * Legt eine Anfrage ohne Tag auf den Termin [target]: Redner und Vortrag wandern in den Termin, der auf die Anfrage
- * verweist; Notiz und Kontaktversuche bleiben in der Anfrage. Das Ergebnis ist der angefragte Termin.
+ * Puts a request without day on the slot [target]: speaker and talk move into the slot that refers to the request; note
+ * and contact attempts stay in the request. The result is the requested slot.
  */
 @Inject
 class AssignRequestToDateUseCase(

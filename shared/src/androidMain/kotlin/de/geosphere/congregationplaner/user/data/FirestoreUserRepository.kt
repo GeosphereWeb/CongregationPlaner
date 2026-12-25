@@ -38,7 +38,7 @@ internal class FirestoreUserRepository(private val firestore: FirebaseFirestore)
     override suspend fun getOrCreateUser(authUser: FirebaseUser, congregation: CongregationRef): Result<AppUser> =
         runFirestoreCatching("get or create user") {
             val document = firestore.collection(congregation.membersPath).document(authUser.uid)
-            // Source.SERVER umgeht den Cache, damit Freigaben und Rollen sofort wirksam werden.
+            // Source.SERVER bypasses the cache so that approvals and roles take effect immediately.
             val snapshot = document.get(Source.SERVER).awaitResult()
             if (snapshot.exists()) {
                 toDomain(snapshot, congregation)
@@ -112,7 +112,7 @@ internal class FirestoreUserRepository(private val firestore: FirebaseFirestore)
         congregation: CongregationRef,
         profile: MemberProfile,
     ): Result<AppUser> = runFirestoreWrite("create member without account") {
-        // document() ohne Pfad vergibt eine zufällige ID, die nie mit einer Firebase-UID kollidiert.
+        // document() without a path assigns a random ID that never collides with a Firebase UID.
         val document = firestore.collection(congregation.membersPath).document()
         profile.toNewMemberWithoutAccount(document.id, congregation).also { member ->
             document.set(member.toFirestoreFields()).awaitResult()
@@ -174,7 +174,7 @@ private fun toDomain(document: DocumentSnapshot, congregation: CongregationRef):
         street = document.getString("street").orEmpty(),
         postalCode = document.getString("postalCode").orEmpty(),
         city = document.getString("city").orEmpty(),
-        // Einträge der Liste, die keine Map sind, werden übersprungen; fehlende Felder sind leer.
+        // Entries of the list that are not a map are skipped; missing fields are empty.
         emergencyContacts = (document.get("emergencyContacts") as? List<*>).orEmpty()
             .mapNotNull { it as? Map<*, *> }
             .map { contact ->
@@ -193,7 +193,7 @@ private fun toDomain(document: DocumentSnapshot, congregation: CongregationRef):
     ),
 )
 
-/** Die Felder, die ein Mitglied im eigenen Dokument ändern darf (`ownFields()` in den Rules). */
+/** The fields a member may change in the own document (`ownFields()` in the rules). */
 private val OWN_PROFILE_FIELDS = setOf(
     "lastName",
     "firstName",
@@ -206,7 +206,7 @@ private val OWN_PROFILE_FIELDS = setOf(
     "emergencyContacts",
 )
 
-/** Die Kontaktdaten im Admin-Dokument (`admins/{uid}`); die Rules erlauben genau diese fünf Felder. */
+/** The contact data in the admin document (`admins/{uid}`); the rules allow exactly these five fields. */
 private fun MemberProfile.toAdminFields(): Map<String, Any> = mapOf(
     "lastName" to lastName,
     "firstName" to firstName,
@@ -255,7 +255,7 @@ private fun MemberProfile.toFirestoreFields(): Map<String, Any?> = mapOf(
     "street" to street,
     "postalCode" to postalCode,
     "city" to city,
-    // Eine leere Beziehung oder ein leerer Ort wird weggelassen; die Rules erlauben sie nur als optionales Feld.
+    // An empty relation or city is left out; the rules allow it only as an optional field.
     "emergencyContacts" to emergencyContacts.map { contact ->
         buildMap {
             put("name", contact.name)

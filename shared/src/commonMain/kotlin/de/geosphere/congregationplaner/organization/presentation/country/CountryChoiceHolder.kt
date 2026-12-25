@@ -9,7 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Die Länder zur Auswahl und das gewählte; [errorMessage], wenn sie nicht geladen werden konnten. */
+/** The countries to choose from and the selected one; [errorMessage] if they could not be loaded. */
 data class CountryChoiceState(
     val countries: List<CountryOption> = emptyList(),
     val selected: CountryRef? = null,
@@ -20,8 +20,8 @@ data class CountryChoiceState(
 }
 
 /**
- * Lädt die Länder einmal und hält die Auswahl, z. B. für die Pflege der Vortragsliste durch den globalen Admin
- * (ADR-0025, ADR-0034). [onSelected] erfährt jedes neu gewählte Land.
+ * Loads the countries once and holds the selection, e.g. when the global admin maintains the talk list (ADR-0025,
+ * ADR-0034). [onSelected] learns of every newly selected country.
  */
 class CountryChoiceHolder(
     private val scope: CoroutineScope,
@@ -33,7 +33,7 @@ class CountryChoiceHolder(
     private var loadJob: Job? = null
     private var congregation: CongregationRef? = null
 
-    /** Lädt die Länder, falls noch nicht geschehen; vorgewählt wird das Land von [ownCongregation]. */
+    /** Loads the countries if not done yet; the country of [ownCongregation] is preselected. */
     fun load(ownCongregation: CongregationRef?) {
         congregation = ownCongregation
         val state = read()
@@ -52,7 +52,7 @@ class CountryChoiceHolder(
         }
     }
 
-    /** Lädt nach einem Fehler erneut. */
+    /** Reloads after an error. */
     fun retry() = load(congregation)
 
     fun select(country: CountryRef) {

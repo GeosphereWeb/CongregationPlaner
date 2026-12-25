@@ -23,11 +23,11 @@ interface SpeakerRequestsGraph {
     @Provides
     fun provideSpeakerRequestRepository(): SpeakerRequestRepository = createSpeakerRequestRepository()
 
-    // Termine mit offener Anfrage und freie Tage zum Zuweisen.
+    // Slots with an open request and free days to assign.
     @Provides
     fun provideTalkScheduleRepository(): TalkScheduleRepository = createTalkScheduleRepository()
 
-    // Redner und Vorträge für eine Anfrage ohne Tag.
+    // Speakers and talks for a request without day.
     @Provides
     fun provideUserRepository(): UserRepository = createUserRepository()
 
@@ -38,7 +38,7 @@ interface SpeakerRequestsGraph {
     @Provides
     fun provideTalkCatalogRepository(): TalkCatalogRepository = createTalkCatalogRepository()
 
-    // Vorträge, die die Versammlung abgeschaltet hat.
+    // Talks the congregation has disabled.
     @Provides
     fun provideTalkPlanningSettingsRepository(): TalkPlanningSettingsRepository = createTalkPlanningSettingsRepository()
 }

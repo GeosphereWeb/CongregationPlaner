@@ -33,7 +33,7 @@ import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightTextStyle
 
-/** Bedeutung eines Chips: Gold = Highlight/Wartet, Mint = Erfolg, Himmelblau = Info, Koralle = Fehler. */
+/** Meaning of a chip: gold = highlight/waiting, mint = success, sky blue = info, coral = error. */
 enum class StatusTone {
     Gold,
     Mint,
@@ -59,7 +59,7 @@ enum class StatusTone {
         }
 }
 
-/** Kleine Statusmarke mit Punkt. */
+/** Small status badge with dot. */
 @Composable
 fun StatusChip(text: String, tone: StatusTone, modifier: Modifier = Modifier) {
     Row(
@@ -74,8 +74,8 @@ fun StatusChip(text: String, tone: StatusTone, modifier: Modifier = Modifier) {
 }
 
 /**
- * Schmale Statusmarke mit senkrechtem Text (von unten nach oben gelesen), gedacht für den rechten Rand eines
- * Listeneintrags. Die Höhe gibt der Aufrufer vor, z. B. mit `fillMaxHeight()`.
+ * Narrow status badge with vertical text (read from bottom to top), meant for the right edge of a list entry. The
+ * caller sets the height, e.g. with `fillMaxHeight()`.
  */
 @Composable
 fun VerticalStatusTag(text: String, tone: StatusTone, modifier: Modifier = Modifier) {
@@ -95,8 +95,8 @@ fun VerticalStatusTag(text: String, tone: StatusTone, modifier: Modifier = Modif
 }
 
 /**
- * Dreht den Inhalt um 90° gegen den Uhrzeigersinn; Breite und Höhe des Layouts werden getauscht, auch in den
- * Intrinsic-Abfragen, damit ein Elternteil mit `IntrinsicSize.Min` die richtige Höhe bekommt.
+ * Rotates the content 90° counterclockwise; width and height of the layout are swapped, also in the intrinsic queries,
+ * so that a parent with `IntrinsicSize.Min` gets the right height.
  */
 @Composable
 private fun RotatedUp(modifier: Modifier = Modifier, content: @Composable () -> Unit) {

@@ -6,14 +6,14 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import kotlinx.coroutines.flow.Flow
 
 interface TalkCatalogRepository {
-    /** Die Vortragsliste des Landes. */
+    /** The talk list of the country. */
     fun observeTalks(country: CountryRef): Flow<List<Talk>>
 
-    /** Legt den Vortrag an oder überschreibt ihn; die Nummer ist die Dokument-ID. */
+    /** Creates or overwrites the talk; the number is the document ID. */
     suspend fun save(country: CountryRef, talk: Talk): Result<Talk>
 
     suspend fun delete(country: CountryRef, number: Int): Result<Unit>
 
-    /** Setzt die Pause des Landes für den Vortrag oder entfernt sie (`null`); die Varianten bleiben unberührt. */
+    /** Sets the pause of the country for the talk or removes it (`null`); the versions stay untouched. */
     suspend fun setPause(country: CountryRef, number: Int, pause: TalkPause?): Result<Unit>
 }

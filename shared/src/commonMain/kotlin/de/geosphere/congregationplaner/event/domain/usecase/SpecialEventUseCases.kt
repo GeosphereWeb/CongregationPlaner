@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 
-/** Alle Ereignisse der Versammlung für die Pflege, nach Beginn und Titel sortiert; ohne Berechtigung leer. */
+/** All events of the congregation for maintenance, sorted by start and title; empty without permission. */
 @Inject
 class ObserveManagedEventsUseCase(
     private val repository: SpecialEventRepository,
@@ -29,8 +29,8 @@ class ObserveManagedEventsUseCase(
 }
 
 /**
- * Die kommenden Ereignisse für die Gruppen des Mitglieds (ADR-0033), nach Beginn sortiert: alles, was heute oder
- * später endet. Ohne Freigabe leer, ohne dass etwas abgefragt wird (die Rules würden es ablehnen).
+ * The upcoming events for the member's groups (ADR-0033), sorted by start: everything that ends today or later.
+ * Empty without approval, without querying anything (the rules would deny it).
  */
 @Inject
 class ObserveUpcomingEventsUseCase(
@@ -49,8 +49,8 @@ class ObserveUpcomingEventsUseCase(
 private val byStartAndTitle = compareBy<SpecialEvent> { it.startDate }.thenBy { it.title.lowercase() }
 
 /**
- * Legt ein Ereignis an oder ändert es: Der Titel wird zugeschnitten und ist Pflicht, das Ende liegt nicht vor dem
- * Beginn, und es braucht mindestens eine Gruppe. Mit „Alle“ zählen die übrigen Gruppen nicht und entfallen.
+ * Creates or changes an event: the title is trimmed and mandatory, the end is not before the start, and at least one
+ * group is needed. With "all" the other groups do not count and are dropped.
  */
 @Inject
 class SaveSpecialEventUseCase(private val repository: SpecialEventRepository, private val policy: SpecialEventPolicy) {

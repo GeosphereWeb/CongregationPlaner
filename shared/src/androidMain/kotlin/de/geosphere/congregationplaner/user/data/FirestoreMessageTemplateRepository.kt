@@ -50,7 +50,7 @@ internal class FirestoreMessageTemplateRepository(private val firestore: Firebas
         firestore.collection(congregation.memberSettingsPath(uid)).document(MESSAGE_TEMPLATES_DOCUMENT_ID)
 }
 
-// Einträge ohne Name oder Text werden übersprungen.
+// Entries without name or text are skipped.
 private fun DocumentSnapshot.toTemplates(): List<MessageTemplate> = (get("templates") as? List<*>).orEmpty()
     .mapNotNull { it as? Map<*, *> }
     .mapNotNull { template ->

@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import kotlinx.coroutines.flow.Flow
 
 interface TalkPlanningSettingsRepository {
-    /** Die Stichtage der Versammlung; ohne gespeichertes Dokument die leeren Einstellungen. */
+    /** The cut-off dates of the congregation; without a stored document the empty settings. */
     fun observe(congregation: CongregationRef): Flow<TalkPlanningSettings>
 
     suspend fun save(congregation: CongregationRef, settings: TalkPlanningSettings): Result<TalkPlanningSettings>

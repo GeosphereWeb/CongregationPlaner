@@ -136,7 +136,7 @@ class AndroidFirebaseAuthRepositoryTest {
 
         mockkStatic(FirebaseAuth::class, TextUtils::class)
         try {
-            // Die Host-Tests kennen android.text nicht; der Builder des Profils braucht TextUtils.
+            // The host tests do not know android.text; the profile builder needs TextUtils.
             every { TextUtils.isEmpty(any()) } answers { firstArg<CharSequence?>().isNullOrEmpty() }
             every { FirebaseAuth.getInstance() } returns auth
             every { auth.createUserWithEmailAndPassword("new@example.com", "secret") } returns createTask

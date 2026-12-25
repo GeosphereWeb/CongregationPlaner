@@ -3,7 +3,7 @@ package de.geosphere.congregationplaner.user.presentation.contact
 import de.geosphere.congregationplaner.user.domain.model.EmergencyContact
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 
-/** Das erste E-Mail-Feld ist immer da, auch ohne gespeicherte Adresse; weitere kommen bei Bedarf dazu. */
+/** The first e-mail field is always there, even without a stored address; further ones are added when needed. */
 internal val MemberProfile.emailFields: List<String> get() = emails.ifEmpty { listOf("") }
 
 internal val MemberProfile.canAddEmail: Boolean get() = emailFields.size < MemberProfile.MAX_EMAILS
@@ -12,8 +12,8 @@ internal val MemberProfile.canAddContact: Boolean
     get() = emergencyContacts.size < MemberProfile.MAX_EMERGENCY_CONTACTS
 
 /**
- * Setzt die Adresse im Feld [index], auf die erlaubte Länge gekürzt. Bleibt nur ein leeres erstes Feld übrig, gibt es
- * keine Adresse; so ändert sich das Profil nicht unnötig.
+ * Sets the address in field [index], cut to the allowed length. If only an empty first field remains there is no
+ * address; so the profile does not change unnecessarily.
  */
 internal fun MemberProfile.withEmail(index: Int, value: String): MemberProfile = copy(
     emails = emailFields.replaced(index, value.take(MemberProfile.MAX_EMAIL_LENGTH))
@@ -23,7 +23,7 @@ internal fun MemberProfile.withEmail(index: Int, value: String): MemberProfile =
 
 internal fun MemberProfile.withAddedEmail(): MemberProfile = if (canAddEmail) copy(emails = emailFields + "") else this
 
-/** Das erste Feld bleibt immer; entfernt werden nur weitere. */
+/** The first field always stays; only further ones are removed. */
 internal fun MemberProfile.withoutEmail(index: Int): MemberProfile =
     if (index == 0) this else copy(emails = emails.filterIndexed { i, _ -> i != index })
 
@@ -38,7 +38,7 @@ internal fun MemberProfile.withoutContact(index: Int): MemberProfile =
 
 internal val EmergencyContact.canAddPhone: Boolean get() = phones.size < MemberProfile.MAX_PHONES_PER_CONTACT
 
-/** Die erste Nummer bleibt immer; entfernt werden nur weitere. */
+/** The first number always stays; only further ones are removed. */
 internal val EmergencyContact.canRemovePhone: Boolean get() = phones.size > 1
 
 internal fun EmergencyContact.withPhone(index: Int, value: String): EmergencyContact =

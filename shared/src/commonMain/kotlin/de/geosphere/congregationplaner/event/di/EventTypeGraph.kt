@@ -15,7 +15,7 @@ interface EventTypeGraph {
     @Provides
     fun provideEventTypeRepository(): EventTypeRepository = createEventTypeRepository()
 
-    /** Die Wochenereignisse des Landes sind die Vorlage (ADR-0036). */
+    /** The week events of the country are the template (ADR-0036). */
     @Provides
     fun provideWeekEventRepository(): WeekEventRepository = createWeekEventRepository()
 }

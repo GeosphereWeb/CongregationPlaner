@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-/** Ein 24-dp-Icon aus einem SVG-Pfad; die Farbe setzt `Icon(tint = …)`. */
+/** A 24 dp icon from an SVG path; the colour is set by `Icon(tint = …)`. */
 fun vectorIcon(name: String, pathData: String): ImageVector = ImageVector.Builder(
     name = name,
     defaultWidth = 24.dp,
@@ -18,7 +18,7 @@ fun vectorIcon(name: String, pathData: String): ImageVector = ImageVector.Builde
     fill = SolidColor(Color.Black),
 ).build()
 
-// Die Pfade stammen aus den Material Symbols (Apache 2.0): arrow_back, delete, drag_indicator, edit, today.
+// The paths come from the Material Symbols (Apache 2.0): arrow_back, delete, drag_indicator, edit, today.
 val arrowBackIcon = vectorIcon("arrow_back", "M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z")
 
 val deleteIcon = vectorIcon(
@@ -26,7 +26,7 @@ val deleteIcon = vectorIcon(
     "M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z",
 )
 
-/** Griff zum Verschieben per Ziehen. */
+/** Handle for moving by dragging. */
 val dragHandleIcon = vectorIcon(
     "drag_indicator",
     "M11,18c0,1.1 -0.9,2 -2,2s-2,-0.9 -2,-2 0.9,-2 2,-2 2,0.9 2,2zM9,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 " +
@@ -41,14 +41,14 @@ val editIcon = vectorIcon(
         "-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z",
 )
 
-/** Kalender mit markiertem Tag: springt zu heute. */
+/** Calendar with marked day: jumps to today. */
 val todayIcon = vectorIcon(
     "today",
     "M19,3h-1V1h-2v2H8V1H6v2H5C3.89,3 3.01,3.9 3.01,5L3,19c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V5C21,3.9 20.1,3 19,3z" +
         "M19,19H5V8h14V19zM7,10h5v5H7V10z",
 )
 
-/** Schloss: gesperrt, z. B. ein Vortrag, der heute nicht geplant werden darf. */
+/** Lock: blocked, e.g. a talk that may not be planned today. */
 val lockIcon = vectorIcon(
     "lock",
     "M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10" +
@@ -59,7 +59,7 @@ val lockIcon = vectorIcon(
 /** Check mark: a done step. */
 val checkIcon = vectorIcon("check", "M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z")
 
-/** Umrandeter Papierkorb: löscht neben anderen umrandeten Symbolen. */
+/** Outlined trash can: deletes next to other outlined symbols. */
 val deleteOutlineIcon = vectorIcon(
     "delete_outline",
     "M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM8,9h8v10H8V9zM15.5,4l-1,-1h-5l-1,1H5v2h14V4z",

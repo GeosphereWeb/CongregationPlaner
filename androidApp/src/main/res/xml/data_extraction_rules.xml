@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Nichts verlässt das Gerät (CP-245): Ab Android 12 schaltet allowBackup="false" nur das Cloud-Backup ab, nicht die
-    Übertragung auf ein neues Gerät. Die Firebase-Sitzung und Einstellungen bleiben deshalb auch dort ausgeschlossen.
+    Nothing leaves the device (CP-245): from Android 12 on, allowBackup="false" only turns off
+    the cloud backup, not the
+    transfer to a new device. The Firebase session and settings therefore stay excluded there
+    too.
 -->
 <data-extraction-rules>
     <cloud-backup>

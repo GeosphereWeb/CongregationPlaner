@@ -66,7 +66,7 @@ import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import kotlinx.datetime.LocalDate
 
-/** Callbacks der Pflege-Oberfläche; gebündelt, damit die Composables überschaubare Signaturen behalten. */
+/** Callbacks of the maintenance UI; bundled so that the composables keep manageable signatures. */
 internal data class TalkCatalogActions(
     val onNew: () -> Unit = {},
     val onEdit: (Talk) -> Unit = {},
@@ -76,11 +76,11 @@ internal data class TalkCatalogActions(
     val onCancel: () -> Unit = {},
     val onDismissError: () -> Unit = {},
     val onVersionEdit: (TalkVersionEdit) -> Unit = {},
-    /** Schalter der Landespause: an = keine Pause. */
+    /** Switch of the country pause: on = no pause. */
     val onPauseSwitch: (number: Int, on: Boolean) -> Unit = { _, _ -> },
     val onOpenPause: (number: Int) -> Unit = {},
     val pause: TalkPauseActions = TalkPauseActions(),
-    /** Wählt das Land für Vortragsliste und Wochenereignisse zugleich. */
+    /** Selects the country for talk list and week events at once. */
     val onSelectCountry: (CountryRef) -> Unit = {},
     val onRetryCountries: () -> Unit = {},
 )
@@ -162,7 +162,7 @@ internal fun TalkReferenceContent(
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Den Titel zeigt schon der Bereichskopf der Globalen Verwaltung.
+        // The title is already shown by the area header of the global administration.
         if (!catalogState.canManage) {
             NoPermissionState()
             return@Column
@@ -195,7 +195,7 @@ internal fun ErrorRow(message: String?, onDismiss: () -> Unit) {
     }
 }
 
-/** Liste links, Detail rechts; auf kleinen Bildschirmen nacheinander (siehe [rememberListDetailNavigation]). */
+/** List left, detail right; on small screens one after the other (see [rememberListDetailNavigation]). */
 @Composable
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 internal fun ReferenceListDetail(

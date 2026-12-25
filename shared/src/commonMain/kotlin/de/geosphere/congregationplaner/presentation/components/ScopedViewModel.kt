@@ -10,9 +10,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlin.reflect.KClass
 
 /**
- * Ein ViewModel, das so lange lebt wie der Aufrufer in der Komposition: Verlässt der Nutzer den Bereich, wird es
- * beendet und seine Abfragen (z. B. das Polling der Desktop-App) hören auf. Ein bloßes `remember { … }` beendet das
- * ViewModel nie, sodass jeder verlassene Bereich weiter Firestore liest (CP-189).
+ * A ViewModel that lives as long as the caller in the composition: when the user leaves the area it is cleared and its
+ * queries (e.g. the polling of the desktop app) stop. A bare `remember { … }` never clears the ViewModel, so every
+ * left area keeps reading Firestore (CP-189).
  */
 @Composable
 inline fun <reified VM : ViewModel> rememberScopedViewModel(noinline create: () -> VM): VM {
@@ -21,6 +21,6 @@ inline fun <reified VM : ViewModel> rememberScopedViewModel(noinline create: () 
     return remember(store) { scopedViewModel(store, VM::class, create) }
 }
 
-/** Das ViewModel vom Typ [type] aus [store]; fehlt es, erzeugt [create] es. `store.clear()` beendet es. */
+/** The ViewModel of type [type] from [store]; if missing, [create] creates it. `store.clear()` ends it. */
 fun <VM : ViewModel> scopedViewModel(store: ViewModelStore, type: KClass<VM>, create: () -> VM): VM =
     ViewModelProvider.create(store, viewModelFactory { addInitializer(type) { create() } })[type]

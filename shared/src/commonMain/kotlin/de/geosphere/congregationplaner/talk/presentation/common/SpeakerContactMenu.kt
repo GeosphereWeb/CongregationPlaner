@@ -40,9 +40,9 @@ import de.geosphere.congregationplaner.user.presentation.contact.mailIcon
 import de.geosphere.congregationplaner.user.presentation.contact.whatsAppIcon
 
 /**
- * Der Name eines Redners; mit [entries] steht rechtsbündig daneben ein Kontakt-Knopf (wie der Lösch-Knopf der Karte),
- * der ein Menü mit Anruf, WhatsApp und E-Mail öffnet. Nach dem Öffnen eines Links meldet [onLaunched] die Art des
- * Kontakts. Ohne [entries] ist es nur der Name.
+ * The name of a speaker; with [entries] a contact button is right-aligned next to it (like the delete button of the
+ * card), which opens a menu with call, WhatsApp and e-mail. After opening a link [onLaunched] reports the kind of
+ * contact. Without [entries] it is just the name.
  */
 @Composable
 internal fun SpeakerContactMenu(
@@ -70,7 +70,7 @@ internal fun SpeakerContactMenu(
     }
 }
 
-/** Der Kontakt-Knopf allein (z. B. rechts in einer Karte über dem Löschen); öffnet das Menü mit den [entries]. */
+/** The contact button alone (e.g. on the right in a card above delete); opens the menu with the [entries]. */
 @Composable
 internal fun SpeakerContactButton(
     entries: List<ContactMenuEntry>,
@@ -86,8 +86,8 @@ internal fun SpeakerContactButton(
                 Icon(chatBubbleIcon, contentDescription = "Nachricht", tint = NightColors.Lavender)
             }
         } else {
-            // Gefüllt statt nur ein Symbol, damit er als Knopf erkennbar ist;
-            // Farbe wie die Anruf-Aktionen beim Wischen.
+            // Filled instead of just an icon so that it is recognisable as a button; colour like the call actions when
+            // swiping.
             FilledTonalIconButton(
                 onClick = { expanded = true },
                 modifier = Modifier.size(40.dp),
@@ -106,7 +106,7 @@ internal fun SpeakerContactButton(
                     leadingIcon = { Icon(entry.kind.icon, contentDescription = null) },
                     onClick = {
                         expanded = false
-                        // Ohne Telefon-, WhatsApp- oder Mail-App wird der Link abgelehnt; dann passiert nichts.
+                        // Without a phone, WhatsApp or mail app the link is rejected; then nothing happens.
                         runCatching { uriHandler.openUri(entry.uri) }.onSuccess { onLaunched(entry.kind) }
                     },
                 )

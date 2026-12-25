@@ -12,7 +12,7 @@ internal const val EVENT_TYPES_SUBCOLLECTION = "eventTypes"
 
 internal val CongregationRef.eventTypesPath: String get() = "$documentPath/$EVENT_TYPES_SUBCOLLECTION"
 
-/** Baut eine Art aus den gelesenen Feldern; fehlende Werte ergeben leeren Namen, kein Ausfall und das Standard-Icon. */
+/** Builds a type from the read fields; missing values yield an empty name, no cancellation and the default icon. */
 internal fun eventTypeOf(id: String, name: String?, cancelsTalk: Boolean?, icon: String?): EventType = EventType(
     id = id,
     name = name.orEmpty(),

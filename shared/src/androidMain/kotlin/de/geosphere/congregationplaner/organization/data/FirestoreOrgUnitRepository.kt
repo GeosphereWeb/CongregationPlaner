@@ -21,7 +21,7 @@ internal class FirestoreOrgUnitRepository(private val firestore: FirebaseFiresto
 
     override suspend fun create(level: OrgLevel, parentIds: List<String>, unit: OrgUnit): Result<OrgUnit> =
         runFirestoreWrite("create ${level.collection}", isExpected = ::isOrgUnitError) {
-            // document() ohne Pfad vergibt eine zufällige ID.
+            // document() without a path assigns a random ID.
             val document = firestore.collection(level.collectionPath(parentIds)).document()
             document.set(unit.firestoreFields(level)).awaitResult()
             unit.copy(id = document.id)
@@ -40,7 +40,7 @@ internal class FirestoreOrgUnitRepository(private val firestore: FirebaseFiresto
         runFirestoreWrite("delete ${level.collection}", isExpected = ::isOrgUnitError) {
             require(unit.id.isNotBlank()) { "An ID is required to delete a ${level.collection}." }
             val document = firestore.collection(level.collectionPath(parentIds)).document(unit.id)
-            // Firestore löscht Subcollections nicht mit; ohne diese Prüfung blieben verwaiste Einheiten zurück.
+            // Firestore does not delete subcollections; without this check orphaned units would remain.
             val childCollection = checkNotNull(level.child).collection
             if (!document.collection(childCollection).limit(1).get().awaitResult().isEmpty) {
                 throw OrgUnitException.HasChildren(unit.displayName)
@@ -49,7 +49,7 @@ internal class FirestoreOrgUnitRepository(private val firestore: FirebaseFiresto
             Unit
         }
 
-    // Fachliche Fehler (OrgUnitException) werden nicht als Firestore-Fehler geloggt.
+    // Domain errors (OrgUnitException) are not logged as Firestore errors.
     private fun isOrgUnitError(exception: Exception): Boolean = exception is OrgUnitException
 }
 

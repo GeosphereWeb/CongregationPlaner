@@ -174,7 +174,7 @@ class FirestoreRestCongregationMetadataRepositoryTest {
             val writes = JsonParser.parseString(server.requests.single().body).asJsonObject.getAsJsonArray("writes")
             assertEquals(2, writes.size())
         }
-        // Die Regeln lehnen einen vergebenen Namen ab; der Fehler kommt als Failure an.
+        // The rules reject a taken name; the error arrives as a Failure.
         runWithServer(FakeResponse(403)) { _, repository ->
             assertIs<IOException>(
                 repository.create(circuit, CongregationMetadata(name = "Nord"), "uid-1", null).exceptionOrNull(),

@@ -12,7 +12,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Werte, die der UI-Zustand ableitet, statt dass die Composables sie berechnen. */
+/** Values the UI state derives instead of the composables computing them. */
 class DerivedUiStateTest {
     @Test
     fun `an invite link can be applied once entered and while none is resolving`() {

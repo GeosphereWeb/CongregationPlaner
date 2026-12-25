@@ -10,9 +10,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalTime
 
 /**
- * Setzt die Uhrzeit aller Termine des Jahres auf [time]; alle übrigen Felder der Termine bleiben unverändert.
- * Termine, die schon diese Uhrzeit haben, werden nicht geschrieben. Liefert die Zahl der geänderten Termine.
- * Schlägt ein Schreiben fehl, bricht die Änderung ab; bereits geänderte Termine behalten die neue Uhrzeit.
+ * Sets the time of all slots of the year to [time]; all other fields of the slots stay unchanged. Slots that already
+ * have this time are not written. Returns the number of changed slots. If a write fails, the change is aborted; slots
+ * already changed keep the new time.
  */
 @Inject
 class ChangeYearSlotTimesUseCase(

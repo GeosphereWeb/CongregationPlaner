@@ -70,7 +70,7 @@ internal fun TalkSlotEditor(
     var showTalkPicker by remember { mutableStateOf(false) }
     var showSpeakerPicker by remember { mutableStateOf(false) }
     var showChairmanPicker by remember { mutableStateOf(false) }
-    // Wer schon Vorsitzender ist, kann nicht Redner sein, und umgekehrt.
+    // Whoever is already chairman cannot be speaker, and vice versa.
     val selectableSpeakers = speakers.filterNot { it.memberId == slot.chairmanMemberId }
     val selectableChairmen = chairmen.filterNot { it.memberId == slot.speakerMemberId }
     val speakerText = slotSpeakerText(slot)
@@ -146,7 +146,7 @@ internal fun TalkSlotEditor(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        // Nur ein gespeicherter Termin lässt sich löschen; ein neuer ist noch nicht angelegt.
+        // Only a saved slot can be deleted; a new one has not been created yet.
         if (editor.original != null) {
             DeleteEntryButton("Termin löschen", onClick = { showDeleteConfirm = true }, enabled = !isSaving)
         }
@@ -193,7 +193,7 @@ internal fun TalkSlotEditor(
 
     if (showTalkPicker) {
         TalkPickerDialog(
-            // Die Auswahl zeigt und übernimmt den Titel, der am Termintag gilt.
+            // The selection shows and takes over the title valid on the slot day.
             talks = talkCheck.talksOnDate.offeredBy(slot.selectedSpeakerTalks(speakers, externalSpeakers)),
             date = slot.date,
             onSelect = {
@@ -212,7 +212,7 @@ internal fun TalkSlotEditor(
 }
 
 /**
- * Editor für den Vortragsplanungs-Helfer: Der Termin steht nur zum Lesen da, geändert wird allein „Informiert“.
+ * Editor for the talk planning helper: the slot is read-only, only "informed" is changed.
  */
 @Composable
 internal fun TalkSlotConfirmEditor(
@@ -228,8 +228,8 @@ internal fun TalkSlotConfirmEditor(
 }
 
 /**
- * Statusmarke und ein Wochenereignis als eigene Marke über Wochentag und Datum; lange Marken brechen um, statt das
- * Datum zu quetschen.
+ * Status badge and a week event as its own badge above weekday and date; long badges wrap instead of squeezing the
+ * date.
  */
 @Composable
 internal fun SlotHeader(slot: TalkSlot, chip: SlotChip) {
@@ -253,7 +253,7 @@ internal fun SlotHeader(slot: TalkSlot, chip: SlotChip) {
     }
 }
 
-// Nach der Auswahl eines Redners schließt sich der Dialog.
+// After selecting a speaker the dialog closes.
 private fun SpeakerActions.closingPicker(close: () -> Unit): SpeakerActions = copy(
     onSelectMember = {
         onSelectMember(it)
@@ -308,7 +308,7 @@ private fun EditorPreview(slot: TalkSlot, original: TalkSlot?, chip: SlotChip) =
 @ThemePreviews
 @Composable
 private fun TalkSlotEditorMissingSpeakerPreview() {
-    // Langes Wochenereignis: die Marken brechen über dem Datum um.
+    // Long week event: the badges wrap above the date.
     val slot = TalkSlot(
         LocalDate(2026, 11, 1),
         LocalTime(17, 30),

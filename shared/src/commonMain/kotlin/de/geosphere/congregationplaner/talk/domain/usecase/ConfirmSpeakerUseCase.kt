@@ -8,8 +8,8 @@ import dev.zacsweers.metro.Inject
 import kotlinx.datetime.LocalDate
 
 /**
- * Markiert den Redner des Termins vom [date] als informiert oder nimmt die Markierung zurück. Das dürfen Planer und
- * Vortragsplanungs-Helfer; geändert wird nur das Feld `confirmed`.
+ * Marks the speaker of the slot on [date] as informed or removes the mark. Planners and talk planning helpers may do
+ * this; only the field `confirmed` is changed.
  */
 @Inject
 class ConfirmSpeakerUseCase(

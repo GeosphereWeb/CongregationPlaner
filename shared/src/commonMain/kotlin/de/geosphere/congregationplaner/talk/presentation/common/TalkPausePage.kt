@@ -14,7 +14,9 @@ import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 
-/** Die Seite „Pause“: optional „inaktiv ab“ und „inaktiv bis“; ohne Datum bleibt der Vortrag dauerhaft inaktiv. */
+/**
+ * The "pause" page: optional "inactive from" and "inactive until"; without a date the talk stays inactive permanently.
+ */
 @Composable
 internal fun TalkPausePage(
     editor: TalkPauseEditor,

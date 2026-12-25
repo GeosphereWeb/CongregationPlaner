@@ -19,16 +19,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
-/** Die gerade bearbeitete Einheit; eine neue hat noch keine ID. */
+/** The unit being edited; a new one has no ID yet. */
 data class OrgUnitEditorState(val unit: OrgUnit, val original: OrgUnit = unit) {
     val isNew: Boolean get() = original.id.isBlank()
     val isDirty: Boolean get() = unit != original
 }
 
 /**
- * Der Bereich „Organisation“: [path] sind die aufgeklappten Einheiten von der Region abwärts, [units] die Einträge
- * der Ebene darunter. Ist ein Kreis aufgeklappt, ist die Ebene [OrgLevel.CONGREGATION]; die Versammlungen zeigt dann
- * die Versammlungsverwaltung.
+ * The "organization" area: [path] are the expanded units from the region downwards, [units] the entries of the level
+ * below. If a circuit is expanded the level is [OrgLevel.CONGREGATION]; the congregations are then shown by the
+ * congregation management.
  */
 data class OrganizationUiState(
     val path: List<OrgUnit> = emptyList(),
@@ -56,7 +56,7 @@ class OrganizationViewModel(
     private val store = UiStateStore(OrganizationUiState())
     val uiState: StateFlow<OrganizationUiState> = store.state
 
-    /** Anlegen und Bearbeiten einer Einheit (ADR-0025). */
+    /** Creating and editing a unit (ADR-0025). */
     val editor = OrgUnitEditorHolder(store, limitInput)
 
     private var currentUser: AppUser? = null
@@ -69,19 +69,19 @@ class OrganizationViewModel(
         if (first) observe()
     }
 
-    /** Klappt [unit] der aktuellen Ebene auf und zeigt die Ebene darunter. */
+    /** Expands [unit] of the current level and shows the level below. */
     fun open(unit: OrgUnit) {
         if (unit.id.isBlank() || !store.value.level.isOrgUnit) return
         navigate(store.value.path + unit)
     }
 
-    /** Springt zurück auf die Ebene mit [depth] aufgeklappten Einheiten (0 = Regionen). */
+    /** Jumps back to the level with [depth] expanded units (0 = regions). */
     fun goTo(depth: Int) {
         val path = store.value.path
         if (depth in 0 until path.size) navigate(path.take(depth))
     }
 
-    /** Eine Ebene nach oben; `false`, wenn schon die Regionen zu sehen sind. */
+    /** One level up; `false` if the regions are already shown. */
     fun back(): Boolean {
         val depth = store.value.path.size
         if (depth == 0) return false
@@ -166,7 +166,7 @@ class OrganizationViewModel(
 
 internal fun List<OrgUnit>.sortedForList(): List<OrgUnit> = sortedBy { it.displayName.lowercase() }
 
-/** Folgt Änderungen von außen, solange im Editor nichts geändert ist und nichts gespeichert wird (CP-218). */
+/** Follows changes from outside as long as nothing is changed in the editor and nothing is being saved (CP-218). */
 internal fun OrgUnitEditorState.following(units: List<OrgUnit>, isSaving: Boolean): OrgUnitEditorState =
     followLatest(original, units.find { it.id == original.id }, isDirty || isSaving)?.let { OrgUnitEditorState(it) }
         ?: this

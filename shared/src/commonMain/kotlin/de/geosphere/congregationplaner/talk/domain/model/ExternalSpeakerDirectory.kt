@@ -1,22 +1,22 @@
 package de.geosphere.congregationplaner.talk.domain.model
 
 /**
- * Ein Kreis aus dem Verzeichnis externer Redner (`…/congregation/{id}/externalCircuits/{id}`). Das Verzeichnis pflegt
- * der Planer selbst; es hat nichts mit der Organisationsstruktur der App zu tun. [id] ist leer, solange der Kreis
- * noch nicht gespeichert ist.
+ * A circuit from the directory of external speakers (`…/congregation/{id}/externalCircuits/{id}`). The planner
+ * maintains the directory themselves; it has nothing to do with the organization structure of the app. [id] is empty
+ * while the circuit is not saved yet.
  */
 data class ExternalCircuit(val id: String = "", val name: String)
 
-/** Eine Versammlung eines [ExternalCircuit] (`…/externalCongregations/{id}`). */
+/** A congregation of an [ExternalCircuit] (`…/externalCongregations/{id}`). */
 data class ExternalCongregation(val id: String = "", val circuitId: String, val name: String)
 
 /**
- * Ein Redner einer [ExternalCongregation] (`…/visitingSpeakers/{id}`), der für die Vortragsplanung zur Verfügung steht.
+ * A speaker of an [ExternalCongregation] (`…/visitingSpeakers/{id}`) who is available for talk planning.
  *
- * @param talkNumbers Nummern der Vorträge aus der Vortragsliste, die der Redner hält.
- * @param ranking Bewertung des Redners in halben Sternen, 0 (nicht bewertet) bis [MAX_RANKING] (= [STARS] Sterne);
- *   7 heißt 3,5 Sterne.
- * @param excludedFromPlanning Der Planer bietet den Redner nicht mehr zur Auswahl an; bestehende Termine bleiben.
+ * @param talkNumbers Numbers of the talks from the talk list that the speaker gives.
+ * @param ranking Rating of the speaker in half stars, 0 (not rated) to [MAX_RANKING] (= [STARS] stars);
+ *   7 means 3.5 stars.
+ * @param excludedFromPlanning The planner no longer offers the speaker for selection; existing slots remain.
  */
 data class VisitingSpeaker(
     val id: String = "",
@@ -40,7 +40,7 @@ data class VisitingSpeaker(
     }
 }
 
-/** Das ganze Verzeichnis, wie es die Verwaltung und der Redner-Picker anzeigen. */
+/** The whole directory as shown by the maintenance and the speaker picker. */
 data class ExternalDirectory(
     val circuits: List<ExternalCircuit> = emptyList(),
     val congregations: List<ExternalCongregation> = emptyList(),

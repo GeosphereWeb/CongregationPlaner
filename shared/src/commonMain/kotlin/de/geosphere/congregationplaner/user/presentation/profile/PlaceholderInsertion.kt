@@ -4,13 +4,13 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import de.geosphere.congregationplaner.user.domain.model.MessagePlaceholder
 
-/** Setzt [key] an die Cursorstelle bzw. statt der Markierung; der Cursor steht danach hinter dem Platzhalter. */
+/** Puts [key] at the cursor position or instead of the selection; the cursor is behind the placeholder afterwards. */
 internal fun TextFieldValue.withPlaceholder(key: String): TextFieldValue {
     val text = text.replaceRange(selection.min, selection.max, key)
     return TextFieldValue(text, TextRange(selection.min + key.length))
 }
 
-/** Übernimmt einen anderswo geänderten Text (z. B. gekürzt); Cursor und Markierung bleiben, soweit sie hineinpassen. */
+/** Takes over a text changed elsewhere (e.g. cut); cursor and selection stay as far as they fit. */
 internal fun TextFieldValue.syncedWith(text: String): TextFieldValue = if (this.text ==
     text
 ) {
@@ -19,6 +19,6 @@ internal fun TextFieldValue.syncedWith(text: String): TextFieldValue = if (this.
     copy(text = text)
 }
 
-/** Alle Platzhalter mit ihrer Bedeutung, je einer pro Zeile, für den Hinweis über den Vorlagen. */
+/** All placeholders with their meaning, one per line, for the hint above the templates. */
 internal fun placeholderHelpText(): String =
     MessagePlaceholder.entries.joinToString("\n") { "${it.key} – ${it.description}" }

@@ -13,7 +13,7 @@ import congregationplaner.theming.generated.resources.space_grotesk_medium
 import congregationplaner.theming.generated.resources.space_grotesk_regular
 import org.jetbrains.compose.resources.Font
 
-/** Fließtext und Überschriften (400/500/700). */
+/** Body text and headings (400/500/700). */
 @Composable
 fun spaceGroteskFamily(): FontFamily = FontFamily(
     Font(Res.font.space_grotesk_regular, FontWeight.Normal),
@@ -21,13 +21,15 @@ fun spaceGroteskFamily(): FontFamily = FontFamily(
     Font(Res.font.space_grotesk_bold, FontWeight.Bold),
 )
 
-/** Labels, Schrittanzeige und Eingaben mit technischem Inhalt (500). */
+/** Labels, step indicator and inputs with technical content (500). */
 @Composable
 fun jetBrainsMonoFamily(): FontFamily = FontFamily(
     Font(Res.font.jetbrains_mono_medium, FontWeight.Medium),
 )
 
-/** Textstil im Nachtblau-Design; [Color.Unspecified] übernimmt die Inhaltsfarbe des Elternteils (z. B. in Buttons). */
+/**
+ * Text style in the night blue design; [Color.Unspecified] takes the content colour of the parent (e.g. in buttons).
+ */
 @Composable
 fun nightTextStyle(
     size: TextUnit,
@@ -43,7 +45,7 @@ fun nightTextStyle(
         else -> spaceGroteskFamily()
     },
     fontSize = size,
-    // JetBrains Mono ist nur in Medium eingebunden
+    // JetBrains Mono is only included in Medium
     fontWeight = if (monospace && NightColors.palette.brandFonts) FontWeight.Medium else weight,
     color = color,
     letterSpacing = letterSpacing,

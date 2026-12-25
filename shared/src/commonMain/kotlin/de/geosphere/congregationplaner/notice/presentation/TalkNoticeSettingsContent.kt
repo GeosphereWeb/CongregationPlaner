@@ -44,7 +44,7 @@ import de.geosphere.congregationplaner.ui.overlay.SidePage
 import de.geosphere.congregationplaner.ui.overlay.rememberUnsavedForm
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
-/** "Einstellungen der Versammlung": title, color set and graphics of the notice. */
+/** "Settings of the congregation": title, color set and graphics of the notice. */
 @Composable
 internal fun TalkNoticeSettingsContent(state: TalkNoticeUiState, actions: TalkNoticeActions) {
     var renaming by remember { mutableStateOf<NoticeImage?>(null) }

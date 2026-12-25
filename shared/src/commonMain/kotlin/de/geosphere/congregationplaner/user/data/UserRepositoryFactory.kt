@@ -15,11 +15,11 @@ expect fun createUserRepository(): UserRepository
 
 expect fun createAdminContactRepository(): AdminContactRepository
 
-/** Globale Administratoren; das Dokument `admins/{uid}` wird manuell (z. B. in der Firebase-Konsole) angelegt. */
+/** Global administrators; the document `admins/{uid}` is created manually (e.g. in the Firebase console). */
 internal const val ADMINS_COLLECTION_PATH = "admins"
 
 /**
- * Neue Mitglieder starten ohne Freigabe und ohne Rolle; die persönlichen Angaben pflegt anschließend der Admin.
+ * New members start without approval and without role; the admin maintains the personal data afterwards.
  */
 internal fun FirebaseUser.toNewAppUser(congregation: CongregationRef): AppUser = AppUser(
     uid = uid,
@@ -30,7 +30,7 @@ internal fun FirebaseUser.toNewAppUser(congregation: CongregationRef): AppUser =
     profile = displayName.toNameProfile(),
 )
 
-/** Personen ohne Konto haben nie Zugang zur App. */
+/** Persons without an account never have access to the app. */
 internal fun MemberProfile.toNewMemberWithoutAccount(uid: String, congregation: CongregationRef): AppUser = AppUser(
     uid = uid,
     approved = false,

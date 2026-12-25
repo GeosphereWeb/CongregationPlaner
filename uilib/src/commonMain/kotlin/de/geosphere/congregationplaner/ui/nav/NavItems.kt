@@ -59,8 +59,8 @@ private val TITLE_ICON_GAP = 4.dp
 private val BADGE_SHIFT = 22.dp
 
 /**
- * Gruppen-Überschrift einer Liste; [tone] färbt sie, ohne Angabe ist sie gedämpft. [icon] steht in derselben Farbe vor
- * dem Text; bei Duotone-Icons bleibt die halbtransparente Fläche dabei heller.
+ * Group heading of a list; [tone] colours it, without it is muted. [icon] is in the same colour before the text; with
+ * duotone icons the semi-transparent area stays lighter.
  */
 @Composable
 fun SectionLabel(
@@ -78,7 +78,7 @@ fun SectionLabel(
     }
 }
 
-/** Größere Überschrift eines Abschnitts mit Icon, für Home und die Gruppen der Versammlung (Figma-Entwurf CP-230). */
+/** Larger heading of a section with icon, for Home and the groups of the congregation (Figma design CP-230). */
 @Composable
 fun SectionHeading(text: String, icon: DrawableResource, modifier: Modifier = Modifier, tone: StatusTone? = null) =
     SectionLabel(
@@ -91,10 +91,10 @@ fun SectionHeading(text: String, icon: DrawableResource, modifier: Modifier = Mo
     )
 
 /**
- * Karte der Übersicht auf dem Handy. [nested] rückt sie ein und setzt links eine Kante in [accent]; [badge] ist eine
- * kurze Marke wie „1 offen“, [secondBadge] eine zweite darunter; beide stehen oben rechts neben dem Titel, damit der
- * Untertext die ganze Breite hat. [bodyText] steht etwas größer zwischen Titel und Untertext. [supportingTone] färbt den
- * Untertext; [indicator] setzt einen Statuspunkt vor den Titel, [titleIcon] ein Icon direkt vor den Titeltext.
+ * Card of the overview on the phone. [nested] indents it and sets an edge in [accent] on the left; [badge] is a short
+ * mark such as "1 offen", [secondBadge] a second below it; both are at the top right next to the title so that the
+ * subtext has the full width. [bodyText] is slightly larger between title and subtext. [supportingTone] colours the
+ * subtext; [indicator] puts a status dot before the title, [titleIcon] an icon directly before the title text.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -119,7 +119,7 @@ fun NavCardRow(
     Row(
         modifier = modifier.padding(start = if (nested) 14.dp else 0.dp)
             .fillMaxWidth()
-            // 48 dp bleiben als Mindesthöhe für die Berührungsfläche.
+            // 48 dp remain as minimum height for the touch target.
             .heightIn(min = 48.dp)
             .clip(shape)
             .background(if (selected) NightColors.SurfaceActive else NightColors.Surface)
@@ -131,7 +131,7 @@ fun NavCardRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (indicator != null) Box(Modifier.size(8.dp).background(indicator.content, CircleShape))
-        // Der Textblock hat rundum 4 dp Luft; mit dem Kartenrand ergibt das 8/16/8 wie in der Design-Leinwand.
+        // The text block has 4 dp space all around; with the card margin this gives 8/16/8 as on the design canvas.
         Column(Modifier.weight(1f).padding(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TITLE_ICON_GAP)) {
@@ -179,7 +179,7 @@ fun NavCardRow(
     }
 }
 
-/** Eintrag der festen zweiten Spalte auf Tablet und Desktop; [nested] rückt ihn mit einer feinen Linie ein. */
+/** Entry of the fixed second column on tablet and desktop; [nested] indents it with a fine line. */
 @Composable
 fun NavColumnItem(
     title: String,

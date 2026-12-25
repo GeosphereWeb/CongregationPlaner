@@ -18,14 +18,15 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 /**
- * Zwischenspeicher der Desktop-App für Firestore-Abfragen (CP-214). Die REST-API kennt keine Listener; statt jede
- * Abfrage regelmäßig ganz neu zu lesen (Firestore-Kontingent), wird jede Abfrage je Schlüssel einmal gelesen und von
- * allen Bildschirmen geteilt. Neu gelesen wird nur in einer neuen [generation]: nach einem eigenen Schreibzugriff,
- * bei „Neu laden“ oder nach [clear]. Abfragen, die gerade niemand anzeigt, werden erst beim nächsten Öffnen gelesen.
+ * Cache of the desktop app for Firestore queries (CP-214). The REST API knows no listeners; instead of reading every
+ * query regularly anew (Firestore quota), every query is read once per key and shared by all screens. It is only read
+ * again in a new [generation]: after an own write, on "reload" or after [clear]. Queries nobody is currently showing
+ * are
+ * read only at the next opening.
  *
- * Ein neu geöffneter Abruf bekommt den gespeicherten Stand nur, wenn er höchstens [maxAge] alt ist; sonst wird frisch
- * gelesen. So prüfen und ändern Aktionen, die einmal lesen und dann schreiben (`first()`), keinen veralteten Stand,
- * während offene Bildschirme ihren Stand ohne regelmäßiges Abfragen behalten.
+ * A newly opened call gets the stored state only if it is at most [maxAge] old; otherwise it is read fresh. So actions
+ * that read once and then write (`first()`) do not check and change an outdated state, while open screens keep their
+ * state without regular polling.
  */
 class FirestoreCache(
     private val maxAge: Duration = DEFAULT_MAX_AGE,
@@ -43,18 +44,18 @@ class FirestoreCache(
 
     internal fun onWrite() = reload()
 
-    /** Vergisst alle Abfragen, z. B. beim Abmelden, damit keine Daten des vorherigen Nutzers stehen bleiben. */
+    /** Forgets all queries, e.g. on sign-out, so that no data of the previous user remains. */
     fun clear() {
         entries.clear()
         reload()
     }
 
-    /** Der Stand der Abfrage [key]; [fetch] läuft nur, wenn es für die aktuelle Generation noch keinen gibt. */
+    /** The state of the query [key]; [fetch] runs only if there is none yet for the current generation. */
     @OptIn(ExperimentalCoroutinesApi::class)
     internal fun <T> query(key: String, io: CoroutineDispatcher = Dispatchers.IO, fetch: () -> T): Flow<T> =
         generationFlow.withIndex().mapLatest { (index, generation) -> load(key, generation, index == 0, io, fetch) }
 
-    @Suppress("UNCHECKED_CAST") // Ein Schlüssel gehört immer zu genau einer Abfrage und damit zu einem Typ.
+    @Suppress("UNCHECKED_CAST") // A key always belongs to exactly one query and therefore to one type.
     private suspend fun <T> load(
         key: String,
         generation: Long,
@@ -63,7 +64,7 @@ class FirestoreCache(
         fetch: () -> T,
     ): T {
         cached(key, generation, opening)?.let { return it.value as T }
-        // Gleichzeitig geöffnete Bildschirme warten auf das erste Lesen, statt selbst zu lesen.
+        // Screens opened at the same time wait for the first read instead of reading themselves.
         return locks.getOrPut(key) { Mutex() }.withLock {
             cached(key, generation, opening)?.let { return@withLock it.value as T }
             val value = withContext(io) { fetch() }
@@ -77,18 +78,18 @@ class FirestoreCache(
     }
 
     companion object {
-        /** So aktuell wie früher die Abfrage alle 60 s (CP-189). */
+        /** As current as the query every 60 s used to be (CP-189). */
         val DEFAULT_MAX_AGE: Duration = 60.seconds
     }
 }
 
-/** Der Zwischenspeicher der laufenden Desktop-App. */
+/** The cache of the running desktop app. */
 object DesktopFirestoreCache {
     private val cache = FirestoreCache()
 
     val generation: Long get() = cache.generation
 
-    /** „Neu laden“: alle angezeigten Abfragen sofort, alle anderen beim nächsten Öffnen. */
+    /** "Reload": all shown queries immediately, all others at the next opening. */
     fun reload() = cache.reload()
 
     internal fun onWrite() = cache.onWrite()
@@ -98,5 +99,5 @@ object DesktopFirestoreCache {
     internal fun <T> query(key: String, fetch: () -> T): Flow<T> = cache.query(key, fetch = fetch)
 }
 
-/** Eine Firestore-Abfrage der Desktop-App über den Zwischenspeicher; [key] muss alle Filter der Abfrage enthalten. */
+/** A Firestore query of the desktop app through the cache; [key] must contain all filters of the query. */
 internal fun <T> cachedQuery(key: String, fetch: () -> T): Flow<T> = DesktopFirestoreCache.query(key, fetch)

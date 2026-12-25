@@ -17,7 +17,7 @@ private const val PROBE_INTERVAL_MILLIS = 10_000L
 
 actual fun createConnectivityRepository(): ConnectivityRepository = DesktopConnectivityRepository()
 
-/** Der Desktop hat keine Netzwerk-Ereignisse; er prüft regelmäßig, ob Firestore erreichbar ist. */
+/** The desktop has no network events; it checks regularly whether Firestore is reachable. */
 internal class DesktopConnectivityRepository(
     private val host: String = PROBE_HOST,
     private val port: Int = PROBE_PORT,

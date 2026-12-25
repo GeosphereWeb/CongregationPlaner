@@ -3,12 +3,12 @@ package de.geosphere.congregationplaner.talk.presentation.common
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerContact
 
-/** Ein Eintrag im Kontaktmenü am Rednernamen: [uri] öffnet Telefon, WhatsApp oder Mail; [kind] für das Protokoll. */
+/** An entry in the contact menu on the speaker name: [uri] opens phone, WhatsApp or mail; [kind] for the log. */
 internal data class ContactMenuEntry(val label: String, val uri: String, val kind: ContactKind)
 
 /**
- * Die Einträge des Kontaktmenüs in fester Reihenfolge: Handy, Festnetz, WhatsApp, E-Mail. Ohne [includeCalls]
- * (Desktop) fehlen die Anrufe. Leer, wenn sich der Redner auf keinem Weg erreichen lässt.
+ * The entries of the contact menu in fixed order: mobile, landline, WhatsApp, e-mail. Without [includeCalls] (desktop)
+ * the calls are missing. Empty if the speaker cannot be reached in any way.
  */
 internal fun contactMenuEntries(contact: SpeakerContact?, includeCalls: Boolean): List<ContactMenuEntry> {
     if (contact == null) return emptyList()

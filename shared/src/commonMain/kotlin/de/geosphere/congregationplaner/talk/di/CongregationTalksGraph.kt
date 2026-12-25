@@ -15,7 +15,7 @@ interface CongregationTalksGraph {
     @Provides
     fun provideTalkCatalogRepository(): TalkCatalogRepository = createTalkCatalogRepository()
 
-    // Die abgeschalteten Vorträge stehen in den Planungseinstellungen der Versammlung.
+    // The disabled talks are in the planning settings of the congregation.
     @Provides
     fun provideTalkPlanningSettingsRepository(): TalkPlanningSettingsRepository = createTalkPlanningSettingsRepository()
 }

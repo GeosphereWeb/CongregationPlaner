@@ -13,8 +13,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /**
- * Schalter „Angefragt“ im Termin-Editor; ohne Redner oder bei entfallendem Vortrag lässt er sich nicht einschalten.
- * Mit [openRequestId] führt „Zur Anfrage“ zur offenen Anfrage.
+ * "Requested" switch in the slot editor; without speaker or with a cancelled talk it cannot be switched on. With
+ * [openRequestId] "Zur Anfrage" leads to the open request.
  */
 @Composable
 internal fun RequestSwitch(

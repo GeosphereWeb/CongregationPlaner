@@ -170,7 +170,7 @@ kotlin {
         val jvmTest by getting {
             dependencies {
                 implementation(libs.mockk)
-                // Compose-UI-Tests (runComposeUiTest) brauchen die Skiko-Laufzeit des eigenen Betriebssystems
+                // Compose UI tests (runComposeUiTest) need the Skiko runtime of the own operating system
                 implementation(libs.compose.uiTest)
                 implementation(compose.desktop.currentOs)
             }

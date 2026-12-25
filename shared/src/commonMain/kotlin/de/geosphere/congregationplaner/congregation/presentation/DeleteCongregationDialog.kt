@@ -6,7 +6,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 
-/** Rückfrage vor dem Löschen; während gespeichert oder gelöscht wird, ist sie gesperrt. */
+/** Confirmation before deleting; it is locked while saving or deleting. */
 @Composable
 internal fun DeleteCongregationDialog(
     congregation: CongregationMetadata,

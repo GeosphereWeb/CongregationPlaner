@@ -19,19 +19,18 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import de.geosphere.congregationplaner.ui.overlay.rememberLeave
 
-/** Zustand einer Listen-/Detailansicht, den [rememberListDetailNavigation] braucht. */
+/** State of a list/detail view that [rememberListDetailNavigation] needs. */
 interface ListDetailState {
-    /** `true`, solange ein Eintrag im Detail geöffnet ist. */
+    /** `true` while an entry is open in the detail. */
     val hasDetail: Boolean
     val isSaving: Boolean
     val errorMessage: String?
 }
 
 /**
- * Hält die Navigation einer Listen-/Detailansicht synchron zum [state]: ein geöffneter Eintrag zeigt das Detail,
- * System-Zurück (mit Rückfrage bei ungespeicherten Änderungen) und ein erfolgreiches Speichern rufen auf kleinen
- * Bildschirmen (eine Spalte) [onClose] auf.
- * Auf großen Bildschirmen stehen Liste und Detail nebeneinander, dort gibt es nichts zu navigieren.
+ * Keeps the navigation of a list/detail view in sync with [state]: an opened entry shows the detail, system back (with
+ * a confirmation for unsaved changes) and a successful save call [onClose] on small screens (one column).
+ * On large screens list and detail are side by side, there is nothing to navigate.
  */
 @Composable
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -48,7 +47,7 @@ internal fun rememberListDetailNavigation(
     )
     val singlePane = navigator.scaffoldDirective.maxHorizontalPartitions == 1
     val leave = rememberLeave()
-    // Der Scaffold selbst fängt System-Zurück nicht ab; ohne das verließe Zurück den ganzen Bereich.
+    // The scaffold itself does not intercept system back; without this, back would leave the whole area.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = closesDetailOnBack(singlePane, hasDetail),
@@ -63,11 +62,11 @@ internal fun rememberListDetailNavigation(
             navigator.navigateBack()
         }
     }
-    // System-Zurück im Scaffold bedeutet: Detail schließen
+    // System back in the scaffold means: close the detail
     LaunchedEffect(navigator.currentDestination?.pane) {
         if (singlePane && navigator.currentDestination?.pane == ListDetailPaneScaffoldRole.List && hasDetail) onClose()
     }
-    // Nach erfolgreichem Speichern zurück zur Liste, wenn diese sonst verdeckt wäre
+    // After a successful save back to the list if it would otherwise be covered
     var wasSaving by remember { mutableStateOf(false) }
     LaunchedEffect(isSaving) {
         val saveFinished = wasSaving && !isSaving
@@ -77,12 +76,12 @@ internal fun rememberListDetailNavigation(
     return navigator
 }
 
-/** System-Zurück schließt das Detail, solange es auf kleinen Bildschirmen die Liste verdeckt. */
+/** System back closes the detail while it covers the list on small screens. */
 internal fun closesDetailOnBack(singlePane: Boolean, hasDetail: Boolean): Boolean = singlePane && hasDetail
 
 /**
- * Ohne das würde der Scaffold bei jedem Panewechsel das neue Pane fokussieren; Compose gibt den Fokus dann an das erste
- * Textfeld weiter (Suchfeld der Liste, erstes Feld im Detail) und die Tastatur geht auf.
+ * Without this the scaffold would focus the new pane on every pane change; Compose then passes the focus to the first
+ * text field (search field of the list, first field in the detail) and the keyboard opens.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 private fun PaneScaffoldDirective.withoutAutoFocus() = PaneScaffoldDirective(

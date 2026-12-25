@@ -230,7 +230,7 @@ class FirestoreRestTalkRepositoriesTest {
     @Test
     fun `createMissingSlots creates only slots that do not exist yet`() = runWithServer(
         responder = { request ->
-            // Firestore lehnt die Anlage mit 409 ab, wenn es den Termin schon gibt.
+            // Firestore rejects the creation with 409 if the slot already exists.
             if (request.path.endsWith("2026-10-25")) FakeResponse(409, "{}") else FakeResponse(200, "{}")
         },
     ) { server ->

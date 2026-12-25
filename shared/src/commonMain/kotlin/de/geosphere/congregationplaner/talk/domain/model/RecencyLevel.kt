@@ -3,16 +3,16 @@ package de.geosphere.congregationplaner.talk.domain.model
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearsUntil
 
-/** Wie lange ein Vortrag zuletzt her ist, in den Stufen der Farbskala (CP-191). */
+/** How long ago a talk was last given, in the steps of the colour scale (CP-191). */
 enum class RecencyLevel {
-    /** Unter einem Jahr oder schon für einen späteren Tag geplant. */
+    /** Less than a year ago or already scheduled for a later day. */
     RECENT,
     ONE_TO_TWO_YEARS,
     TWO_TO_FOUR_YEARS,
     FOUR_TO_SIX_YEARS,
     OVER_SIX_YEARS,
 
-    /** Noch nie gehalten. */
+    /** Never given. */
     NEVER,
 }
 
@@ -21,8 +21,8 @@ private const val FOUR_YEARS = 4
 private const val SIX_YEARS = 6
 
 /**
- * Die Stufe zum letzten Tag [lastHeld] aus Sicht von [today]; gezählt werden volle Jahre, genau auf einer Grenze gilt
- * die ältere Stufe (genau 2 Jahre → [RecencyLevel.TWO_TO_FOUR_YEARS]). Ein Tag nach [today] ist geplant und zählt als
+ * The level for the last day [lastHeld] as seen from [today]; full years are counted, exactly on a boundary the older
+ * level applies (exactly 2 years → [RecencyLevel.TWO_TO_FOUR_YEARS]). A day after [today] is scheduled and counts as
  * [RecencyLevel.RECENT].
  */
 fun recencyLevelOf(lastHeld: LocalDate?, today: LocalDate): RecencyLevel {

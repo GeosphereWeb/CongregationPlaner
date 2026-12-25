@@ -12,22 +12,22 @@ import kotlinx.coroutines.flow.flow
 
 expect fun createCongregationMetadataRepository(): CongregationMetadataRepository
 
-/** Firestore-Feld des Zeitraums der Startseite (ADR-0037). */
+/** Firestore field of the period of the home page (ADR-0037). */
 internal const val EVENT_HORIZON_FIELD = "event_horizon"
 internal const val HALL_ADDRESS_FIELD = "hall_address"
 
-/** Die Namensdokumente der Versammlungen unter dem Kreis [circuitIds] (siehe `CongregationName`). */
+/** The name documents of the congregations below the circuit [circuitIds] (see `CongregationName`). */
 internal fun uniqueCongregationNamesCollectionPath(circuitIds: List<String>): String =
     "${OrgLevel.CIRCUIT.collectionPath(circuitIds.dropLast(1))}/${circuitIds.last()}/uniqueCongregationNames"
 
 /**
- * Die Grabsteine gelöschter Versammlungen unter dem Kreis [circuitIds] (ADR-0047): Ein leeres Dokument je gelöschter
- * Versammlungs-ID, damit niemand die ID neu anlegt und die zurückgebliebenen Mitglieder übernimmt.
+ * The tombstones of deleted congregations below the circuit [circuitIds] (ADR-0047): one empty document per deleted
+ * congregation ID, so that nobody recreates the ID and takes over the remaining members.
  */
 internal fun deletedCongregationsCollectionPath(circuitIds: List<String>): String =
     "${OrgLevel.CIRCUIT.collectionPath(circuitIds.dropLast(1))}/${circuitIds.last()}/deletedCongregations"
 
-/** Das Mitgliedsdokument des ersten Admins: freigegeben, Rolle Versammlungsadmin, Namen aus dem Auth-Profil. */
+/** The member document of the first admin: approved, role congregation admin, names from the auth profile. */
 internal fun NewCongregationAdmin.toMember(): AppUser = AppUser(
     uid = uid,
     email = email,
@@ -37,7 +37,7 @@ internal fun NewCongregationAdmin.toMember(): AppUser = AppUser(
     profile = MemberProfile(firstName = firstName, lastName = lastName),
 )
 
-/** Die Versammlungs-Collection unter dem Kreis [circuitIds]. */
+/** The congregation collection below the circuit [circuitIds]. */
 internal fun congregationCollectionPath(circuitIds: List<String>): String =
     OrgLevel.CONGREGATION.collectionPath(circuitIds)
 

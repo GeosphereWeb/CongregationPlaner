@@ -21,7 +21,7 @@ internal class FirestoreEventTypeRepository(private val firestore: FirebaseFires
     override suspend fun save(congregation: CongregationRef, type: EventType): Result<EventType> =
         runFirestoreWrite("save event type") {
             val collection = firestore.collection(congregation.eventTypesPath)
-            // document() ohne Pfad vergibt eine zufällige ID.
+            // document() without a path assigns a random ID.
             val document = if (type.id.isBlank()) collection.document() else collection.document(type.id)
             val saved = type.copy(id = document.id)
             document.set(mapOf("name" to saved.name, "cancelsTalk" to saved.cancelsTalk, "icon" to saved.icon))

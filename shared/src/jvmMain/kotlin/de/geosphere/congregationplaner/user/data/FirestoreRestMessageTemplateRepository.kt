@@ -39,7 +39,7 @@ internal class FirestoreRestMessageTemplateRepository(
         uid: String,
         templates: List<MessageTemplate>,
     ): Result<Unit> = runCatchingIo {
-        // PATCH ohne updateMask legt das Dokument an oder ersetzt es vollständig.
+        // PATCH without updateMask creates the document or replaces it completely.
         val values = JsonArray().apply {
             templates.forEach { template ->
                 val fields = JsonObject().apply {
@@ -61,7 +61,7 @@ internal class FirestoreRestMessageTemplateRepository(
         client.documentUrl(congregation.memberSettingsPath(uid), MESSAGE_TEMPLATES_DOCUMENT_ID)
 }
 
-// Einträge ohne Name oder Text werden übersprungen.
+// Entries without name or text are skipped.
 private fun JsonObject.templates(): List<MessageTemplate> = get("templates")?.takeIf { it.isJsonObject }?.asJsonObject
     ?.getAsJsonObject("arrayValue")
     ?.getAsJsonArray("values")

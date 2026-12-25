@@ -6,7 +6,7 @@ import de.geosphere.congregationplaner.talk.domain.repository.ExternalSpeakerDir
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
-/** Entfernt einen Redner; bereits geplante Termine behalten seinen Namen als Momentaufnahme. */
+/** Removes a speaker; already scheduled slots keep their name as a snapshot. */
 @Inject
 class DeleteVisitingSpeakerUseCase(
     private val repository: ExternalSpeakerDirectoryRepository,

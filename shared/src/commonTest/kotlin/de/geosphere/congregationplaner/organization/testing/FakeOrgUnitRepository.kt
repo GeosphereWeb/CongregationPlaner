@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 /**
- * In-Memory-[OrgUnitRepository], abgelegt nach Collection-Pfad. Neue Einheiten bekommen die IDs `new-1`, `new-2`, …;
- * eine Einheit mit Einträgen unter ihrem Pfad lässt sich nicht löschen. Fehler lassen sich über [failure] einstellen.
+ * In-memory [OrgUnitRepository], stored by collection path. New units get the IDs `new-1`, `new-2`, …; a unit with
+ * entries below its path cannot be deleted. Errors can be set via [failure].
  */
 internal class FakeOrgUnitRepository(units: Map<String, List<OrgUnit>> = emptyMap()) : OrgUnitRepository {
     val units = MutableStateFlow(units)

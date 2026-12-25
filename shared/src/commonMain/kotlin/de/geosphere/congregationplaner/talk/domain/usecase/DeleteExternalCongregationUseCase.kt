@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 
-/** Entfernt eine Versammlung; sie muss leer sein. */
+/** Removes a congregation; it must be empty. */
 @Inject
 class DeleteExternalCongregationUseCase(
     private val repository: ExternalSpeakerDirectoryRepository,

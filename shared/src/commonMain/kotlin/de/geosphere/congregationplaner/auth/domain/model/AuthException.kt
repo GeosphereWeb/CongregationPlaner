@@ -1,6 +1,6 @@
 package de.geosphere.congregationplaner.auth.domain.model
 
-/** Fehler bei Anmeldung und Registrierung; die Nachrichten werden direkt in der UI angezeigt. */
+/** Errors during sign-in and registration; the messages are shown directly in the UI. */
 sealed class AuthException(message: String, cause: Throwable? = null) : Exception(message, cause) {
     class SignInFailed : AuthException("Login fehlgeschlagen. Bitte E-Mail und Passwort prüfen.")
 

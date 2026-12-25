@@ -133,13 +133,13 @@ object NightColors {
     val Border get() = palette.border
     val BorderStrong get() = palette.borderStrong
 
-    /** Navigationsleiste unten. */
+    /** Bottom navigation bar. */
     val NavBar get() = palette.navBar
 
-    /** Detailbereich und zweite Spalte. */
+    /** Detail area and second column. */
     val SurfaceDetail get() = palette.surfaceDetail
 
-    /** Menüs und Dialoge. */
+    /** Menus and dialogs. */
     val SurfaceRaised get() = palette.surfaceRaised
 
     val HeaderTop get() = palette.headerTop
@@ -167,7 +167,7 @@ object NightColors {
     val OnBackgroundDisabled get() = palette.onBackgroundDisabled
     val Placeholder get() = palette.placeholder
 
-    /** Verlauf des Kopfbereichs, von oben nach unten. */
+    /** Gradient of the header area, top to bottom. */
     val headerBrush: Brush
         get() = Brush.verticalGradient(
             0f to HeaderTop,
@@ -175,11 +175,14 @@ object NightColors {
             1f to HeaderBottom,
         )
 
-    /** Schwacher Lavendel-Glanz links unten im Kopfbereich (Kreis bei 30 % / 88 %, läuft bei 60 % des Radius aus). */
+    /**
+     * Faint lavender glow at the bottom left of the header area (circle at 30 % / 88 %, fades out at 60 % of the
+     * radius).
+     */
     fun headerGlowBrush(size: Size): Brush {
         if (!palette.headerGlow) return Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
         val center = Offset(size.width * 0.3f, size.height * 0.88f)
-        // Radius bis zur am weitesten entfernten Ecke, wie bei CSS-Standard `circle`
+        // Radius to the farthest corner, as with the CSS default `circle`
         val radius = hypot(size.width * 0.7f, size.height * 0.88f)
         return Brush.radialGradient(
             0f to Lavender.copy(alpha = 0.09f),

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.flowOf
 
 actual fun createConnectivityRepository(): ConnectivityRepository = AndroidConnectivityRepository()
 
-/** Hört auf das Standardnetz des Systems; online heißt: Internet vorhanden und vom System geprüft. */
+/** Listens to the system's default network; online means: internet available and validated by the system. */
 private class AndroidConnectivityRepository : ConnectivityRepository {
     override fun observeOnline(): Flow<Boolean> {
         val manager = FirebaseAndroidContextHolder.context

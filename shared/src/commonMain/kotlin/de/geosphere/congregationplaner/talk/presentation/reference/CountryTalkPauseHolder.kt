@@ -12,8 +12,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 /**
- * Schalter und Seite „Pause“ der Landesliste (ADR-0025): Der Schalter speichert sofort, die Seite legt optional den
- * Zeitraum fest. Wie beim Vortragsplaner öffnet das Ausschalten die Seite mit einer dauerhaften Pause.
+ * Switch and "pause" page of the country list (ADR-0025): the switch saves immediately, the page optionally sets the
+ * period. As for the talk planner, switching off opens the page with a permanent pause.
  */
 class CountryTalkPauseHolder(
     private val state: MutableStateFlow<TalkCatalogUiState>,
@@ -22,14 +22,14 @@ class CountryTalkPauseHolder(
     private val user: () -> AppUser?,
     private val country: () -> CountryRef?,
 ) {
-    /** Aus: eine Pause ohne Datum und die Seite dazu; ein: die Pause entfällt. Bei einem Fehler bleibt alles. */
+    /** Off: a pause without date and the page for it; on: the pause is removed. On an error everything stays. */
     fun onSwitch(number: Int, on: Boolean) {
         save(number, if (on) null else TalkPause()) {
             it.copy(pauseEditor = if (on) null else TalkPauseEditor(number, from = null, to = null))
         }
     }
 
-    /** Öffnet die Seite eines pausierten Vortrags mit seinem Zeitraum. */
+    /** Opens the page of a paused talk with its period. */
     fun open(number: Int) {
         val pause = state.value.talks.firstOrNull { it.number == number }?.pause ?: return
         state.update { it.copy(pauseEditor = TalkPauseEditor(number, pause.from, pause.to)) }
@@ -48,12 +48,12 @@ class CountryTalkPauseHolder(
         save(editor.number, TalkPause(editor.from, editor.to)) { it.copy(pauseEditor = null) }
     }
 
-    /** Schließt die Seite; die bis dahin gespeicherte Pause bleibt. */
+    /** Closes the page; the pause saved so far stays. */
     fun close() {
         state.update { it.copy(pauseEditor = null) }
     }
 
-    /** Speichert die [pause] und zeigt sie sofort (der Snapshot kann nachhinken); [onSaved] nur nach Erfolg. */
+    /** Saves the [pause] and shows it immediately (the snapshot may lag); [onSaved] only after success. */
     private fun save(number: Int, pause: TalkPause?, onSaved: (TalkCatalogUiState) -> TalkCatalogUiState) {
         val user = user() ?: return
         val country = country() ?: return
@@ -68,7 +68,7 @@ class CountryTalkPauseHolder(
     }
 }
 
-/** Die Liste und der offene Editor mit der neuen Pause des Vortrags [number]; die Varianten bleiben. */
+/** The list and the open editor with the new pause of the talk [number]; the versions stay. */
 private fun TalkCatalogUiState.withPause(number: Int, pause: TalkPause?) = copy(
     talks = talks.map { if (it.number == number) it.copy(pause = pause) else it },
     editor = editor?.let { e ->

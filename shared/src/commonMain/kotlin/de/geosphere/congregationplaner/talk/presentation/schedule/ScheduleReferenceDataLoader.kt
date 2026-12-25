@@ -20,8 +20,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
-/** Die UseCases für die Listen, aus denen der Editor wählt, und für die Stichtage des Planungsassistenten. */
-@Suppress("LongParameterList") // ein reines Bündel der Abhängigkeiten, damit das ViewModel überschaubar bleibt
+/** The use cases for the lists the editor chooses from and for the cut-off dates of the planning assistant. */
+@Suppress("LongParameterList") // a pure bundle of dependencies so that the ViewModel stays manageable
 @Inject
 class ScheduleReferenceUseCases(
     val observeEventTypes: ObserveEventTypesUseCase,
@@ -40,9 +40,8 @@ class ScheduleReferenceUseCases(
 )
 
 /**
- * Beobachtet Ereignisarten, Vortragsliste, Redner und externe Redner, solange der Nutzer sie braucht: die
- * Ereignisarten jeder Betrachter (für ihre Icons), die Vortragsliste nur der Planer, die Mitglieder nur mit dem Recht,
- * sie einzusehen.
+ * Observes event types, talk list, speakers and external speakers as long as the user needs them: the event types for
+ * every viewer (for their icons), the talk list only for the planner, the members only with the right to see them.
  */
 class ScheduleReferenceDataLoader(
     private val session: TalkScheduleSession,
@@ -75,7 +74,7 @@ class ScheduleReferenceDataLoader(
         keep(Source.PLANNING_SETTINGS, canView, { useCases.observePlanningSettings(user) }) { state, settings ->
             state.copy(planningSettings = settings)
         }
-        // Nur Planer wählen Redner und Vorträge aus, also brauchen nur sie die Termine ab dem Stichtag.
+        // Only planners choose speakers and talks, so only they need the slots from the cut-off date.
         keep(Source.PLANNING_SLOTS, canPlan, { useCases.observePlanningSlots(user) }) { state, slots ->
             state.copy(planningSlots = slots)
         }
@@ -99,8 +98,8 @@ class ScheduleReferenceDataLoader(
         else -> this
     }
 
-    // Läuft die Quelle schon, bleibt sie; ohne Recht endet sie. Ereignisse und Vortragsliste bleiben dann im Zustand,
-    // weil sie für das ganze Land gelten; Redner und externe Redner werden geleert.
+    // If the source is already running it stays; without the right it ends. Events and talk list then stay in the state
+    // because they apply to the whole country; speakers and external speakers are cleared.
     private fun <T> keep(
         source: Source,
         allowed: Boolean,
@@ -116,7 +115,7 @@ class ScheduleReferenceDataLoader(
         jobs[source] = session.scope.launch {
             flow()
                 .catch { exception ->
-                    // Der Flow ist beendet; ohne Entfernen würde er nie wieder gestartet.
+                    // The flow has ended; without removing it, it would never be started again.
                     jobs.remove(source)
                     val message = exception.message ?: "${source.label} konnten nicht geladen werden."
                     session.store.update { it.copy(errorMessage = message) }

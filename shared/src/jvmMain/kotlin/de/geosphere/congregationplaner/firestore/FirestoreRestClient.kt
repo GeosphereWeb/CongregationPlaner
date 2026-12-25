@@ -19,17 +19,17 @@ import java.nio.charset.StandardCharsets
 import java.time.Duration
 
 /**
- * Gemeinsamer Zugriff der Desktop-Repositories auf die Firestore-REST-API des Emulators.
+ * Shared access of the desktop repositories to the Firestore REST API of the emulator.
  *
- * @param signInRequiredMessage Fehlermeldung, falls kein ID-Token vorhanden ist; `null` erlaubt
- *   Anfragen ohne Anmeldung (z. B. für die Organisationsstruktur vor dem Login).
+ * @param signInRequiredMessage Error message if there is no ID token; `null` allows requests without sign-in (e.g. for
+ *   the organization structure before login).
  */
 internal class FirestoreRestClient(
     private val httpClient: HttpClient,
     private val idTokenProvider: () -> String?,
     private val signInRequiredMessage: String?,
 ) {
-    /** Sendet die Anfrage und liefert den Body; Antworten außerhalb von 2xx werfen [FirestoreHttpException]. */
+    /** Sends the request and returns the body; answers outside 2xx throw [FirestoreHttpException]. */
     fun request(method: String, url: String, body: String? = null): String {
         if (isWrite(method, url)) DemoModeGate.checkWritable()
         val token = idTokenProvider()?.takeIf(String::isNotBlank)
@@ -53,30 +53,30 @@ internal class FirestoreRestClient(
         return response.body()
     }
 
-    // Abfragen per POST (:runQuery, :runAggregationQuery) lesen nur; alle anderen Methoden außer GET ändern Daten.
+    // Queries via POST (:runQuery, :runAggregationQuery) only read; all other methods except GET change data.
     private fun isWrite(method: String, url: String): Boolean =
         method != "GET" && !(method == "POST" && (url.endsWith(":runQuery") || url.endsWith(":runAggregationQuery")))
 
-    /** Wie [request], liefert für nicht existierende Dokumente (HTTP 404) aber `null`. */
+    /** Like [request], but returns `null` for non-existing documents (HTTP 404). */
     fun requestOrNull(method: String, url: String): String? = try {
         request(method, url)
     } catch (exception: FirestoreHttpException) {
         if (exception.status == HTTP_NOT_FOUND) null else throw exception
     }
 
-    // Die Pfadsegmente werden einzeln kodiert, die Schrägstriche dazwischen bleiben erhalten.
+    // The path segments are encoded individually, the slashes between them are kept.
     fun collectionUrl(collectionPath: String): String =
         "${firestoreDocumentsUrl()}/${collectionPath.split('/').joinToString("/", transform = ::encode)}"
 
     fun documentUrl(collectionPath: String, id: String): String = "${collectionUrl(collectionPath)}/${encode(id)}"
 
-    /** Führt [writes] atomar aus (`documents:commit`): alle Schreibzugriffe gelten oder keiner. */
+    /** Executes [writes] atomically (`documents:commit`): all writes apply or none. */
     fun commit(writes: List<JsonObject>) {
         val body = JsonObject().apply { add("writes", JsonArray().apply { writes.forEach(::add) }) }
         request("POST", "${firestoreDocumentsUrl()}:commit", body.toString())
     }
 
-    /** Ein Schreibzugriff für [commit]: legt das Dokument an oder überschreibt es (mit [mask] nur diese Felder). */
+    /** A write for [commit]: creates or overwrites the document (with [mask] only these fields). */
     fun writeUpdate(documentPath: String, fields: JsonObject, mask: List<String>? = null): JsonObject =
         JsonObject().apply {
             add(
@@ -94,11 +94,11 @@ internal class FirestoreRestClient(
     fun writeDelete(documentPath: String): JsonObject =
         JsonObject().apply { addProperty("delete", documentName(documentPath)) }
 
-    // Der Ressourcenname eines Dokuments: `projects/{id}/databases/(default)/documents/{Pfad}`.
+    // The resource name of a document: `projects/{id}/databases/(default)/documents/{path}`.
     private fun documentName(documentPath: String): String =
         "${firestoreDocumentsUrl().substringAfter("/v1/")}/$documentPath"
 
-    /** Query-Parameter, mit denen ein PATCH nur die angegebenen Felder überschreibt. */
+    /** Query parameters with which a PATCH overwrites only the given fields. */
     fun updateMask(fieldNames: List<String>): String =
         fieldNames.joinToString("&") { field -> "updateMask.fieldPaths=${encode(field)}" }
 
@@ -116,10 +116,10 @@ internal class FirestoreHttpException(val status: Int) : IOException("Firestore 
 private const val AUTO_ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 private const val AUTO_ID_LENGTH = 20
 
-/** Eine zufällige Dokument-ID im Format der Firestore-Auto-IDs, wenn sie vor dem Schreiben feststehen muss. */
+/** A random document ID in the format of the Firestore auto IDs, when it must be fixed before writing. */
 internal fun newDocumentId(): String = buildString { repeat(AUTO_ID_LENGTH) { append(AUTO_ID_ALPHABET.random()) } }
 
-// URLEncoder schreibt ein Leerzeichen als „+“; in einem Pfadsegment wäre das ein echtes Pluszeichen.
+// URLEncoder writes a blank as "+"; in a path segment that would be a real plus sign.
 internal fun encode(value: String): String = URLEncoder.encode(value, StandardCharsets.UTF_8.name()).replace("+", "%20")
 
 private const val DEFAULT_FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080"
@@ -127,8 +127,8 @@ private const val DEFAULT_FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080"
 private const val FIRESTORE_REMOTE_HOST = "https://firestore.googleapis.com"
 
 /**
- * Die Dokument-URL der Datenbank: der Emulator oder die Online-Datenbank, siehe [desktopFirestoreUsesEmulator].
- * Online gelten die Firestore-Rules mit dem ID-Token des angemeldeten Nutzers.
+ * The document URL of the database: the emulator or the online database, see [desktopFirestoreUsesEmulator].
+ * Online the Firestore rules apply with the ID token of the signed-in user.
  */
 internal fun firestoreDocumentsUrl(): String {
     val projectId = DesktopEnv.getValue("FIREBASE_PROJECT_ID", "firebase.projectId")
@@ -144,9 +144,9 @@ internal fun firestoreDocumentsUrl(projectId: String, useEmulator: Boolean, emul
 }
 
 /**
- * Ob Firestore den Emulator nutzt: Der Schalter `FIREBASE_USE_EMULATOR` hat Vorrang; fehlt er, gilt der Emulator nur,
- * wenn ein Firestore-Emulator-Host gesetzt ist oder die Anmeldung den Emulator nutzt. Ohne jede Einstellung (etwa die
- * installierte App) geht Firestore wie die Anmeldung online, sonst passte das ID-Token nicht zur Datenbank (CP-223).
+ * Whether Firestore uses the emulator: the switch `FIREBASE_USE_EMULATOR` takes precedence; without it the emulator
+ * applies only if a Firestore emulator host is set or the sign-in uses the emulator. Without any setting (e.g. the
+ * installed app) Firestore goes online like the sign-in, otherwise the ID token would not fit the database (CP-223).
  */
 internal fun firestoreEmulatorEnabled(useEmulator: Boolean?, firestoreHost: String?, authEmulator: Boolean): Boolean =
     useEmulator ?: (!firestoreHost.isNullOrBlank() || authEmulator)
@@ -160,14 +160,14 @@ internal fun desktopFirestoreUsesEmulator(): Boolean = firestoreEmulatorEnabled(
 private fun configuredFirestoreEmulatorHost(): String? =
     DesktopEnv.getValue("FIRESTORE_EMULATOR_HOST", "FIREBASE_FIRESTORE_EMULATOR_HOST", "firebase.firestoreEmulatorHost")
 
-/** Host und Port des Firestore-Emulators, z. B. `127.0.0.1:8080`. */
+/** Host and port of the Firestore emulator, e.g. `127.0.0.1:8080`. */
 internal fun firestoreEmulatorHost(): String {
     val host = configuredFirestoreEmulatorHost() ?: DEFAULT_FIRESTORE_EMULATOR_HOST
     val normalizedHost = host.removePrefix("http://").removePrefix("https://").trimEnd('/')
     return if (':' in normalizedHost.substringAfterLast(']')) normalizedHost else "$normalizedHost:8080"
 }
 
-/** Ein Firestore-Dokument aus einer REST-Antwort: die Dokument-ID und dessen `fields`. */
+/** A Firestore document from a REST answer: the document ID and its `fields`. */
 internal data class FirestoreRestDocument(val id: String, val fields: JsonObject)
 
 internal fun parseDocument(document: JsonObject): FirestoreRestDocument {
@@ -178,16 +178,16 @@ internal fun parseDocument(document: JsonObject): FirestoreRestDocument {
 internal fun parseDocument(response: String): FirestoreRestDocument =
     parseDocument(JsonParser.parseString(response).asJsonObject)
 
-/** Liest die Dokumente einer List-Antwort; eine leere Collection liefert kein `documents`-Feld. */
+/** Reads the documents of a list answer; an empty collection returns no `documents` field. */
 internal fun parseDocuments(response: String): List<FirestoreRestDocument> =
     JsonParser.parseString(response).asJsonObject.getAsJsonArray("documents")
         ?.map { parseDocument(it.asJsonObject) }
         .orEmpty()
 
-// Die REST-API begrenzt die Seitengröße (Standard 100); größere Werte werden gekürzt.
+// The REST API limits the page size (default 100); larger values are cut.
 private const val LIST_PAGE_SIZE = 300
 
-/** Liest alle Dokumente einer Collection und folgt dabei dem `nextPageToken` jeder Seite. */
+/** Reads all documents of a collection, following the `nextPageToken` of every page. */
 internal fun FirestoreRestClient.listAllDocuments(collectionPath: String): List<FirestoreRestDocument> {
     val documents = mutableListOf<FirestoreRestDocument>()
     var pageToken: String? = null
@@ -207,7 +207,7 @@ internal fun firestoreNullableString(value: String?): JsonObject =
 
 internal fun firestoreBoolean(value: Boolean): JsonObject = JsonObject().apply { addProperty("booleanValue", value) }
 
-// Die REST-API überträgt 64-Bit-Ganzzahlen als String.
+// The REST API transmits 64-bit integers as strings.
 internal fun firestoreNullableInteger(value: Int?): JsonObject =
     value?.let { JsonObject().apply { addProperty("integerValue", it.toString()) } }
         ?: JsonObject().apply { add("nullValue", JsonNull.INSTANCE) }
@@ -235,7 +235,7 @@ internal fun firestoreStringMap(values: Map<String, String>): JsonObject = JsonO
     add("mapValue", JsonObject().apply { add("fields", fields) })
 }
 
-// Einträge, die kein String sind, werden übersprungen; ein fehlendes Feld ist eine leere Map.
+// Entries that are not a string are skipped; a missing field is an empty map.
 internal fun JsonObject.stringMapField(name: String): Map<String, String> =
     get(name)?.takeIf { it.isJsonObject }?.asJsonObject
         ?.getAsJsonObject("mapValue")
@@ -250,7 +250,7 @@ internal fun firestoreIntegerArray(values: List<Int>): JsonObject = JsonObject()
     add("arrayValue", JsonObject().apply { add("values", array) })
 }
 
-// Einträge, die keine Ganzzahl sind, werden übersprungen; ein fehlendes Feld ist eine leere Liste.
+// Entries that are not an integer are skipped; a missing field is an empty list.
 internal fun JsonObject.intArrayField(name: String): List<Int> = get(name)?.takeIf { it.isJsonObject }?.asJsonObject
     ?.getAsJsonObject("arrayValue")
     ?.getAsJsonArray("values")
@@ -272,7 +272,7 @@ internal fun JsonObject.stringField(name: String): String {
     return value.asJsonObject.get("stringValue").asString
 }
 
-/** Führt [block] auf [Dispatchers.IO] aus und bildet Fehler (außer Abbruch) auf [Result.failure] ab. */
+/** Runs [block] on [Dispatchers.IO] and maps errors (except cancellation) to [Result.failure]. */
 internal suspend fun <T> runCatchingIo(block: () -> T): Result<T> = try {
     Result.success(withContext(Dispatchers.IO) { block() })
 } catch (exception: CancellationException) {

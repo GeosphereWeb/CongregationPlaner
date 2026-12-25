@@ -8,8 +8,8 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
 /**
- * Speichert einen Termin in der Versammlung des Nutzers. Der Schlüssel ist das Datum, ein Termin pro Tag.
- * Der Wochentag wird bewusst nicht geprüft, weil sich der Versammlungstag kurzfristig verschieben kann.
+ * Saves a slot in the user's congregation. The key is the date, one slot per day. The weekday is deliberately not
+ * checked because the meeting day can move at short notice.
  */
 @Inject
 class SaveTalkSlotUseCase(
@@ -25,7 +25,7 @@ class SaveTalkSlotUseCase(
     }
 }
 
-/** Der Termin ohne Leerzeichen am Rand, sofern er gültig ist; sonst der fachliche Fehler. */
+/** The slot without surrounding blanks if it is valid; otherwise the domain error. */
 internal fun TalkSlot.checked(): Result<TalkSlot> {
     val cleaned = trimmed()
     return cleaned.validationError()?.let { Result.failure(it) } ?: Result.success(cleaned)
@@ -60,7 +60,7 @@ private fun TalkSlot.hasValidWeekEvent(): Boolean = if (weekEventId == null) {
         weekEventName.length <= TalkSlot.MAX_WEEK_EVENT_NAME_LENGTH
 }
 
-// Ohne Nummer ist der Titel ein frei eingetragener Vortrag; er darf auch fehlen.
+// Without a number the title is a freely entered talk; it may also be missing.
 private fun TalkSlot.hasValidTalk(): Boolean = when {
     talkNumber == null -> talkTitle == null || talkTitle.isValidTalkTitle()
     else -> talkNumber >= 1 && talkTitle != null && talkTitle.isValidTalkTitle()
@@ -68,7 +68,7 @@ private fun TalkSlot.hasValidTalk(): Boolean = when {
 
 private fun String.isValidTalkTitle(): Boolean = isNotEmpty() && length <= TalkSlot.MAX_TALK_TITLE_LENGTH
 
-// Ein Mitglied, ein externer Redner mit Versammlung oder ein frei eingetragener Name, nie mehreres.
+// A member, an external speaker with congregation or a freely entered name, never several.
 private fun TalkSlot.hasValidSpeaker(): Boolean = when {
     speakerMemberId != null && externalSpeakerId != null -> false
     externalSpeakerId != null ->
@@ -80,7 +80,7 @@ private fun TalkSlot.hasValidSpeaker(): Boolean = when {
     else -> speakerCongregation == null && hasValidFreeName(speakerLastName, speakerFirstName)
 }
 
-// Ein frei eingetragener Redner: Name gesetzt (Vorname darf leer sein) oder beides leer.
+// A freely entered speaker: name set (first name may be empty) or both empty.
 private fun hasValidFreeName(lastName: String?, firstName: String?): Boolean = if (lastName == null) {
     firstName == null
 } else {
@@ -89,7 +89,7 @@ private fun hasValidFreeName(lastName: String?, firstName: String?): Boolean = i
         maxOf(lastName.length, firstName.length) <= TalkSlot.MAX_PERSON_NAME_LENGTH
 }
 
-// Mitglied-ID, Familienname und Vorname gehören zusammen (alle gesetzt oder alle leer).
+// Member ID, family name and first name belong together (all set or all empty).
 private fun hasValidMember(memberId: String?, lastName: String?, firstName: String?): Boolean = if (memberId == null) {
     lastName == null && firstName == null
 } else {

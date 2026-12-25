@@ -5,9 +5,9 @@ import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import kotlinx.datetime.LocalDate
 
 /**
- * Ein besonderes Ereignis der Versammlung aus `…/congregation/{id}/events/{id}` (ADR-0033): ein oder mehrere Tage,
- * sichtbar für die Gruppen in [audience]. Eintägige Ereignisse haben [endDate] gleich [startDate]. [eventTypeId]
- * verweist optional auf eine Ereignisart der Versammlung (ADR-0036), von der das Icon kommt.
+ * A special event of the congregation from `…/congregation/{id}/events/{id}` (ADR-0033): one or several days, visible
+ * to the groups in [audience]. One-day events have [endDate] equal to [startDate]. [eventTypeId] optionally refers to
+ * an event type of the congregation (ADR-0036), which provides the icon.
  */
 data class SpecialEvent(
     val id: String = "",
@@ -24,7 +24,7 @@ data class SpecialEvent(
     }
 }
 
-/** Werte des Firestore-Felds `audience`: die Gruppen, an die sich ein Ereignis richtet. */
+/** Values of the Firestore field `audience`: the groups an event is addressed to. */
 enum class EventAudience(val label: String) {
     ALL("Alle"),
     BROTHERS("Brüder"),
@@ -34,13 +34,13 @@ enum class EventAudience(val label: String) {
     ;
 
     companion object {
-        /** Unbekannte Werte werden ignoriert (deny by default). */
+        /** Unknown values are ignored (deny by default). */
         fun fromValues(values: Iterable<String?>): Set<EventAudience> =
             values.mapNotNull { value -> entries.firstOrNull { it.name == value } }.toSet()
     }
 }
 
-/** Die Gruppen eines Mitglieds; entspricht `eventGroups()` in den Security Rules. */
+/** The groups of a member; corresponds to `eventGroups()` in the security rules. */
 fun MemberProfile.eventGroups(): Set<EventAudience> = buildSet {
     add(EventAudience.ALL)
     if (isBrother) add(EventAudience.BROTHERS)
@@ -49,7 +49,7 @@ fun MemberProfile.eventGroups(): Set<EventAudience> = buildSet {
     if (isBrother && appointment == Appointment.MINISTERIAL_SERVANT) add(EventAudience.MINISTERIAL_SERVANTS)
 }
 
-/** Fachliche Fehler beim Pflegen der Ereignisse; die Nachrichten werden direkt in der UI angezeigt. */
+/** Domain errors when maintaining the events; the messages are shown directly in the UI. */
 sealed class SpecialEventException(message: String) : Exception(message) {
     class NotAllowed : SpecialEventException("Dafür fehlt dir die Berechtigung.")
 

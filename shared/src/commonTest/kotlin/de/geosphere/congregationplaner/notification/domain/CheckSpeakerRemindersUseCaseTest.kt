@@ -27,7 +27,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class CheckSpeakerRemindersUseCaseTest {
-    // Sonntag, 22.11.2026; die Woche beginnt am Montag, 16.11.
+    // Sunday, 22.11.2026; the week begins on Monday, 16.11.
     private val sunday = LocalDate(2026, 11, 22)
     private val planned = TalkSlot(
         date = sunday,
@@ -56,7 +56,7 @@ class CheckSpeakerRemindersUseCaseTest {
 
         assertEquals(SpeakerReminderCheck(listOf(planned), remindNow = true), check(at(monday), null).getOrThrow())
         assertTrue(check(at(sunday), remindedOn = LocalDate(2026, 11, 21)).getOrThrow().remindNow)
-        // Heute schon erinnert oder noch vor 8 Uhr: offen, aber keine neue Erinnerung.
+        // Already reminded today or still before 8 o'clock: open, but no new reminder.
         assertFalse(check(at(monday), remindedOn = monday).getOrThrow().remindNow)
         assertFalse(check(at(monday, hour = 7), null).getOrThrow().remindNow)
         assertEquals(listOf(planned), check(at(monday, hour = 7), null).getOrThrow().open)
@@ -135,7 +135,7 @@ class CheckSpeakerRemindersUseCaseTest {
 
     private val nothing = SpeakerReminderCheck(emptyList(), remindNow = false)
 
-    /** Liefert je Jahr nur dessen Termine, wie die echte Datenbank. */
+    /** Returns only the slots of each year, like the real database. */
     private class ByYear(
         slots: List<TalkSlot>,
         private val all: FakeTalkScheduleRepository = FakeTalkScheduleRepository(slots),

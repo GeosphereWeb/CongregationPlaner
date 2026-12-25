@@ -9,14 +9,14 @@ interface FirebaseUser {
     val displayName: String?
     val idToken: String?
 
-    /** `true`, sobald die E-Mail-Adresse über den Link in der Bestätigungsmail bestätigt wurde. */
+    /** `true` as soon as the e-mail address has been confirmed via the link in the confirmation mail. */
     val emailVerified: Boolean get() = false
 }
 
 interface FirebaseAuthRepository {
     suspend fun signInWithEmailAndPassword(email: String, password: String): FirebaseUser?
 
-    /** Legt das Konto an; [displayName] („Vorname Nachname“) wird im Auth-Profil gespeichert. */
+    /** Creates the account; [displayName] ("first name last name") is stored in the auth profile. */
     suspend fun createUserWithEmailAndPassword(
         email: String,
         password: String,
@@ -24,8 +24,8 @@ interface FirebaseAuthRepository {
     ): FirebaseUser?
 
     /**
-     * Meldet mit Google an; `null` bei Abbruch oder Fehler. Wirft [AuthException.AccountExistsForEmail], wenn es für
-     * die Adresse schon ein Konto mit anderem Anmeldeweg gibt.
+     * Signs in with Google; `null` on cancel or error. Throws [AuthException.AccountExistsForEmail] if there is already
+     * an account with another sign-in method for the address.
      */
     suspend fun signInWithGoogle(): FirebaseUser? = null
     fun isGoogleSignInAvailable(): Boolean = false
@@ -34,20 +34,20 @@ interface FirebaseAuthRepository {
     fun currentUser(): FirebaseUser? = null
     fun currentUserIdToken(): String? = null
 
-    /** Liest das Konto neu und holt einen frischen Token, z. B. nachdem die E-Mail-Adresse bestätigt wurde. */
+    /** Reloads the account and fetches a fresh token, e.g. after the e-mail address was confirmed. */
     suspend fun refreshCurrentUser(): FirebaseUser? = currentUser()
 
-    /** Schickt die Bestätigungsmail erneut; `false`, wenn das nicht möglich war. */
+    /** Sends the confirmation mail again; `false` if that was not possible. */
     suspend fun resendVerificationEmail(): Boolean = false
     fun isSignedIn(): Boolean
 
-    /** Die mit dem angemeldeten Konto verknüpften Anmeldewege. */
+    /** The sign-in methods linked to the signed-in account. */
     suspend fun signInMethods(): Set<SignInMethod> = emptySet()
 
-    /** Hängt Google an das angemeldete Konto; Fehler als [AuthException]. */
+    /** Attaches Google to the signed-in account; errors as [AuthException]. */
     suspend fun linkGoogle(): Result<Unit> = Result.failure(AuthException.LinkFailed())
 
-    /** Hängt E-Mail (die des Kontos) und [password] an das angemeldete Konto; Fehler als [AuthException]. */
+    /** Attaches e-mail (the account's) and [password] to the signed-in account; errors as [AuthException]. */
     suspend fun linkPassword(password: String): Result<Unit> = Result.failure(AuthException.LinkFailed())
 
     /**

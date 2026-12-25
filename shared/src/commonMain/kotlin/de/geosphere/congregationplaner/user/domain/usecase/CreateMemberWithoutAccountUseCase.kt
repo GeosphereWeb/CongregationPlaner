@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPoli
 import de.geosphere.congregationplaner.user.domain.repository.UserRepository
 import dev.zacsweers.metro.Inject
 
-/** Der Versammlungsadmin [user] erfasst eine Person ohne eigenes Login (z. B. ein Kind) als Mitglied. */
+/** The congregation admin [user] records a person without their own login (e.g. a child) as a member. */
 @Inject
 class CreateMemberWithoutAccountUseCase(
     private val repository: UserRepository,

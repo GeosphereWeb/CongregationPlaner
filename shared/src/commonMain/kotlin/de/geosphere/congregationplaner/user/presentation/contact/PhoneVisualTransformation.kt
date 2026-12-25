@@ -7,8 +7,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import de.geosphere.congregationplaner.user.domain.model.formatPhoneNumber
 
 /**
- * Zeigt eine Telefonnummer beim Tippen so an, wie sie gespeichert wird ([formatPhoneNumber]); der eingegebene Text
- * selbst bleibt unverändert, damit der Cursor nicht springt.
+ * Shows a phone number while typing as it will be saved ([formatPhoneNumber]); the entered text itself stays unchanged
+ * so that the cursor does not jump.
  */
 internal object PhoneVisualTransformation : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
@@ -28,13 +28,13 @@ internal object PhoneVisualTransformation : VisualTransformation {
     }
 }
 
-/** Die Anzeige zu [raw]: die formatierte Nummer, wenn sie [raw] nur um Leerzeichen ergänzt, sonst [raw] selbst. */
+/** The display for [raw]: the formatted number if it only adds blanks to [raw], otherwise [raw] itself. */
 internal fun phoneDisplay(raw: String): String {
     val formatted = formatPhoneNumber(raw)
     return formatted.takeIf { it.length >= raw.length && it.replace(" ", "") == raw.replace(" ", "") } ?: raw
 }
 
-/** Für jede Position in [raw] (0..Länge) die Position in [shown], das [raw] mit eingefügten Leerzeichen ist. */
+/** For every position in [raw] (0..length) the position in [shown], which is [raw] with inserted blanks. */
 internal fun rawToShownOffsets(raw: String, shown: String): IntArray {
     val offsets = IntArray(raw.length + 1)
     var j = 0

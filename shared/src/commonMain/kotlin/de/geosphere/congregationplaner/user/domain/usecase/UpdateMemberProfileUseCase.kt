@@ -11,9 +11,9 @@ import de.geosphere.congregationplaner.user.domain.repository.UserRepository
 import dev.zacsweers.metro.Inject
 
 /**
- * Der Versammlungsadmin [user] speichert alle persönlichen Angaben von [member]. Wechselt ein Familienoberhaupt die
- * Dienstgruppe, zieht seine Familie mit (ADR-0055). `replacedUid` ist beim Verknüpfen die Person ohne Konto, deren
- * Angaben [member] übernimmt.
+ * The congregation admin [user] saves all personal data of [member]. If a family head changes the service group, their
+ * family moves along (ADR-0055). `replacedUid` is, when linking, the person without account whose data [member] takes
+ * over.
  */
 @Inject
 class UpdateMemberProfileUseCase(private val repository: UserRepository, private val policy: UserPermissionPolicy) {
@@ -23,7 +23,7 @@ class UpdateMemberProfileUseCase(private val repository: UserRepository, private
         if (congregation == null || !policy.canEditProfile(user, member)) {
             return Result.failure(MemberProfileException.NotAllowed())
         }
-        // Bei Personen ohne Konto ist der Name die einzige Möglichkeit, sie zu erkennen.
+        // For persons without account the name is the only way to recognise them.
         return member.profile.validated(requireName = !member.hasAccount)
             .mapCatching { profile ->
                 val assignments = repository
@@ -38,8 +38,9 @@ class UpdateMemberProfileUseCase(private val repository: UserRepository, private
 }
 
 /**
- * Trimmt die Eingaben, formatiert die Telefonnummern, lässt leere E-Mail-Felder und leere Notfallkontakte weg und prüft
- * alles gegen dieselben Grenzen wie die Firestore Security Rules (die Nummern der Notfallkontakte prüft nur die App).
+ * Trims the inputs, formats the phone numbers, omits empty e-mail fields and empty emergency contacts and checks
+ * everything against the same limits as the Firestore security rules (the numbers of the emergency contacts are checked
+ * only by the app).
  */
 internal fun MemberProfile.validated(requireName: Boolean): Result<MemberProfile> {
     val cleaned = cleaned()

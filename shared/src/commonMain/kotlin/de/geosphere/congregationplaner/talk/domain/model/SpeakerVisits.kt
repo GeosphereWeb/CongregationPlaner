@@ -2,13 +2,13 @@ package de.geosphere.congregationplaner.talk.domain.model
 
 import kotlinx.datetime.LocalDate
 
-/** Wie oft und wann zuletzt ein externer Redner bei uns war oder eingeplant ist (CP-193). */
+/** How often and when last an external speaker was with us or is scheduled (CP-193). */
 data class SpeakerVisits(val lastVisit: LocalDate, val count: Int)
 
-/** Die Besuche je externem Redner (`externalSpeakerId`); abgesagte Vorträge zählen nicht, ein Tag zählt einmal. */
+/** The visits per external speaker (`externalSpeakerId`); cancelled talks do not count, a day counts once. */
 fun speakerVisitsOf(slots: List<TalkSlot>): Map<String, SpeakerVisits> = visitsBy(slots) { it.externalSpeakerId }
 
-/** Die Besuche je eigenem Redner (`speakerMemberId`), nach denselben Regeln wie [speakerVisitsOf]. */
+/** The visits per own speaker (`speakerMemberId`), by the same rules as [speakerVisitsOf]. */
 fun memberVisitsOf(slots: List<TalkSlot>): Map<String, SpeakerVisits> = visitsBy(slots) { it.speakerMemberId }
 
 private fun visitsBy(slots: List<TalkSlot>, speakerOf: (TalkSlot) -> String?): Map<String, SpeakerVisits> = slots

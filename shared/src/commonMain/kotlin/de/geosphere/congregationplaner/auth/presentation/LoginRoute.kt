@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import de.geosphere.congregationplaner.organization.presentation.selection.CongregationSelectionViewModel
 import de.geosphere.congregationplaner.organization.presentation.selection.CongregationSelector
 
-/** Verbindet die Anmeldung mit [LoginViewModel] und der Versammlungsauswahl. */
+/** Connects the sign-in with [LoginViewModel] and the congregation selection. */
 @Composable
 fun LoginRoute(viewModel: LoginViewModel, selectionViewModel: CongregationSelectionViewModel, firebaseStatus: String) {
     val state by viewModel.uiState.collectAsState()

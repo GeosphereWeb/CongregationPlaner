@@ -1,36 +1,38 @@
 package de.geosphere.congregationplaner.user.domain.model
 
 /**
- * Anwendungsweiter Zugriffsstatus des angemeldeten Nutzers.
+ * Application-wide access state of the signed-in user.
  */
 sealed interface UserAccessState {
-    /** Der Status wird gerade ermittelt. */
+    /** The state is being determined. */
     data object Loading : UserAccessState
 
-    /** Es ist kein Nutzer angemeldet. */
+    /** No user is signed in. */
     data object Unauthenticated : UserAccessState
 
-    /** Der Nutzer ist angemeldet, hat aber noch keine Versammlung gewählt. */
+    /** The user is signed in but has not selected a congregation yet. */
     data object CongregationRequired : UserAccessState
 
     /**
-     * Der Nutzer möchte einer Versammlung beitreten, hat seine E-Mail-Adresse aber noch nicht bestätigt. Erst danach
-     * wird er als Mitglied angelegt und wartet auf die Freigabe.
+     * The user wants to join a congregation but has not confirmed their e-mail address yet. Only then are they created
+     * as a
+     * member and wait for approval.
      */
     data class EmailVerificationRequired(val email: String?) : UserAccessState
 
-    /** Der Nutzer ist angemeldet, aber vom Versammlungsadmin noch nicht freigegeben. */
+    /** The user is signed in but not yet approved by the congregation admin. */
     data class NeedsApproval(val user: AppUser) : UserAccessState
 
     /**
-     * Der Nutzer hat sich als globaler Admin angemeldet, steht aber (noch) nicht in `admins`. Er gehört zu keiner
-     * Versammlung; eintragen kann ihn nur der Betreiber der App.
+     * The user signed in as global admin but is not (yet) in `admins`. They belong to no congregation; only the
+     * operator of
+     * the app can add them.
      */
     data class NotGlobalAdmin(val email: String?) : UserAccessState
 
-    /** Der Nutzer ist angemeldet und freigegeben. */
+    /** The user is signed in and approved. */
     data class Authorized(val user: AppUser) : UserAccessState
 
-    /** Der Nutzerstatus konnte nicht ermittelt werden (z. B. Firestore nicht erreichbar). */
+    /** The user state could not be determined (e.g. Firestore not reachable). */
     data class Error(val message: String) : UserAccessState
 }

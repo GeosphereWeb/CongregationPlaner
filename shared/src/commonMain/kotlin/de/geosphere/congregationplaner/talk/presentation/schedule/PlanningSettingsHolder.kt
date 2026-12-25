@@ -5,8 +5,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 /**
- * Ändert die Stichtage des Planungsassistenten der Versammlung und speichert sie sofort; `null` hebt die Sperre auf.
- * Die Anzeige folgt sofort, die gespeicherten Werte kommen über die Beobachtung zurück.
+ * Changes the cut-off dates of the planning assistant of the congregation and saves them immediately; `null` lifts the
+ * block. The display follows immediately, the stored values come back via the observation.
  */
 class PlanningSettingsHolder(
     private val session: TalkScheduleSession,

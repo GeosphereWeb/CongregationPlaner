@@ -199,7 +199,7 @@ private fun SpecialEventEditorCard(
     }
 }
 
-/** Auswahl der Ereignisart mit Icon; „Ohne Art“ lässt nur den Titel. */
+/** Selection of the event type with icon; "without type" leaves only the title. */
 @Composable
 private fun EventTypeChips(
     selectedId: String?,

@@ -7,9 +7,8 @@ import de.geosphere.congregationplaner.talk.presentation.picker.matchesQuery
 import kotlinx.datetime.LocalDate
 
 /**
- * Eine Zeile im Bereich „Vorträge“: [availableInCountry] heißt, der Vortrag gilt heute in der Landesliste; nur dann
- * lässt er sich pausieren. [pause] ist die Pause der Versammlung, [supporting] der Zeitraum dazu oder ein Hinweis auf
- * die Pause des Landes.
+ * A row in the "talks" area: [availableInCountry] means the talk is valid in the country list today; only then can it
+ * be paused. [pause] is the pause of the congregation, [supporting] the period or a hint about the country's pause.
  */
 data class CongregationTalkRow(
     val number: Int,
@@ -21,8 +20,8 @@ data class CongregationTalkRow(
 )
 
 /**
- * Die Zeilen nach Nummer, gefiltert nach [query] wie die Vortragssuche, aber ohne deren Datumsfilter: pausierte und im
- * Land nicht gültige Vorträge bleiben sichtbar. Nur Vorträge der Liste ergeben Zeilen.
+ * The rows by number, filtered by [query] like the talk search but without its date filter: paused talks and talks not
+ * valid in the country stay visible. Only talks of the list produce rows.
  */
 fun congregationTalkRows(talks: List<Talk>, today: LocalDate, query: String): List<CongregationTalkRow> =
     talks.filter { it.matchesQuery(query, today) }

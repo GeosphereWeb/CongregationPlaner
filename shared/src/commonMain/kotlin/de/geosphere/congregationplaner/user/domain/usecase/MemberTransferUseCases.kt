@@ -15,8 +15,7 @@ import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPoli
 import dev.zacsweers.metro.Inject
 
 /**
- * Übernehmen und Verknüpfen schreiben Mitglieder (Versammlungsadmin) und Termine (Vortragsplaner); es braucht also
- * beide Rollen.
+ * Taking over and linking write members (congregation admin) and slots (talk planner); so both roles are needed.
  */
 @Inject
 class MemberTransferPolicy(
@@ -27,21 +26,21 @@ class MemberTransferPolicy(
         userPolicy.canCreateMemberWithoutAccount(user) && talkPolicy.canPlanTalks(user)
 }
 
-/** Die Personen ohne Konto, mit denen sich ein Konto verknüpfen lässt, nach Namen sortiert. */
+/** The persons without account that an account can be linked with, sorted by name. */
 @Inject
 class FindLinkCandidatesUseCase {
     operator fun invoke(members: List<AppUser>): List<AppUser> =
         members.filter { !it.hasAccount }.sortedBy { it.label.lowercase() }
 }
 
-/** Ergebnis der Übernahme: die neuen Mitglieder und je Redner, der nicht übernommen wurde, der Grund. */
+/** Result of the takeover: the new members and, per speaker not taken over, the reason. */
 data class SpeakerAdoption(val adopted: List<AppUser>, val failures: List<String>)
 
 /**
- * Übernimmt Redner aus dem Rednerverzeichnis als Personen ohne Konto in die eigene Versammlung: Bruder, getauft,
- * Redner, mit den Telefonnummern und der E-Mail-Adresse, soweit sie gültig sind. Danach zeigen seine Termine auf das
- * neue Mitglied, und der Eintrag im Verzeichnis entfällt. Die Reihenfolge verliert bei einem Fehler nichts: Der Redner
- * bleibt im Verzeichnis, bis seine Termine umgestellt sind.
+ * Takes speakers from the speaker directory into the own congregation as persons without account: brother, baptized,
+ * speaker, with the phone numbers and e-mail address as far as they are valid. Afterwards their slots point to the new
+ * member, and the entry in the directory is removed. The order loses nothing on an error: the speaker stays in the
+ * directory until their slots are switched over.
  */
 @Inject
 class AdoptVisitingSpeakersUseCase(
@@ -72,9 +71,9 @@ class AdoptVisitingSpeakersUseCase(
 }
 
 /**
- * Verknüpft [account] (ein Mitglied mit Konto) mit [person] (ohne Konto): Die Angaben der Person gehen auf das Konto
- * über, ihre Termine zeigen danach auf das Konto, und die Person ohne Konto wird entfernt. Bei einem Fehler bleibt die
- * Person bestehen, damit sich der Vorgang wiederholen lässt.
+ * Links [account] (a member with account) with [person] (without account): the data of the person moves to the account,
+ * their slots then point to the account, and the person without account is removed. On an error the person remains so
+ * that the operation can be repeated.
  */
 @Inject
 class LinkMemberAccountUseCase(
@@ -101,9 +100,8 @@ private fun AppUser.toMemberRef() = MemberRef(uid, profile.lastName, profile.fir
 private fun VisitingSpeaker.label(): String = listOf(lastName, firstName).filter(String::isNotBlank).joinToString(", ")
 
 /**
- * Ein übernommener Redner behält seine Vorträge. Redner brauchen ein Dienstamt, das Rednerverzeichnis kennt aber
- * keines: Er wird als Ältester angelegt, der Admin korrigiert es bei Bedarf. Ungültige Telefonnummern und Adressen
- * bleiben leer.
+ * A taken-over speaker keeps their talks. Speakers need an appointment, but the speaker directory knows none: they are
+ * created as elder, the admin corrects it if needed. Invalid phone numbers and addresses stay empty.
  */
 internal fun VisitingSpeaker.toMemberProfile(): MemberProfile = MemberProfile(
     lastName = lastName,

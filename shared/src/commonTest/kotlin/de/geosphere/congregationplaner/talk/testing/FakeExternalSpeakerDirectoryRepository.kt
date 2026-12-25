@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 
-/** In-Memory-[ExternalSpeakerDirectoryRepository]; neue Einträge bekommen die IDs `c-1`, `g-1` und `s-1` … */
+/** In-memory [ExternalSpeakerDirectoryRepository]; new entries get the IDs `c-1`, `g-1` and `s-1` … */
 internal class FakeExternalSpeakerDirectoryRepository(
     circuits: List<ExternalCircuit> = emptyList(),
     congregations: List<ExternalCongregation> = emptyList(),
@@ -36,7 +36,7 @@ internal class FakeExternalSpeakerDirectoryRepository(
 
     override fun observeCongregations(congregation: CongregationRef): Flow<List<ExternalCongregation>> = congregations
 
-    /** Lässt [observeSpeakers] mit diesem Fehler enden. */
+    /** Makes [observeSpeakers] end with this error. */
     var observeSpeakersError: Throwable? = null
 
     override fun observeSpeakers(congregation: CongregationRef): Flow<List<VisitingSpeaker>> =

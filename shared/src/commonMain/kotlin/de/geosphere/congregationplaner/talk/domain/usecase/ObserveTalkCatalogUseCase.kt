@@ -9,13 +9,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-/** Die Vortragsliste nach Nummer; auch nicht aktive Vorträge sind enthalten, die Auswahl filtert sie. */
+/** The talk list by number; inactive talks are included too, the selection filters them. */
 @Inject
 class ObserveTalkCatalogUseCase(private val repository: TalkCatalogRepository) {
     operator fun invoke(country: CountryRef): Flow<List<Talk>> =
         repository.observeTalks(country).map { talks -> talks.sortedBy { it.number } }
 
-    /** Die Liste des Landes der eigenen Versammlung; ohne Versammlung leer. */
+    /** The list of the country of the own congregation; empty without a congregation. */
     operator fun invoke(user: AppUser): Flow<List<Talk>> =
         user.congregation?.let { invoke(it.country) } ?: flowOf(emptyList())
 }

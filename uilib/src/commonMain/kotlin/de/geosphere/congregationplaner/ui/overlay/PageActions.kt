@@ -14,13 +14,13 @@ import de.geosphere.congregationplaner.ui.button.SecondaryButton
 
 private val PAGE_BUTTON_HEIGHT = 48.dp
 
-/** Die Hauptaktion einer Seite in ihrer Knopfleiste unten: gefüllt, rechts außen. */
+/** The main action of a page in its bottom button bar: filled, far right. */
 @Composable
 fun PageConfirmButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
     PrimaryButton(text, onClick, enabled = enabled, height = PAGE_BUTTON_HEIGHT)
 }
 
-/** Abbrechen oder eine Nebenaktion in der Knopfleiste unten: ruhig, ohne Rahmen. */
+/** Cancel or a secondary action in the bottom button bar: quiet, without border. */
 @Composable
 fun PageCancelButton(onClick: () -> Unit, text: String = "Abbrechen", enabled: Boolean = true) {
     SecondaryButton(text, onClick, enabled = enabled, outlined = false, height = PAGE_BUTTON_HEIGHT)

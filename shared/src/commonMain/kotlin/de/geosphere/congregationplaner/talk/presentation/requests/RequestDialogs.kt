@@ -34,7 +34,7 @@ import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
-/** Der Dialog, der im Zustand offen ist. */
+/** The dialog that is open in the state. */
 @Composable
 internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerRequestsActions) {
     val error = state.errorMessage

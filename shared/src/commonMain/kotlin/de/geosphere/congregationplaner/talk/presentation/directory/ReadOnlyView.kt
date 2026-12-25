@@ -4,16 +4,16 @@ import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerContact
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 
-/** Hinweis an einem Redner, den der Planer nicht mehr zur Auswahl anbietet. */
+/** Hint on a speaker the planner no longer offers for selection. */
 internal const val EXCLUDED_FROM_PLANNING_LABEL = "Von der Planung ausgeschlossen"
 
 /**
- * Die Angaben eines Eintrags der Rednerliste für die Nur-Lesen-Ansicht; bei einem gespeicherten Redner mit
- * [contact] für das Kontaktmenü am Namen (der ersten Zeile).
+ * The information of an entry of the speaker list for the read-only view; for a saved speaker with [contact] for the
+ * contact menu on the name (the first line).
  */
 internal data class ReadOnlyView(val title: String, val lines: List<String>, val contact: SpeakerContact? = null)
 
-/** Wie sich ein Redner der Rednerliste erreichen lässt. */
+/** How a speaker of the speaker list can be reached. */
 internal fun VisitingSpeaker.contact(): SpeakerContact = SpeakerContact(mobilePhone, landlinePhone, email)
 
 internal fun readOnlyView(editor: ExternalDirectoryEditor, directory: ExternalDirectory): ReadOnlyView = when (editor) {
@@ -38,7 +38,7 @@ internal fun readOnlyView(editor: ExternalDirectoryEditor, directory: ExternalDi
                 speaker.talkNumbers.takeIf { it.isNotEmpty() }?.let { "Vorträge: ${it.toText()}" },
                 EXCLUDED_FROM_PLANNING_LABEL.takeIf { speaker.excludedFromPlanning },
             ),
-            // Der gespeicherte Stand, nicht die laufenden Eingaben.
+            // The saved state, not the current inputs.
             contact = editor.original?.contact(),
         )
     }

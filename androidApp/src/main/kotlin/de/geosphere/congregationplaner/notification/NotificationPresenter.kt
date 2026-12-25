@@ -17,18 +17,18 @@ import de.geosphere.congregationplaner.notification.domain.model.NotificationCat
 import de.geosphere.congregationplaner.notification.domain.model.ReceivedNotification
 
 /**
- * Zeigt eine Benachrichtigung an: in der Statuszeile das einfarbige `ic_stat_congregation`, in der Liste zusätzlich
- * das App-Icon. Je Kategorie gibt es einen Kanal, den der Nutzer in den Android-Einstellungen stummschalten kann.
+ * Shows a notification: the monochrome `ic_stat_congregation` in the status bar, plus the app icon in the list.
+ * There is one channel per category, which the user can mute in the Android settings.
  */
 internal object NotificationPresenter {
-    // Eine einzige Erinnerung „Redner informieren“, die sich täglich ersetzt und verschwindet, sobald alles erledigt ist.
+    // A single "inform speakers" reminder that replaces itself daily and disappears once everything is done.
     private const val SPEAKER_REMINDER_TAG = "speaker-reminder"
 
-    // Likewise a single reminder „Anfragen nachfassen“ (CP-263).
+    // Likewise a single "follow up on requests" reminder (CP-263).
     private const val REQUEST_REMINDER_TAG = "request-reminder"
 
     fun show(context: Context, notification: ReceivedNotification) {
-        // Die Dokument-ID als Tag: Wird dieselbe Benachrichtigung doppelt abgefragt, ersetzt sie sich selbst.
+        // The document ID as tag: if the same notification is polled twice, it replaces itself.
         post(
             context,
             notification.id,
@@ -55,7 +55,7 @@ internal object NotificationPresenter {
         NotificationManagerCompat.from(context).cancel(REQUEST_REMINDER_TAG, 0)
     }
 
-    @Suppress("LongParameterList") // alles Bestandteile genau einer Benachrichtigung
+    @Suppress("LongParameterList") // everything is part of exactly one notification
     private fun post(
         context: Context,
         tag: String,
@@ -82,12 +82,12 @@ internal object NotificationPresenter {
         )
         val built = NotificationCompat.Builder(context, category.name)
             .setSmallIcon(R.drawable.ic_stat_congregation)
-            // Das App-Icon ist ein Adaptive Icon; BitmapFactory könnte es nicht lesen.
+            // The app icon is an adaptive icon; BitmapFactory could not read it.
             .setLargeIcon(ContextCompat.getDrawable(context, R.mipmap.ic_launcher)?.toBitmap())
             .setColor(ContextCompat.getColor(context, R.color.cp_primary))
             .setContentTitle(title)
             .setContentText(body)
-            // Mehrere offene Termine stehen je in einer Zeile; die Kurzansicht zeigt nur die erste.
+            // Several open dates get one line each; the collapsed view shows only the first.
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setWhen(whenMillis)
             .setShowWhen(true)

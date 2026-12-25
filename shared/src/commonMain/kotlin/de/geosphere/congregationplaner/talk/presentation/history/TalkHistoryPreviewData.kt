@@ -6,7 +6,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.BuildTalkHistoryOverv
 import de.geosphere.congregationplaner.talk.domain.usecase.SearchSpeakerHistoryUseCase
 import kotlinx.datetime.LocalDate
 
-/** Vorschau-Zustand mit den Werten, die sonst das ViewModel über die UseCases ableitet. */
+/** Preview state with the values the ViewModel otherwise derives via the use cases. */
 @Suppress("LongParameterList")
 internal fun previewState(
     talks: List<Talk>,
@@ -34,5 +34,5 @@ internal fun previewState(
     )
 }
 
-/** Fester „heute“-Tag der Vorschauen, damit die Farben stabil bleiben. */
+/** Fixed "today" of the previews so that the colours stay stable. */
 internal val previewToday = LocalDate(2026, 11, 25)

@@ -9,7 +9,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.datetime.LocalDate
 
-/** Löscht den Termin vom [date]; eine offene Anfrage ([requestId]) des Termins wird im selben Batch mit gelöscht. */
+/** Deletes the slot on [date]; an open request ([requestId]) of the slot is deleted in the same batch. */
 @Inject
 class DeleteTalkSlotUseCase(
     private val repository: TalkScheduleRepository,

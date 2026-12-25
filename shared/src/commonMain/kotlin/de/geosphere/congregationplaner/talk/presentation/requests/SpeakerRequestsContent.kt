@@ -108,7 +108,7 @@ private fun RequestList(state: SpeakerRequestsUiState, actions: SpeakerRequestsA
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         state = listState,
-        // Platz unter der letzten Anfrage, damit der FAB sie nicht verdeckt.
+        // Space below the last request so that the FAB does not cover it.
         contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = FabClearance),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -161,7 +161,7 @@ private val previewItems = listOf(
         datePassed = false,
     ),
     OpenRequest(
-        // Externer Redner: neben dem Kontaktversuch steht der Knopf zum Bearbeiten in der Rednerliste.
+        // External speaker: next to the contact attempt is the button for editing in the speaker list.
         SpeakerRequest("u1", LocalDate(2026, 11, 20), externalSpeakerId = "e1", speakerLastName = "Huber (Nord)"),
         slot = null,
         needsFollowUp = false,
@@ -210,7 +210,7 @@ private fun SpeakerRequestsPlannerPreview() = PreviewThemeWrapper {
             previewItems,
             canEdit = true,
             isLoading = false,
-            // Mit Nummer ist der Name antippbar und öffnet das Kontaktmenü.
+            // With a number the name can be tapped and opens the contact menu.
             speakers = listOf(MemberRef("m1", "Muster", "Max", mobilePhone = "0170 1234567")),
         ),
         SpeakerRequestsActions(),

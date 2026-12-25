@@ -29,8 +29,8 @@ import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 
 /**
- * Die Stichtage des Planungsassistenten über der Terminliste: Redner bzw. Vorträge, die ab diesem Tag eingeplant sind,
- * werden nicht vorgeschlagen. Ein Tipp öffnet den Datumswähler; dort lässt sich der Stichtag auch entfernen.
+ * The cut-off dates of the planning assistant above the slot list: speakers and talks scheduled from this day on are
+ * not suggested. A tap opens the date picker; there the cut-off date can also be removed.
  */
 @Composable
 internal fun PlanningCutoffRow(
@@ -54,7 +54,7 @@ private fun CutoffChip(label: String, date: LocalDate?, onChange: (LocalDate?) -
     var showPicker by remember { mutableStateOf(false) }
     AssistChip(onClick = { showPicker = true }, label = { Text(label, fontSize = 11.sp) })
     if (showPicker) {
-        // Das Datum wird als UTC-Mitternacht gelesen und geschrieben, damit die Zeitzone das Datum nicht verschiebt.
+        // The date is read and written as UTC midnight so that the time zone does not shift the date.
         val state = rememberDatePickerState(initialSelectedDateMillis = date?.toPickerMillis())
         SidePage(
             title = label,

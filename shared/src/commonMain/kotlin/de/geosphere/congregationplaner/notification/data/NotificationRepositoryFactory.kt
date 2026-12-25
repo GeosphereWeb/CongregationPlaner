@@ -15,23 +15,23 @@ internal const val NOTIFICATIONS_SUBCOLLECTION = "notifications"
 internal const val AUDIENCE_FIELD = "audience"
 internal const val CREATED_AT_FIELD = "createdAt"
 
-/** Höchstens so viele Benachrichtigungen je Abfrage; mehr zeigt das Gerät auf einmal ohnehin nicht sinnvoll an. */
+/** At most this many notifications per query; the device cannot sensibly show more at once anyway. */
 internal const val FETCH_LIMIT = 20L
 
-/** Höchstens so viele alte Benachrichtigungen löscht ein Aufruf; der Rest folgt beim nächsten Start (CP-272). */
+/** At most this many old notifications are deleted per call; the rest follows at the next start (CP-272). */
 internal const val DELETE_LIMIT = 200L
 
 internal val CongregationRef.notificationsPath: String get() = "$documentPath/$NOTIFICATIONS_SUBCOLLECTION"
 
 /**
- * Das Feld `audience`: Gruppen und Rollen in einer Liste, damit Mitglieder mit einer einzigen
- * `array-contains-any`-Abfrage alles finden, was an sie gerichtet ist. Die Namen der Gruppen und Rollen überschneiden
- * sich nicht; die feste Reihenfolge lässt gleiche Benachrichtigungen gleich speichern.
+ * The field `audience`: groups and roles in one list so that members find everything addressed to them with a single
+ * `array-contains-any` query. The names of groups and roles do not overlap; the fixed order stores equal
+ * notifications equally.
  */
 internal fun audienceValues(groups: Set<EventAudience>, roles: Set<CongregationRole>): List<String> =
     groups.sortedBy { it.ordinal }.map { it.name } + roles.sortedBy { it.ordinal }.map { it.name }
 
-/** Die Felder, die die App schreibt; `createdAt` setzt jede Plattform als Serverzeit dazu. */
+/** The fields the app writes; each platform adds `createdAt` as server time. */
 internal fun AppNotification.fieldValues(senderUid: String): Map<String, Any> = mapOf(
     "category" to category.name,
     "title" to title,
@@ -41,8 +41,8 @@ internal fun AppNotification.fieldValues(senderUid: String): Map<String, Any> = 
 )
 
 /**
- * Baut eine gelesene Benachrichtigung aus den Textfeldern, die [field] liefert; ohne bekannte Kategorie oder Zeit wird
- * sie übersprungen.
+ * Builds a read notification from the text fields that [field] returns; without a known category or time it is
+ * skipped.
  */
 internal fun receivedNotificationOf(
     id: String,

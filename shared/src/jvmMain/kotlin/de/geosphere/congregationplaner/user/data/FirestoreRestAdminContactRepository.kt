@@ -33,7 +33,7 @@ internal class FirestoreRestAdminContactRepository(
 
     override suspend fun putAdminContact(congregation: CongregationRef, contact: AdminContact): Result<Unit> =
         runCatchingIo {
-            // PATCH ohne updateMask legt das Dokument an oder ersetzt es vollständig.
+            // PATCH without updateMask creates the document or replaces it completely.
             val fields = JsonObject().apply {
                 add("firstName", firestoreString(contact.firstName))
                 add("lastName", firestoreString(contact.lastName))

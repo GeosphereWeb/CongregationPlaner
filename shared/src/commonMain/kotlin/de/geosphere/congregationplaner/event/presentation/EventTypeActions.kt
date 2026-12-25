@@ -2,7 +2,7 @@ package de.geosphere.congregationplaner.event.presentation
 
 import de.geosphere.congregationplaner.event.domain.model.EventType
 
-/** Callbacks der Pflege-Oberfläche; gebündelt, damit die Composables überschaubare Signaturen behalten. */
+/** Callbacks of the maintenance UI; bundled so that the composables keep manageable signatures. */
 internal data class EventTypeActions(
     val onNew: () -> Unit = {},
     val onEdit: (EventType) -> Unit = {},

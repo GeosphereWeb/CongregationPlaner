@@ -26,21 +26,23 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
-/** Zustand der Übersicht, den ViewModel und Holder teilen. */
+/** State of the overview that ViewModel and holder share. */
 class SpeakerRequestsSession(private val scope: CoroutineScope, val today: LocalDate) {
     internal val state = MutableStateFlow(SpeakerRequestsUiState(today))
     val uiState: StateFlow<SpeakerRequestsUiState> = state.asStateFlow()
     internal var user: AppUser? = null
 
-    /** Öffnet einen Dialog; nur für Planer und nicht während des Speicherns. */
+    /** Opens a dialog; only for planners and not while saving. */
     internal fun openDialog(dialog: RequestDialog) = state.update {
         if (it.canEdit && !it.isSaving) it.copy(dialog = dialog, errorMessage = null) else it
     }
 
     /**
-     * Eine Änderung: der Dialog schließt erst nach dem Erfolg, ein Fehler bleibt mit offenem Dialog sichtbar. [apply]
-     * übernimmt das Ergebnis sofort in die Übersicht, denn auf dem Desktop kommt der neue Stand erst mit der nächsten
-     * Abfrage; sonst gingen schnelle Folgeänderungen auf dem alten Stand verloren.
+     * A change: the dialog closes only after success, an error stays visible with the dialog open. [apply] takes the
+     * result
+     * over into the overview immediately, because on the desktop the new state only arrives with the next query;
+     * otherwise
+     * quick follow-up changes on the old state would be lost.
      */
     internal fun <T> run(
         action: suspend (AppUser) -> Result<T>,
@@ -137,19 +139,19 @@ class RequestChangesHolder(
     }
 }
 
-/** Neue Anfrage ohne Tag: Redner und Vortrag werden wie im Termin gewählt. */
+/** New request without day: speaker and talk are chosen as in the slot. */
 class RequestDraftHolder(
     private val session: SpeakerRequestsSession,
     private val save: SaveSpeakerRequestUseCase,
     private val onOpen: () -> Unit,
 ) {
-    /** Öffnet den Dialog; [onOpen] lädt Redner und Vorträge erst jetzt. */
+    /** Opens the dialog; [onOpen] loads speakers and talks only now. */
     fun newRequest() {
         session.openDialog(RequestDialog.New(TalkSlot(session.today, LocalTime(0, 0))))
         onOpen()
     }
 
-    /** Öffnet den Dialog mit einem vorbereiteten Entwurf (Redner und Vortrag schon gewählt). */
+    /** Opens the dialog with a prepared draft (speaker and talk already chosen). */
     fun newRequestWith(draft: TalkSlot) {
         session.openDialog(RequestDialog.New(draft))
         onOpen()
@@ -188,7 +190,7 @@ internal fun SpeakerRequestsUiState.withRequest(request: SpeakerRequest): Speake
 internal fun SpeakerRequestsUiState.withoutRequest(id: String): SpeakerRequestsUiState =
     copy(items = items.filterNot { it.request.id == id })
 
-/** Der Firestore-Listener kann die neue Anfrage schon vor dem Ende des Speicherns geliefert haben (Android). */
+/** The Firestore listener may have delivered the new request before saving finished (Android). */
 internal fun SpeakerRequestsUiState.withNewRequest(request: SpeakerRequest): SpeakerRequestsUiState =
     if (items.any { it.request.id == request.id }) {
         this
@@ -196,7 +198,7 @@ internal fun SpeakerRequestsUiState.withNewRequest(request: SpeakerRequest): Spe
         copy(items = items + OpenRequest(request, slot = null, needsFollowUp = false, datePassed = false))
     }
 
-/** Die Anfrage liegt jetzt auf [slot]: Redner und Vortrag stehen am Termin, der Tag ist belegt. */
+/** The request now lies on [slot]: speaker and talk are on the slot, the day is taken. */
 internal fun SpeakerRequestsUiState.withAssigned(slot: TalkSlot): SpeakerRequestsUiState = copy(
     items = items.map { open ->
         if (open.request.id != slot.requestId) {

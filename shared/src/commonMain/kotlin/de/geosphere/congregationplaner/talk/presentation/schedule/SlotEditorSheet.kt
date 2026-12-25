@@ -16,8 +16,8 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 
 /**
- * Der Termin-Editor auf schmalen Bildschirmen: eine Seite, die von rechts hereinfährt (ADR-0045). Während des
- * Speicherns lässt sie sich nicht schließen. [header] (Wochentag und Datum) bleibt oben stehen, nur [content] scrollt.
+ * The slot editor on narrow screens: a page sliding in from the right (ADR-0045). While saving it cannot be closed.
+ * [header] (weekday and date) stays at the top, only [content] scrolls.
  */
 @Composable
 internal fun SlotEditorSheet(

@@ -1,6 +1,6 @@
 package de.geosphere.congregationplaner.auth.domain.model
 
-/** Eingaben einer Registrierung; E-Mail und Passwort werden zur Kontrolle doppelt eingegeben. */
+/** Inputs of a registration; e-mail and password are entered twice to check them. */
 data class Registration(
     val email: String,
     val emailConfirmation: String,

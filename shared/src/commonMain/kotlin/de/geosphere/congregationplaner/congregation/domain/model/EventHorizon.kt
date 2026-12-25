@@ -8,8 +8,8 @@ private const val DEFAULT_MONTHS = 3
 private const val MAX_AMOUNT_DIGITS = 3
 
 /**
- * Wie weit die Startseite die Termine mit Wochenereignis im Voraus zeigt (ADR-0037): [amount] Tage oder Monate ab
- * heute. Gespeichert als `event_horizon` am Versammlungsdokument, z. B. `3M` oder `30D`.
+ * How far in advance the home page shows the slots with a week event (ADR-0037): [amount] days or months from today.
+ * Stored as `event_horizon` on the congregation document, e.g. `3M` or `30D`.
  */
 data class EventHorizon(val amount: Int = DEFAULT_MONTHS, val unit: Unit = Unit.MONTHS) {
     enum class Unit(val code: Char, val max: Int, val label: String) {
@@ -19,7 +19,7 @@ data class EventHorizon(val amount: Int = DEFAULT_MONTHS, val unit: Unit = Unit.
 
     val isValid: Boolean get() = amount in 1..unit.max
 
-    /** Der letzte Tag, der noch gezeigt wird. */
+    /** The last day that is still shown. */
     fun lastDay(today: LocalDate): LocalDate = when (unit) {
         Unit.DAYS -> today.plus(DatePeriod(days = amount))
         Unit.MONTHS -> today.plus(DatePeriod(months = amount))
@@ -27,10 +27,10 @@ data class EventHorizon(val amount: Int = DEFAULT_MONTHS, val unit: Unit = Unit.
 
     fun encode(): String = "$amount${unit.code}"
 
-    /** Die Zahl als Text fürs Eingabefeld; ein geleertes Feld bleibt leer. */
+    /** The number as text for the input field; a cleared field stays empty. */
     val amountText: String get() = if (amount == 0) "" else amount.toString()
 
-    /** Übernimmt die Eingabe des Zahlenfelds: nur Ziffern, höchstens drei; leer heißt 0 (ungültig). */
+    /** Takes over the input of the number field: digits only, at most three; empty means 0 (invalid). */
     fun withAmountText(text: String): EventHorizon =
         copy(amount = text.filter(Char::isDigit).take(MAX_AMOUNT_DIGITS).toIntOrNull() ?: 0)
 
@@ -38,7 +38,7 @@ data class EventHorizon(val amount: Int = DEFAULT_MONTHS, val unit: Unit = Unit.
         const val MAX_DAYS = 365
         const val MAX_MONTHS = 24
 
-        /** Ein fehlender oder fehlerhafter Wert ergibt den Standard von drei Monaten. */
+        /** A missing or faulty value yields the default of three months. */
         fun decode(value: String?): EventHorizon {
             val unit = Unit.entries.firstOrNull { it.code == value?.lastOrNull() } ?: return EventHorizon()
             val horizon = EventHorizon(value!!.dropLast(1).toIntOrNull() ?: 0, unit)

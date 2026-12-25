@@ -21,7 +21,7 @@ internal class FirestoreWeekEventRepository(private val firestore: FirebaseFires
     override suspend fun save(country: CountryRef, event: WeekEvent): Result<WeekEvent> =
         runFirestoreWrite("save week event") {
             val collection = firestore.collection(country.weekEventsPath)
-            // document() ohne Pfad vergibt eine zufällige ID.
+            // document() without a path assigns a random ID.
             val document = if (event.id.isBlank()) collection.document() else collection.document(event.id)
             val saved = event.copy(id = document.id)
             document.set(mapOf("name" to saved.name, "cancelsTalk" to saved.cancelsTalk)).awaitResult()

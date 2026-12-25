@@ -109,7 +109,7 @@ class SpeakerRequestTextsTest {
         val none = OpenRequest(request.copy(contactAttempts = emptyList()), null, false, false)
         assertEquals("offen", stepDetail(none, open))
         assertEquals("offen", stepDetail(none, StepState(RequestStep.DATE_ASSIGNED, done = false)))
-        // CONFIRMED only shows „offen“ while it is the open step.
+        // CONFIRMED only shows "offen" while it is the open step.
         assertEquals(null, stepDetail(none, StepState(RequestStep.CONFIRMED, done = false)))
     }
 

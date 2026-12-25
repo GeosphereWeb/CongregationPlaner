@@ -12,8 +12,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /**
- * Der Entwurf einer „Anfrage ohne Tag“ für [target] (aus „Mögliche Redner“ der Vortragshistorie). Was sich nicht mehr
- * finden lässt (gelöschter Redner, inaktiver Vortrag), bleibt leer und wird im Dialog gewählt.
+ * The draft of a "request without day" for [target] (from "possible speakers" of the talk history). What can no longer
+ * be found (deleted speaker, inactive talk) stays empty and is chosen in the dialog.
  */
 internal fun draftFor(
     target: RequestTarget,

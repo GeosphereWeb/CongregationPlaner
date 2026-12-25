@@ -6,7 +6,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.minus
 import kotlin.random.Random
 
-/** Wie der Planer den Redner zu erreichen versucht hat. */
+/** How the planner tried to reach the speaker. */
 enum class ContactKind(val label: String) {
     CALL("Anruf"),
     EMAIL("E-Mail"),
@@ -31,11 +31,11 @@ data class ContactAttempt(
 )
 
 /**
- * Eine offene Anfrage bei einem Redner aus `…/congregation/{id}/talkRequests/{id}` (ADR-0039). Nur Planer und Helfer
- * lesen sie, deshalb stehen Notiz und Kontaktversuche hier und nicht am Termin.
+ * An open request to a speaker from `…/congregation/{id}/talkRequests/{id}` (ADR-0039). Only planners and helpers
+ * read it, which is why note and contact attempts are here and not on the slot.
  *
- * Verweist ein Termin über [TalkSlot.requestId] auf die Anfrage, ist sie „mit Tag“; Redner und Vortrag stehen dann am
- * Termin. Ohne verweisenden Termin ist sie „ohne Tag“ und trägt Redner und Vortrag selbst (gleiche Form wie am Termin).
+ * If a slot refers to the request via [TalkSlot.requestId], it is "with day"; speaker and talk are then on the slot.
+ * Without a referring slot it is "without day" and carries speaker and talk itself (same form as on the slot).
  */
 data class SpeakerRequest(
     val id: String,
@@ -58,12 +58,12 @@ data class SpeakerRequest(
 
     fun reminderDue(today: LocalDate): Boolean = remindOn != null && remindOn <= today
 
-    /** Der letzte Kontaktversuch, ohne Versuche der Tag der Anfrage. */
+    /** The last contact attempt, without attempts the day of the request. */
     val lastContact: LocalDate get() = contactAttempts.maxOfOrNull { it.date } ?: createdOn
 
     val hasSpeaker: Boolean get() = speakerMemberId != null || externalSpeakerId != null || speakerLastName != null
 
-    /** Die Felder als Termin, damit Anzeige und Regeln dieselben bleiben wie dort. */
+    /** The fields as a slot so that display and rules stay the same as there. */
     internal val asSlotFields: TalkSlot
         get() = TalkSlot(
             date = createdOn,
@@ -87,13 +87,13 @@ data class SpeakerRequest(
     }
 }
 
-/** Eine Anfrage für die Übersicht: mit dem Termin, der auf sie verweist (`null` = Tag offen). */
+/** A request for the overview: with the slot that refers to it (`null` = day open). */
 data class OpenRequest(
     val request: SpeakerRequest,
     val slot: TalkSlot?,
     val needsFollowUp: Boolean,
     val datePassed: Boolean,
-    /** „Erinnern am“ ist heute oder vorbei. */
+    /** "Erinnern am" is today or past. */
     val reminderDue: Boolean = false,
 ) {
     val speakerDisplayName: String? get() = slot?.speakerDisplayName ?: request.speakerDisplayName
@@ -102,8 +102,8 @@ data class OpenRequest(
 }
 
 /**
- * Die offenen Anfragen aus [requests] mit ihrem Termin aus [slots], der älteste letzte Kontakt zuerst, bei Gleichstand
- * nach Tag (Tag offen zuletzt). Eine Anfrage ohne Termin und ohne Redner (verwaist) fällt weg.
+ * The open requests from [requests] with their slot from [slots], the oldest last contact first, ties by day (day open
+ * last). A request without slot and without speaker (orphaned) is dropped.
  */
 fun openRequestsOf(requests: List<SpeakerRequest>, slots: List<TalkSlot>, today: LocalDate): List<OpenRequest> {
     val slotByRequest = slots.filter { it.requestId != null }.associateBy { it.requestId }
@@ -125,22 +125,22 @@ fun openRequestsOf(requests: List<SpeakerRequest>, slots: List<TalkSlot>, today:
 }
 
 /**
- * Die IDs der verwaisten Anfragen in [requests] (kein Termin aus [slots] verweist darauf, kein Redner), die gelöscht
- * werden dürfen. Vor [today] angelegt, denn eine neue Anfrage und ihr Termin kommen über zwei Abfragen an.
+ * The IDs of the orphaned requests in [requests] (no slot from [slots] refers to them, no speaker) that may be deleted.
+ * Created before [today], because a new request and its slot arrive via two queries.
  */
 fun orphanRequestIds(requests: List<SpeakerRequest>, slots: List<TalkSlot>, today: LocalDate): List<String> {
     val referenced = slots.mapNotNullTo(HashSet()) { it.requestId }
     return requests.filter { it.createdOn < today && it.id !in referenced && !it.hasSpeaker }.map { it.id }
 }
 
-/** Die Tage, auf die sich eine Anfrage ohne Tag legen lässt: ab [today], frei und ohne abgesagten Vortrag. */
+/** The days a request without day can be put on: from [today], free and without a cancelled talk. */
 fun assignableSlots(slots: List<TalkSlot>, today: LocalDate): List<TalkSlot> =
     slots.filter { it.date >= today && !it.talkCancelled && !it.hasAssignment }.sortedBy { it.date }
 
 private const val REQUEST_ID_LENGTH = 20
 private const val ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 
-/** Eine neue Dokument-ID für `talkRequests`, wie Firestore sie selbst vergibt (20 Zeichen). */
+/** A new document ID for `talkRequests` as Firestore generates it itself (20 characters). */
 fun newRequestId(): String = buildString {
     repeat(REQUEST_ID_LENGTH) { append(ID_ALPHABET[Random.nextInt(ID_ALPHABET.length)]) }
 }

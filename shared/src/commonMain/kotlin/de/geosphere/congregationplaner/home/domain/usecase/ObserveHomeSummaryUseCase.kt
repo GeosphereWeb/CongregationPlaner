@@ -18,9 +18,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 
 /**
- * Beobachtet die Daten der Startseite. Jeder Block wird nur abgefragt, wenn die Policy es erlaubt: die Termine für
- * Vortragsplaner, die offenen Freigaben für Versammlungsadmins, die besonderen Ereignisse und die Termine mit
- * Wochenereignis für freigegebene Mitglieder.
+ * Observes the data of the home page. Every block is only queried if the policy allows it: the slots for talk
+ * planners, the open approvals for congregation admins, the special events and the slots with a week event for
+ * approved members.
  */
 @Inject
 class ObserveHomeSummaryUseCase(
@@ -49,7 +49,7 @@ class ObserveHomeSummaryUseCase(
         }
     }
 
-    /** Das aktuelle Jahr und das Folgejahr. */
+    /** The current and the following year. */
     private fun observeSlots(user: AppUser, today: LocalDate): Flow<List<TalkSlot>> =
         combine(observeTalkYear(user, today.year), observeTalkYear(user, today.year + 1)) { current, next ->
             current + next
@@ -57,9 +57,8 @@ class ObserveHomeSummaryUseCase(
 }
 
 /**
- * Der nächste Termin und die Lücken im aktuellen Jahr und im Folgejahr. Termine in der Vergangenheit und abgesagte
- * Termine zählen nicht; ein Termin ist offen, wenn Vortrag (Nummer oder freies Thema) oder Redner fehlen oder er
- * angefragt ist.
+ * The next slot and the gaps in the current and the following year. Slots in the past and cancelled slots do not
+ * count; a slot is open if the talk (number or free topic) or the speaker is missing or it is requested.
  */
 internal fun summarizeTalks(slots: List<TalkSlot>, today: LocalDate): TalkSummary {
     val upcoming = slots.upcomingTalkSlots(today)

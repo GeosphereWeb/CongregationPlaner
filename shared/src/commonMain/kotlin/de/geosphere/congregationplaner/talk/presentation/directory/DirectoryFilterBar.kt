@@ -27,9 +27,9 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 
 /**
- * Rednersuche wie in „Redner wählen“ (Familien-, Vorname oder Versammlung) und Filter nach Kreisen und Versammlungen
- * (je mehrere wählbar); jede Eingabe gilt sofort. Ohne Kreis stehen alle Versammlungen zur Wahl; die Suche im Menü
- * grenzt sie ab dem zweiten Buchstaben ein.
+ * Speaker search as in "choose speaker" (family name, first name or congregation) and filter by circuits and
+ * congregations (several of each); every input applies immediately. Without a circuit all congregations can be chosen;
+ * the search in the menu narrows them from the second letter.
  */
 @Composable
 internal fun DirectoryFilterBar(state: ExternalDirectoryUiState, actions: ExternalDirectoryActions) {
@@ -109,7 +109,7 @@ internal fun CircuitAndCongregationFilter(
 
 internal class FilterMenuActions(val onToggle: (String) -> Unit, val onClear: () -> Unit, val clearLabel: String)
 
-/** Auswahlfeld mit Häkchen je Eintrag; das Menü bleibt offen, damit man mehrere wählen kann. */
+/** Selection field with a check mark per entry; the menu stays open so that several can be chosen. */
 @Composable
 internal fun FilterMenu(
     title: String,

@@ -15,12 +15,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Ein Redner aus dem Verzeichnis zur Auswahl: „Berg, Lea“ und seine Versammlung. */
+/** A speaker from the directory to choose: "Berg, Lea" and their congregation. */
 data class SpeakerChoice(val id: String, val name: String, val congregation: String)
 
 /**
- * Auswahl der Redner, die Mitglieder werden; [speakers] ist leer, solange das Verzeichnis lädt. [congregationFilter]
- * beschränkt die Liste auf eine Versammlung, `null` zeigt alle.
+ * Selection of the speakers who become members; [speakers] is empty while the directory loads. [congregationFilter]
+ * limits the list to one congregation, `null` shows all.
  */
 data class AdoptSpeakersDialogState(
     val speakers: List<SpeakerChoice> = emptyList(),
@@ -31,14 +31,14 @@ data class AdoptSpeakersDialogState(
 ) {
     val canConfirm: Boolean get() = selected.isNotEmpty() && !isWorking
 
-    /** Die Versammlungen der Redner, alphabetisch, ohne leere Namen. */
+    /** The congregations of the speakers, alphabetically, without empty names. */
     val congregations: List<String>
         get() = speakers.map { it.congregation }.filter(String::isNotBlank).distinct().sortedBy { it.lowercase() }
 
     val visibleSpeakers: List<SpeakerChoice>
         get() = congregationFilter?.let { filter -> speakers.filter { it.congregation == filter } } ?: speakers
 
-    /** Wechselt den Filter; ausgeblendete Redner verlieren ihre Auswahl, damit nichts Verdecktes übernommen wird. */
+    /** Switches the filter; hidden speakers lose their selection so that nothing hidden is taken over. */
     fun filteredBy(congregation: String?): AdoptSpeakersDialogState {
         val next = copy(congregationFilter = congregation)
         val visibleIds = next.visibleSpeakers.mapTo(mutableSetOf()) { it.id }
@@ -46,7 +46,7 @@ data class AdoptSpeakersDialogState(
     }
 }
 
-/** Verknüpfen von [account] mit einer Person ohne Konto; [selectedPersonId] ist die gewählte Person. */
+/** Linking [account] with a person without account; [selectedPersonId] is the chosen person. */
 data class LinkAccountDialogState(
     val account: AppUser,
     val selectedPersonId: String? = null,
@@ -55,7 +55,7 @@ data class LinkAccountDialogState(
     val canConfirm: Boolean get() = selectedPersonId != null && !isWorking
 }
 
-/** Die UseCases für Übernehmen und Verknüpfen. */
+/** The use cases for taking over and linking. */
 @Inject
 class MemberTransferUseCases(
     val observeDirectory: ObserveExternalDirectoryUseCase,
@@ -65,7 +65,7 @@ class MemberTransferUseCases(
     val findLinkCandidates: FindLinkCandidatesUseCase,
 )
 
-/** Redner aus dem Verzeichnis als Mitglieder übernehmen und Konten mit Personen ohne Konto verknüpfen. */
+/** Take speakers from the directory over as members and link accounts with persons without account. */
 class MemberTransferHolder(
     private val store: UiStateStore<UserManagementUiState>,
     private val scope: CoroutineScope,
@@ -172,7 +172,7 @@ class MemberTransferHolder(
     }
 }
 
-/** Nach dem Verknüpfen: das Konto mit den neuen Angaben, ohne die Person ohne Konto; ein offener Editor zeigt sie. */
+/** After linking: the account with the new data, without the person without account; an open editor shows it. */
 internal fun UserManagementUiState.afterLink(linked: AppUser, person: AppUser): UserManagementUiState {
     val saved = withSavedMember(linked)
     return saved.copy(
@@ -183,7 +183,7 @@ internal fun UserManagementUiState.afterLink(linked: AppUser, person: AppUser): 
     )
 }
 
-/** Die Redner des Verzeichnisses mit dem Namen ihrer Versammlung, nach Namen sortiert. */
+/** The speakers of the directory with the name of their congregation, sorted by name. */
 internal fun speakerChoices(directory: ExternalDirectory): List<SpeakerChoice> {
     val congregations = directory.congregations.associate { it.id to it.name }
     return directory.speakers.map { speaker ->

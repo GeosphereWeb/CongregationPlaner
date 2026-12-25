@@ -57,13 +57,13 @@ jobs:
             exit 1
           fi
 
-          # Schritt 1: Nur die Tests ausführen
+          # Step 1: run only the tests
           ./gradlew :shared:jvmTest :shared:testAndroidHostTest :uilib:jvmTest --no-daemon --info
 
-          # Schritt 2: Modulberichte getrennt erzeugen; Sonar importiert sie direkt.
+          # Step 2: generate the module reports separately; Sonar imports them directly.
           ./gradlew :shared:koverXmlReport :androidApp:koverXmlReport :desktopApp:koverXmlReport --no-daemon --info
 
-          # Schritt 3: Sonar ausführen
+          # Step 3: run Sonar
           ./gradlew sonar --no-daemon --info
 
       - name: Remove generated Firebase files

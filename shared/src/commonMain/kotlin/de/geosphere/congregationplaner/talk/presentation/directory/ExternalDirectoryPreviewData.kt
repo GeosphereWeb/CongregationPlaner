@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.talk.domain.model.SpeakerVisits
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import kotlinx.datetime.LocalDate
 
-/** Beispieldaten für die Previews des Verzeichnisses. */
+/** Sample data for the previews of the directory. */
 internal val previewSpeaker = VisitingSpeaker(
     id = "s1",
     congregationId = "g1",
@@ -38,5 +38,5 @@ internal val previewDirectoryState = ExternalDirectoryUiState(
     visits = mapOf("s1" to SpeakerVisits(LocalDate(2023, 6, 4), 2)),
 )
 
-/** Fester „heute“-Tag der Vorschauen, damit die Farben stabil bleiben. */
+/** Fixed "today" of the previews so that the colours stay stable. */
 internal val previewToday = LocalDate(2026, 11, 25)

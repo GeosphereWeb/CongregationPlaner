@@ -58,7 +58,7 @@ import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
 
-/** Mehrzahl der Ebene für Listen, Pfadzeile und den Knopf zur nächsten Ebene. */
+/** Plural of the level for lists, path line and the button to the next level. */
 internal val OrgLevel.pluralLabel: String
     get() = when (this) {
         OrgLevel.REGION -> "Regionen"
@@ -74,7 +74,7 @@ internal fun OrganizationRoute(currentUser: AppUser) {
     val viewModel = rememberScopedViewModel { createGraph<OrganizationManagementGraph>().organizationViewModel }
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
     val state by viewModel.uiState.collectAsState()
-    // Eine Ebene nach oben, solange kein Eintrag geöffnet ist; das Detail schließt die Listenansicht selbst.
+    // One level up as long as no entry is open; the list view closes the detail itself.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = state.path.isNotEmpty() && state.editor == null,
@@ -83,8 +83,8 @@ internal fun OrganizationRoute(currentUser: AppUser) {
     val editor = state.editor
     val leave = rememberFormLeave(editor?.isDirty == true)
     Column(Modifier.fillMaxSize()) {
-        // Den Titel „Organisation“ zeigt schon der Bereichskopf; hier steht nur der Pfad.
-        // TextButton bringt 12 dp Innenabstand mit; 4 + 12 ergibt dieselbe 16-dp-Kante wie der Inhalt darunter.
+        // The title "Organisation" is already shown by the area header; here is only the path.
+        // TextButton brings 12 dp inner padding; 4 + 12 gives the same 16 dp edge as the content below.
         Column(Modifier.padding(start = 4.dp, top = 8.dp, end = 16.dp)) {
             PathBar(state.path, onGoTo = { depth -> leave { viewModel.goTo(depth) } })
         }
@@ -108,7 +108,7 @@ internal fun OrganizationRoute(currentUser: AppUser) {
     }
 }
 
-/** Aktionen des Bereichs; gebündelt, damit die Composables überschaubare Signaturen behalten. */
+/** Actions of the area; bundled so that the composables keep manageable signatures. */
 internal data class OrganizationActions(
     val onCreate: () -> Unit = {},
     val onSelect: (OrgUnit) -> Unit = {},
@@ -120,7 +120,7 @@ internal data class OrganizationActions(
     val onDelete: (OrgUnit) -> Unit = {},
 )
 
-/** „Regionen › EMEA › Europa“: jeder Eintrag außer dem letzten springt auf seine Ebene zurück. */
+/** "Regionen › EMEA › Europa": every entry except the last jumps back to its level. */
 @Composable
 private fun PathBar(path: List<OrgUnit>, onGoTo: (Int) -> Unit) {
     val labels = listOf(OrgLevel.REGION.pluralLabel) + path.map(OrgUnit::displayName)
@@ -218,7 +218,7 @@ internal fun OrganizationContent(
                 )
             }
         }
-        // Auf dem Handy verdeckt der Editor die Liste; dort würde der FAB ihn überlagern.
+        // On the phone the editor covers the list; there the FAB would overlay it.
         if (state.canManage && (!singlePane || state.editor == null)) {
             AddFab(
                 onClick = actions.onCreate,
@@ -267,7 +267,7 @@ private fun OrgUnitList(
         if (units.isEmpty()) {
             item { EmptyState("Noch keine ${level.pluralLabel} vorhanden.") }
         }
-        // Ein Tipp öffnet die Ebene darunter; bearbeitet wird über die eigene Aktion.
+        // A tap opens the level below; editing is done via its own action.
         items(units, key = { it.id }) { unit ->
             SelectableListCard(
                 selected = unit.id == selectedId,

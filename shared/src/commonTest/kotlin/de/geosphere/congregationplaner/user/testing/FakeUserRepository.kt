@@ -23,7 +23,7 @@ internal fun testAuthUser(
     override val emailVerified: Boolean = emailVerified
 }
 
-/** In-Memory-[UserRepository]; Fehler lassen sich pro Operation über die `*Result`-Felder einstellen. */
+/** In-memory [UserRepository]; errors can be set per operation via the `*Result` fields. */
 internal class FakeUserRepository(user: AppUser? = null, members: List<AppUser> = emptyList()) : UserRepository {
     val user = MutableStateFlow(user)
     val members = MutableStateFlow(members)

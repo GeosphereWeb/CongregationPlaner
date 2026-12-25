@@ -4,12 +4,12 @@ import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
 import kotlinx.coroutines.flow.Flow
 
-/** Die eigenen WhatsApp-Vorlagen eines Mitglieds (`…/members/{uid}/settings/messageTemplates`). */
+/** A member's own WhatsApp templates (`…/members/{uid}/settings/messageTemplates`). */
 interface MessageTemplateRepository {
-    /** Beobachtet die gespeicherten Vorlagen; eine leere Liste, solange keine gespeichert sind. */
+    /** Observes the stored templates; an empty list while none are stored. */
     fun observeTemplates(congregation: CongregationRef, uid: String): Flow<List<MessageTemplate>>
 
-    /** Ersetzt die gespeicherten Vorlagen. */
+    /** Replaces the stored templates. */
     suspend fun saveTemplates(
         congregation: CongregationRef,
         uid: String,

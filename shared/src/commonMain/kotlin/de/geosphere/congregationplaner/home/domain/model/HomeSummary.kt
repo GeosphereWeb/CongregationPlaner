@@ -6,13 +6,13 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
 
 /**
- * Was die Startseite zeigt. `null` bedeutet: Der Nutzer darf den Block nicht sehen, die Daten wurden deshalb auch
- * nicht abgefragt (die Rules würden sie ablehnen).
+ * What the home page shows. `null` means: the user may not see the block, so the data was not queried either (the
+ * rules would deny it).
  *
- * @param talk Block für Vortragsplaner.
- * @param pendingApprovals Anzahl der Mitglieder mit Konto, die auf ihre Freigabe warten (Block für Versammlungsadmins).
- * @param events „Besondere Ereignisse“: die kommenden Ereignisse für die Gruppen des Mitglieds und die Termine mit
- *   Wochenereignis im Zeitraum der Versammlung (ADR-0037), nach Beginn sortiert.
+ * @param talk Block for talk planners.
+ * @param pendingApprovals Number of members with an account waiting for approval (block for congregation admins).
+ * @param events "Special events": the upcoming events for the member's groups and the slots with a week event within
+ *   the period of the congregation (ADR-0037), sorted by start.
  */
 data class HomeSummary(
     val talk: TalkSummary? = null,
@@ -21,8 +21,8 @@ data class HomeSummary(
 )
 
 /**
- * Ein Eintrag unter „Besondere Ereignisse“: ein Ereignis des Versammlungsadmins oder ([fromSchedule]) ein Termin der
- * Vortragsplanung mit Wochenereignis. [icon] ist der Ressourcenname des Icons der Ereignisart (ADR-0036).
+ * An entry under "special events": an event of the congregation admin or ([fromSchedule]) a slot of the talk planning
+ * with a week event. [icon] is the resource name of the icon of the event type (ADR-0036).
  */
 data class HomeEvent(
     val title: String,
@@ -34,7 +34,7 @@ data class HomeEvent(
     val isSingleDay: Boolean get() = startDate == endDate
 }
 
-/** Führt beide Quellen zusammen; Titel und Icon eines Termins kommen aus seiner Ereignisart, sonst aus dem Termin. */
+/** Merges both sources; title and icon of a slot come from its event type, otherwise from the slot. */
 internal fun homeEvents(events: List<SpecialEvent>, slots: List<TalkSlot>, types: List<EventType>): List<HomeEvent> {
     val byId = types.associateBy { it.id }
     val special = events.map { HomeEvent(it.title, it.startDate, it.endDate, it.eventTypeId?.let(byId::get)?.icon) }
@@ -46,9 +46,9 @@ internal fun homeEvents(events: List<SpecialEvent>, slots: List<TalkSlot>, types
 }
 
 /**
- * @param nextSlot Der erste Termin ab heute, an dem ein Vortrag stattfindet; `null`, wenn es keinen gibt.
- * @param years Die offenen Wochenenden im aktuellen Jahr und im Folgejahr (CP-216).
- * @param asHelper `true`, wenn der Nutzer nur als Vortragsplanungs-Helfer sieht und nicht selbst plant.
+ * @param nextSlot The first slot from today on at which a talk takes place; `null` if there is none.
+ * @param years The open weekends in the current and the following year (CP-216).
+ * @param asHelper `true` if the user only sees as talk planning helper and does not plan themselves.
  */
 data class TalkSummary(
     val nextSlot: TalkSlot? = null,
@@ -57,8 +57,8 @@ data class TalkSummary(
 )
 
 /**
- * @param openDates Die Termine des Jahres ab heute, denen ein Vortrag oder ein Redner fehlt oder die angefragt sind,
- *   aufsteigend nach Datum. Abgesagte Termine zählen nicht.
- * @param hasSlots `false`, solange für das Jahr noch keine Termine angelegt sind.
+ * @param openDates The slots of the year from today on that lack a talk or a speaker or are requested, ascending by
+ *   date. Cancelled slots do not count.
+ * @param hasSlots `false` while no slots have been created for the year yet.
  */
 data class TalkYearSummary(val year: Int, val openDates: List<LocalDate> = emptyList(), val hasSlots: Boolean = false)

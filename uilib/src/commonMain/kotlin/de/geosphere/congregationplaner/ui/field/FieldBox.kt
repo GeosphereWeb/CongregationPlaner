@@ -36,8 +36,8 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightTextStyle
 
 /**
- * Beschriftetes Eingabefeld. Der Rahmen wird bei Fokus lavendel, bei [isValid] grün und bei [isError] koralle.
- * [trailing] ist für kleine Aktionen am Feldende gedacht (z. B. Passwort anzeigen).
+ * Labelled input field. The border turns lavender on focus, green with [isValid] and coral with [isError].
+ * [trailing] is meant for small actions at the end of the field (e.g. show password).
  */
 @Composable
 @Suppress("LongParameterList")

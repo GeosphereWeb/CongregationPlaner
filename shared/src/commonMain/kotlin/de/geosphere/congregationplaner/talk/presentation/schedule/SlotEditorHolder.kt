@@ -4,11 +4,11 @@ import de.geosphere.congregationplaner.congregation.domain.model.CongregationMet
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
 
-/** Öffnet, ändert und schließt den Editor eines Termins. */
+/** Opens, changes and closes the editor of a slot. */
 class SlotEditorHolder(private val session: TalkScheduleSession, private val today: LocalDate) {
     private val store get() = session.store
 
-    /** Ein neuer Termin, im laufenden Jahr ab heute, sonst ab dem 1. Januar des gewählten Jahres. */
+    /** A new slot, in the current year from today, otherwise from 1 January of the selected year. */
     fun newSlot() {
         if (store.value.isSaving || session.allowedUser() == null) return
         val year = store.value.year
@@ -23,8 +23,9 @@ class SlotEditorHolder(private val session: TalkScheduleSession, private val tod
     }
 
     /**
-     * Während des Speicherns bleibt der Editor unverändert, sonst würde das Ergebnis die Eingaben überschreiben. Ohne
-     * Redner gibt es keine Anfrage mehr; der Schalter „Angefragt“ geht dann aus.
+     * While saving the editor stays unchanged, otherwise the result would overwrite the inputs. Without a speaker there
+     * is
+     * no request any more; the "requested" switch then goes off.
      */
     fun update(slot: TalkSlot) = store.update {
         val updated = slot.withLimitedNote().let { s -> if (s.hasSpeaker) s else s.withRequested(false, null) }
@@ -35,7 +36,7 @@ class SlotEditorHolder(private val session: TalkScheduleSession, private val tod
         if (!store.value.isSaving) store.update { it.copy(editor = null, errorMessage = null) }
     }
 
-    /** Verwirft Änderungen, lässt aber den ausgewählten Termin offen; ein neuer, ungespeicherter wird geschlossen. */
+    /** Discards changes but keeps the selected slot open; a new, unsaved one is closed. */
     fun discard() {
         if (store.value.isSaving) return
         store.update { state ->
@@ -44,7 +45,7 @@ class SlotEditorHolder(private val session: TalkScheduleSession, private val tod
         }
     }
 
-    /** Schalter „Angefragt“: nur mit Redner und Vortrag, der nicht entfällt; schaltet „Informiert“ aus. */
+    /** "Requested" switch: only with a speaker and a talk that is not cancelled; switches "informed" off. */
     fun setRequested(requested: Boolean) = store.update { state ->
         val editor = state.editor?.takeUnless { state.isSaving } ?: return@update state
         if (requested && !editor.slot.canBeRequested) {
@@ -54,7 +55,7 @@ class SlotEditorHolder(private val session: TalkScheduleSession, private val tod
         }
     }
 
-    /** Der Helfer ändert im Editor nur „Informiert“; beim Planer geht das über [update]. */
+    /** In the editor the helper changes only "informed"; for the planner this goes via [update]. */
     fun setSpeakerInformed(confirmed: Boolean) = store.update { state ->
         val editor = state.editor
         if (state.isSaving || editor == null || !editor.slot.canBeInformed) {

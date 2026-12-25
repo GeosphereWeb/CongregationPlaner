@@ -64,7 +64,7 @@ internal class FirestoreRestUserRepository(
         }
 
     override suspend fun updateGlobalAdminProfile(uid: String, profile: MemberProfile): Result<Unit> = runCatchingIo {
-        // currentDocument.exists: das Admin-Dokument legt nur die Konsole an, ein PATCH darf es nicht neu erzeugen.
+        // currentDocument.exists: only the console creates the admin document, a PATCH must not recreate it.
         client.request(
             method = "PATCH",
             url = "${client.documentUrl(ADMINS_COLLECTION_PATH, uid)}?${client.updateMask(ADMIN_FIELD_NAMES)}" +
@@ -99,14 +99,14 @@ internal class FirestoreRestUserRepository(
         congregation: CongregationRef,
         profile: MemberProfile,
     ): Result<AppUser> = runCatchingIo {
-        // Ohne documentId vergibt Firestore eine zufällige ID, die nie mit einer Firebase-UID kollidiert.
+        // Without documentId Firestore assigns a random ID that never collides with a Firebase UID.
         val fields = profile.toNewMemberWithoutAccount(uid = "", congregation).allFields()
         parseDocument(client.request("POST", client.collectionUrl(congregation.membersPath), firestoreFields(fields)))
             .toUser(congregation)
     }
 
     override suspend fun updateMember(congregation: CongregationRef, member: AppUser): Result<AppUser> = runCatchingIo {
-        // currentDocument.exists verhindert, dass ein PATCH auf ein entferntes Mitglied es neu anlegt.
+        // currentDocument.exists prevents a PATCH on a removed member from recreating it.
         client.request(
             method = "PATCH",
             url = "${documentUrl(congregation, member.uid)}?${client.updateMask(ACCESS_FIELD_NAMES)}" +
@@ -190,7 +190,7 @@ internal class FirestoreRestUserRepository(
         ),
     )
 
-    // Einträge der Liste, die keine Map sind, werden übersprungen; fehlende Felder sind leer.
+    // Entries of the list that are not a map are skipped; missing fields are empty.
     private fun JsonObject.emergencyContacts(): List<EmergencyContact> =
         get("emergencyContacts")?.takeIf { it.isJsonObject }?.asJsonObject
             ?.getAsJsonObject("arrayValue")
@@ -210,10 +210,10 @@ internal class FirestoreRestUserRepository(
     private companion object {
         val ACCESS_FIELD_NAMES = listOf("approved", "roles", "demo")
 
-        /** Die Kontaktdaten im Admin-Dokument; die Rules erlauben genau diese fünf Felder. */
+        /** The contact data in the admin document; the rules allow exactly these five fields. */
         val ADMIN_FIELD_NAMES = listOf("lastName", "firstName", "mobilePhone", "landlinePhone", "emails")
 
-        /** Die Felder, die ein Mitglied im eigenen Dokument ändern darf (`ownFields()` in den Rules). */
+        /** The fields a member may change in the own document (`ownFields()` in the rules). */
         val OWN_PROFILE_FIELD_NAMES = listOf(
             "lastName",
             "firstName",
@@ -302,7 +302,7 @@ private fun MemberProfile.fields(): JsonObject = JsonObject().apply {
     add("street", firestoreString(street))
     add("postalCode", firestoreString(postalCode))
     add("city", firestoreString(city))
-    // Eine leere Beziehung oder ein leerer Ort wird weggelassen; die Rules erlauben sie nur als optionales Feld.
+    // An empty relation or city is left out; the rules allow it only as an optional field.
     val contacts = JsonArray().apply {
         emergencyContacts.forEach { contact ->
             val fields = JsonObject().apply {

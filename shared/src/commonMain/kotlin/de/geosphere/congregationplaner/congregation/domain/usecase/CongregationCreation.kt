@@ -6,7 +6,7 @@ import de.geosphere.congregationplaner.congregation.domain.model.CongregationNam
 import de.geosphere.congregationplaner.congregation.domain.model.NewCongregationAdmin
 import de.geosphere.congregationplaner.congregation.domain.repository.CongregationMetadataRepository
 
-/** Legt die Versammlung an, sofern der Name gültig und im Kreis [circuitIds] noch frei ist. */
+/** Creates the congregation if the name is valid and still free in the circuit [circuitIds]. */
 internal suspend fun CongregationMetadataRepository.createWithFreeName(
     circuitIds: List<String>,
     name: String,

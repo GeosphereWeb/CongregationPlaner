@@ -37,7 +37,7 @@ internal class FirestoreRestWeekEventRepository(
             },
         )
         if (event.id.isBlank()) {
-            // Ohne documentId vergibt Firestore eine zufällige ID.
+            // Without documentId Firestore assigns a random ID.
             parseDocument(client.request("POST", client.collectionUrl(country.weekEventsPath), body)).toWeekEvent()
         } else {
             client.request("PATCH", client.documentUrl(country.weekEventsPath, event.id), body)

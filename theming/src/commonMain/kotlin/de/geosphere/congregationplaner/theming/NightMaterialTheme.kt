@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-/** Nachtblau-Design als Material-Farbschema (ADR-0014). */
+/** Night blue design as Material colour scheme (ADR-0014). */
 fun nightColorScheme(): ColorScheme = darkColorScheme(
     primary = NightColors.Primary,
     onPrimary = NightColors.OnBackground,
@@ -49,13 +49,13 @@ fun nightColorScheme(): ColorScheme = darkColorScheme(
 )
 
 /**
- * Karten mit Feldern: Die Standardfarbe (`surfaceContainerHighest`) ist dieselbe wie der Rahmen der Textfelder
- * (`outline`), sodass Felder darin verschwinden.
+ * Cards with fields: the default colour (`surfaceContainerHighest`) is the same as the border of the text fields
+ * (`outline`), so fields disappear in them.
  */
 @Composable
 fun nightCardColors(): CardColors = CardDefaults.cardColors(containerColor = NightColors.Surface)
 
-/** Space Grotesk für alle Stile, JetBrains Mono nur für `labelSmall`. */
+/** Space Grotesk for all styles, JetBrains Mono only for `labelSmall`. */
 @Composable
 fun nightTypography(): Typography {
     val grotesk = spaceGroteskFamily()

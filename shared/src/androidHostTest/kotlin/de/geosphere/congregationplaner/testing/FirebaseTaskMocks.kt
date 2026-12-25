@@ -10,7 +10,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlin.test.assertEquals
 
-/** Liefert einen Task, der seine Listener sofort mit [value] bedient. */
+/** Returns a task that serves its listeners immediately with [value]. */
 internal inline fun <reified T> successTask(value: T): Task<T> {
     val task = mockk<Task<T>>()
     every { task.addOnSuccessListener(any<OnSuccessListener<in T>>()) } answers {
@@ -21,7 +21,7 @@ internal inline fun <reified T> successTask(value: T): Task<T> {
     return task
 }
 
-/** Liefert einen Task, der seine Failure-Listener sofort mit [exception] bedient. */
+/** Returns a task that serves its failure listeners immediately with [exception]. */
 internal inline fun <reified T> failedTask(exception: Exception): Task<T> {
     val task = mockk<Task<T>>()
     every { task.addOnSuccessListener(any<OnSuccessListener<in T>>()) } returns task
@@ -32,7 +32,7 @@ internal inline fun <reified T> failedTask(exception: Exception): Task<T> {
     return task
 }
 
-/** Führt [block] mit gemocktem `android.util.Log` aus (in Host-Tests nicht verfügbar). */
+/** Runs [block] with a mocked `android.util.Log` (not available in host tests). */
 internal inline fun <T> withMockedLog(block: () -> T): T {
     mockkStatic(Log::class)
     every { Log.e(any(), any(), any<Throwable>()) } returns 0
@@ -44,8 +44,8 @@ internal inline fun <T> withMockedLog(block: () -> T): T {
 }
 
 /**
- * Prüft, dass [result] mit einer Exception vom Typ und mit der Nachricht von [expected] fehlschlägt.
- * Identität wird bewusst nicht geprüft, da Coroutines Exceptions beim Weiterreichen kopieren können.
+ * Checks that [result] fails with an exception of the type and message of [expected].
+ * Identity is deliberately not checked because coroutines may copy exceptions when passing them on.
  */
 internal fun assertFailure(expected: Throwable, result: Result<*>) {
     val actual = result.exceptionOrNull()

@@ -22,9 +22,9 @@ private val TALK_DURATION = 30.minutes
 private val CONGREGATION_ZONE = TimeZone.of("Europe/Berlin")
 
 /**
- * Der Kalendertermin (RFC 5545) für den Redner eines Termins: Titel mit Versammlungsname, Vortrag als Beschreibung,
- * 30 Minuten, Erinnerung einen Tag vorher und die Saaladresse als Ort. Die UID je Versammlung und Termin sorgt dafür,
- * dass ein erneutes Senden denselben Termin meint. [stamp] ist der Tag, an dem die Datei entsteht (`DTSTAMP`).
+ * The calendar entry (RFC 5545) for the speaker of a slot: title with congregation name, talk as description,
+ * 30 minutes, reminder one day before and the hall address as location. The UID per congregation and slot ensures that
+ * sending again means the same entry. [stamp] is the day the file is created (`DTSTAMP`).
  */
 @Inject
 class BuildTalkCalendarFileUseCase {
@@ -73,7 +73,7 @@ private fun escape(text: String): String = text
     .replace("\r\n", "\\n")
     .replace("\n", "\\n")
 
-/** Zeilen über 75 Oktetten umbrechen; Folgezeilen beginnen mit einem Leerzeichen, kein UTF-8-Zeichen wird geteilt. */
+/** Break lines longer than 75 octets; continuation lines start with a blank, no UTF-8 character is split. */
 private fun fold(line: String): String {
     val bytes = line.encodeToByteArray()
     if (bytes.size <= MAX_LINE_OCTETS) return line

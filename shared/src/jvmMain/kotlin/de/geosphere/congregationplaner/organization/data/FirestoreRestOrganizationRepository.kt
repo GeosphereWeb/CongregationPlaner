@@ -31,7 +31,7 @@ internal class FirestoreRestOrganizationRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
 ) : OrganizationRepository {
-    // Die Organisationsstruktur wird schon vor der Anmeldung gelesen; ein Token ist daher optional.
+    // The organization structure is read before sign-in already; a token is therefore optional.
     private val client = FirestoreRestClient(httpClient, idTokenProvider, signInRequiredMessage = null)
 
     override suspend fun listUnits(level: OrgLevel, parentIds: List<String>): Result<List<OrgUnit>> = runCatchingIo {

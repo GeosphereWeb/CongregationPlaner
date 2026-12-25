@@ -33,7 +33,7 @@ import de.geosphere.congregationplaner.ui.field.FieldBox
 import de.geosphere.congregationplaner.ui.field.PasswordVisibilityButton
 import dev.zacsweers.metro.createGraph
 
-/** „Anmeldung“ unter „Einstellungen“: verknüpfte Anmeldewege zeigen, Google verknüpfen oder ein Passwort festlegen. */
+/** "Sign-in" under "Settings": show linked sign-in methods, link Google or set a password. */
 @Composable
 internal fun SignInMethodsSection(modifier: Modifier = Modifier) {
     val viewModel = rememberScopedViewModel { createGraph<AuthGraph>().signInMethodsViewModel }
@@ -53,7 +53,7 @@ internal fun SignInMethodsSection(modifier: Modifier = Modifier) {
     )
 }
 
-/** Callbacks des Reiters „Anmeldung“. */
+/** Callbacks of the "sign-in" tab. */
 internal data class SignInMethodsActions(
     val onLinkGoogle: () -> Unit = {},
     val onPasswordChange: (String) -> Unit = {},
@@ -131,7 +131,7 @@ private fun PasswordFields(state: SignInMethodsUiState, actions: SignInMethodsAc
     )
 }
 
-/** Passwort ändern: bisheriges Passwort, neues Passwort mit Checkliste und Wiederholung. */
+/** Change password: current password, new password with checklist and repetition. */
 @Composable
 private fun ChangePasswordFields(state: SignInMethodsUiState, actions: SignInMethodsActions) {
     Text("Passwort ändern", style = MaterialTheme.typography.titleSmall)
@@ -160,7 +160,7 @@ private fun ChangePasswordFields(state: SignInMethodsUiState, actions: SignInMet
     )
 }
 
-/** Passwortfeld mit eigenem Knopf zum Anzeigen; [isValid] rahmt es grün (z. B. passende Wiederholung). */
+/** Password field with its own button to show it; [isValid] frames it green (e.g. matching repetition). */
 @Composable
 private fun SecretField(label: String, value: String, onValueChange: (String) -> Unit, isValid: Boolean = false) {
     var visible by remember { mutableStateOf(false) }
@@ -179,14 +179,14 @@ private fun SecretField(label: String, value: String, onValueChange: (String) ->
 @Composable
 private fun SignInMethodsContentPreview() = PreviewThemeWrapper {
     Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
-        // Nur Passwort, Google verknüpfbar
+        // Password only, Google can be linked
         SignInMethodsContent(SignInMethodsUiState(SignInOptions(setOf(PASSWORD), true)), SignInMethodsActions())
-        // Nur Google: Passwort festlegen, Checkliste teilweise erfüllt
+        // Google only: set password, checklist partly fulfilled
         SignInMethodsContent(
             SignInMethodsUiState(SignInOptions(setOf(GOOGLE), true), password = "sonntag"),
             SignInMethodsActions(),
         )
-        // Passwort ändern mit Fehler
+        // Change password with error
         SignInMethodsContent(
             SignInMethodsUiState(
                 SignInOptions(setOf(PASSWORD), false),
@@ -198,12 +198,12 @@ private fun SignInMethodsContentPreview() = PreviewThemeWrapper {
             ),
             SignInMethodsActions(),
         )
-        // Beide verknüpft
+        // Both linked
         SignInMethodsContent(
             SignInMethodsUiState(SignInOptions(setOf(PASSWORD, GOOGLE), true), message = "Google ist jetzt verknüpft."),
             SignInMethodsActions(),
         )
-        // Fehler
+        // Error
         SignInMethodsContent(
             SignInMethodsUiState(
                 SignInOptions(setOf(PASSWORD), true),
@@ -212,7 +212,7 @@ private fun SignInMethodsContentPreview() = PreviewThemeWrapper {
             ),
             SignInMethodsActions(),
         )
-        // Desktop: Google nicht verfügbar
+        // Desktop: Google not available
         SignInMethodsContent(SignInMethodsUiState(SignInOptions(setOf(PASSWORD), false)), SignInMethodsActions())
     }
 }

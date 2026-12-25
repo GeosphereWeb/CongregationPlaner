@@ -14,7 +14,7 @@ class ObserveWeekEventsUseCase(private val repository: WeekEventRepository) {
     operator fun invoke(country: CountryRef): Flow<List<WeekEvent>> =
         repository.observeWeekEvents(country).map { events -> events.sortedBy { it.name.lowercase() } }
 
-    /** Die Ereignisse des Landes der eigenen Versammlung; ohne Versammlung leer. */
+    /** The events of the country of the own congregation; empty without a congregation. */
     operator fun invoke(user: AppUser): Flow<List<WeekEvent>> =
         user.congregation?.let { invoke(it.country) } ?: flowOf(emptyList())
 }

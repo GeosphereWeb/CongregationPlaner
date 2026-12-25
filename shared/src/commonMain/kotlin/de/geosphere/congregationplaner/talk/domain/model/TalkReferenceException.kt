@@ -1,6 +1,6 @@
 package de.geosphere.congregationplaner.talk.domain.model
 
-/** Fachliche Fehler beim Pflegen der Vortragsliste und der Wochenereignisse; die Meldungen zeigt die UI an. */
+/** Domain errors when maintaining the talk list and the week events; the messages are shown by the UI. */
 sealed class TalkReferenceException(message: String) : Exception(message) {
     class NotAllowed :
         TalkReferenceException("Nur globale Administratoren dürfen die Vortragsliste und die Wochenereignisse pflegen.")

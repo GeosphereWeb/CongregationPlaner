@@ -8,12 +8,12 @@ import de.geosphere.congregationplaner.user.domain.repository.AdminContactReposi
 import de.geosphere.congregationplaner.user.domain.repository.UserRepository
 
 /**
- * Hält die öffentlich lesbaren Admin-Kontakte mit den Mitgliedern in Einklang. Firestore kennt keine
- * Lesesicht auf einzelne Felder; deshalb steht der Name jedes freigegebenen Admins zusätzlich in
- * `adminContacts`, damit Nutzer ohne Freigabe wissen, an wen sie sich wenden müssen.
+ * Keeps the publicly readable admin contacts in line with the members. Firestore knows no read view on single fields;
+ * therefore the name of every approved admin is additionally in `adminContacts`, so that users without approval know
+ * whom to contact.
  *
- * Die Reihenfolge verhindert, dass ein Fehler einen ehemaligen Admin weiter auflistet: Wer den Admin-Status
- * verliert, verliert zuerst den Kontakt; wer ihn bekommt, wird zuerst gespeichert und dann veröffentlicht.
+ * The order prevents that an error keeps listing a former admin: whoever loses the admin status first loses the
+ * contact; whoever gets it is saved first and published afterwards.
  */
 internal class AdminContactSyncingUserRepository(
     private val users: UserRepository,
@@ -21,7 +21,7 @@ internal class AdminContactSyncingUserRepository(
 ) : UserRepository by users {
     override suspend fun getOrCreateUser(authUser: FirebaseUser, congregation: CongregationRef): Result<AppUser> =
         users.getOrCreateUser(authUser, congregation).onSuccess { user ->
-            // Best effort: füllt oder berichtigt den Kontakt bestehender Admins bei der Anmeldung.
+            // Best effort: fills or corrects the contact of existing admins at sign-in.
             user.adminContact()?.let { contacts.putAdminContact(congregation, it) }
         }
 
@@ -42,7 +42,7 @@ internal class AdminContactSyncingUserRepository(
         return Result.success(updated)
     }
 
-    // Ein Admin, der seinen Namen ändert, zieht den öffentlich lesbaren Kontakt mit.
+    // An admin who changes their name takes the publicly readable contact along.
     override suspend fun updateOwnProfile(congregation: CongregationRef, member: AppUser): Result<AppUser> {
         val updated = users.updateOwnProfile(congregation, member).getOrElse { return Result.failure(it) }
         val contact = member.adminContact()

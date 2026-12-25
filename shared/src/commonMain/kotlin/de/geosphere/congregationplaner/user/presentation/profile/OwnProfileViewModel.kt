@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Die eigenen Angaben unter „Einstellungen“: [form] sind die Eingaben, [saved] der gespeicherte Stand. */
+/** The own data under "settings": [form] are the inputs, [saved] the stored state. */
 data class OwnProfileUiState(
     val form: MemberProfile = MemberProfile(),
     val saved: MemberProfile = MemberProfile(),
@@ -31,7 +31,7 @@ class OwnProfileViewModel(private val updateOwnProfile: UpdateOwnProfileUseCase)
     private val mutableUiState = MutableStateFlow(OwnProfileUiState())
     val uiState = mutableUiState.asStateFlow()
 
-    /** Übernimmt den gespeicherten Stand; ungespeicherte eigene Eingaben gehen dabei nicht verloren. */
+    /** Takes over the stored state; unsaved own inputs are not lost. */
     fun onUserChanged(newUser: AppUser) {
         user = newUser
         val saved = newUser.profile

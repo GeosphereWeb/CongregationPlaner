@@ -6,7 +6,7 @@ import de.geosphere.congregationplaner.organization.presentation.management.Orga
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
 
-/** Der Bereich „Organisation“ der Globalen Verwaltung. */
+/** The "organization" area of the global administration. */
 @DependencyGraph
 interface OrganizationManagementGraph {
     val organizationViewModel: OrganizationViewModel

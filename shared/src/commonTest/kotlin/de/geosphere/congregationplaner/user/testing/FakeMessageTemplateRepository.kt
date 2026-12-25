@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * In-Memory-[MessageTemplateRepository]; [saveResult] stellt einen Fehler beim Speichern ein, [suspendSaves] lässt
- * das Speichern hängen (um den Zustand währenddessen zu prüfen).
+ * In-memory [MessageTemplateRepository]; [saveResult] sets an error when saving, [suspendSaves] makes saving hang (to
+ * check the state meanwhile).
  */
 internal class FakeMessageTemplateRepository(templates: List<MessageTemplate> = emptyList()) :
     MessageTemplateRepository {

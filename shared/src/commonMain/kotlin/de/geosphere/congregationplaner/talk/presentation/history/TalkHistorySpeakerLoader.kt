@@ -7,13 +7,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
-/** Ob die externen Redner für „Mögliche Redner“ geladen sind; sonst wäre eine leere Liste irreführend. */
+/** Whether the external speakers for "possible speakers" are loaded; otherwise an empty list would be misleading. */
 enum class SpeakerLoadStatus { LOADING, LOADED, FAILED }
 
 /**
- * Lädt Redner und Besuche für „Mögliche Redner“ (CP-213). Fehlen sie (Fehler, fehlendes Recht), bleibt die Liste leer;
- * die Historie selbst bleibt nutzbar. Alles wird laufend beobachtet, weil der erste Stand aus einem
- * unvollständigen Zwischenspeicher kommen kann (CP-287).
+ * Loads speakers and visits for "possible speakers" (CP-213). If they are missing (error, missing permission) the list
+ * stays empty; the history itself stays usable. Everything is observed continuously because the first state may come
+ * from an incomplete cache (CP-287).
  */
 class TalkHistorySpeakerLoader(
     private val scope: CoroutineScope,

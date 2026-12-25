@@ -25,10 +25,10 @@ import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.icon.arrowBackIcon
 
 /**
- * Seite, die von rechts hereinfährt und beim Schließen nach rechts hinausfährt; ersetzt Dialoge. Der Pfeil oben,
- * System-Zurück und Esc rufen [onDismiss] auf, solange [enabled] gilt. [content] scrollt selbst; [actions] stehen
- * unten in einer Zeile über der Tastatur. [errorMessage] steht als Banner unter der Kopfzeile, weil die Seite die
- * Fehlermeldung des Bildschirms darunter verdeckt. Mit [hasUnsavedChanges] (ein Formular) fragt Schließen nach.
+ * Page that slides in from the right and slides out to the right on closing; replaces dialogs. The arrow at the top,
+ * system back and Esc call [onDismiss] while [enabled] applies. [content] scrolls itself; [actions] are in a row at the
+ * bottom above the keyboard. [errorMessage] is a banner below the header because the page covers the error message of
+ * the screen below. With [hasUnsavedChanges] (a form) closing asks first.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -63,7 +63,7 @@ private fun SidePageBody(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(modifier.fillMaxSize(), color = NightColors.Background) {
-        // Die ganze Seite weicht der Tastatur aus, auch ohne Knopfzeile (z. B. der Termin-Editor).
+        // The whole page moves out of the way of the keyboard, even without a button row (e.g. the slot editor).
         Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
             NightTopBar(
                 title = title,

@@ -47,9 +47,9 @@ import de.geosphere.congregationplaner.user.presentation.servicegroup.OwnService
 private val secondColumnWidth = 280.dp
 
 /**
- * Liste der Bereiche mit Gruppenüberschriften. Auf dem Handy ist sie die Übersicht (Karten), auf großen Fenstern die
- * feste zweite Spalte neben der Hauptleiste, mit [header] als Kopf. Auf dem Handy bleibt die Gruppenüberschrift beim
- * Scrollen oben stehen, bis die nächste sie wegschiebt.
+ * List of the areas with group headings. On the phone it is the overview (cards), on large windows the fixed second
+ * column next to the main bar, with [header] as head. On the phone the group heading stays at the top while scrolling
+ * until the next one pushes it away.
  */
 @Composable
 internal fun EntryList(entries: List<NavEntry>, isWide: Boolean, header: AreaHeader, modifier: Modifier = Modifier) {
@@ -68,7 +68,7 @@ internal fun EntryList(entries: List<NavEntry>, isWide: Boolean, header: AreaHea
                     SectionHeading(
                         group.label,
                         group.icon,
-                        // Der Hintergrund verdeckt die Karten, die unter der stehenden Überschrift durchscrollen.
+                        // The background covers the cards that scroll below the sticky heading.
                         Modifier.fillMaxWidth()
                             .then(if (isWide) Modifier else Modifier.background(NightColors.Background))
                             .padding(top = 20.dp, bottom = 8.dp),
@@ -109,7 +109,7 @@ private fun EntryRow(entry: NavEntry, isWide: Boolean) {
     }
 }
 
-/** Kopf der zweiten Spalte: Name der Versammlung bzw. des Bereichs und darunter der Kreis. */
+/** Head of the second column: name of the congregation or area and below it the circuit. */
 @Composable
 private fun ColumnHeader(header: AreaHeader) {
     Column(Modifier.padding(top = 24.dp, bottom = 4.dp, start = 4.dp)) {
@@ -120,7 +120,7 @@ private fun ColumnHeader(header: AreaHeader) {
     }
 }
 
-/** Obere Leiste mit Zurück-Pfeil und, falls gewünscht, Tabs; die Hauptleiste bleibt sichtbar. */
+/** Top bar with back arrow and, if wanted, tabs; the main bar stays visible. */
 @Composable
 private fun SectionScreen(
     title: String,
@@ -150,7 +150,7 @@ private fun SectionScreen(
     }
 }
 
-/** Handy: Übersicht oder Unterbereich. Breit: feste zweite Spalte und rechts der Inhalt. */
+/** Phone: overview or sub-area. Wide: fixed second column and the content on the right. */
 @Composable
 private fun AreaLayout(
     isWide: Boolean,

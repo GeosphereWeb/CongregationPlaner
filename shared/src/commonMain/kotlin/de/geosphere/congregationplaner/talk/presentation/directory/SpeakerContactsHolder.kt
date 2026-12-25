@@ -7,13 +7,13 @@ import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerToPhoneCon
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Übernimmt den geöffneten, gespeicherten Redner ins Telefonbuch des Handys (CP-211). */
+/** Copies the opened, saved speaker into the phone book of the phone (CP-211). */
 class SpeakerContactsHolder(
     private val store: UiStateStore<ExternalDirectoryUiState>,
     private val scope: CoroutineScope,
     private val saveToContacts: SaveSpeakerToPhoneContactsUseCase,
 ) {
-    /** Ein zweiter Aufruf, solange der erste läuft, wird ignoriert, damit kein Kontakt doppelt entsteht. */
+    /** A second call while the first is running is ignored so that no contact is created twice. */
     fun saveToContacts() {
         val state = store.value
         if (state.isSavingContact || !state.canSaveToContacts) return
@@ -31,7 +31,7 @@ class SpeakerContactsHolder(
                     }
                 },
             )
-            // Wurde inzwischen ein anderer Eintrag geöffnet, gehört die Meldung nicht dorthin.
+            // If another entry was opened in the meantime, the message does not belong there.
             store.update { current ->
                 val sameSpeaker = (current.editor as? ExternalDirectoryEditor.Speaker)?.original?.id == speaker.id
                 if (sameSpeaker) current.copy(isSavingContact = false, contactsMessage = message) else current

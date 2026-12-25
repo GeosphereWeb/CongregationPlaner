@@ -26,8 +26,8 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 private const val BLOCKED_ALPHA = 0.5f
 
 /**
- * Eine Zeile im Auswahldialog: Name bzw. Vortrag und darunter, wann er zuletzt eingeplant ist; gesperrte blass. Mit
- * [badge] zeigt die Zeile links den Farbstreifen und rechts den Chip „wie lange her“ (CP-191).
+ * A row in the picker dialog: name or talk and below when it was last scheduled; blocked ones pale. With [badge] the
+ * row shows the colour stripe on the left and the "how long ago" chip on the right (CP-191).
  */
 @Composable
 internal fun SuggestionRow(
@@ -56,7 +56,7 @@ internal fun SuggestionRow(
     }
 }
 
-/** Schalter, mit dem sich die vom Stichtag gesperrten Einträge einblenden lassen; [count] nennt, wie viele es sind. */
+/** Switch to show the entries blocked by the cut-off date; [count] says how many there are. */
 @Composable
 internal fun ShowBlockedToggle(count: Int, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(

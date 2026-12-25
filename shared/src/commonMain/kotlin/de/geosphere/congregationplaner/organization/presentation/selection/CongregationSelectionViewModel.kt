@@ -16,7 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** Auswahl auf einer Ebene der Organisationsstruktur. */
+/** Selection on one level of the organization structure. */
 data class OrgLevelSelection(
     val level: OrgLevel,
     val options: List<OrgUnit> = emptyList(),
@@ -26,7 +26,7 @@ data class OrgLevelSelection(
     val selectedUnit: OrgUnit? get() = options.firstOrNull { it.id == selectedId }
 }
 
-/** Eine neue Versammlung, die der Nutzer anlegen will: der Kreis steht fest, der Name wird eingegeben. */
+/** A new congregation the user wants to create: the circuit is fixed, the name is being entered. */
 data class NewCongregationDraft(
     val circuitIds: List<String>,
     val circuitName: String,
@@ -36,7 +36,7 @@ data class NewCongregationDraft(
 
 data class CongregationSelectionUiState(
     val selected: SelectedCongregation? = null,
-    /** Die Ebenen, die gerade ausgewählt werden; leer, solange nicht gewählt wird. */
+    /** The levels currently being selected; empty while nothing is being chosen. */
     val levels: List<OrgLevelSelection> = emptyList(),
     val inviteLinkInput: String = "",
     val isResolvingLink: Boolean = false,
@@ -49,28 +49,29 @@ data class CongregationSelectionUiState(
     val canApplyInviteLink: Boolean get() = inviteLinkInput.isNotBlank() && !isResolvingLink
 
     /**
-     * Die Versammlung, mit der die Anmeldung läuft: solange eine neue vorgemerkt ist, zählt die gespeicherte Auswahl
-     * nicht, sonst würde der Nutzer deren Mitglied statt Admin der neuen.
+     * The congregation the sign-in runs with: while a new one is noted, the stored selection does not count, else the
+     * user
+     * would become its member instead of admin of the new one.
      */
     val activeSelection: SelectedCongregation? get() = if (newCongregation != null) null else selected
 
-    /** Eine neue Versammlung lässt sich anlegen, sobald der Kreis gewählt ist. */
+    /** A new congregation can be created as soon as the circuit is selected. */
     val canStartNewCongregation: Boolean
         get() = levels.getOrNull(OrgLevel.CIRCUIT.ordinal)?.selectedId != null
 
-    /** Kreis und gültiger Name stehen fest; angelegt wird nach der Anmeldung. */
+    /** Circuit and valid name are fixed; creating happens after sign-in. */
     val isNewCongregationReady: Boolean
         get() = newCongregation?.let { CongregationName.validate(it.name) == null } == true
 
-    /** Der Nutzer hat den gültigen Namen mit „Weiter“ bestätigt; erst dann folgt die Anmeldung. */
+    /** The user confirmed the valid name with "Weiter"; only then does the sign-in follow. */
     val isNewCongregationConfirmed: Boolean
         get() = isNewCongregationReady && newCongregation?.confirmed == true
 }
 
 /**
- * Lässt den Nutzer vor der Anmeldung seine Versammlung wählen: Ebene für Ebene von der Region bis zur Versammlung
- * oder über einen Einladungslink. Die Auswahl wird lokal gespeichert. Neue Versammlung und Einladungslink übernehmen
- * die Zustandshalter (ADR-0025).
+ * Lets the user select their congregation before sign-in: level by level from region to congregation or via an
+ * invitation link. The selection is stored locally. New congregation and invitation link are handled by the state
+ * holders (ADR-0025).
  */
 @Inject
 class CongregationSelectionViewModel(
@@ -97,7 +98,7 @@ class CongregationSelectionViewModel(
         loadLevel(OrgLevel.REGION, emptyList())
     }
 
-    /** Bricht die Auswahl ab; nur möglich, wenn bereits eine Versammlung gewählt ist. */
+    /** Cancels the selection; only possible if a congregation is already selected. */
     fun cancelPicking() {
         if (uiStore.value.selected == null) return
         loadJob?.cancel()
@@ -108,7 +109,7 @@ class CongregationSelectionViewModel(
         val levels = uiStore.value.levels
         val current = levels.getOrNull(level.ordinal)?.takeIf { it.level == level } ?: return
         val unit = current.options.firstOrNull { it.id == unitId } ?: return
-        // Tiefere Ebenen hängen von dieser Auswahl ab und werden verworfen.
+        // Deeper levels depend on this selection and are discarded.
         val updatedLevels = levels.take(level.ordinal) + current.copy(selectedId = unit.id)
         val ids = updatedLevels.mapNotNull { it.selectedId }
         val child = level.child
@@ -123,7 +124,7 @@ class CongregationSelectionViewModel(
         }
     }
 
-    /** Lädt die zuletzt gewählte Ebene erneut, z. B. nachdem das Netzwerk wieder verfügbar ist. */
+    /** Reloads the last selected level, e.g. after the network is available again. */
     fun retry() {
         val levels = uiStore.value.levels
         val last = levels.lastOrNull() ?: return startPicking()
@@ -131,7 +132,7 @@ class CongregationSelectionViewModel(
         loadLevel(last.level, levels.dropLast(1).mapNotNull { it.selectedId })
     }
 
-    /** Verwirft die gespeicherte Versammlung, z. B. um eine andere zu wählen. */
+    /** Discards the stored congregation, e.g. to choose another one. */
     fun clearSelection() {
         store.clear()
         uiStore.update { it.copy(selected = null) }
@@ -164,7 +165,7 @@ class CongregationSelectionViewModel(
     }
 }
 
-/** Übernimmt das Laden einer Ebene; Ergebnisse einer inzwischen geänderten Auswahl werden verworfen. */
+/** Takes over the loading of a level; results of a selection changed in the meantime are discarded. */
 internal fun CongregationSelectionUiState.withLoadedLevel(
     level: OrgLevel,
     parentIds: List<String>,

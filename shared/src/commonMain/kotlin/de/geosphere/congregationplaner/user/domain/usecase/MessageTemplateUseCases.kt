@@ -12,12 +12,12 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
-/** Nur ein Mitglied mit eigenem Konto hat ein Dokument, unter dem es Vorlagen speichern kann. */
+/** Only a member with their own account has a document under which they can store templates. */
 internal val AppUser.canKeepMessageTemplates: Boolean get() = isMember && hasAccount && congregation != null
 
 /**
- * Die Vorlagen des Nutzers, die erste ist der Standard. Ohne eigene (oder wenn sie sich nicht lesen lassen) gelten die
- * eingebauten [DEFAULT_MESSAGE_TEMPLATES].
+ * The user's templates, the first is the default. Without own ones (or if they cannot be read) the built-in
+ * [DEFAULT_MESSAGE_TEMPLATES] apply.
  */
 @Inject
 class ObserveMessageTemplatesUseCase(private val repository: MessageTemplateRepository) {
@@ -30,7 +30,7 @@ class ObserveMessageTemplatesUseCase(private val repository: MessageTemplateRepo
     }
 }
 
-/** Speichert die eigenen Vorlagen ohne Leerzeichen am Rand; die erste ist der Standard. */
+/** Saves the own templates without surrounding blanks; the first is the default. */
 @Inject
 class SaveMessageTemplatesUseCase(private val repository: MessageTemplateRepository) {
     suspend operator fun invoke(user: AppUser, templates: List<MessageTemplate>): Result<List<MessageTemplate>> {

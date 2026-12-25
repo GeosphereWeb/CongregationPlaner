@@ -42,7 +42,7 @@ internal fun TalkDateInput(date: LocalDate, label: String = "Datum", onDateChang
     )
 
     if (showDatePicker) {
-        // Das Datum wird als UTC-Mitternacht gelesen und geschrieben, damit die Zeitzone das Datum nicht verschiebt.
+        // The date is read and written as UTC midnight so that the time zone does not shift the date.
         val datePickerState = rememberDatePickerState(
             initialSelectedDateMillis = date.toPickerMillis(),
         )

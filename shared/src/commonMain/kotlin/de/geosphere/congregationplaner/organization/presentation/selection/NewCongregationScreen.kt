@@ -20,8 +20,8 @@ import de.geosphere.congregationplaner.ui.header.NightScreen
 import de.geosphere.congregationplaner.ui.header.PanelTitle
 
 /**
- * Nach der Anmeldung: legt die vorgemerkte Versammlung an, sobald die E-Mail-Adresse bestätigt ist. Davor erklärt der
- * Bildschirm, wie sich die Adresse bestätigen lässt.
+ * After sign-in: creates the noted congregation as soon as the e-mail address is confirmed. Until then the screen
+ * explains how to confirm the address.
  */
 @Composable
 @Suppress("LongParameterList")
@@ -37,7 +37,7 @@ internal fun NewCongregationScreen(
     onChangeName: () -> Unit,
     onSignOut: () -> Unit,
 ) {
-    // Läuft einmal je Entwurf und je Bestätigung; ein Fehlschlag startet nicht von selbst neu.
+    // Runs once per draft and per confirmation; a failure does not restart by itself.
     LaunchedEffect(emailVerified, draft) { if (emailVerified) onCreate() }
     NightScreen(
         stepLabel = "NEUE VERSAMMLUNG",

@@ -4,8 +4,8 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import kotlinx.datetime.LocalDate
 
 /**
- * Die Seite „Pause“ eines Vortrags: der Zeitraum, den Planer oder Administrator gerade bearbeitet. [savedFrom] und
- * [savedTo] sind die Werte beim Öffnen; `copy` behält sie.
+ * The "pause" page of a talk: the period the planner or administrator is currently editing. [savedFrom] and [savedTo]
+ * are the values at opening; `copy` keeps them.
  */
 data class TalkPauseEditor(
     val number: Int,
@@ -19,7 +19,7 @@ data class TalkPauseEditor(
     val isDirty: Boolean get() = from != savedFrom || to != savedTo
 }
 
-/** Was die Seite „Pause“ auslösen kann. */
+/** What the "pause" page can trigger. */
 internal data class TalkPauseActions(
     val onFromChange: (LocalDate?) -> Unit = {},
     val onToChange: (LocalDate?) -> Unit = {},

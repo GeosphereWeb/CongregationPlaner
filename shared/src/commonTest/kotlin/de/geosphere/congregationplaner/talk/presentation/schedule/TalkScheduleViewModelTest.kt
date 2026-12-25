@@ -283,7 +283,7 @@ class TalkScheduleViewModelTest {
 
         assertFalse(state.confirmCreateYear)
         assertFalse(state.isSaving)
-        // Die beiden vorhandenen Termine liegen an Sonntagen und bleiben unverändert.
+        // The two existing slots are on Sundays and stay unchanged.
         assertEquals(50, repository.createdSlots.size)
         assertEquals("50 Termine für 2026 angelegt, 2 waren schon vorhanden.", state.infoMessage)
         assertEquals(october25, state.slots.single { it.date == october25.date })

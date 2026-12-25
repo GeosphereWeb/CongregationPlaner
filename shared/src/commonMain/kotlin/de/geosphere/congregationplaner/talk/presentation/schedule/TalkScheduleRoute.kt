@@ -18,7 +18,7 @@ internal fun TalkScheduleRoute(
 ) {
     val viewModel = rememberScopedViewModel { createGraph<TalkScheduleGraph>().talkScheduleViewModel }
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
-    // Ein Sprung von der Startseite zeigt den Termin an diesem Tag.
+    // A jump from the home page shows the slot on that day.
     LaunchedEffect(viewModel, focusDate) { focusDate?.let(viewModel::showDate) }
     TalkScheduleScreen(
         viewModel,

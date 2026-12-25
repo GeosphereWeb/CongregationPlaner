@@ -7,7 +7,7 @@ import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 
-/** Übernimmt das Ereignis samt der Vorbelegung „Vortrag entfällt“; `null` entfernt das Ereignis. */
+/** Takes over the event including the default "talk cancelled"; `null` removes the event. */
 internal fun TalkSlot.withWeekEvent(event: EventType?): TalkSlot = if (event == null) {
     copy(weekEventId = null, weekEventName = null)
 } else {
@@ -15,8 +15,8 @@ internal fun TalkSlot.withWeekEvent(event: EventType?): TalkSlot = if (event == 
 }
 
 /**
- * Nummer und Titel des Vortrags am Termintag als Momentaufnahme; `null` entfernt ihn, ein an diesem Tag nicht
- * verfügbarer Vortrag ändert nichts.
+ * Number and title of the talk on the slot day as a snapshot; `null` removes it, a talk not available on that day
+ * changes nothing.
  */
 internal fun TalkSlot.withTalk(talk: Talk?): TalkSlot = if (talk != null &&
     !talk.isAvailableOn(date)
@@ -26,10 +26,10 @@ internal fun TalkSlot.withTalk(talk: Talk?): TalkSlot = if (talk != null &&
     copy(talkNumber = talk?.number, talkTitle = talk?.titleOn(date))
 }
 
-/** Ein frei eingetragener Vortrag, der nicht in der Liste steht: nur der Titel, ohne Nummer. */
+/** A freely entered talk that is not in the list: only the title, without number. */
 internal fun TalkSlot.withFreeTalk(title: String): TalkSlot = copy(talkNumber = null, talkTitle = title)
 
-/** Ein frei eingetragener Redner, der in keiner Liste steht: nur der Name, ohne ID und Versammlung. */
+/** A freely entered speaker who is in no list: only the name, without ID and congregation. */
 internal fun TalkSlot.withFreeSpeaker(name: String): TalkSlot = copy(
     speakerMemberId = null,
     speakerLastName = name,
@@ -38,7 +38,7 @@ internal fun TalkSlot.withFreeSpeaker(name: String): TalkSlot = copy(
     speakerCongregation = null,
 )
 
-/** Ein Mitglied als Redner; `null`, wenn es schon Vorsitzender ist. */
+/** A member as speaker; `null` if they are already chairman. */
 internal fun TalkSlot.withSpeaker(speaker: Speaker?): TalkSlot? = when {
     speaker != null && speaker.memberId == chairmanMemberId -> null
     else -> copy(
@@ -50,7 +50,7 @@ internal fun TalkSlot.withSpeaker(speaker: Speaker?): TalkSlot? = when {
     )
 }
 
-/** Ein externer Redner samt seiner Versammlung; ersetzt ein Mitglied als Redner. */
+/** An external speaker including their congregation; replaces a member as speaker. */
 internal fun TalkSlot.withExternalSpeaker(speaker: ExternalSpeaker?): TalkSlot = copy(
     speakerMemberId = null,
     speakerLastName = speaker?.lastName,
@@ -59,7 +59,7 @@ internal fun TalkSlot.withExternalSpeaker(speaker: ExternalSpeaker?): TalkSlot =
     speakerCongregation = speaker?.congregationName,
 )
 
-/** Ein Mitglied als Vorsitzender; `null`, wenn es schon Redner ist. */
+/** A member as chairman; `null` if they are already speaker. */
 internal fun TalkSlot.withChairman(chairman: Chairman?): TalkSlot? = when {
     chairman != null && chairman.memberId == speakerMemberId -> null
     else -> copy(

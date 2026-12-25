@@ -28,10 +28,10 @@ data class LoginForm(
     val lastName: String = "",
 )
 
-/** Eingaben und Meldungen der Anmeldung; [signedInUser] meldet eine geglückte Anmeldung an die Sitzung. */
+/** Inputs and messages of the sign-in; [signedInUser] reports a successful sign-in to the session. */
 data class LoginUiState(
     val mode: AuthMode = AuthMode.LOGIN,
-    /** Globale Admins melden sich ohne Versammlung an (ADR-0013). */
+    /** Global admins sign in without a congregation (ADR-0013). */
     val globalLogin: Boolean = false,
     val form: LoginForm = LoginForm(),
     val errorMessage: String? = null,
@@ -43,7 +43,7 @@ data class LoginUiState(
 ) {
     val isLogin: Boolean get() = mode == AuthMode.LOGIN
 
-    /** Zum Registrieren braucht es Vor- und Nachnamen. */
+    /** Registering requires first and last name. */
     val hasRequiredNames: Boolean get() = isLogin || (form.firstName.isNotBlank() && form.lastName.isNotBlank())
 
     /** The checklist for a new password; signing in shows none. */
@@ -72,7 +72,7 @@ class LoginViewModel(
 
     fun setGlobalLogin(global: Boolean) = mutableUiState.update { it.copy(globalLogin = global) }
 
-    /** Meldet an oder legt das Konto an, je nach [LoginUiState.mode]. */
+    /** Signs in or creates the account, depending on [LoginUiState.mode]. */
     fun submit() {
         val state = startAction() ?: return
         val form = state.form
@@ -93,7 +93,7 @@ class LoginViewModel(
         viewModelScope.launch { signInWithGoogleUseCase().fold(::onSignedIn, ::onFailure) }
     }
 
-    /** Die Sitzung hat den Nutzer übernommen; die Anmeldung beginnt beim nächsten Mal von vorn. */
+    /** The session has taken over the user; the sign-in starts from the beginning next time. */
     fun onSignInHandled() = mutableUiState.update { LoginUiState() }
 
     private fun startAction(): LoginUiState? {
@@ -108,7 +108,7 @@ class LoginViewModel(
             it.copy(signedInUser = user, form = LoginForm(), isBusy = false, weakPasswordHints = weakPasswordHints)
         }
 
-    // Angemeldet wird erst, nachdem die E-Mail-Adresse bestätigt ist.
+    // Sign-in happens only after the e-mail address has been confirmed.
     private fun onRegistered() = mutableUiState.update {
         it.copy(mode = AuthMode.LOGIN, form = LoginForm(), infoMessage = REGISTERED_MESSAGE, isBusy = false)
     }

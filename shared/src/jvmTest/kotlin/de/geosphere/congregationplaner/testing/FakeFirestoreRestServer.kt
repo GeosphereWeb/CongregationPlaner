@@ -6,8 +6,8 @@ import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Minimaler lokaler HTTP-Server, der die Firestore-REST-API für Repository-Tests simuliert.
- * Über [withFirestoreRestConfig] werden die Repositories per System-Properties auf ihn umgeleitet.
+ * Minimal local HTTP server that simulates the Firestore REST API for repository tests.
+ * Via [withFirestoreRestConfig] the repositories are redirected to it by system properties.
  */
 internal class FakeFirestoreRestServer(
     private val responder: (RecordedRequest) -> FakeResponse = { FakeResponse(200, "{}") },
@@ -61,8 +61,7 @@ internal fun <T> withFirestoreRestConfig(server: FakeFirestoreRestServer, block:
     val previousHost = System.getProperty("FIRESTORE_EMULATOR_HOST")
     System.setProperty("FIREBASE_PROJECT_ID", FakeFirestoreRestServer.PROJECT_ID)
     System.setProperty("FIRESTORE_EMULATOR_HOST", "http://${server.host}/")
-    // Jeder Fake-Server ist ein neues Backend; der Zwischenspeicher der Desktop-App darf nichts aus einem anderen Test
-    // liefern.
+    // Every fake server is a new backend; the desktop app's cache must deliver nothing from another test.
     DesktopFirestoreCache.clear()
     return try {
         block()

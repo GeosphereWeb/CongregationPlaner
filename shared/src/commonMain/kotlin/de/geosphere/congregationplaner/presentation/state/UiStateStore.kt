@@ -6,8 +6,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * Der Zustand eines Bildschirms, den ViewModel und Zustandshalter gemeinsam ändern (ADR-0025). [derive] leitet nach
- * jeder Änderung abhängige Werte neu ab, z. B. die Rechte aus Nutzer und Liste.
+ * The state of a screen that ViewModel and state holders change together (ADR-0025). [derive] recomputes dependent
+ * values after every change, e.g. the rights from user and list.
  */
 class UiStateStore<S>(initial: S, private val derive: (S) -> S = { it }) {
     private val mutableState = MutableStateFlow(derive(initial))

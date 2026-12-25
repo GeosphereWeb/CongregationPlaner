@@ -7,7 +7,7 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/** Die Einheiten einer Ebene, nach Namen sortiert. */
+/** The units of a level, sorted by name. */
 @Inject
 class ObserveOrgUnitsUseCase(private val repository: OrgUnitRepository) {
     operator fun invoke(level: OrgLevel, parentIds: List<String>): Flow<List<OrgUnit>> {

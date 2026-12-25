@@ -17,13 +17,13 @@ import kotlinx.datetime.number
 import kotlinx.datetime.plus
 
 /**
- * Ergebnis der Prüfung: die Termine, deren Redner noch nicht informiert ist, und ob jetzt erinnert werden soll.
- * Ohne offene Termine entfernt das Gerät eine noch sichtbare Erinnerung.
+ * Result of the check: the slots whose speaker is not informed yet and whether to remind now. Without open slots the
+ * device removes a still visible reminder.
  */
 data class SpeakerReminderCheck(val open: List<TalkSlot>, val remindNow: Boolean) {
     val title: String get() = "Redner informieren"
 
-    /** Z. B. „22.11.2026: Muster, Max ist noch nicht informiert.“, je offenem Termin eine Zeile. */
+    /** E.g. "22.11.2026: Muster, Max ist noch nicht informiert.", one line per open slot. */
     val body: String
         get() = open.joinToString("\n") { slot ->
             val speaker = slot.speakerDisplayName ?: "Der Redner"
@@ -36,9 +36,9 @@ data class SpeakerReminderCheck(val open: List<TalkSlot>, val remindNow: Boolean
 }
 
 /**
- * Erinnert Vortragsplaner und Helfer daran, den Redner zu informieren (CP-167): ab dem Montag der Vortragswoche bis
- * zum Vortragstag, solange der Termin einen Redner hat, nicht abgesagt und nicht „Informiert“ ist. Erinnert wird
- * einmal am Tag ([remindedOn] ist der Tag der letzten Erinnerung) und nicht vor [REMIND_FROM_HOUR] Uhr.
+ * Reminds talk planners and helpers to inform the speaker (CP-167): from the Monday of the talk week to the talk day,
+ * as long as the slot has a speaker, is not cancelled and not "informed". Reminds once a day ([remindedOn] is the day
+ * of the last reminder) and not before [REMIND_FROM_HOUR] o'clock.
  */
 @Inject
 class CheckSpeakerRemindersUseCase(
@@ -57,7 +57,7 @@ class CheckSpeakerRemindersUseCase(
                 SpeakerReminderCheck(emptyList(), remindNow = false)
             } else {
                 val today = now.date
-                // Die Woche kann über den Jahreswechsel gehen.
+                // The week may cross the turn of the year.
                 val years = setOf(today.year, today.plus(DatePeriod(days = DAYS_AHEAD)).year)
                 val slots = years.flatMap { schedule.observeYear(congregation, it).first() }
                 val open = slots.filter { it.needsReminder(today) }.sortedBy { it.date }
@@ -69,13 +69,13 @@ class CheckSpeakerRemindersUseCase(
         }
 
     companion object {
-        /** Frühestens um 8 Uhr, damit niemand nachts geweckt wird. */
+        /** At 8 o'clock at the earliest so that nobody is woken at night. */
         const val REMIND_FROM_HOUR = 8
         private const val DAYS_AHEAD = 6
     }
 }
 
-/** Ab dem Montag der Woche des Termins bis zum Termin selbst, mit Redner, nicht abgesagt, nicht informiert. */
+/** From the Monday of the week of the slot to the slot itself, with speaker, not cancelled, not informed. */
 internal fun TalkSlot.needsReminder(today: LocalDate): Boolean {
     val monday = date.minus(DatePeriod(days = date.dayOfWeek.isoDayNumber - 1))
     return today in monday..date && hasSpeaker && !talkCancelled && !confirmed

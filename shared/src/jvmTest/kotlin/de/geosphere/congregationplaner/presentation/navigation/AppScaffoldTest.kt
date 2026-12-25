@@ -14,7 +14,7 @@ import kotlin.test.Test
 class AppScaffoldTest {
     @Test
     fun homeShowsRolesThatArriveAfterTheFirstFrame() = runComposeUiTest {
-        // Beim Start kommen die Rollen erst nach dem ersten Bild; Home darf nicht beim leeren Stand stehen bleiben (CP-229).
+        // At start the roles arrive only after the first frame; Home must not stay on the empty state (CP-229).
         var navigation by mutableStateOf(AppNavigationUiState())
         setContent {
             AppScaffold(

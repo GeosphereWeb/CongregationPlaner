@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.congregation.domain.repository.Congregati
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 
-/** Die Versammlungen des Kreises [circuitIds] (IDs von der Region bis zum Kreis). */
+/** The congregations of the circuit [circuitIds] (IDs from the region down to the circuit). */
 @Inject
 class ObserveCongregationsUseCase(private val repository: CongregationMetadataRepository) {
     operator fun invoke(circuitIds: List<String>): Flow<List<CongregationMetadata>> = repository.observeAll(circuitIds)

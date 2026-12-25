@@ -4,14 +4,15 @@ import de.geosphere.congregationplaner.congregation.domain.model.CongregationMet
 import de.geosphere.congregationplaner.congregation.domain.permission.CongregationPermissionPolicy
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 
-/** Die UI-Rechte von [user] für die Liste und den gewählten [editor]; ohne Nutzer ist alles verboten. */
+/** The UI permissions of [user] for the list and the selected [editor]; without a user everything is forbidden. */
 internal fun congregationPermissions(
     policy: CongregationPermissionPolicy,
     user: AppUser?,
     editor: CongregationMetadata?,
 ): CongregationPermissions {
     if (user == null) return CongregationPermissions()
-    // Eine neue Versammlung legt der globale Admin samt Zeiten an; danach ändert nur der Versammlungsadmin die Zeiten.
+    // A new congregation is created by the global admin including the times; afterwards only the congregation admin
+    // changes the times.
     val canEditSelection = editor?.let { if (it.isNew) policy.canCreate(user) else policy.canEdit(user, it) }
     val canEditTimes = editor?.let { if (it.isNew) policy.canCreate(user) else policy.canEditMeetingTimes(user, it) }
     return CongregationPermissions(
@@ -22,7 +23,7 @@ internal fun congregationPermissions(
     )
 }
 
-/** Mit [ownOnly] nur die eigene Versammlung des Nutzers (Bereich „Versammlung“), sonst alle des Kreises. */
+/** With [ownOnly] only the user's own congregation (area "congregation"), otherwise all of the circuit. */
 internal fun visibleCongregations(
     all: List<CongregationMetadata>,
     ownOnly: Boolean,

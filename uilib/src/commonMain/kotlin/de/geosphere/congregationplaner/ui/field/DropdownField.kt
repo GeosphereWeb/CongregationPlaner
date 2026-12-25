@@ -21,8 +21,8 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 
 /**
- * Auswahl aus einer Liste als Feld mit Beschriftung und Pfeil, wie das Feld „Wochenereignis“; ein Tipp öffnet das
- * Menü mit [options], beschriftet über [optionText].
+ * Selection from a list as a field with label and arrow, like the "week event" field; a tap opens the menu with
+ * [options], labelled via [optionText].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

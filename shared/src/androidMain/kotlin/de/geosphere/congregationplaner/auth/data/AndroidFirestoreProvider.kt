@@ -5,8 +5,8 @@ import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.MemoryCacheSettings
 
 /**
- * Liefert die gemeinsame Firestore-Instanz. Der Emulator darf pro Instanz nur einmal und vor dem
- * ersten Zugriff konfiguriert werden, daher wird die Instanz hier zentral und einmalig erzeugt.
+ * Provides the shared Firestore instance. The emulator may only be configured once per instance and before the
+ * first access, so the instance is created here centrally and only once.
  */
 internal object AndroidFirestoreProvider {
     val firestore: FirebaseFirestore by lazy {
@@ -19,8 +19,8 @@ internal object AndroidFirestoreProvider {
     }
 
     /**
-     * Nur ein Speicher-Cache wie beim Desktop: Nach dem Abmelden bleiben keine Versammlungsdaten auf dem Gerät, und
-     * Backup oder Geräteübertragung finden keine (CP-245).
+     * Only a memory cache as on the desktop: after signing out no congregation data stays on the device, and backup or
+     * device transfer find none (CP-245).
      */
     internal fun firestoreSettings(): FirebaseFirestoreSettings = FirebaseFirestoreSettings.Builder()
         .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build())

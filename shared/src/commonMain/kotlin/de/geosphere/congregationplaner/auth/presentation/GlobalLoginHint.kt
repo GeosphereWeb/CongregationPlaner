@@ -16,7 +16,7 @@ import de.geosphere.congregationplaner.theming.nightTextStyle
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.header.NightScreen
 
-/** Schritt 2 für globale Admins: Anmeldung ohne Versammlung, mit dem Weg zurück zur Auswahl. */
+/** Step 2 for global admins: sign-in without a congregation, with the way back to the selection. */
 @Composable
 internal fun GlobalLoginHint(onChooseCongregation: () -> Unit) {
     Text(

@@ -47,10 +47,13 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.icon.dragHandleIcon
 
 /**
- * Eine nicht scrollende Spalte, deren [count] Einträge sich am Griff per Ziehen umsortieren lassen: Der gezogene
- * Eintrag folgt dem Finger, die anderen weichen animiert aus; am Rand des sichtbaren Bereichs scrollt [scrollState]
- * (die Seite, in der die Spalte liegt) mit. [onMove] kommt beim Loslassen, nur wenn sich die Stelle ändert. [item]
- * bekommt den Modifier für seinen Griff; der Griff bietet Bedienhilfen „Nach oben“/„Nach unten“.
+ * A non-scrolling column whose [count] entries can be reordered by dragging at the handle: the dragged entry follows
+ * the
+ * finger, the others move aside animated; at the edge of the visible area [scrollState] (the page containing the
+ * column)
+ * scrolls along. [onMove] arrives on release, only if the position changes. [item] gets the modifier for its handle;
+ * the
+ * handle offers accessibility actions "up"/"down".
  */
 @Composable
 fun ReorderableColumn(
@@ -77,7 +80,7 @@ fun ReorderableColumn(
     val from = drag.index
     val target = from?.let { reorderTarget(it, drag.offset, heights.take(count), spacingPx) }
 
-    // Verschwindet der Griff des gezogenen Eintrags (gesperrt, Eintrag entfernt), endet das Ziehen.
+    // If the handle of the dragged entry disappears (locked, entry removed), the drag ends.
     LaunchedEffect(enabled, count) {
         if (!enabled || (drag.index ?: -1) >= count) drag.reset()
     }
@@ -149,7 +152,7 @@ fun ReorderableColumn(
                     .onSizeChanged { if (index < heights.size) heights[index] = it.height.toFloat() }
                     .zIndex(if (isDragging) 1f else 0f)
                     .graphicsLayer {
-                        // Ohne Ziehen liegt alles an seiner Stelle; so springt nach dem Umsortieren nichts zurück.
+                        // Without dragging everything is in its place; so nothing jumps back after reordering.
                         translationY = when {
                             from == null -> 0f
                             isDragging -> drag.offset
@@ -165,7 +168,7 @@ fun ReorderableColumn(
     }
 }
 
-/** Der Zustand eines laufenden Ziehens; Fingerpositionen in Wurzelkoordinaten, damit das Mitbewegen nicht stört. */
+/** The state of a running drag; finger positions in root coordinates so that moving along does not disturb. */
 private class DragState {
     var index by mutableStateOf<Int?>(null)
     var offset by mutableFloatStateOf(0f)

@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 
-/** Rückfrage vor dem Speichern, wenn dabei eine offene Redneranfrage gelöscht würde ([requestReplacementWarning]). */
+/** Confirmation before saving if it would delete an open speaker request ([requestReplacementWarning]). */
 @Composable
 internal fun RequestWarningDialog(warning: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmBar(

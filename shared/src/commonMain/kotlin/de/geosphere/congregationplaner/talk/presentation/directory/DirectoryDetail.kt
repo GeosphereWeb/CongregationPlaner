@@ -23,7 +23,7 @@ import de.geosphere.congregationplaner.ui.field.FormTextField
 import de.geosphere.congregationplaner.ui.form.DeleteEntryButton
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 
-/** Was nach der Rückfrage gelöscht wird. */
+/** What is deleted after the confirmation. */
 internal class DeleteRequest(val text: String, val confirm: () -> Unit)
 
 @Composable
@@ -110,14 +110,14 @@ private fun SaveToContacts(state: ExternalDirectoryUiState, actions: ExternalDir
     }
 }
 
-/** Der Name des gespeicherten Redners als Kontaktmenü; ohne Nummer oder E-Mail entfällt die Zeile. */
+/** The name of the saved speaker as contact menu; without number or e-mail the row is dropped. */
 @Composable
 private fun SavedSpeakerContact(saved: VisitingSpeaker) {
     val entries = contactMenuEntries(saved.contact(), includeCalls = !HostPlatform.isDesktop)
     if (entries.isNotEmpty()) SpeakerContactMenu(saved.displayName(), entries)
 }
 
-/** Nur-Lesen-Ansicht für den Helfer: dieselben Angaben wie im Editor, aber ohne Felder und Aktionen. */
+/** Read-only view for the helper: the same information as in the editor but without fields and actions. */
 @Composable
 internal fun ReadOnlyCard(view: ReadOnlyView) {
     Card(modifier = Modifier.fillMaxWidth(), colors = nightCardColors()) {
@@ -137,7 +137,7 @@ internal fun EditorCard(title: String, isBusy: Boolean, onDelete: (() -> Unit)?,
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             fields()
-            // Nur ein gespeicherter Eintrag lässt sich löschen; ein neuer ist noch nicht angelegt.
+            // Only a saved entry can be deleted; a new one has not been created yet.
             onDelete?.let { DeleteEntryButton("Löschen", it, enabled = !isBusy) }
         }
     }
@@ -148,7 +148,7 @@ internal fun EditorCard(title: String, isBusy: Boolean, onDelete: (() -> Unit)?,
 private fun ExternalDirectoryDetailPreview() = PreviewThemeWrapper {
     Column {
         ExternalDirectoryDetail(previewDirectoryState, ExternalDirectoryActions(), isBusy = false, onRequestDelete = {})
-        // Nur sehen: der Eintrag erscheint ohne Felder.
+        // View only: the entry appears without fields.
         ExternalDirectoryDetail(
             previewDirectoryState.copy(canPlan = false),
             ExternalDirectoryActions(),

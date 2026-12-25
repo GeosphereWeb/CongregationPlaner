@@ -93,7 +93,7 @@ import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.painterResource
 import kotlin.time.Clock
 
-/** Callbacks der Vortragsplanung; gebündelt, damit die Composables überschaubare Signaturen behalten. */
+/** Callbacks of the talk planning; bundled so that the composables keep manageable signatures. */
 internal data class TalkScheduleActions(
     val onYearChange: (Int) -> Unit = {},
     val onNewSlot: () -> Unit = {},
@@ -210,7 +210,7 @@ internal fun TalkScheduleContent(
     val nextDate = nextSlotDate(state.slots, today)
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    // Der Termin, hinter dem gerade Aktionen aufgedeckt sind; es ist immer höchstens einer.
+    // The slot behind which actions are currently revealed; there is always at most one.
     var revealedSlotId by remember { mutableStateOf<String?>(null) }
     val visibleSlots = filterSlots(state.slots, state.statusFilter)
     val todayIndex = slotListIndex(visibleSlots, today)
@@ -293,7 +293,7 @@ internal fun TalkScheduleContent(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                                // Platz unter dem letzten Termin, damit der FAB ihn nicht verdeckt.
+                                // Space below the last slot so that the FAB does not cover it.
                                 contentPadding = PaddingValues(bottom = FabClearance),
                             ) {
                                 if (state.slots.isEmpty()) {
@@ -302,8 +302,8 @@ internal fun TalkScheduleContent(
                                     item { Text("Keine Termine für diese Auswahl.") }
                                 }
                                 slotsByMonth(visibleSlots).forEach { monthSlots ->
-                                    // Der Monat bleibt beim Scrollen oben stehen; der Hintergrund verdeckt die Termine
-                                    // darunter.
+                                    // The month stays at the top while scrolling; the background covers the slots
+                                    // below.
                                     stickyHeader(key = "month-${monthSlots.first().id}") {
                                         SectionLabel(
                                             slotMonthLabel(monthSlots.first().date),
@@ -313,7 +313,7 @@ internal fun TalkScheduleContent(
                                     }
                                     items(monthSlots, key = { it.id }) { slot ->
                                         SwipeableSlotItem(
-                                            // Wischen (Telefon, WhatsApp) gibt es nur auf dem Handy.
+                                            // Swiping (phone, WhatsApp) exists only on the phone.
                                             contact = slotContact(slot, state.speakers, state.externalSpeakers)
                                                 .takeUnless { HostPlatform.isDesktop },
                                             whatsAppMessages = state.whatsAppMessages[slot.id].orEmpty(),
@@ -333,7 +333,7 @@ internal fun TalkScheduleContent(
                                                 actionsEnabled = !state.isSaving,
                                                 canDelete = false,
                                                 highlight = slotHighlight(slot, today),
-                                                // Am Desktop wischt man nicht: WhatsApp gibt es dort als Knopf.
+                                                // There is no swiping on the desktop: WhatsApp is a button there.
                                                 topAction = state.whatsAppMessages[slot.id].orEmpty()
                                                     .takeIf { HostPlatform.isDesktop && it.isNotEmpty() }
                                                     ?.let { messages -> { WhatsAppTemplateButton(messages) } },
@@ -446,9 +446,9 @@ internal fun TalkScheduleContent(
 private val MONTH_HEADER_HEIGHT = 40.dp
 
 /**
- * Zahl der Termine je Stand im angezeigten Jahr; jeder Stand ist ein Filter. Nicht gewählt sind alle neutral, ein
- * gewählter zeigt seine Farbe und ein Häkchen. Mehrere lassen sich zugleich wählen; ohne Auswahl zeigt die Liste das
- * ganze Jahr.
+ * Number of slots per state in the shown year; every state is a filter. Unselected ones are all neutral, a selected one
+ * shows its colour and a check mark. Several can be selected at once; without a selection the list shows the whole
+ * year.
  */
 @Composable
 private fun StatusFilterRow(slots: List<TalkSlot>, filter: Set<SlotStatus>, onToggle: (SlotStatus) -> Unit) {
@@ -487,8 +487,7 @@ private fun StatusFilterRow(slots: List<TalkSlot>, filter: Set<SlotStatus>, onTo
 }
 
 /**
- * Fläche und Rand eines gewählten Filter-Chips: Koralle für „Nicht geplant“, neutral für „Geplant“, Blau für
- * „Entfällt“.
+ * Fill and border of a selected filter chip: coral for "not planned", neutral for "planned", blue for "cancelled".
  */
 private fun filterChipColors(status: SlotStatus): Pair<Color, Color> = when (status) {
     SlotStatus.NOT_PLANNED -> NightColors.CoralContainer to NightColors.CoralBorder
@@ -496,14 +495,14 @@ private fun filterChipColors(status: SlotStatus): Pair<Color, Color> = when (sta
     else -> NightColors.Surface to NightColors.Border
 }
 
-/** Volle Breite mit dem Seitenhintergrund, damit der klebende Monatskopf die Termine darunter verdeckt. */
+/** Full width with the page background so that the sticky month head covers the slots below. */
 @Composable
 private fun Modifier.monthHeader(): Modifier =
     fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = 8.dp)
 
 /**
- * Datumsblock links, daneben Wochenereignis, Vortrag (bis zu zwei Zeilen) und Redner mit Herkunft (eine Zeile), rechts
- * die senkrechte Statusmarke.
+ * Date block on the left, next to it week event, talk (up to two lines) and speaker with origin (one line), on the
+ * right the vertical status badge.
  */
 @Composable
 private fun SlotSummary(slot: TalkSlot, chips: List<SlotChip>, eventIcon: String?) {
@@ -559,15 +558,15 @@ private fun SlotSummary(slot: TalkSlot, chips: List<SlotChip>, eventIcon: String
     }
 }
 
-// Mindesthöhe, damit der senkrechte Marketext auch bei einem kurzen Eintrag Platz hat.
+// Minimum height so that the vertical badge text has room even for a short entry.
 private val SLOT_MIN_HEIGHT = 64.dp
 
 private const val SLOT_TITLE_ALPHA = 1.0f
 
-// Enger als der Standard (24 sp bei 16 sp Schrift), damit zwei Titelzeilen dichter beieinander stehen.
+// Tighter than the default (24 sp at 16 sp font) so that two title lines sit closer together.
 private val SLOT_TITLE_LINE_HEIGHT = 20.sp
 
-// Das Häkchen aus den Material Symbols (Apache 2.0).
+// The check mark from the Material Symbols (Apache 2.0).
 private val checkIcon = ImageVector.Builder(
     name = "check",
     defaultWidth = 24.dp,
@@ -582,7 +581,7 @@ private val checkIcon = ImageVector.Builder(
 private val previewToday = LocalDate(2026, 10, 20)
 
 private val previewSlots = listOf(
-    // Der nächste Termin, Redner informiert: zeigt „Nächster“ und „Informiert“.
+    // The next slot, speaker informed: shows "Nächster" and "Informiert".
     TalkSlot(
         LocalDate(2026, 10, 25),
         LocalTime(17, 30),

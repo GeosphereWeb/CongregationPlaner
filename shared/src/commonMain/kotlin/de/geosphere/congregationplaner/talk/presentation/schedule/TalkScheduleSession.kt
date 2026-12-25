@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermis
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import kotlinx.coroutines.CoroutineScope
 
-/** Was alle Halter des Wochenplans teilen: Zustand, Scope, angemeldeter Nutzer und die Prüfung der Rechte. */
+/** What all holders of the week plan share: state, scope, signed-in user and the permission check. */
 class TalkScheduleSession(
     val store: UiStateStore<TalkScheduleUiState>,
     val scope: CoroutineScope,
@@ -14,8 +14,9 @@ class TalkScheduleSession(
     var user: AppUser? = null
 
     /**
-     * Der Nutzer, sofern er planen darf; mit [confirmOnly] genügt das Recht des Helfers (Termin öffnen, „Informiert“
-     * speichern). Sonst meldet die Funktion die fehlende Berechtigung und liefert `null`.
+     * The user if they may plan; with [confirmOnly] the helper's right is enough (open slot, save "informed").
+     * Otherwise
+     * the function reports the missing permission and returns `null`.
      */
     fun allowedUser(confirmOnly: Boolean = false): AppUser? {
         val permitted = if (confirmOnly) policy::canConfirmSpeaker else policy::canPlanTalks

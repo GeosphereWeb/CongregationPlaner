@@ -65,11 +65,11 @@ internal class FirestoreRestSpecialEventRepository(
                 },
             )
             if (event.id.isBlank()) {
-                // Ohne documentId vergibt Firestore eine zufällige ID.
+                // Without documentId Firestore assigns a random ID.
                 val created = parseDocument(client.request("POST", client.collectionUrl(congregation.eventsPath), body))
                 event.copy(id = created.id)
             } else {
-                // PATCH ohne updateMask ersetzt das Dokument.
+                // PATCH without updateMask replaces the document.
                 client.request("PATCH", client.documentUrl(congregation.eventsPath, event.id), body)
                 event
             }
@@ -80,7 +80,7 @@ internal class FirestoreRestSpecialEventRepository(
     }.map {}
 }
 
-/** Strukturierte Abfrage: Ereignisse der Collection, deren `audience` eine der [groups] enthält. */
+/** Structured query: events of the collection whose `audience` contains one of the [groups]. */
 private fun audienceQuery(groups: Set<EventAudience>): String {
     val filter = JsonObject().apply {
         add("field", JsonObject().apply { addProperty("fieldPath", AUDIENCE_FIELD) })

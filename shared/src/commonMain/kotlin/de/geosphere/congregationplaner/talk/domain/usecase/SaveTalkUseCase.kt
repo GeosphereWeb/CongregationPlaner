@@ -11,8 +11,8 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
 /**
- * Legt einen Vortrag der Liste eines Landes an oder ändert ihn; Nummer 1 bis [Talk.MAX_NUMBER], Titel zugeschnitten,
- * Varianten nach Beginn sortiert und mit [validateTalkVersions] geprüft.
+ * Creates or changes a talk of the list of a country; number 1 to [Talk.MAX_NUMBER], titles trimmed, versions sorted by
+ * start and checked with [validateTalkVersions].
  */
 @Inject
 class SaveTalkUseCase(private val repository: TalkCatalogRepository, private val policy: TalkReferenceDataPolicy) {

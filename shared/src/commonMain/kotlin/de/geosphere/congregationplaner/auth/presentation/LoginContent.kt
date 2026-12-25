@@ -27,8 +27,8 @@ import de.geosphere.congregationplaner.ui.header.NightScreen
 import de.geosphere.congregationplaner.ui.header.PanelTitle
 
 /**
- * Zweistufige Anmeldung im Nachtblau-Design: erst die Versammlung (über [congregationSelector]), danach die
- * Zugangsdaten. [step] legt fest, welcher Schritt gerade gilt.
+ * Two-step sign-in in the night blue design: first the congregation (via [congregationSelector]), then the
+ * credentials. [step] determines which step currently applies.
  */
 @Composable
 fun LoginContent(
@@ -116,12 +116,12 @@ private fun LoginPreviewContent(selection: CongregationSelectionUiState, state: 
 @Composable
 fun AppPreview() = LoginPreviewContent(selectedState)
 
-/** Schritt 1: Auswahl läuft. */
+/** Step 1: selection is in progress. */
 @ThemePreviews
 @Composable
 private fun LoginSelectionPreview() = LoginPreviewContent(pickingState)
 
-/** Schritt 2: Versammlung gewählt, Anmeldung. */
+/** Step 2: congregation selected, sign-in. */
 @ThemePreviews
 @Composable
 private fun LoginCongregationSelectedPreview() = LoginPreviewContent(selectedState)

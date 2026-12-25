@@ -9,8 +9,8 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 
 /**
- * [user] speichert Änderungen einer bestehenden Versammlung; ein neuer Name muss im Kreis noch frei sein, der Zeitraum
- * der Startseite gültig.
+ * [user] saves changes of an existing congregation; a new name must still be free in the circuit and the period of
+ * the home page valid.
  */
 @Inject
 class SaveCongregationUseCase(

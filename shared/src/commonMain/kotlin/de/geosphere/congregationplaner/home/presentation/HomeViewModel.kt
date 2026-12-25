@@ -19,7 +19,7 @@ import kotlin.time.Clock
 
 data class HomeUiState(val summary: HomeSummary = HomeSummary(), val errorMessage: String? = null)
 
-/** Hält die Daten der Startseite; die Blöcke ergeben sich aus den Rollen des angemeldeten Nutzers. */
+/** Holds the data of the home page; the blocks follow from the roles of the signed-in user. */
 @Inject
 class HomeViewModel(private val observeSummary: ObserveHomeSummaryUseCase) : ViewModel() {
     private val mutableUiState = MutableStateFlow(HomeUiState())
@@ -29,9 +29,10 @@ class HomeViewModel(private val observeSummary: ObserveHomeSummaryUseCase) : Vie
     private var observed: Pair<AppUser, LocalDate>? = null
 
     /**
-     * Beginnt die Beobachtung für [user] neu, z. B. nach der Anmeldung oder einem Rollenwechsel; ohne Nutzer wird
-     * alles geleert. shortcut: [today] gilt ab dem Start der Beobachtung und springt nicht über Mitternacht, bei
-     * Bedarf alle paar Stunden neu starten.
+     * Restarts the observation for [user], e.g. after sign-in or a role change; without a user everything is cleared.
+     * shortcut: [today] is fixed from the start of the observation and does not roll over at midnight, restart every
+     * few
+     * hours if needed.
      */
     fun onCurrentUserChanged(user: AppUser?, today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())) {
         observeJob?.cancel()
@@ -47,7 +48,7 @@ class HomeViewModel(private val observeSummary: ObserveHomeSummaryUseCase) : Vie
         }
     }
 
-    /** Die Startseite wird (wieder) angezeigt: Nach einem Fehler beginnt die Beobachtung neu (CP-267). */
+    /** The home page is shown (again): after an error the observation restarts (CP-267). */
     fun onShown() {
         val (user, today) = observed ?: return
         if (uiState.value.errorMessage != null) onCurrentUserChanged(user, today)

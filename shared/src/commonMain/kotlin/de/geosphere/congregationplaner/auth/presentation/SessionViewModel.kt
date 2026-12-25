@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Die Sitzung; [user] ist gesetzt, solange jemand angemeldet ist. [globalLogin] merkt sich, dass er sich als globaler
- * Admin angemeldet hat.
+ * The session; [user] is set while someone is signed in. [globalLogin] remembers that they signed in as global
+ * admin.
  */
 data class SessionUiState(
     val firebaseStatus: String = firebaseStatusText(ready = null, online = true),
@@ -52,7 +52,7 @@ class SessionViewModel(
         }
     }
 
-    /** Nach dem Start von Firebase: Status anzeigen und eine bestehende Sitzung übernehmen. */
+    /** After Firebase has started: show the status and take over an existing session. */
     fun onFirebaseInitialized(ready: Boolean) {
         firebaseReady = ready
         showStatus()
@@ -87,7 +87,7 @@ class SessionViewModel(
         }
     }
 
-    /** Liest das Konto neu, damit eine inzwischen bestätigte E-Mail-Adresse erkannt wird. */
+    /** Reloads the account so that an e-mail address confirmed in the meantime is detected. */
     fun refreshEmailVerification() {
         viewModelScope.launch {
             val user = refreshCurrentUser()

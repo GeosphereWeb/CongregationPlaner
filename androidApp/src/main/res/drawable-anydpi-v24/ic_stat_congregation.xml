@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Congregation Planer – Benachrichtigungs-Icon (Redner am Pult), 24 × 24 dp.
-     Einfarbig weiß auf transparent: Android färbt es selbst (setColor). -->
+<!--
+    Congregation Planer – notification icon (speaker at the lectern), 24 × 24 dp.
+    Plain white on transparent: Android tints it itself (setColor).
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

@@ -31,7 +31,7 @@ interface TalkScheduleGraph {
     @Provides
     fun provideTalkScheduleRepository(): TalkScheduleRepository = createTalkScheduleRepository()
 
-    // Offene Redneranfragen (ADR-0039); Termin und Anfrage werden zusammen geschrieben.
+    // Open speaker requests (ADR-0039); slot and request are written together.
     @Provides
     fun provideSpeakerRequestRepository(): SpeakerRequestRepository = createSpeakerRequestRepository()
 
@@ -41,7 +41,7 @@ interface TalkScheduleGraph {
     @Provides
     fun provideTalkCatalogRepository(): TalkCatalogRepository = createTalkCatalogRepository()
 
-    // Stichtage des Planungsassistenten.
+    // Cut-off dates of the planning assistant.
     @Provides
     fun provideTalkPlanningSettingsRepository(): TalkPlanningSettingsRepository = createTalkPlanningSettingsRepository()
 
@@ -49,19 +49,19 @@ interface TalkScheduleGraph {
     fun provideExternalSpeakerDirectoryRepository(): ExternalSpeakerDirectoryRepository =
         createExternalSpeakerDirectoryRepository()
 
-    // Wochentag und Uhrzeit der Zusammenkunft am Wochenende für „Jahr anlegen“.
+    // Weekday and time of the weekend meeting for "create year".
     @Provides
     fun provideCongregationMetadataRepository(): CongregationMetadataRepository = createCongregationMetadataRepository()
 
-    // Die Redner stammen aus den Mitgliedern der Versammlung.
+    // The speakers come from the members of the congregation.
     @Provides
     fun provideUserRepository(): UserRepository = createUserRepository()
 
-    // Die eigenen WhatsApp-Vorlagen für das Wischen nach links.
+    // The own WhatsApp templates for swiping left.
     @Provides
     fun provideMessageTemplateRepository(): MessageTemplateRepository = createMessageTemplateRepository()
 
-    // Meldung an Planer und Helfer, wenn sich „Informiert“ ändert (ADR-0035).
+    // Report to planners and helpers when "informed" changes (ADR-0035).
     @Provides
     fun provideNotificationRepository(): NotificationRepository = createNotificationRepository()
 }

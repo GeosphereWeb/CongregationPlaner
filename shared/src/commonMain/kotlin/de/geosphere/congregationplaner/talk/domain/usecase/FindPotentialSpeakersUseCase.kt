@@ -10,8 +10,8 @@ import dev.zacsweers.metro.Inject
 import kotlinx.datetime.LocalDate
 
 /**
- * Die Redner, die den Vortrag [talkNumber] in ihrer Liste haben, als Einladungsvorschläge: von der Planung
- * ausgeschlossene externe Redner fehlen; wer noch nie bei uns war, steht vorn, dann wer am längsten nicht da war.
+ * The speakers who have the talk [talkNumber] in their list, as invitation suggestions: external speakers excluded from
+ * planning are missing; whoever was never with us comes first, then whoever has not been here the longest.
  */
 @Inject
 class FindPotentialSpeakersUseCase {
@@ -54,7 +54,7 @@ class FindPotentialSpeakersUseCase {
     private fun nameOf(lastName: String, firstName: String) =
         listOf(lastName, firstName).filter(String::isNotBlank).joinToString(", ")
 
-    // nullsFirst: wer nie da war, steht vorn.
+    // nullsFirst: whoever was never here comes first.
     private val inviteOrder = compareBy<PotentialSpeaker, LocalDate?>(nullsFirst()) { it.lastVisit }
         .thenBy { it.name }
 }

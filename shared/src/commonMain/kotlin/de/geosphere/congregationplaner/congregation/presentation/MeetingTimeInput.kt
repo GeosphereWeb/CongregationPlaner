@@ -60,7 +60,7 @@ internal fun MeetingTimeInput(label: String, time: LocalTime, onTimeChange: (Loc
                 })
             },
         ) {
-            // Senkrecht, damit das Zifferblatt auch in der schmalen Spalte rechts ganz zu sehen ist.
+            // Vertical so that the clock dial is fully visible even in the narrow right column.
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 TimePicker(state = timePickerState, layoutType = TimePickerLayoutType.Vertical)
             }

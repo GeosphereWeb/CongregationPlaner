@@ -9,9 +9,9 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 
 /**
- * Der Versammlungsadmin [user] entfernt [member] aus der Versammlung. War [member] Familienoberhaupt, bekommt seine
- * Familie [newFamilyHead] als Oberhaupt (beim Verknüpfen mit einem Konto); ohne neues Oberhaupt löst sie sich auf.
- * Die Familie wird vor dem Entfernen umgestellt, damit kein Mitglied auf ein entferntes Oberhaupt zeigt.
+ * The congregation admin [user] removes [member] from the congregation. If [member] was a family head, their family
+ * gets [newFamilyHead] as head (when linking with an account); without a new head it dissolves. The family is switched
+ * before removal so that no member points to a removed head.
  */
 @Inject
 class RemoveMemberUseCase(private val repository: UserRepository, private val policy: UserPermissionPolicy) {

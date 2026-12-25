@@ -2,9 +2,9 @@ package de.geosphere.congregationplaner.talk.presentation.directory
 
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
 
-/** Grenzt die Liste auf Kreise und Versammlungen ein; jede Auswahl gilt sofort. */
+/** Narrows the list to circuits and congregations; every choice applies immediately. */
 class DirectoryFilterHolder(private val store: UiStateStore<ExternalDirectoryUiState>) {
-    /** Wählt einen Kreis an oder ab; Versammlungen anderer Kreise entfallen. */
+    /** Selects or deselects a circuit; congregations of other circuits are dropped. */
     fun toggleCircuit(circuitId: String) =
         store.update { it.copy(filter = it.filter.toggleCircuit(it.directory, circuitId)) }
 
@@ -16,9 +16,9 @@ class DirectoryFilterHolder(private val store: UiStateStore<ExternalDirectoryUiS
     fun clearCongregations() =
         store.update { it.copy(filter = it.filter.copy(congregationIds = emptySet()), congregationQuery = "") }
 
-    /** Die Suche nach Rednern wie in „Redner wählen“: Familien-, Vorname oder Versammlung. */
+    /** The speaker search as in "choose speaker": family name, first name or congregation. */
     fun searchSpeakers(query: String) = store.update { it.copy(speakerQuery = query) }
 
-    /** Die Suche nach dem Namen einer Versammlung; sie grenzt die Auswahl ab dem zweiten Buchstaben ein. */
+    /** The search for a congregation name; it narrows the selection from the second letter. */
     fun searchCongregations(query: String) = store.update { it.copy(congregationQuery = query) }
 }

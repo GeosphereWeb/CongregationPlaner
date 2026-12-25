@@ -12,9 +12,11 @@ internal object DesktopEnv {
     private val projectMarkers = listOf("settings.gradle.kts", "settings.gradle", ".git")
 
     /**
-     * Die Ordner, deren `.env` gelesen wird: vom [start] aufwärts bis einschließlich der Projektwurzel (erster Ordner
-     * mit Gradle-Settings oder `.git`). Ohne Projektwurzel nur [start], damit keine `.env` aus fremden
-     * Elternordnern die Anmeldung umleiten kann (CP-244).
+     * The folders whose `.env` is read: from [start] upwards up to and including the project root (first folder with
+     * Gradle
+     * settings or `.git`). Without a project root only [start], so that no `.env` from foreign parent folders can
+     * redirect
+     * the sign-in (CP-244).
      */
     internal fun envSearchRoots(start: File): List<File> {
         val roots = mutableListOf<File>()
@@ -57,8 +59,9 @@ internal object DesktopEnv {
     }
 
     /**
-     * Der Schalter `FIREBASE_USE_EMULATOR` für Anmeldung und Firestore zugleich: `true` nutzt die lokalen Emulatoren,
-     * `false` die Online-Datenbank, `null` (nicht gesetzt) lässt die einzelnen Emulator-Variablen entscheiden.
+     * The switch `FIREBASE_USE_EMULATOR` for sign-in and Firestore at once: `true` uses the local emulators, `false`
+     * the
+     * online database, `null` (not set) lets the individual emulator variables decide.
      */
     fun useEmulatorSetting(): Boolean? = parseUseEmulator(getValue("FIREBASE_USE_EMULATOR", "firebase.useEmulator"))
 

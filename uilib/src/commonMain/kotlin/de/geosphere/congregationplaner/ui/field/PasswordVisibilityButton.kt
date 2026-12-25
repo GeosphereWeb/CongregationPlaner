@@ -17,7 +17,7 @@ import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 
-// Material Symbols „visibility“ (outlined, 24 dp)
+// Material Symbols "visibility" (outlined, 24 dp)
 private const val VISIBILITY_PATH =
     "M15.19,14.69q1.31-1.31 1.31-3.19T15.19,8.31T12,7T8.81,8.31T7.5,11.5t1.31,3.19T12,16t3.19-1.31Z" +
         "m-5.1-1.28Q9.3,12.63 9.3,11.5t0.79-1.91T12,8.8t1.91,0.79q0.79,0.79 0.79,1.91t-0.79,1.91T12,14.2" +
@@ -38,7 +38,7 @@ private val VisibilityIcon: ImageVector by lazy {
     ).build()
 }
 
-/** Auge am Ende eines Passwortfelds ([FieldBox.trailing]); lavendel, solange das Passwort sichtbar ist. */
+/** Eye at the end of a password field ([FieldBox.trailing]); lavender while the password is visible. */
 @Composable
 fun PasswordVisibilityButton(visible: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     IconButton(onClick = onToggle, modifier = modifier.size(44.dp)) {

@@ -27,11 +27,11 @@ import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 
 /**
- * Auswahl aus der Vortragsliste mit Suche nach Nummer oder Titel; nicht aktive Vorträge sind nicht wählbar.
- * Vorgeschlagen werden zuerst die Vorträge, die am längsten nicht eingeplant sind; Vorträge, die der Stichtag aus
- * [usage] sperrt, lassen sich einblenden. Steht der Vortrag nicht in der Liste, trägt [onFreeEntry] den Suchtext als
- * Titel ohne Nummer ein. Mit [today] zeigt jede Zeile Farbe und Chip „wie lange her“ (CP-191); ohne Nutzungsdaten
- * bleibt [today] `null`, sonst stünde überall „nie“.
+ * Selection from the talk list with search by number or title; inactive talks cannot be selected.
+ * Suggested first are the talks not scheduled for the longest; talks blocked by the cut-off date from [usage] can be
+ * shown. If the talk is not in the list, [onFreeEntry] enters the search text as title without number. With [today]
+ * every row shows colour and chip "how long ago" (CP-191); without usage data [today] stays `null`, otherwise
+ * everything would say "nie".
  */
 @Composable
 internal fun TalkPickerDialog(
