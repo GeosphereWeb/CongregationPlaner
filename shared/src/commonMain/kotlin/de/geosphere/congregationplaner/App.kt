@@ -25,27 +25,34 @@ import de.geosphere.congregationplaner.release.di.createReleaseGraph
 import de.geosphere.congregationplaner.release.presentation.RequiredUpdateGate
 import de.geosphere.congregationplaner.theming.AppTheme
 import de.geosphere.congregationplaner.ui.overlay.OverlayHost
+import de.geosphere.congregationplaner.user.di.LanguageGraph
 import de.geosphere.congregationplaner.user.di.ThemeGraph
 import de.geosphere.congregationplaner.user.di.UserAccessGraph
 import de.geosphere.congregationplaner.user.domain.model.UserAccessState
 import de.geosphere.congregationplaner.user.presentation.access.UserAccessGateScreen
+import de.geosphere.congregationplaner.user.presentation.language.ProvideAppLocale
 import dev.zacsweers.metro.createGraph
 
 /**
- * Root of the app: appearance and minimum version; an app that is too old only shows the way to the update (ADR-0056).
+ * Root of the app: language, appearance and minimum version; an app that is too old only shows the way to the update
+ * (ADR-0056).
  */
 @Composable
 fun App() {
     val themeViewModel = remember { createGraph<ThemeGraph>().themeViewModel }
     val theme by themeViewModel.preference.collectAsState()
+    val languageViewModel = remember { createGraph<LanguageGraph>().languageViewModel }
+    val language by languageViewModel.language.collectAsState()
     val updateViewModel = rememberScopedViewModel { createReleaseGraph().requiredUpdateViewModel }
     val requiredUpdate by updateViewModel.requiredUpdate.collectAsState()
     LaunchedEffect(Unit) {
         FirebaseSupport.initialize()
         updateViewModel.start()
     }
-    AppTheme(theme.style, theme.mode) {
-        RequiredUpdateGate(requiredUpdate) { AppContent() }
+    ProvideAppLocale(language.tag) {
+        AppTheme(theme.style, theme.mode) {
+            RequiredUpdateGate(requiredUpdate) { AppContent() }
+        }
     }
 }
 
