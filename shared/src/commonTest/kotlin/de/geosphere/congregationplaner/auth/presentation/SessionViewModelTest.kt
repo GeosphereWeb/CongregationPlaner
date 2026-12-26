@@ -1,5 +1,7 @@
 package de.geosphere.congregationplaner.auth.presentation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.password_digit
 import de.geosphere.congregationplaner.auth.domain.repository.ConnectivityRepository
 import de.geosphere.congregationplaner.auth.domain.usecase.GetSignedInUserUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.ObserveConnectivityUseCase
@@ -8,6 +10,7 @@ import de.geosphere.congregationplaner.auth.domain.usecase.ResendVerificationEma
 import de.geosphere.congregationplaner.auth.domain.usecase.SignOutUseCase
 import de.geosphere.congregationplaner.auth.testing.FakeAuthRepository
 import de.geosphere.congregationplaner.auth.testing.FakeAuthUser
+import de.geosphere.congregationplaner.presentation.text.UiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -124,7 +127,7 @@ class SessionViewModelTest {
     @Test
     fun `the weak password notice lasts until dismissed`() {
         val viewModel = createViewModel()
-        val hints = listOf(PasswordHint("Eine Ziffer", met = false))
+        val hints = listOf(PasswordHint(UiText(Res.string.password_digit), met = false))
 
         viewModel.onSignedIn(FakeAuthUser(), weakPasswordHints = hints)
         assertEquals(hints, viewModel.uiState.value.weakPasswordHints)
@@ -136,7 +139,10 @@ class SessionViewModelTest {
     @Test
     fun `signing out drops the weak password notice`() {
         val viewModel = createViewModel()
-        viewModel.onSignedIn(FakeAuthUser(), weakPasswordHints = listOf(PasswordHint("Eine Ziffer", met = false)))
+        viewModel.onSignedIn(
+            FakeAuthUser(),
+            weakPasswordHints = listOf(PasswordHint(UiText(Res.string.password_digit), met = false)),
+        )
 
         viewModel.signOut()
 

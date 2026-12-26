@@ -20,12 +20,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.address
+import congregationplaner.shared.generated.resources.address_hint
+import congregationplaner.shared.generated.resources.city
+import congregationplaner.shared.generated.resources.city_from_landline
+import congregationplaner.shared.generated.resources.city_optional
+import congregationplaner.shared.generated.resources.contact_number
+import congregationplaner.shared.generated.resources.email_add
+import congregationplaner.shared.generated.resources.email_number
+import congregationplaner.shared.generated.resources.email_section
+import congregationplaner.shared.generated.resources.email_section_hint
+import congregationplaner.shared.generated.resources.emergency_add
+import congregationplaner.shared.generated.resources.emergency_hint
+import congregationplaner.shared.generated.resources.landline_optional
+import congregationplaner.shared.generated.resources.mobile_optional
+import congregationplaner.shared.generated.resources.name
+import congregationplaner.shared.generated.resources.phone_add
+import congregationplaner.shared.generated.resources.phone_number_label
+import congregationplaner.shared.generated.resources.postal_code
+import congregationplaner.shared.generated.resources.relation_optional
+import congregationplaner.shared.generated.resources.remove
+import congregationplaner.shared.generated.resources.remove_named
+import congregationplaner.shared.generated.resources.street
+import congregationplaner.shared.generated.resources.tab_emergency_contacts
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.user.domain.model.EmergencyContact
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Phone, e-mail addresses, address and emergency contacts of a member; shared by "my profile" and the congregation
@@ -40,25 +65,26 @@ internal fun ContactFields(
     showEmergencyContacts: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PhoneField(profile.mobilePhone, "Handy (optional)", smartphoneIcon, enabled, {
+        PhoneField(profile.mobilePhone, stringResource(Res.string.mobile_optional), smartphoneIcon, enabled, {
             onChange(profile.copy(mobilePhone = it))
         })
-        PhoneField(profile.landlinePhone, "Festnetz (optional)", callIcon, enabled, {
+        PhoneField(profile.landlinePhone, stringResource(Res.string.landline_optional), callIcon, enabled, {
             onChange(profile.copy(landlinePhone = it))
         })
 
-        SectionTitle("E-Mail-Adressen", "Zusätzlich zur Anmelde-E-Mail.")
+        SectionTitle(stringResource(Res.string.email_section), stringResource(Res.string.email_section_hint))
         profile.emailFields.forEachIndexed { index, email ->
+            val emailLabel = stringResource(Res.string.email_number, index + 1)
             OutlinedTextField(
                 value = email,
                 onValueChange = { onChange(profile.withEmail(index, it)) },
-                label = { Text("E-Mail ${index + 1}") },
+                label = { Text(emailLabel) },
                 leadingIcon = { Icon(mailIcon, contentDescription = null, tint = NightColors.OnBackgroundMuted) },
                 // The first field always stays; only further ones can be removed.
                 trailingIcon = if (index > 0) {
                     {
                         IconButton(onClick = { onChange(profile.withoutEmail(index)) }, enabled = enabled) {
-                            Icon(closeIcon, contentDescription = "E-Mail ${index + 1} entfernen")
+                            Icon(closeIcon, contentDescription = stringResource(Res.string.remove_named, emailLabel))
                         }
                     }
                 } else {
@@ -72,7 +98,7 @@ internal fun ContactFields(
         }
         if (profile.canAddEmail) {
             SecondaryButton(
-                text = "E-Mail-Adresse hinzufügen",
+                text = stringResource(Res.string.email_add),
                 onClick = { onChange(profile.withAddedEmail()) },
                 enabled = enabled,
                 outlined = false,
@@ -87,14 +113,14 @@ internal fun ContactFields(
 @Composable
 private fun AddressFields(profile: MemberProfile, enabled: Boolean, onChange: (MemberProfile) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("Adresse", "Sehen die Admins und Planer der Versammlung.")
-        ProfileField(profile.street, "Straße und Hausnummer", enabled, {
+        SectionTitle(stringResource(Res.string.address), stringResource(Res.string.address_hint))
+        ProfileField(profile.street, stringResource(Res.string.street), enabled, {
             onChange(profile.copy(street = it))
         })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProfileField(
                 profile.postalCode,
-                "PLZ",
+                stringResource(Res.string.postal_code),
                 enabled,
                 { onChange(profile.copy(postalCode = it)) },
                 KeyboardType.Number,
@@ -102,7 +128,7 @@ private fun AddressFields(profile: MemberProfile, enabled: Boolean, onChange: (M
             )
             ProfileField(
                 profile.city,
-                "Ort",
+                stringResource(Res.string.city),
                 enabled,
                 { onChange(profile.copy(city = it)) },
                 modifier = Modifier.weight(2f),
@@ -115,7 +141,10 @@ private fun AddressFields(profile: MemberProfile, enabled: Boolean, onChange: (M
 @Composable
 internal fun EmergencyContactFields(profile: MemberProfile, enabled: Boolean, onChange: (MemberProfile) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("Notfallkontakte", "Bis zu ${MemberProfile.MAX_EMERGENCY_CONTACTS}.")
+        SectionTitle(
+            stringResource(Res.string.tab_emergency_contacts),
+            stringResource(Res.string.emergency_hint, MemberProfile.MAX_EMERGENCY_CONTACTS),
+        )
         profile.emergencyContacts.forEachIndexed { index, contact ->
             EmergencyContactCard(
                 contact = contact,
@@ -127,7 +156,7 @@ internal fun EmergencyContactFields(profile: MemberProfile, enabled: Boolean, on
         }
         if (profile.canAddContact) {
             SecondaryButton(
-                text = "Notfallkontakt hinzufügen",
+                text = stringResource(Res.string.emergency_add),
                 onClick = { onChange(profile.withAddedContact()) },
                 enabled = enabled,
                 height = 44.dp,
@@ -162,29 +191,29 @@ private fun EmergencyContactCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Kontakt $number",
+                stringResource(Res.string.contact_number, number),
                 style = MaterialTheme.typography.labelLarge,
                 color = NightColors.OnBackgroundBody,
                 modifier = Modifier.weight(1f),
             )
             SecondaryButton(
-                text = "Entfernen",
+                text = stringResource(Res.string.remove),
                 onClick = onRemove,
                 enabled = enabled,
                 outlined = false,
                 contentColor = NightColors.Coral,
             )
         }
-        ProfileField(contact.name, "Name", enabled, {
+        ProfileField(contact.name, stringResource(Res.string.name), enabled, {
             onChange(contact.copy(name = it))
         })
-        ProfileField(contact.relation, "Beziehung (optional)", enabled, {
+        ProfileField(contact.relation, stringResource(Res.string.relation_optional), enabled, {
             onChange(contact.copy(relation = it))
         })
         contact.phones.forEachIndexed { index, phone ->
             PhoneField(
                 value = phone,
-                label = "Telefon ${index + 1}",
+                label = stringResource(Res.string.phone_number_label, index + 1),
                 icon = phoneKindIcon(phone),
                 enabled = enabled,
                 onValueChange = { value -> onChange(contact.withPhone(index, value)) },
@@ -197,7 +226,7 @@ private fun EmergencyContactCard(
         }
         if (contact.canAddPhone) {
             SecondaryButton(
-                text = "Telefonnummer hinzufügen",
+                text = stringResource(Res.string.phone_add),
                 onClick = { onChange(contact.withAddedPhone()) },
                 enabled = enabled,
                 outlined = false,
@@ -206,10 +235,10 @@ private fun EmergencyContactCard(
         OutlinedTextField(
             value = contact.city,
             onValueChange = { onChange(contact.copy(city = it)) },
-            label = { Text("Ort (optional)") },
+            label = { Text(stringResource(Res.string.city_optional)) },
             placeholder = contact.areaName?.let { suggestion -> { Text(suggestion) } },
             supportingText = if (contact.areaName != null && contact.city.isEmpty()) {
-                { Text("Leer lassen übernimmt den Ort aus der Festnetznummer.") }
+                { Text(stringResource(Res.string.city_from_landline)) }
             } else {
                 null
             },
@@ -238,7 +267,11 @@ private fun PhoneField(
         trailingIcon = onRemove?.let { remove ->
             {
                 IconButton(onClick = remove, enabled = enabled) {
-                    Icon(closeIcon, contentDescription = "$label entfernen", tint = NightColors.OnBackgroundMuted)
+                    Icon(
+                        closeIcon,
+                        contentDescription = stringResource(Res.string.remove_named, label),
+                        tint = NightColors.OnBackgroundMuted,
+                    )
                 }
             }
         },

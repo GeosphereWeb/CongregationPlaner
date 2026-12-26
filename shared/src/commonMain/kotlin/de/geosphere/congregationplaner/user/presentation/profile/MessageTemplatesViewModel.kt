@@ -2,6 +2,12 @@ package de.geosphere.congregationplaner.user.presentation.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.save_failed
+import congregationplaner.shared.generated.resources.saved
+import congregationplaner.shared.generated.resources.templates_changed_elsewhere
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
 import de.geosphere.congregationplaner.user.domain.usecase.EditMessageTemplatesUseCase
@@ -45,16 +51,13 @@ data class MessageTemplatesUiState(
     val canAddTemplate: Boolean = false,
     val canRemoveTemplate: Boolean = false,
     val isSaving: Boolean = false,
-    val message: String? = null,
+    val message: UiText? = null,
     val isError: Boolean = false,
 ) {
     val canSaveDraft: Boolean get() = draft?.canSave == true && !isSaving
     val canAdd: Boolean get() = canAddTemplate && !isSaving
     val canRemove: Boolean get() = canRemoveTemplate && !isSaving
 }
-
-private const val CHANGED_ELSEWHERE =
-    "Die Vorlagen wurden inzwischen auf einem anderen Gerät geändert. Bitte die Seite schließen und neu öffnen."
 
 @Inject
 class MessageTemplatesViewModel(
@@ -109,7 +112,7 @@ class MessageTemplatesViewModel(
         val state = mutableUiState.value
         val draft = state.draft?.takeIf { state.canSaveDraft } ?: return
         if (draft.isOutdated(state.saved, canAdd = editTemplates.canAdd(state.saved))) {
-            mutableUiState.update { it.copy(message = CHANGED_ELSEWHERE, isError = true) }
+            mutableUiState.update { it.copy(message = UiText(Res.string.templates_changed_elsewhere), isError = true) }
         } else {
             save(state.saved.withDraft(draft), closeDraft = true)
         }
@@ -130,13 +133,13 @@ class MessageTemplatesViewModel(
             saveTemplates(current, templates).fold(
                 onSuccess = { saved ->
                     mutableUiState.update {
-                        val done = it.copy(isSaving = false, message = "Gespeichert.", isError = false)
+                        val done = it.copy(isSaving = false, message = UiText(Res.string.saved), isError = false)
                         done.withSaved(saved).let { next -> if (closeDraft) next.copy(draft = null) else next }
                     }
                 },
                 onFailure = { error ->
                     mutableUiState.update {
-                        val message = error.message ?: "Speichern fehlgeschlagen."
+                        val message = error.messageOr(Res.string.save_failed)
                         it.copy(isSaving = false, message = message, isError = true)
                     }
                 },

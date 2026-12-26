@@ -17,11 +17,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_discard
+import congregationplaner.uilib.generated.resources.ui_keep_editing
+import congregationplaner.uilib.generated.resources.ui_unsaved_message
+import congregationplaner.uilib.generated.resources.ui_unsaved_title
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.DangerButton
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
+import org.jetbrains.compose.resources.stringResource
 
 /** The guard of the app (in the [OverlayHost]); `null` in previews, there one leaves without confirmation. */
 val LocalUnsavedChanges: ProvidableCompositionLocal<UnsavedChangesState?> = staticCompositionLocalOf { null }
@@ -75,19 +81,19 @@ fun UnsavedChangesBar(onDiscard: () -> Unit, onKeepEditing: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "Änderungen nicht gespeichert",
+                    stringResource(Res.string.ui_unsaved_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = NightColors.OnBackground,
                 )
                 Text(
-                    "Speichere deine Änderungen, sonst gehen sie verloren.",
+                    stringResource(Res.string.ui_unsaved_message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = NightColors.OnBackgroundBody,
                 )
                 // Stacked in full width: half-width buttons cut off "Weiter bearbeiten" on a phone.
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SecondaryButton("Weiter bearbeiten", onKeepEditing, Modifier.fillMaxWidth(), height = BUTTON_HEIGHT)
-                    DangerButton("Verwerfen", onDiscard, Modifier.fillMaxWidth(), height = BUTTON_HEIGHT)
+                    SecondaryButton(stringResource(Res.string.ui_keep_editing), onKeepEditing, Modifier.fillMaxWidth(), height = BUTTON_HEIGHT)
+                    DangerButton(stringResource(Res.string.ui_discard), onDiscard, Modifier.fillMaxWidth(), height = BUTTON_HEIGHT)
                 }
             }
         }

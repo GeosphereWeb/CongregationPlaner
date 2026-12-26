@@ -11,7 +11,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.first_name
+import congregationplaner.shared.generated.resources.last_name
+import congregationplaner.shared.generated.resources.save
+import congregationplaner.shared.generated.resources.saved
+import congregationplaner.shared.generated.resources.saving
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -25,6 +33,7 @@ import de.geosphere.congregationplaner.user.presentation.contact.ContactFields
 import de.geosphere.congregationplaner.user.presentation.contact.EmergencyContactFields
 import de.geosphere.congregationplaner.user.presentation.contact.ProfileField
 import dev.zacsweers.metro.createGraph
+import org.jetbrains.compose.resources.stringResource
 
 /** Which part of the own profile a tab of the settings shows. */
 internal enum class OwnProfilePart { CONTACT, EMERGENCY_CONTACTS }
@@ -65,7 +74,7 @@ internal fun OwnProfileSection(
 internal data class OwnProfileActions(val onFormChange: (MemberProfile) -> Unit = {}, val onSave: () -> Unit = {})
 
 @Composable
-private fun OwnProfileForm(
+internal fun OwnProfileForm(
     state: OwnProfileUiState,
     actions: OwnProfileActions,
     part: OwnProfilePart,
@@ -77,10 +86,10 @@ private fun OwnProfileForm(
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (part) {
             OwnProfilePart.CONTACT -> {
-                ProfileField(form.firstName, "Vorname", enabled, {
+                ProfileField(form.firstName, stringResource(Res.string.first_name), enabled, {
                     actions.onFormChange(form.copy(firstName = it))
                 })
-                ProfileField(form.lastName, "Nachname", enabled, {
+                ProfileField(form.lastName, stringResource(Res.string.last_name), enabled, {
                     actions.onFormChange(form.copy(lastName = it))
                 })
                 ContactFields(form, enabled, actions.onFormChange, showAddress, showEmergencyContacts = false)
@@ -90,13 +99,13 @@ private fun OwnProfileForm(
 
         state.message?.let { message ->
             Text(
-                message,
+                message.resolve(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (state.isError) MaterialTheme.colorScheme.error else NightColors.OnBackgroundMuted,
             )
         }
         PrimaryButton(
-            text = if (state.isSaving) "Speichert …" else "Speichern",
+            text = stringResource(if (state.isSaving) Res.string.saving else Res.string.save),
             onClick = actions.onSave,
             enabled = state.canSave,
             modifier = Modifier.fillMaxWidth(),
@@ -116,7 +125,7 @@ private fun OwnProfileFormPreview() = PreviewThemeWrapper {
             showAddress = true,
         )
         OwnProfileForm(
-            state = OwnProfileUiState(form = saved, saved = saved, message = "Gespeichert."),
+            state = OwnProfileUiState(form = saved, saved = saved, message = UiText(Res.string.saved)),
             actions = OwnProfileActions(),
             part = OwnProfilePart.CONTACT,
             showAddress = false,

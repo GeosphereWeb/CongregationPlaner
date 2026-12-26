@@ -13,9 +13,13 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_hide_password
+import congregationplaner.uilib.generated.resources.ui_show_password
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import org.jetbrains.compose.resources.stringResource
 
 // Material Symbols "visibility" (outlined, 24 dp)
 private const val VISIBILITY_PATH =
@@ -44,7 +48,7 @@ fun PasswordVisibilityButton(visible: Boolean, onToggle: () -> Unit, modifier: M
     IconButton(onClick = onToggle, modifier = modifier.size(44.dp)) {
         Icon(
             imageVector = VisibilityIcon,
-            contentDescription = if (visible) "Passwort verbergen" else "Passwort anzeigen",
+            contentDescription = stringResource(if (visible) Res.string.ui_hide_password else Res.string.ui_show_password),
             tint = if (visible) NightColors.Lavender else NightColors.OnBackgroundMuted,
         )
     }

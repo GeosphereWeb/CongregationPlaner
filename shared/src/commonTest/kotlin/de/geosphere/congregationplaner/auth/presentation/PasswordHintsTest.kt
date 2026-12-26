@@ -1,5 +1,14 @@
 package de.geosphere.congregationplaner.auth.presentation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.password_digit
+import congregationplaner.shared.generated.resources.password_lowercase
+import congregationplaner.shared.generated.resources.password_max
+import congregationplaner.shared.generated.resources.password_min
+import congregationplaner.shared.generated.resources.password_min_missing
+import congregationplaner.shared.generated.resources.password_special
+import congregationplaner.shared.generated.resources.password_uppercase
+import de.geosphere.congregationplaner.presentation.text.UiText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -14,11 +23,11 @@ class PasswordHintsTest {
     fun `a short password lists every rule and how many characters are missing`() {
         assertEquals(
             listOf(
-                PasswordHint("Mindestens 10 Zeichen – noch 7", met = false),
-                PasswordHint("Ein Kleinbuchstabe", met = true),
-                PasswordHint("Ein Großbuchstabe", met = false),
-                PasswordHint("Eine Ziffer", met = false),
-                PasswordHint(SPECIAL_HINT, met = false),
+                PasswordHint(UiText(Res.string.password_min_missing, listOf(10, 7)), met = false),
+                PasswordHint(UiText(Res.string.password_lowercase), met = true),
+                PasswordHint(UiText(Res.string.password_uppercase), met = false),
+                PasswordHint(UiText(Res.string.password_digit), met = false),
+                PasswordHint(UiText(Res.string.password_special, listOf(SPECIAL_CHARACTERS)), met = false),
             ),
             passwordHints("abc"),
         )
@@ -27,29 +36,19 @@ class PasswordHintsTest {
     @Test
     fun `a strong password meets every hint`() {
         val hints = passwordHints("Abcdef1!xy")
-        assertEquals("Mindestens 10 Zeichen", hints.first().text)
+        assertEquals(UiText(Res.string.password_min, listOf(10)), hints.first().text)
         assertTrue(hints.all { it.met })
     }
 
     @Test
     fun `a password over the maximum shows the maximum as missing`() {
         assertEquals(
-            PasswordHint("Höchstens 4096 Zeichen", met = false),
+            PasswordHint(UiText(Res.string.password_max, listOf(4096)), met = false),
             passwordHints("A".repeat(4096) + "b1!").first(),
         )
     }
 
     private companion object {
-        const val SPECIAL_HINT = "Ein Sonderzeichen: ^ $ * . [ ] { } ( ) ? \" ! @ # % & / \\ , > < ' : ; | _ ~ ` -"
-    }
-
-    @Test
-    fun `the weak password message names the missing rules and where to change it`() {
-        val hints = listOf(PasswordHint("Ein Großbuchstabe", met = false), PasswordHint("Eine Ziffer", met = false))
-
-        assertEquals(
-            "Es fehlt: Ein Großbuchstabe, Eine Ziffer. Ändere es unter Einstellungen › Anmeldung.",
-            weakPasswordMessage(hints),
-        )
+        const val SPECIAL_CHARACTERS = "^ $ * . [ ] { } ( ) ? \" ! @ # % & / \\ , > < ' : ; | _ ~ ` -"
     }
 }

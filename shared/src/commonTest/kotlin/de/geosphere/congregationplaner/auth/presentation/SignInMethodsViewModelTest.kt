@@ -1,5 +1,15 @@
 package de.geosphere.congregationplaner.auth.presentation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.google_linked
+import congregationplaner.shared.generated.resources.method_google
+import congregationplaner.shared.generated.resources.method_linked
+import congregationplaner.shared.generated.resources.method_not_linked
+import congregationplaner.shared.generated.resources.method_password
+import congregationplaner.shared.generated.resources.methods_load_failed
+import congregationplaner.shared.generated.resources.password_is_changed
+import congregationplaner.shared.generated.resources.password_is_set
+import congregationplaner.shared.generated.resources.raw_text
 import de.geosphere.congregationplaner.auth.domain.model.AuthException
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.GOOGLE
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.PASSWORD
@@ -8,6 +18,7 @@ import de.geosphere.congregationplaner.auth.domain.usecase.LinkGoogleUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LinkPasswordUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LoadSignInOptionsUseCase
 import de.geosphere.congregationplaner.auth.testing.FakeAuthRepository
+import de.geosphere.congregationplaner.presentation.text.UiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -51,8 +62,13 @@ class SignInMethodsViewModelTest {
 
         assertEquals(
             listOf(
-                SignInMethodRow(GOOGLE, "Google", linked = true, status = "verknüpft"),
-                SignInMethodRow(PASSWORD, "E-Mail und Passwort", linked = false, status = "nicht verknüpft"),
+                SignInMethodRow(GOOGLE, Res.string.method_google, linked = true, status = Res.string.method_linked),
+                SignInMethodRow(
+                    PASSWORD,
+                    Res.string.method_password,
+                    linked = false,
+                    status = Res.string.method_not_linked,
+                ),
             ),
             viewModel().uiState.value.rows,
         )
@@ -91,7 +107,7 @@ class SignInMethodsViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(setOf(PASSWORD, GOOGLE), state.options?.linked)
-        assertEquals("Google ist jetzt mit deinem Konto verknüpft.", state.message)
+        assertEquals(UiText(Res.string.google_linked), state.message)
         assertFalse(state.isError)
         assertFalse(state.isBusy)
     }
@@ -103,7 +119,7 @@ class SignInMethodsViewModelTest {
 
         viewModel.linkGoogle()
 
-        assertEquals("Verknüpfen fehlgeschlagen.", viewModel.uiState.value.message)
+        assertEquals(UiText(Res.string.raw_text, listOf("Verknüpfen fehlgeschlagen.")), viewModel.uiState.value.message)
         assertTrue(viewModel.uiState.value.isError)
         assertFalse(viewModel.uiState.value.isBusy)
     }
@@ -115,7 +131,7 @@ class SignInMethodsViewModelTest {
 
         viewModel.linkGoogle()
 
-        assertEquals("Verknüpfen fehlgeschlagen.", viewModel.uiState.value.message)
+        assertEquals(UiText(Res.string.raw_text, listOf("Verknüpfen fehlgeschlagen.")), viewModel.uiState.value.message)
         assertTrue(viewModel.uiState.value.isError)
         assertFalse(viewModel.uiState.value.isBusy)
     }
@@ -127,7 +143,7 @@ class SignInMethodsViewModelTest {
 
         val state = viewModel().uiState.value
 
-        assertEquals("Die Anmeldewege konnten nicht geladen werden.", state.message)
+        assertEquals(UiText(Res.string.methods_load_failed), state.message)
         assertTrue(state.isError)
         assertFalse(state.canSetPassword)
         assertFalse(state.canLinkGoogle)
@@ -149,7 +165,10 @@ class SignInMethodsViewModelTest {
 
         viewModel.linkGoogle()
 
-        assertEquals(AuthException.GoogleAccountInUse().message, viewModel.uiState.value.message)
+        assertEquals(
+            UiText(Res.string.raw_text, listOf(AuthException.GoogleAccountInUse().message.orEmpty())),
+            viewModel.uiState.value.message,
+        )
         assertTrue(viewModel.uiState.value.isError)
     }
 
@@ -168,7 +187,7 @@ class SignInMethodsViewModelTest {
         assertEquals(listOf("geheim1"), repository.linkedPasswords)
         assertEquals("", state.password)
         assertEquals("", state.passwordConfirmation)
-        assertEquals("Das Passwort ist jetzt festgelegt.", state.message)
+        assertEquals(UiText(Res.string.password_is_set), state.message)
         assertFalse(state.canSetPassword)
     }
 
@@ -182,7 +201,10 @@ class SignInMethodsViewModelTest {
         viewModel.setPassword()
 
         assertEquals("geheim1", viewModel.uiState.value.password)
-        assertEquals(AuthException.PasswordMismatch().message, viewModel.uiState.value.message)
+        assertEquals(
+            UiText(Res.string.raw_text, listOf(AuthException.PasswordMismatch().message.orEmpty())),
+            viewModel.uiState.value.message,
+        )
         assertTrue(repository.linkedPasswords.isEmpty())
     }
 
@@ -217,7 +239,7 @@ class SignInMethodsViewModelTest {
 
         assertEquals(listOf("alt" to "Neu-Passwort1"), repository.passwordChanges)
         val state = viewModel.uiState.value
-        assertEquals("Dein Passwort ist geändert.", state.message)
+        assertEquals(UiText(Res.string.password_is_changed), state.message)
         assertFalse(state.isError)
         assertEquals(Triple("", "", ""), Triple(state.currentPassword, state.password, state.passwordConfirmation))
     }
@@ -234,7 +256,7 @@ class SignInMethodsViewModelTest {
         viewModel.changePassword()
 
         val state = viewModel.uiState.value
-        assertEquals("Das bisherige Passwort stimmt nicht.", state.message)
+        assertEquals(UiText(Res.string.raw_text, listOf("Das bisherige Passwort stimmt nicht.")), state.message)
         assertTrue(state.isError)
         assertEquals("falsch", state.currentPassword)
     }

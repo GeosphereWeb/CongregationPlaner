@@ -1,5 +1,9 @@
 package de.geosphere.congregationplaner.user.presentation.profile
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.raw_text
+import congregationplaner.shared.generated.resources.saved
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.DEFAULT_MESSAGE_TEMPLATES
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
@@ -76,7 +80,7 @@ class MessageTemplatesViewModelTest {
         assertEquals(MessageTemplate("Erinnerung", "Neu", attachCalendar = false), stored[1])
         assertEquals(DEFAULT_MESSAGE_TEMPLATES[0], stored[0])
         assertNull(state.draft)
-        assertEquals("Gespeichert.", state.message)
+        assertEquals(UiText(Res.string.saved), state.message)
     }
 
     @Test
@@ -110,7 +114,7 @@ class MessageTemplatesViewModelTest {
         viewModel.saveDraft()
 
         assertEquals(MessageTemplate("Neu", "Text"), state.draft?.template)
-        assertEquals("offline", state.message)
+        assertEquals(UiText(Res.string.raw_text, listOf("offline")), state.message)
         assertTrue(state.isError)
         assertFalse(state.isSaving)
     }

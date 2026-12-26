@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.user.presentation.profile
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.saved
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.EmergencyContact
 import de.geosphere.congregationplaner.user.domain.model.Gender
@@ -91,7 +94,7 @@ class OwnProfileViewModelTest {
         assertEquals("0172", saved.mobilePhone)
         assertEquals("Potsdam", saved.city)
         assertFalse(state.isDirty)
-        assertEquals("Gespeichert.", state.message)
+        assertEquals(UiText(Res.string.saved), state.message)
     }
 
     @Test

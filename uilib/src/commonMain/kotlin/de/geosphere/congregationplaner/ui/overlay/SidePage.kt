@@ -17,12 +17,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_close
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.appbar.NightTopBar
 import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import de.geosphere.congregationplaner.ui.icon.arrowBackIcon
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Page that slides in from the right and slides out to the right on closing; replaces dialogs. The arrow at the top,
@@ -68,7 +71,7 @@ private fun SidePageBody(
             NightTopBar(
                 title = title,
                 backIcon = arrowBackIcon,
-                backDescription = "Schließen",
+                backDescription = stringResource(Res.string.ui_close),
                 onBack = { if (enabled) onDismiss() },
             )
             errorMessage?.let { ErrorBanner(it, onDismissError, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp)) }

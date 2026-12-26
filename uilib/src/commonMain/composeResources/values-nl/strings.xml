@@ -1,0 +1,10 @@
+<resources>
+    <string name="ui_cancel">Annuleren</string>
+    <string name="ui_close">Sluiten</string>
+    <string name="ui_show_password">Wachtwoord tonen</string>
+    <string name="ui_hide_password">Wachtwoord verbergen</string>
+    <string name="ui_unsaved_title">Wijzigingen niet opgeslagen</string>
+    <string name="ui_unsaved_message">Sla je wijzigingen op, anders gaan ze verloren.</string>
+    <string name="ui_keep_editing">Doorgaan met bewerken</string>
+    <string name="ui_discard">Negeren</string>
+</resources>

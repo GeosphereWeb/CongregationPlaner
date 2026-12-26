@@ -1,10 +1,13 @@
 package de.geosphere.congregationplaner.auth.presentation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.password_min_missing
 import de.geosphere.congregationplaner.auth.domain.usecase.RegisterUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.SignInUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.SignInWithGoogleUseCase
 import de.geosphere.congregationplaner.auth.testing.FakeAuthRepository
 import de.geosphere.congregationplaner.auth.testing.FakeAuthUser
+import de.geosphere.congregationplaner.presentation.text.UiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -161,7 +164,7 @@ class LoginViewModelTest {
 
         assertTrue(state.weakPasswordHints.isNotEmpty())
         assertTrue(state.weakPasswordHints.none { it.met })
-        assertEquals("Mindestens 10 Zeichen – noch 7", state.weakPasswordHints.first().text)
+        assertEquals(UiText(Res.string.password_min_missing, listOf(10, 7)), state.weakPasswordHints.first().text)
     }
 
     @Test
