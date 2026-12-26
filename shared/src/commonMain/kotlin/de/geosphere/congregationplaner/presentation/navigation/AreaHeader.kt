@@ -1,42 +1,15 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.isoDayNumber
 
 /** Texts of the header area of an overview (see `TeleprompterHeader`). */
 internal data class AreaHeader(val stepLabel: String, val previous: List<String>, val current: String)
 
-private val WEEKDAYS = listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
-
-private val MONTHS = listOf(
-    "Januar",
-    "Februar",
-    "März",
-    "April",
-    "Mai",
-    "Juni",
-    "Juli",
-    "August",
-    "September",
-    "Oktober",
-    "November",
-    "Dezember",
-)
-
-internal fun germanWeekdayName(date: LocalDate): String = WEEKDAYS[date.dayOfWeek.isoDayNumber - 1]
-
-internal fun germanMonthName(date: LocalDate): String = MONTHS[date.month.ordinal]
-
-/** "Sonntag, 1. November" */
-internal fun germanDayAndMonth(date: LocalDate): String =
-    "${germanWeekdayName(date)}, ${date.day}. ${germanMonthName(date)}"
-
 /** Global admins have no congregation ([congregation] is `null`, ADR-0013); the line then stays empty. */
-internal fun homeHeader(congregation: SelectedCongregation?, today: LocalDate) = AreaHeader(
+internal fun homeHeader(congregation: SelectedCongregation?, todayLabel: String, title: String) = AreaHeader(
     stepLabel = congregation?.displayName?.uppercase().orEmpty(),
-    previous = listOf(germanDayAndMonth(today)),
-    current = "Diese Woche",
+    previous = listOf(todayLabel),
+    current = title,
 )
 
 internal fun congregationHeader(congregation: SelectedCongregation?, areaLabel: String, circuitLabel: String) =

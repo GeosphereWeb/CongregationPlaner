@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.badge_open
 import congregationplaner.shared.generated.resources.section_announcements
 import congregationplaner.shared.generated.resources.section_event_types
 import congregationplaner.shared.generated.resources.section_external_speakers
@@ -17,6 +18,7 @@ import congregationplaner.shared.generated.resources.talk_planning
 import congregationplaner.shared.generated.resources.talk_planning_hint
 import congregationplaner.uilib.generated.resources.ic_cp_assembly_hall_duo
 import congregationplaner.uilib.generated.resources.ic_cp_speaker_audience_duo
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.ui.chip.StatusTone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -138,7 +140,10 @@ class NavEntriesTest {
     fun `open approvals show as a badge on the user management`() {
         val entries = congregationEntries(all, null, isWide = false, pendingApprovals = 3) {}.associateBy { it.label }
 
-        assertEquals("3 offen", entries.getValue(Res.string.section_user_management).badge)
+        assertEquals(
+            UiText(Res.string.badge_open, listOf(3)),
+            entries.getValue(Res.string.section_user_management).badge,
+        )
         assertNull(entries.getValue(Res.string.section_general_data).badge)
     }
 

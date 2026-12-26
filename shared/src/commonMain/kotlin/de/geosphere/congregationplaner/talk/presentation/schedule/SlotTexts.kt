@@ -4,12 +4,10 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import de.geosphere.congregationplaner.event.domain.model.EventType
-import de.geosphere.congregationplaner.presentation.navigation.germanMonthName
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerContact
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
-import kotlinx.datetime.LocalDate
 
 /** Name of the week event as a line above the title in the list; only there is it shown. */
 internal fun slotEventLine(slot: TalkSlot): String? = slot.weekEventName
@@ -64,21 +62,20 @@ internal fun slotContact(
  * Speaker with origin: "Muster, Max · eigene Versammlung", "Extern, Eva · Nord", a freely entered speaker only with the
  * name, or "Redner noch offen".
  */
-internal fun slotSpeakerLine(slot: TalkSlot): String {
+internal fun slotSpeakerLine(
+    slot: TalkSlot,
+    // shortcut: German defaults for the planning screens until they are translated.
+    ownCongregation: String = "eigene Versammlung",
+    speakerOpen: String = "Redner noch offen",
+): String {
     val external = slot.externalSpeaker
     val member = slot.speaker
     return when {
         external != null -> "${personName(slot)} · ${external.congregationName}"
-        member != null -> "${member.displayName} · eigene Versammlung"
-        else -> slot.freeSpeakerName ?: "Redner noch offen"
+        member != null -> "${member.displayName} · $ownCongregation"
+        else -> slot.freeSpeakerName ?: speakerOpen
     }
 }
 
 private fun personName(slot: TalkSlot): String =
     listOf(slot.speakerLastName, slot.speakerFirstName).filter { !it.isNullOrBlank() }.joinToString(", ")
-
-/** Heading of a month group of the list, e.g. "November 2026". */
-internal fun slotMonthLabel(date: LocalDate): String = "${germanMonthName(date)} ${date.year}"
-
-/** Date for the heading of the detail area, e.g. "1. November 2026". */
-internal fun slotDateHeadline(date: LocalDate): String = "${date.day}. ${germanMonthName(date)} ${date.year}"

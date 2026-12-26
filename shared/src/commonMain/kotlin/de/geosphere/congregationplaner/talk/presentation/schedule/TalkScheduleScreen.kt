@@ -53,6 +53,7 @@ import de.geosphere.congregationplaner.congregation.presentation.MeetingTimeInpu
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.event.presentation.eventTypeIcon
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
+import de.geosphere.congregationplaner.presentation.text.rememberDateTexts
 import de.geosphere.congregationplaner.talk.domain.model.Chairman
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -289,6 +290,7 @@ internal fun TalkScheduleContent(
                 listPane = {
                     AnimatedPane {
                         Box(Modifier.fillMaxSize()) {
+                            val dates = rememberDateTexts()
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize(),
@@ -306,7 +308,7 @@ internal fun TalkScheduleContent(
                                     // below.
                                     stickyHeader(key = "month-${monthSlots.first().id}") {
                                         SectionLabel(
-                                            slotMonthLabel(monthSlots.first().date),
+                                            dates.monthYear(monthSlots.first().date),
                                             Modifier.monthHeader(),
                                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
                                         )

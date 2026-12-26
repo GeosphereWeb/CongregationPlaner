@@ -29,6 +29,7 @@ import de.geosphere.congregationplaner.importer.presentation.TalkImportExportRou
 import de.geosphere.congregationplaner.notification.presentation.AnnouncementRoute
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
 import de.geosphere.congregationplaner.organization.presentation.management.OrganizationRoute
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.release.presentation.AppVersionRoute
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.presentation.congregationtalks.CongregationTalksRoute
@@ -113,7 +114,7 @@ private fun EntryRow(entry: NavEntry, isWide: Boolean) {
             selected = entry.selected,
             nested = entry.nested,
             accent = entry.group?.tone?.content ?: NightColors.Border,
-            badge = entry.badge,
+            badge = entry.badge?.resolve(),
         )
     }
 }

@@ -2,7 +2,6 @@ package de.geosphere.congregationplaner.presentation.navigation
 
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -13,14 +12,8 @@ class AreaHeaderTest {
     )
 
     @Test
-    fun `date is written in german with weekday and month`() {
-        assertEquals("Sonntag, 1. November", germanDayAndMonth(LocalDate(2026, 11, 1)))
-        assertEquals("Montag, 15. März", germanDayAndMonth(LocalDate(2027, 3, 15)))
-    }
-
-    @Test
     fun `home header shows the congregation in capitals`() {
-        val header = homeHeader(congregation, LocalDate(2026, 11, 1))
+        val header = homeHeader(congregation, "Sonntag, 1. November", "Diese Woche")
         assertEquals(AreaHeader("BERLIN-MITTE", listOf("Sonntag, 1. November"), "Diese Woche"), header)
     }
 
@@ -34,7 +27,7 @@ class AreaHeaderTest {
 
     @Test
     fun `global admin without congregation gets empty lines`() {
-        assertEquals("", homeHeader(null, LocalDate(2026, 11, 1)).stepLabel)
+        assertEquals("", homeHeader(null, "Sonntag, 1. November", "Diese Woche").stepLabel)
         assertEquals(AreaHeader("", listOf("Versammlung"), ""), congregationHeader(null, "Versammlung", ""))
     }
 
