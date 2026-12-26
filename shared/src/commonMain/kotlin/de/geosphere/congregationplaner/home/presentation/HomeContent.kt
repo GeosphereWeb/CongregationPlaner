@@ -47,6 +47,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 /**
@@ -192,7 +193,7 @@ private fun LazyListScope.midweekBlock(actions: AppNavigationActions) {
     homeHeading("Als Aufgabenplaner", StatusTone.Sky, Res.drawable.ic_cp_speaker_audience_duo)
     item {
         NavCardRow(
-            title = CongregationSection.MIDWEEK_PLANNING.label,
+            title = stringResource(CongregationSection.MIDWEEK_PLANNING.label),
             onClick = { actions.onOpenCongregationSection(CongregationSection.MIDWEEK_PLANNING) },
         )
     }
@@ -203,9 +204,9 @@ private fun LazyListScope.serviceGroupBlock(actions: AppNavigationActions) {
     homeHeading("Als Gruppenleiter oder Helfer", StatusTone.Mint, Res.drawable.ic_cp_assembly_hall_duo)
     item {
         NavCardRow(
-            title = section.label,
+            title = stringResource(section.label),
             onClick = { actions.onOpenCongregationSection(section) },
-            supportingText = section.supportingText,
+            supportingText = section.supportingText?.let { stringResource(it) },
         )
     }
 }
@@ -213,7 +214,7 @@ private fun LazyListScope.serviceGroupBlock(actions: AppNavigationActions) {
 private fun LazyListScope.globalBlock(sections: List<GlobalSection>, actions: AppNavigationActions) {
     homeHeading("Globale Verwaltung", StatusTone.Gold, Res.drawable.ic_cp_globe_lands_fill)
     items(sections) { section ->
-        NavCardRow(title = section.label, onClick = { actions.onOpenGlobalSection(section) })
+        NavCardRow(title = stringResource(section.label), onClick = { actions.onOpenGlobalSection(section) })
     }
 }
 

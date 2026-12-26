@@ -1,15 +1,22 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.tab_emergency_contacts
+import congregationplaner.shared.generated.resources.tab_general
+import congregationplaner.shared.generated.resources.tab_message_templates
+import congregationplaner.shared.generated.resources.tab_profile
+import congregationplaner.shared.generated.resources.tab_sign_in
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.usecase.canKeepMessageTemplates
+import org.jetbrains.compose.resources.StringResource
 
 /** The tabs of the settings. */
-enum class SettingsTab(val label: String) {
-    PROFILE("Mein Profil"),
-    EMERGENCY_CONTACTS("Notfallkontakte"),
-    MESSAGE_TEMPLATES("WhatsApp"),
-    SIGN_IN("Anmeldung"),
-    GENERAL("Allgemein"),
+enum class SettingsTab(val label: StringResource) {
+    PROFILE(Res.string.tab_profile),
+    EMERGENCY_CONTACTS(Res.string.tab_emergency_contacts),
+    MESSAGE_TEMPLATES(Res.string.tab_message_templates),
+    SIGN_IN(Res.string.tab_sign_in),
+    GENERAL(Res.string.tab_general),
     ;
 
     /** Unsaved input of this tab is lost on a tab switch; the profile tabs share one view model and keep theirs. */

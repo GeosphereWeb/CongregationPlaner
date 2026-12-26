@@ -41,6 +41,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.window.core.layout.WindowSizeClass
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.data_sources_area_codes
+import congregationplaner.shared.generated.resources.data_sources_title
+import congregationplaner.shared.generated.resources.nav_settings
+import congregationplaner.shared.generated.resources.sign_out
 import de.geosphere.congregationplaner.auth.presentation.SignInMethodsSection
 import de.geosphere.congregationplaner.home.presentation.HomeContent
 import de.geosphere.congregationplaner.home.presentation.HomeUiState
@@ -63,6 +68,7 @@ import de.geosphere.congregationplaner.user.presentation.profile.OwnProfilePart
 import de.geosphere.congregationplaner.user.presentation.profile.OwnProfileSection
 import de.geosphere.congregationplaner.user.presentation.profile.rememberOwnProfileViewModel
 import de.geosphere.congregationplaner.user.presentation.theme.ThemeSection
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The frame of the signed-in app with the four main areas. The bar is at the bottom on narrow windows and at the side
@@ -95,7 +101,7 @@ fun AppScaffold(
                         // One line; on narrow phones with four items the text shrinks instead of breaking.
                         val style = LocalTextStyle.current
                         BasicText(
-                            destination.navLabel,
+                            stringResource(destination.navLabel),
                             style = style.copy(
                                 color = LocalContentColor.current,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
@@ -202,13 +208,18 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text("Einstellungen", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            Text(
+                stringResource(Res.string.nav_settings),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.weight(1f),
+            )
             IconButton(onClick = onSignOut) {
-                Icon(logoutIcon, contentDescription = "Abmelden", tint = NightColors.Lavender)
+                Icon(logoutIcon, contentDescription = stringResource(Res.string.sign_out), tint = NightColors.Lavender)
             }
         }
         val leave = rememberLeave()
-        NightTabRow(tabs.map { it.label }, selectedIndex = index, onSelect = { next ->
+        val tabLabels = tabs.map { stringResource(it.label) }
+        NightTabRow(tabLabels, selectedIndex = index, onSelect = { next ->
             if (tab.losesInputOnSwitch) leave { selected = next } else selected = next
         })
         Column(
@@ -239,11 +250,9 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
 @Composable
 private fun DataSources(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Datenquellen", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.data_sources_title), style = MaterialTheme.typography.titleSmall)
         Text(
-            "Vorwahlverzeichnis: Bundesnetzagentur, Stand $GERMAN_AREA_CODES_STAND. " +
-                "Lizenz: Datenlizenz Deutschland – Namensnennung – Version 4.0. " +
-                "Bearbeitet: nur die aktiven Vorwahlen, ohne Ortsnamen.",
+            stringResource(Res.string.data_sources_area_codes, GERMAN_AREA_CODES_STAND),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

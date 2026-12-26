@@ -9,15 +9,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.demo_banner
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import org.jetbrains.compose.resources.stringResource
 
 /** A quiet line on every page while the signed-in member is in demo mode. */
 @Composable
 internal fun DemoModeBanner(modifier: Modifier = Modifier) {
     Text(
-        "Demomodus – Änderungen werden nicht gespeichert",
+        stringResource(Res.string.demo_banner),
         modifier = modifier.fillMaxWidth()
             .background(NightColors.Gold.copy(alpha = HINT_BACKGROUND_ALPHA))
             .padding(horizontal = 16.dp, vertical = 2.dp),

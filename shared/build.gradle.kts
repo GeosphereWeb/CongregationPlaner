@@ -225,6 +225,9 @@ tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach { exclude("**
 // firebase-java-sdk bundles an old copy of androidx.savedstate; ahead of the real library it breaks Compose UI tests
 // (NoSuchFieldError SavedStateRegistryController.Companion). Put it last so Compose finds the current classes.
 tasks.named<Test>("jvmTest") {
+    // UI tests assert the German texts; without this the machine's language picks another translation.
+    systemProperty("user.language", "de")
+    systemProperty("user.country", "DE")
     classpath = classpath.filter { !it.name.startsWith("firebase-java-sdk") } +
         classpath.filter { it.name.startsWith("firebase-java-sdk") }
 }

@@ -1,6 +1,20 @@
 package de.geosphere.congregationplaner.presentation.navigation
 
-import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.section_announcements
+import congregationplaner.shared.generated.resources.section_event_types
+import congregationplaner.shared.generated.resources.section_external_speakers
+import congregationplaner.shared.generated.resources.section_general_data
+import congregationplaner.shared.generated.resources.section_general_data_hint
+import congregationplaner.shared.generated.resources.section_midweek_planning
+import congregationplaner.shared.generated.resources.section_midweek_planning_hint
+import congregationplaner.shared.generated.resources.section_my_service_group
+import congregationplaner.shared.generated.resources.section_special_events
+import congregationplaner.shared.generated.resources.section_special_events_hint
+import congregationplaner.shared.generated.resources.section_user_management
+import congregationplaner.shared.generated.resources.section_user_management_hint
+import congregationplaner.shared.generated.resources.talk_planning
+import congregationplaner.shared.generated.resources.talk_planning_hint
 import congregationplaner.uilib.generated.resources.ic_cp_assembly_hall_duo
 import congregationplaner.uilib.generated.resources.ic_cp_speaker_audience_duo
 import de.geosphere.congregationplaner.ui.chip.StatusTone
@@ -9,6 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import congregationplaner.uilib.generated.resources.Res as UiRes
 
 class NavEntriesTest {
     private val all = CongregationSection.entries
@@ -19,21 +34,21 @@ class NavEntriesTest {
 
         assertEquals(
             listOf(
-                "Allgemeine Versammlungsdaten",
-                "Userverwaltung",
-                "Besondere Ereignisse",
-                "Ereignisarten",
-                "Mitteilungen",
-                "Meine Dienstgruppe",
-                "Planung unter der Woche",
-                "Vortragsplanung",
+                Res.string.section_general_data,
+                Res.string.section_user_management,
+                Res.string.section_special_events,
+                Res.string.section_event_types,
+                Res.string.section_announcements,
+                Res.string.section_my_service_group,
+                Res.string.section_midweek_planning,
+                Res.string.talk_planning,
             ),
             entries.map { it.label },
         )
         val talk = entries.last()
         assertTrue(talk.selected)
         assertEquals(StatusTone.Mint, talk.tone)
-        assertEquals("Vortragsplaner · Wochenende, Redner, Historie", talk.supportingText)
+        assertEquals(Res.string.talk_planning_hint, talk.supportingText)
     }
 
     @Test
@@ -49,7 +64,7 @@ class NavEntriesTest {
         val entries = congregationEntries(all, CongregationSection.TALK_HISTORY, isWide = true) {}
 
         val heading = entries.single { it.heading }
-        assertEquals("Vortragsplanung", heading.label)
+        assertEquals(Res.string.talk_planning, heading.label)
         val parts = entries.dropWhile { !it.heading }.drop(1)
         assertEquals(CongregationSection.talkPlanning.map { it.label }, parts.map { it.label })
         assertTrue(parts.all { it.nested })
@@ -61,9 +76,13 @@ class NavEntriesTest {
     fun `only the visible parts of the talk planning appear`() {
         val sections = listOf(CongregationSection.EXTERNAL_SPEAKERS)
 
-        assertEquals(listOf("Vortragsplanung"), congregationEntries(sections, null, isWide = false) {}.map { it.label })
         assertEquals(
-            listOf("Vortragsplanung", "Externe Redner"),
+            listOf(Res.string.talk_planning),
+            congregationEntries(sections, null, isWide = false) {
+            }.map { it.label },
+        )
+        assertEquals(
+            listOf(Res.string.talk_planning, Res.string.section_external_speakers),
             congregationEntries(sections, null, isWide = true) {}.map { it.label },
         )
     }
@@ -79,21 +98,33 @@ class NavEntriesTest {
     fun `supporting texts and tones follow the design`() {
         val entries = congregationEntries(all, null, isWide = false) {}.associateBy { it.label }
 
-        assertEquals("Name, Zusammenkunftszeiten", entries.getValue("Allgemeine Versammlungsdaten").supportingText)
-        assertEquals("Mitglieder, Rollen, Freigaben", entries.getValue("Userverwaltung").supportingText)
-        assertEquals("Termine auf der Startseite", entries.getValue("Besondere Ereignisse").supportingText)
-        assertEquals(StatusTone.Sky, entries.getValue("Planung unter der Woche").tone)
-        assertEquals("Aufgabenplaner", entries.getValue("Planung unter der Woche").supportingText)
-        assertFalse(entries.getValue("Allgemeine Versammlungsdaten").nested)
-        assertFalse(entries.getValue("Userverwaltung").nested)
+        assertEquals(
+            Res.string.section_general_data_hint,
+            entries.getValue(Res.string.section_general_data).supportingText,
+        )
+        assertEquals(
+            Res.string.section_user_management_hint,
+            entries.getValue(Res.string.section_user_management).supportingText,
+        )
+        assertEquals(
+            Res.string.section_special_events_hint,
+            entries.getValue(Res.string.section_special_events).supportingText,
+        )
+        assertEquals(StatusTone.Sky, entries.getValue(Res.string.section_midweek_planning).tone)
+        assertEquals(
+            Res.string.section_midweek_planning_hint,
+            entries.getValue(Res.string.section_midweek_planning).supportingText,
+        )
+        assertFalse(entries.getValue(Res.string.section_general_data).nested)
+        assertFalse(entries.getValue(Res.string.section_user_management).nested)
         assertEquals(StatusTone.Gold, CongregationGroup.ADMINISTRATION.tone)
         assertNull(CongregationGroup.PLANNING.tone)
     }
 
     @Test
     fun `group headings get their icons`() {
-        assertEquals(Res.drawable.ic_cp_assembly_hall_duo, CongregationGroup.ADMINISTRATION.icon)
-        assertEquals(Res.drawable.ic_cp_speaker_audience_duo, CongregationGroup.PLANNING.icon)
+        assertEquals(UiRes.drawable.ic_cp_assembly_hall_duo, CongregationGroup.ADMINISTRATION.icon)
+        assertEquals(UiRes.drawable.ic_cp_speaker_audience_duo, CongregationGroup.PLANNING.icon)
     }
 
     @Test
@@ -107,8 +138,8 @@ class NavEntriesTest {
     fun `open approvals show as a badge on the user management`() {
         val entries = congregationEntries(all, null, isWide = false, pendingApprovals = 3) {}.associateBy { it.label }
 
-        assertEquals("3 offen", entries.getValue("Userverwaltung").badge)
-        assertNull(entries.getValue("Allgemeine Versammlungsdaten").badge)
+        assertEquals("3 offen", entries.getValue(Res.string.section_user_management).badge)
+        assertNull(entries.getValue(Res.string.section_general_data).badge)
     }
 
     @Test

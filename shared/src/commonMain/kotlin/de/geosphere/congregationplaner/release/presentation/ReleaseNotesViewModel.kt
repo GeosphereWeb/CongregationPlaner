@@ -13,24 +13,30 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** One release as shown: heading plus its notes; no notes at all reads "Nur interne Verbesserungen." */
-data class ReleaseSection(val title: String, val newNotes: List<String>, val fixedNotes: List<String>) {
+/** One release as shown: heading plus its notes; no notes at all means internal changes only. */
+data class ReleaseSection(
+    /** `null` for changes that are not released yet. */
+    val version: String?,
+    /** As shown, `dd.mm.yyyy`. */
+    val date: String?,
+    val newNotes: List<String>,
+    val fixedNotes: List<String>,
+) {
     val isInternalOnly: Boolean get() = newNotes.isEmpty() && fixedNotes.isEmpty()
 }
 
 data class ReleaseNotesUiState(
-    val versionLabel: String,
-    val noticeTitle: String,
+    val version: String,
     val notice: List<ReleaseSection>?,
     val showHistory: Boolean,
     val history: List<ReleaseSection>,
 )
 
 fun releaseSection(release: AppRelease): ReleaseSection {
-    val title = release.date?.split('-')?.let { (year, month, day) -> "Version ${release.version} · $day.$month.$year" }
-        ?: "Noch nicht veröffentlicht"
+    val date = release.date?.split('-')?.let { (year, month, day) -> "$day.$month.$year" }
     val (new, fixed) = release.notes.partition { it.kind == ReleaseNoteKind.NEW }
-    return ReleaseSection(title, new.map { it.text }, fixed.map { it.text })
+    val version = release.version.takeIf { date != null }
+    return ReleaseSection(version, date, new.map { it.text }, fixed.map { it.text })
 }
 
 /** Version line and "Was ist neu" in the settings, and the notice after an update on the home page. */
@@ -43,8 +49,7 @@ class ReleaseNotesViewModel(
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(
         ReleaseNotesUiState(
-            versionLabel = "Version ${build.version}",
-            noticeTitle = "Neu in Version ${build.version}",
+            version = build.version.toString(),
             notice = getNotice()?.map(::releaseSection),
             showHistory = false,
             history = getHistory().map(::releaseSection),
