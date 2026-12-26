@@ -14,9 +14,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.slot_delete_message
 import de.geosphere.congregationplaner.congregation.presentation.MeetingTimeInput
 import de.geosphere.congregationplaner.event.domain.model.EventType
-import de.geosphere.congregationplaner.presentation.navigation.germanWeekdayName
+import de.geosphere.congregationplaner.presentation.text.rememberDateTexts
 import de.geosphere.congregationplaner.talk.domain.model.Chairman
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
@@ -43,6 +45,7 @@ import de.geosphere.congregationplaner.ui.form.SwitchRow
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 @Suppress("LongParameterList", "LongMethod")
@@ -155,7 +158,7 @@ internal fun TalkSlotEditor(
     if (showDeleteConfirm) {
         ConfirmBar(
             title = "Termin löschen?",
-            message = "Der Termin ${slotDateHeadline(slot.date)} wird endgültig gelöscht.",
+            message = stringResource(Res.string.slot_delete_message, rememberDateTexts().dayMonthYear(slot.date)),
             confirmText = "Löschen",
             onConfirm = {
                 showDeleteConfirm = false
@@ -233,6 +236,7 @@ internal fun TalkSlotConfirmEditor(
  */
 @Composable
 internal fun SlotHeader(slot: TalkSlot, chip: SlotChip) {
+    val dates = rememberDateTexts()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             slot.weekEventName?.takeIf { it != chip.text }?.let { StatusChip(it, StatusTone.Sky) }
@@ -240,12 +244,12 @@ internal fun SlotHeader(slot: TalkSlot, chip: SlotChip) {
         }
         Column {
             Text(
-                germanWeekdayName(slot.date).uppercase(),
+                dates.weekday(slot.date).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = NightColors.OnBackgroundMuted,
             )
             Text(
-                slotDateHeadline(slot.date),
+                dates.dayMonthYear(slot.date),
                 style = MaterialTheme.typography.headlineMedium,
                 color = NightColors.OnBackground,
             )

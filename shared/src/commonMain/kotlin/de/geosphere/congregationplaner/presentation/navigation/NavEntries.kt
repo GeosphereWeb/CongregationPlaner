@@ -6,6 +6,7 @@ import congregationplaner.shared.generated.resources.talk_planning_hint
 import congregationplaner.uilib.generated.resources.ic_cp_assembly_hall_duo
 import congregationplaner.uilib.generated.resources.ic_cp_speaker_audience_duo
 import de.geosphere.congregationplaner.home.presentation.approvalsBadge
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.ui.chip.StatusTone
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -24,7 +25,7 @@ internal data class NavEntry(
     val selected: Boolean = false,
     val supportingText: StringResource? = null,
     val tone: StatusTone? = null,
-    val badge: String? = null,
+    val badge: UiText? = null,
     val heading: Boolean = false,
     val onClick: () -> Unit = {},
 )

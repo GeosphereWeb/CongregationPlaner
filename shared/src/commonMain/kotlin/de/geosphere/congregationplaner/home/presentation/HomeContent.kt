@@ -16,7 +16,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.home_as_admin
+import congregationplaner.shared.generated.resources.home_as_group_overseer
+import congregationplaner.shared.generated.resources.home_as_task_planner
+import congregationplaner.shared.generated.resources.home_events
+import congregationplaner.shared.generated.resources.home_no_next_talk
+import congregationplaner.shared.generated.resources.home_no_next_talk_details
+import congregationplaner.shared.generated.resources.home_no_role
+import congregationplaner.shared.generated.resources.home_own_congregation
+import congregationplaner.shared.generated.resources.home_speaker_open
+import congregationplaner.shared.generated.resources.home_this_week
+import congregationplaner.shared.generated.resources.nav_global_admin
 import congregationplaner.uilib.generated.resources.ic_cp_assembly_hall_duo
 import congregationplaner.uilib.generated.resources.ic_cp_calendar_check_duo
 import congregationplaner.uilib.generated.resources.ic_cp_globe_lands_fill
@@ -33,6 +44,9 @@ import de.geosphere.congregationplaner.presentation.navigation.CongregationSecti
 import de.geosphere.congregationplaner.presentation.navigation.GlobalSection
 import de.geosphere.congregationplaner.presentation.navigation.VisibleNavigation
 import de.geosphere.congregationplaner.presentation.navigation.homeHeader
+import de.geosphere.congregationplaner.presentation.text.DateTexts
+import de.geosphere.congregationplaner.presentation.text.rememberDateTexts
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.presentation.schedule.slotSpeakerLine
 import de.geosphere.congregationplaner.theming.AppTheme
@@ -47,8 +61,10 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
+import congregationplaner.uilib.generated.resources.Res as UiRes
 
 /**
  * The home page: header and below it, per role, a block with cards that open the matching area.
@@ -64,7 +80,8 @@ internal fun HomeContent(
     actions: AppNavigationActions,
     today: LocalDate = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) },
 ) {
-    val header = remember(congregation, today) { homeHeader(congregation, today) }
+    val dates = rememberDateTexts()
+    val header = homeHeader(congregation, dates.weekdayDayMonth(today), stringResource(Res.string.home_this_week))
     val summary = state.summary
     val hasRole = visible.congregationSections.isNotEmpty() || visible.globalSections.isNotEmpty()
     Column(Modifier.fillMaxSize()) {
@@ -72,9 +89,9 @@ internal fun HomeContent(
         NightPanel(Modifier.weight(1f), scrollable = false) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (summary.events.isNotEmpty()) {
-                    eventsBlock(summary.events, visible.congregationSections, actions)
+                    eventsBlock(summary.events, visible.congregationSections, actions, dates)
                 }
-                summary.talk?.let { talkBlock(it, actions, today) }
+                summary.talk?.let { talkBlock(it, actions, today, dates) }
                 summary.pendingApprovals?.let { approvalsBlock(it, actions) }
                 if (CongregationSection.MIDWEEK_PLANNING in visible.congregationSections) {
                     midweekBlock(actions)
@@ -86,7 +103,7 @@ internal fun HomeContent(
                 if (!hasRole) {
                     item {
                         Text(
-                            "Hier erscheinen deine Aufgaben, sobald dir eine Rolle zugewiesen ist.",
+                            stringResource(Res.string.home_no_role),
                             style = MaterialTheme.typography.bodyLarge,
                             color = NightColors.OnBackgroundMuted,
                         )
@@ -109,10 +126,10 @@ internal fun HomeContent(
 }
 
 // The heading stays at the top while scrolling; the background covers the cards below.
-private fun LazyListScope.homeHeading(text: String, tone: StatusTone, icon: DrawableResource) =
-    stickyHeader(key = "heading-$text") {
+private fun LazyListScope.homeHeading(text: StringResource, tone: StatusTone, icon: DrawableResource) =
+    stickyHeader(key = "heading-${text.key}") {
         SectionHeading(
-            text,
+            stringResource(text),
             icon,
             Modifier.fillMaxWidth().background(NightColors.Background).padding(top = 8.dp, bottom = 4.dp),
             tone,
@@ -124,8 +141,9 @@ private fun LazyListScope.eventsBlock(
     events: List<HomeEvent>,
     sections: List<CongregationSection>,
     actions: AppNavigationActions,
+    dates: DateTexts,
 ) {
-    homeHeading("Besondere Ereignisse", StatusTone.Sky, Res.drawable.ic_cp_calendar_check_duo)
+    homeHeading(Res.string.home_events, StatusTone.Sky, UiRes.drawable.ic_cp_calendar_check_duo)
     items(events) { event ->
         NavCardRow(
             title = event.title,
@@ -136,38 +154,52 @@ private fun LazyListScope.eventsBlock(
                     null -> Unit
                 }
             },
-            supportingText = eventDatesText(event),
+            supportingText = eventDatesText(event, dates),
             titleIcon = eventTypeIcon(event.icon),
         )
     }
 }
 
-private fun LazyListScope.talkBlock(talk: TalkSummary, actions: AppNavigationActions, today: LocalDate) {
+private fun LazyListScope.talkBlock(
+    talk: TalkSummary,
+    actions: AppNavigationActions,
+    today: LocalDate,
+    dates: DateTexts,
+) {
     val open = { actions.onOpenCongregationSection(CongregationSection.WEEKEND_TALKS) }
-    homeHeading(talkSectionLabel(talk.asHelper), StatusTone.Mint, Res.drawable.ic_cp_speaker_duo)
+    homeHeading(talkSectionLabel(talk.asHelper), StatusTone.Mint, UiRes.drawable.ic_cp_speaker_duo)
     val next = talk.nextSlot
     item {
         if (next != null) {
+            val (number, title) = nextTalkText(next)
             NavCardRow(
-                title = nextTalkTitle(next),
+                title = nextTalkTitle(next, dates),
                 onClick = open,
-                bodyText = nextTalkText(next),
-                supportingText = slotSpeakerLine(next),
-                badge = nextTalkBadge(next),
+                bodyText = nextTalkBody(number.resolve(), title),
+                supportingText = slotSpeakerLine(
+                    next,
+                    stringResource(Res.string.home_own_congregation),
+                    stringResource(Res.string.home_speaker_open),
+                ),
+                badge = nextTalkBadge(next)?.resolve(),
                 badgeTone = StatusTone.Gold,
-                secondBadge = nextTalkInformedBadge(next),
+                secondBadge = nextTalkInformedBadge(next)?.resolve(),
             )
         } else {
-            NavCardRow(NO_NEXT_TALK_TITLE, open, supportingText = NO_NEXT_TALK_DETAILS)
+            NavCardRow(
+                stringResource(Res.string.home_no_next_talk),
+                open,
+                supportingText = stringResource(Res.string.home_no_next_talk_details),
+            )
         }
     }
     // Only the planner needs the open weekends per year, not the helper (CP-216).
     if (!talk.asHelper) {
         items(talk.years) { year ->
             NavCardRow(
-                title = openWeekendsTitle(year),
+                title = openWeekendsTitle(year).resolve(),
                 onClick = { year.scheduleTarget(today)?.let(actions.onOpenScheduleDate) ?: open() },
-                supportingText = openWeekendsDetails(year.openDates),
+                supportingText = openWeekendsDetails(year.openDates, dates)?.resolve(),
                 indicator = when {
                     !year.hasSlots -> null
                     year.openDates.isEmpty() -> StatusTone.Mint
@@ -179,10 +211,10 @@ private fun LazyListScope.talkBlock(talk: TalkSummary, actions: AppNavigationAct
 }
 
 private fun LazyListScope.approvalsBlock(pending: Int, actions: AppNavigationActions) {
-    homeHeading("Als Versammlungsadmin", StatusTone.Gold, Res.drawable.ic_cp_assembly_hall_duo)
+    homeHeading(Res.string.home_as_admin, StatusTone.Gold, UiRes.drawable.ic_cp_assembly_hall_duo)
     item {
         NavCardRow(
-            title = approvalsTitle(pending),
+            title = approvalsTitle(pending).resolve(),
             onClick = { actions.onOpenCongregationSection(CongregationSection.USER_MANAGEMENT) },
             indicator = if (pending > 0) StatusTone.Gold else null,
         )
@@ -190,7 +222,7 @@ private fun LazyListScope.approvalsBlock(pending: Int, actions: AppNavigationAct
 }
 
 private fun LazyListScope.midweekBlock(actions: AppNavigationActions) {
-    homeHeading("Als Aufgabenplaner", StatusTone.Sky, Res.drawable.ic_cp_speaker_audience_duo)
+    homeHeading(Res.string.home_as_task_planner, StatusTone.Sky, UiRes.drawable.ic_cp_speaker_audience_duo)
     item {
         NavCardRow(
             title = stringResource(CongregationSection.MIDWEEK_PLANNING.label),
@@ -201,7 +233,7 @@ private fun LazyListScope.midweekBlock(actions: AppNavigationActions) {
 
 private fun LazyListScope.serviceGroupBlock(actions: AppNavigationActions) {
     val section = CongregationSection.MY_SERVICE_GROUP
-    homeHeading("Als Gruppenleiter oder Helfer", StatusTone.Mint, Res.drawable.ic_cp_assembly_hall_duo)
+    homeHeading(Res.string.home_as_group_overseer, StatusTone.Mint, UiRes.drawable.ic_cp_assembly_hall_duo)
     item {
         NavCardRow(
             title = stringResource(section.label),
@@ -212,7 +244,7 @@ private fun LazyListScope.serviceGroupBlock(actions: AppNavigationActions) {
 }
 
 private fun LazyListScope.globalBlock(sections: List<GlobalSection>, actions: AppNavigationActions) {
-    homeHeading("Globale Verwaltung", StatusTone.Gold, Res.drawable.ic_cp_globe_lands_fill)
+    homeHeading(Res.string.nav_global_admin, StatusTone.Gold, UiRes.drawable.ic_cp_globe_lands_fill)
     items(sections) { section ->
         NavCardRow(title = stringResource(section.label), onClick = { actions.onOpenGlobalSection(section) })
     }

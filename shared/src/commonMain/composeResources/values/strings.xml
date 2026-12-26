@@ -70,4 +70,64 @@
     <string name="release_version">Version %1$s</string>
     <string name="release_version_date">Version %1$s · %2$s</string>
     <string name="release_new_in">Neu in Version %1$s</string>
+    <string name="home_this_week">Diese Woche</string>
+    <string name="home_no_role">Hier erscheinen deine Aufgaben, sobald dir eine Rolle zugewiesen ist.</string>
+    <string name="home_events">Besondere Ereignisse</string>
+    <string name="home_as_admin">Als Versammlungsadmin</string>
+    <string name="home_as_task_planner">Als Aufgabenplaner</string>
+    <string name="home_as_group_overseer">Als Gruppenleiter oder Helfer</string>
+    <string name="home_as_talk_planner">Als Vortragsplaner</string>
+    <string name="home_as_talk_helper">Als Vortragsplanungs-Helfer</string>
+    <string name="home_no_next_talk">Kein Termin geplant</string>
+    <string name="home_no_next_talk_details">Lege in der Planung am Wochenende einen Termin an.</string>
+    <string name="home_talk_number">Vortrag Nr. %1$s</string>
+    <string name="home_not_planned">Noch nicht geplant</string>
+    <string name="home_badge_next">Nächster</string>
+    <string name="home_badge_informed">Informiert</string>
+    <string name="home_own_congregation">eigene Versammlung</string>
+    <string name="home_speaker_open">Redner noch offen</string>
+    <string name="home_year_no_dates">%1$s: Noch keine Termine angelegt</string>
+    <string name="home_year_all_planned">%1$s: Alles geplant</string>
+    <string name="home_year_one_open">%1$s: 1 Wochenende noch offen</string>
+    <string name="home_year_open">%1$s: %2$s Wochenenden noch offen</string>
+    <string name="home_next_gap">Nächste Lücke: %1$s</string>
+    <string name="home_approvals_none">Keine offenen Freigaben</string>
+    <string name="home_approvals_one">1 Freigabe offen</string>
+    <string name="home_approvals_many">%1$s Freigaben offen</string>
+    <string name="badge_open">%1$s offen</string>
+    <string name="date_day_month">%1$s. %2$s</string>
+    <string name="date_day_range">%1$s.–%2$s. %3$s</string>
+    <string name="slot_delete_message">Der Termin %1$s wird endgültig gelöscht.</string>
+    <string-array name="weekdays">
+        <item>Montag</item>
+        <item>Dienstag</item>
+        <item>Mittwoch</item>
+        <item>Donnerstag</item>
+        <item>Freitag</item>
+        <item>Samstag</item>
+        <item>Sonntag</item>
+    </string-array>
+    <string-array name="weekdays_short">
+        <item>Mo</item>
+        <item>Di</item>
+        <item>Mi</item>
+        <item>Do</item>
+        <item>Fr</item>
+        <item>Sa</item>
+        <item>So</item>
+    </string-array>
+    <string-array name="months">
+        <item>Januar</item>
+        <item>Februar</item>
+        <item>März</item>
+        <item>April</item>
+        <item>Mai</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>August</item>
+        <item>September</item>
+        <item>Oktober</item>
+        <item>November</item>
+        <item>Dezember</item>
+    </string-array>
 </resources>

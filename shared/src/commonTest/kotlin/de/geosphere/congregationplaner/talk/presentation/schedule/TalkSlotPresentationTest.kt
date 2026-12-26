@@ -247,16 +247,6 @@ class TalkSlotPresentationTest {
     }
 
     @Test
-    fun `month label has month and year`() {
-        assertEquals("November 2026", slotMonthLabel(LocalDate(2026, 11, 1)))
-    }
-
-    @Test
-    fun `headline has day and month and year`() {
-        assertEquals("1. November 2026", slotDateHeadline(LocalDate(2026, 11, 1)))
-    }
-
-    @Test
     fun `current week runs from monday to sunday around today`() {
         val wednesday = LocalDate(2026, 11, 4)
 

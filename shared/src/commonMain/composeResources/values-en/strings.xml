@@ -70,4 +70,64 @@
     <string name="release_version">Version %1$s</string>
     <string name="release_version_date">Version %1$s · %2$s</string>
     <string name="release_new_in">New in version %1$s</string>
+    <string name="home_this_week">This week</string>
+    <string name="home_no_role">Your tasks appear here once a role has been assigned to you.</string>
+    <string name="home_events">Special events</string>
+    <string name="home_as_admin">As congregation admin</string>
+    <string name="home_as_task_planner">As assignment planner</string>
+    <string name="home_as_group_overseer">As group overseer or assistant</string>
+    <string name="home_as_talk_planner">As talk planner</string>
+    <string name="home_as_talk_helper">As talk planning assistant</string>
+    <string name="home_no_next_talk">No date scheduled</string>
+    <string name="home_no_next_talk_details">Create a date in the weekend planning.</string>
+    <string name="home_talk_number">Talk no. %1$s</string>
+    <string name="home_not_planned">Not planned yet</string>
+    <string name="home_badge_next">Next</string>
+    <string name="home_badge_informed">Informed</string>
+    <string name="home_own_congregation">own congregation</string>
+    <string name="home_speaker_open">Speaker still open</string>
+    <string name="home_year_no_dates">%1$s: No dates created yet</string>
+    <string name="home_year_all_planned">%1$s: All planned</string>
+    <string name="home_year_one_open">%1$s: 1 weekend still open</string>
+    <string name="home_year_open">%1$s: %2$s weekends still open</string>
+    <string name="home_next_gap">Next gap: %1$s</string>
+    <string name="home_approvals_none">No pending approvals</string>
+    <string name="home_approvals_one">1 approval pending</string>
+    <string name="home_approvals_many">%1$s approvals pending</string>
+    <string name="badge_open">%1$s open</string>
+    <string name="date_day_month">%1$s %2$s</string>
+    <string name="date_day_range">%1$s–%2$s %3$s</string>
+    <string name="slot_delete_message">The date %1$s will be deleted permanently.</string>
+    <string-array name="weekdays">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
+    <string-array name="weekdays_short">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+    <string-array name="months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
 </resources>
