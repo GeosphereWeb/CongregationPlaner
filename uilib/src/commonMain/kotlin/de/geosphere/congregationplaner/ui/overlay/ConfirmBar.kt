@@ -15,10 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_cancel
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.DangerButton
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Confirmation or message as a bar sliding in from the bottom; the page above stays visible. With [isDangerous]
@@ -32,7 +35,7 @@ fun ConfirmBar(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     confirmText: String = "OK",
-    dismissText: String? = "Abbrechen",
+    dismissText: String? = stringResource(Res.string.ui_cancel),
     isDangerous: Boolean = false,
     enabled: Boolean = true,
 ) {

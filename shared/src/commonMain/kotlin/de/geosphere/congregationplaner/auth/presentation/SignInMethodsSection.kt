@@ -19,11 +19,25 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.google_linked
+import congregationplaner.shared.generated.resources.link_google
+import congregationplaner.shared.generated.resources.password
+import congregationplaner.shared.generated.resources.password_change
+import congregationplaner.shared.generated.resources.password_current
+import congregationplaner.shared.generated.resources.password_new
+import congregationplaner.shared.generated.resources.password_new_repeat
+import congregationplaner.shared.generated.resources.password_repeat
+import congregationplaner.shared.generated.resources.password_set
+import congregationplaner.shared.generated.resources.raw_text
+import congregationplaner.shared.generated.resources.sign_in_methods_intro
 import de.geosphere.congregationplaner.auth.di.AuthGraph
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.GOOGLE
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.PASSWORD
 import de.geosphere.congregationplaner.auth.domain.model.SignInOptions
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -32,6 +46,7 @@ import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.field.FieldBox
 import de.geosphere.congregationplaner.ui.field.PasswordVisibilityButton
 import dev.zacsweers.metro.createGraph
+import org.jetbrains.compose.resources.stringResource
 
 /** "Sign-in" under "Settings": show linked sign-in methods, link Google or set a password. */
 @Composable
@@ -64,22 +79,22 @@ internal data class SignInMethodsActions(
 )
 
 @Composable
-private fun SignInMethodsContent(
+internal fun SignInMethodsContent(
     state: SignInMethodsUiState,
     actions: SignInMethodsActions,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "Verknüpfte Anmeldewege führen alle zu diesem Konto.",
+            stringResource(Res.string.sign_in_methods_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = NightColors.OnBackgroundMuted,
         )
         state.rows.forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(row.label, style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(row.label), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    row.status,
+                    stringResource(row.status),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (row.linked) NightColors.Lavender else NightColors.OnBackgroundMuted,
                 )
@@ -87,7 +102,7 @@ private fun SignInMethodsContent(
             when (row.method) {
                 GOOGLE -> if (state.canLinkGoogle) {
                     SecondaryButton(
-                        text = "Google verknüpfen",
+                        text = stringResource(Res.string.link_google),
                         onClick = actions.onLinkGoogle,
                         enabled = !state.isBusy,
                         modifier = Modifier.fillMaxWidth(),
@@ -101,7 +116,7 @@ private fun SignInMethodsContent(
         }
         state.message?.let { message ->
             Text(
-                message,
+                message.resolve(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (state.isError) MaterialTheme.colorScheme.error else NightColors.OnBackgroundMuted,
             )
@@ -112,19 +127,19 @@ private fun SignInMethodsContent(
 @Composable
 private fun PasswordFields(state: SignInMethodsUiState, actions: SignInMethodsActions) {
     SecretField(
-        label = "Passwort",
+        label = stringResource(Res.string.password),
         value = state.password,
         onValueChange = actions.onPasswordChange,
     )
     PasswordChecklist(state.passwordHints)
     SecretField(
-        label = "Passwort wiederholen",
+        label = stringResource(Res.string.password_repeat),
         value = state.passwordConfirmation,
         onValueChange = actions.onConfirmationChange,
         isValid = state.passwordConfirmed,
     )
     PrimaryButton(
-        text = "Passwort festlegen",
+        text = stringResource(Res.string.password_set),
         onClick = actions.onSetPassword,
         enabled = !state.isBusy,
         modifier = Modifier.fillMaxWidth(),
@@ -134,26 +149,26 @@ private fun PasswordFields(state: SignInMethodsUiState, actions: SignInMethodsAc
 /** Change password: current password, new password with checklist and repetition. */
 @Composable
 private fun ChangePasswordFields(state: SignInMethodsUiState, actions: SignInMethodsActions) {
-    Text("Passwort ändern", style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(Res.string.password_change), style = MaterialTheme.typography.titleSmall)
     SecretField(
-        label = "Bisheriges Passwort",
+        label = stringResource(Res.string.password_current),
         value = state.currentPassword,
         onValueChange = actions.onCurrentPasswordChange,
     )
     SecretField(
-        label = "Neues Passwort",
+        label = stringResource(Res.string.password_new),
         value = state.password,
         onValueChange = actions.onPasswordChange,
     )
     PasswordChecklist(state.passwordHints)
     SecretField(
-        label = "Neues Passwort wiederholen",
+        label = stringResource(Res.string.password_new_repeat),
         value = state.passwordConfirmation,
         onValueChange = actions.onConfirmationChange,
         isValid = state.passwordConfirmed,
     )
     PrimaryButton(
-        text = "Passwort ändern",
+        text = stringResource(Res.string.password_change),
         onClick = actions.onChangePassword,
         enabled = !state.isBusy,
         modifier = Modifier.fillMaxWidth(),
@@ -193,21 +208,24 @@ private fun SignInMethodsContentPreview() = PreviewThemeWrapper {
                 currentPassword = "alt",
                 password = "Sonntag!2026",
                 passwordConfirmation = "Sonntag!2026",
-                message = "Das bisherige Passwort stimmt nicht.",
+                message = UiText(Res.string.raw_text, listOf("Das bisherige Passwort stimmt nicht.")),
                 isError = true,
             ),
             SignInMethodsActions(),
         )
         // Both linked
         SignInMethodsContent(
-            SignInMethodsUiState(SignInOptions(setOf(PASSWORD, GOOGLE), true), message = "Google ist jetzt verknüpft."),
+            SignInMethodsUiState(
+                SignInOptions(setOf(PASSWORD, GOOGLE), true),
+                message = UiText(Res.string.google_linked),
+            ),
             SignInMethodsActions(),
         )
         // Error
         SignInMethodsContent(
             SignInMethodsUiState(
                 SignInOptions(setOf(PASSWORD), true),
-                message = "Dieses Google-Konto gehört schon zu einem anderen Konto der App.",
+                message = UiText(Res.string.raw_text, listOf("Dieses Google-Konto gehört zu einem anderen Konto.")),
                 isError = true,
             ),
             SignInMethodsActions(),

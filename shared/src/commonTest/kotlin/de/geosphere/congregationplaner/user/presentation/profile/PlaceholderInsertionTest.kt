@@ -54,11 +54,11 @@ class PlaceholderInsertionTest {
 
     @Test
     fun helpTextListsEveryPlaceholderOnItsOwnLine() {
-        val lines = placeholderHelpText().lines()
+        val lines = placeholderHelpText(MessagePlaceholder.entries.map { it.name }).lines()
 
         assertEquals(MessagePlaceholder.entries.size, lines.size)
         assertEquals(
-            "${MessagePlaceholder.entries.first().key} – ${MessagePlaceholder.entries.first().description}",
+            "${MessagePlaceholder.entries.first().key} – ${MessagePlaceholder.entries.first().name}",
             lines.first(),
         )
     }

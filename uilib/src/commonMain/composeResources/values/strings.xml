@@ -1,0 +1,10 @@
+<resources>
+    <string name="ui_cancel">Abbrechen</string>
+    <string name="ui_close">Schließen</string>
+    <string name="ui_show_password">Passwort anzeigen</string>
+    <string name="ui_hide_password">Passwort verbergen</string>
+    <string name="ui_unsaved_title">Änderungen nicht gespeichert</string>
+    <string name="ui_unsaved_message">Speichere deine Änderungen, sonst gehen sie verloren.</string>
+    <string name="ui_keep_editing">Weiter bearbeiten</string>
+    <string name="ui_discard">Verwerfen</string>
+</resources>

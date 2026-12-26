@@ -2,6 +2,16 @@ package de.geosphere.congregationplaner.auth.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.google_linked
+import congregationplaner.shared.generated.resources.link_failed
+import congregationplaner.shared.generated.resources.method_google
+import congregationplaner.shared.generated.resources.method_linked
+import congregationplaner.shared.generated.resources.method_not_linked
+import congregationplaner.shared.generated.resources.method_password
+import congregationplaner.shared.generated.resources.methods_load_failed
+import congregationplaner.shared.generated.resources.password_is_changed
+import congregationplaner.shared.generated.resources.password_is_set
 import de.geosphere.congregationplaner.auth.domain.model.AuthException
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod
 import de.geosphere.congregationplaner.auth.domain.model.SignInOptions
@@ -9,19 +19,22 @@ import de.geosphere.congregationplaner.auth.domain.usecase.ChangePasswordUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LinkGoogleUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LinkPasswordUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LoadSignInOptionsUseCase
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /** One line of the "sign-in" tab: a sign-in method and whether it is linked. */
 data class SignInMethodRow(
     val method: SignInMethod,
-    val label: String,
+    val label: StringResource,
     val linked: Boolean,
-    val status: String = if (linked) "verknüpft" else "nicht verknüpft",
+    val status: StringResource = if (linked) Res.string.method_linked else Res.string.method_not_linked,
 )
 
 /** The "sign-in" tab: [options] is `null` until loaded. */
@@ -31,7 +44,7 @@ data class SignInMethodsUiState(
     val password: String = "",
     val passwordConfirmation: String = "",
     val isBusy: Boolean = false,
-    val message: String? = null,
+    val message: UiText? = null,
     val isError: Boolean = false,
 ) {
     val canLinkGoogle: Boolean
@@ -57,10 +70,10 @@ data class SignInMethodsUiState(
         }.orEmpty()
 }
 
-val SignInMethod.label: String
+val SignInMethod.label: StringResource
     get() = when (this) {
-        SignInMethod.PASSWORD -> "E-Mail und Passwort"
-        SignInMethod.GOOGLE -> "Google"
+        SignInMethod.PASSWORD -> Res.string.method_password
+        SignInMethod.GOOGLE -> Res.string.method_google
     }
 
 @Inject
@@ -78,7 +91,7 @@ class SignInMethodsViewModel(
             val options = loadedOptions()
             mutableUiState.update {
                 if (options == null) {
-                    it.copy(options = null, message = "Die Anmeldewege konnten nicht geladen werden.", isError = true)
+                    it.copy(options = null, message = UiText(Res.string.methods_load_failed), isError = true)
                 } else {
                     it.copy(options = options)
                 }
@@ -97,23 +110,23 @@ class SignInMethodsViewModel(
     fun onConfirmationChange(confirmation: String) =
         mutableUiState.update { it.copy(passwordConfirmation = confirmation, message = null) }
 
-    fun linkGoogle() = run(success = "Google ist jetzt mit deinem Konto verknüpft.") { linkGoogleAccount() }
+    fun linkGoogle() = run(success = Res.string.google_linked) { linkGoogleAccount() }
 
     fun setPassword() {
         val state = mutableUiState.value
-        run(success = "Das Passwort ist jetzt festgelegt.", clearFields = true) {
+        run(success = Res.string.password_is_set, clearFields = true) {
             linkPasswordAccount(state.password, state.passwordConfirmation)
         }
     }
 
     fun changePassword() {
         val state = mutableUiState.value
-        run(success = "Dein Passwort ist geändert.", clearFields = true) {
+        run(success = Res.string.password_is_changed, clearFields = true) {
             changePasswordOfAccount(state.currentPassword, state.password, state.passwordConfirmation)
         }
     }
 
-    private fun run(success: String, clearFields: Boolean = false, action: suspend () -> Result<Unit>) {
+    private fun run(success: StringResource, clearFields: Boolean = false, action: suspend () -> Result<Unit>) {
         if (mutableUiState.value.isBusy) return
         mutableUiState.update { it.copy(isBusy = true, message = null) }
         viewModelScope.launch {
@@ -139,7 +152,7 @@ class SignInMethodsViewModel(
                 cleared.copy(
                     options = options,
                     isBusy = false,
-                    message = result.fold({ success }, { it.message ?: "Verknüpfen fehlgeschlagen." }),
+                    message = result.fold({ UiText(success) }, { it.messageOr(Res.string.link_failed) }),
                     isError = result.isFailure,
                 )
             }

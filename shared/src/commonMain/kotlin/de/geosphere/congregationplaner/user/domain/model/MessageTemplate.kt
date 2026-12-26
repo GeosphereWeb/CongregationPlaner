@@ -14,18 +14,18 @@ data class MessageTemplate(val name: String, val text: String, val attachCalenda
 }
 
 /** The placeholders replaced when opening WhatsApp; the values come from slot, speaker and user. */
-enum class MessagePlaceholder(val key: String, val description: String) {
-    FIRST_NAME("{Vorname}", "Vorname des Redners"),
-    LAST_NAME("{Nachname}", "Nachname des Redners"),
-    WEEKDAY("{Wochentag}", "z. B. Sonntag"),
-    DATE("{Datum}", "z. B. 15.11.2026"),
-    YEAR("{Jahr}", "das zu planende Jahr, z. B. 2026"),
-    TIME("{Uhrzeit}", "z. B. 10:00"),
-    TALK("{Vortrag}", "Nr. und Titel"),
-    TALK_NUMBER("{Vortragsnummer}", "nur die Nummer"),
-    TALK_TITLE("{Vortragstitel}", "nur der Titel"),
-    MY_FIRST_NAME("{MeinVorname}", "dein Vorname"),
-    MY_LAST_NAME("{MeinNachname}", "dein Nachname"),
+enum class MessagePlaceholder(val key: String) {
+    FIRST_NAME("{Vorname}"),
+    LAST_NAME("{Nachname}"),
+    WEEKDAY("{Wochentag}"),
+    DATE("{Datum}"),
+    YEAR("{Jahr}"),
+    TIME("{Uhrzeit}"),
+    TALK("{Vortrag}"),
+    TALK_NUMBER("{Vortragsnummer}"),
+    TALK_TITLE("{Vortragstitel}"),
+    MY_FIRST_NAME("{MeinVorname}"),
+    MY_LAST_NAME("{MeinNachname}"),
 }
 
 /** Applies while the user has not saved own templates. */

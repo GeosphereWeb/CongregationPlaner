@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -27,7 +28,7 @@ internal fun PasswordChecklist(hints: List<PasswordHint>, modifier: Modifier = M
                     style = MaterialTheme.typography.bodyMedium,
                     color = color,
                 )
-                Text(hint.text, style = MaterialTheme.typography.bodyMedium, color = color)
+                Text(hint.text.resolve(), style = MaterialTheme.typography.bodyMedium, color = color)
             }
         }
     }

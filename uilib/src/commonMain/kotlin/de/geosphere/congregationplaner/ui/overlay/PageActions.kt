@@ -7,10 +7,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_cancel
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.PrimaryButton
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
+import org.jetbrains.compose.resources.stringResource
 
 private val PAGE_BUTTON_HEIGHT = 48.dp
 
@@ -22,7 +25,7 @@ fun PageConfirmButton(text: String, onClick: () -> Unit, enabled: Boolean = true
 
 /** Cancel or a secondary action in the bottom button bar: quiet, without border. */
 @Composable
-fun PageCancelButton(onClick: () -> Unit, text: String = "Abbrechen", enabled: Boolean = true) {
+fun PageCancelButton(onClick: () -> Unit, text: String = stringResource(Res.string.ui_cancel), enabled: Boolean = true) {
     SecondaryButton(text, onClick, enabled = enabled, outlined = false, height = PAGE_BUTTON_HEIGHT)
 }
 

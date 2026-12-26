@@ -2,6 +2,11 @@ package de.geosphere.congregationplaner.user.presentation.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.save_failed
+import congregationplaner.shared.generated.resources.saved
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.usecase.UpdateOwnProfileUseCase
@@ -17,7 +22,7 @@ data class OwnProfileUiState(
     val form: MemberProfile = MemberProfile(),
     val saved: MemberProfile = MemberProfile(),
     val isSaving: Boolean = false,
-    val message: String? = null,
+    val message: UiText? = null,
     val isError: Boolean = false,
 ) {
     val isDirty: Boolean get() = form != saved
@@ -58,7 +63,7 @@ class OwnProfileViewModel(private val updateOwnProfile: UpdateOwnProfileUseCase)
                             form = saved.profile,
                             saved = saved.profile,
                             isSaving = false,
-                            message = "Gespeichert.",
+                            message = UiText(Res.string.saved),
                             isError = false,
                         )
                     }
@@ -67,7 +72,7 @@ class OwnProfileViewModel(private val updateOwnProfile: UpdateOwnProfileUseCase)
                     mutableUiState.update {
                         it.copy(
                             isSaving = false,
-                            message = error.message ?: "Speichern fehlgeschlagen.",
+                            message = error.messageOr(Res.string.save_failed),
                             isError = true,
                         )
                     }
