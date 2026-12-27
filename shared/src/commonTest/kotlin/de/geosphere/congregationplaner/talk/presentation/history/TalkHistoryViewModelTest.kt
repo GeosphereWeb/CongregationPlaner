@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.talk.presentation.history
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.raw_text
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerVisits
@@ -202,7 +205,7 @@ class TalkHistoryViewModelTest {
     fun `a load error is retried when dismissed`() {
         catalog.observeError = IllegalStateException("denied")
         viewModel.onCurrentUserChanged(planner)
-        assertEquals("denied", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("denied")), state.errorMessage)
         assertFalse(state.isLoading)
 
         catalog.observeError = null

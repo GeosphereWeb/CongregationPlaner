@@ -25,12 +25,14 @@ import congregationplaner.uilib.generated.resources.Res
 import congregationplaner.uilib.generated.resources.ic_cp_exclamation_circle_duo
 import congregationplaner.uilib.generated.resources.ic_cp_information_circle_duo
 import congregationplaner.uilib.generated.resources.ic_cp_lock_duo
+import congregationplaner.uilib.generated.resources.ui_no_permission
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private val BANNER_SHAPE = RoundedCornerShape(8.dp)
 
@@ -65,7 +67,7 @@ fun EmptyState(
 /** The screen is not available to the user; shown instead of its content. */
 @Composable
 fun NoPermissionState(modifier: Modifier = Modifier) =
-    EmptyState("Dafür fehlt dir die Berechtigung.", modifier, icon = Res.drawable.ic_cp_lock_duo)
+    EmptyState(stringResource(Res.string.ui_no_permission), modifier, icon = Res.drawable.ic_cp_lock_duo)
 
 /** An error the user has to notice, e.g. a failed save; [onDismiss] hides it. */
 @Composable

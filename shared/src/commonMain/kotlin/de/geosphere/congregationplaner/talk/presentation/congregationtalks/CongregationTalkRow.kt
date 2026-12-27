@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.talk.presentation.congregationtalks
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.talk_pause_country
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.presentation.common.text
@@ -16,7 +19,7 @@ data class CongregationTalkRow(
     val heading: String,
     val availableInCountry: Boolean,
     val pause: TalkPause?,
-    val supporting: String?,
+    val supporting: UiText?,
 )
 
 /**
@@ -28,7 +31,7 @@ fun congregationTalkRows(talks: List<Talk>, today: LocalDate, query: String): Li
         .sortedBy { it.number }
         .map { talk ->
             val inCountry = talk.isListedOn(today)
-            val countryText = talk.pause?.let { "Land: ${it.text()}" }
+            val countryText = talk.pause?.let { UiText(Res.string.talk_pause_country, listOf(it.text())) }
             val title = talk.titleOn(today)
             CongregationTalkRow(
                 number = talk.number,

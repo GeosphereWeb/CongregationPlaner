@@ -2,7 +2,11 @@ package de.geosphere.congregationplaner.talk.presentation.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.history_load_error
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.PotentialSpeakers
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
@@ -51,7 +55,7 @@ data class TalkHistoryUiState(
     /** Result of the speaker search; empty while the search is not active. */
     val speakerResults: List<SpeakerHistory> = emptyList(),
     val isSearching: Boolean = false,
-    override val errorMessage: String? = null,
+    override val errorMessage: UiText? = null,
     /** May contact speakers and create requests (talk planner). */
     val canPlan: Boolean = false,
     val externalSpeakers: List<ExternalSpeaker> = emptyList(),
@@ -181,7 +185,7 @@ class TalkHistoryViewModel(
         observeJob = viewModelScope.launch {
             combine(observeCatalog(user), observeHistory(user)) { talks, history -> talks to history }
                 .catch { exception ->
-                    val message = exception.message ?: "Vortragshistorie konnte nicht geladen werden."
+                    val message = exception.messageOr(Res.string.history_load_error)
                     update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { (talks, history) ->
                     update { it.copy(talks = talks, history = history, isLoading = false) }

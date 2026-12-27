@@ -27,6 +27,6 @@ class TalkScheduleNavigationTest {
         assertTrue(state.hasDetail)
         assertFalse(navigation.hasDetail)
         assertTrue(navigation.isSaving)
-        assertEquals("planning_day_taken", navigation.errorMessage?.substringAfterLast(':'))
+        assertEquals<Any?>(UiText(Res.string.planning_day_taken), navigation.errorMessage)
     }
 }

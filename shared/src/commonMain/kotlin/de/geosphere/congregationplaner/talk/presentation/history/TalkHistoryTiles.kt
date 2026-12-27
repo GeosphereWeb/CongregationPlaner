@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.history_no_talks
 import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
@@ -21,6 +23,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /** Heatmap: all talks as tiles in the "how long ago" colour; a tap opens the talk (CP-191). */
 @Composable
@@ -31,7 +34,7 @@ internal fun TalkHistoryTiles(
     today: LocalDate,
 ) {
     if (state.rows.isEmpty()) {
-        EmptyState("Noch keine Vorträge in der Liste.")
+        EmptyState(stringResource(Res.string.history_no_talks))
         return
     }
     LazyVerticalGrid(

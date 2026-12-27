@@ -13,7 +13,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.history_create_request
+import congregationplaner.shared.generated.resources.history_own_speakers
+import congregationplaner.shared.generated.resources.history_possible_speakers
 import de.geosphere.congregationplaner.HostPlatform
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.PotentialSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.PotentialSpeakers
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
@@ -25,6 +30,7 @@ import de.geosphere.congregationplaner.talk.presentation.common.recencyBadgeOf
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Possible speakers" of a talk to invite (CP-213): external, below them own speakers. Planners ([canPlan]) can
@@ -40,13 +46,13 @@ internal fun PotentialSpeakersSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalDivider()
-        Text("Mögliche Redner", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.history_possible_speakers), style = MaterialTheme.typography.titleSmall)
         potentialSpeakersHint(status, speakers.isEmpty)?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall)
+            Text(it.resolve(), style = MaterialTheme.typography.bodySmall)
         }
         speakers.external.forEach { PotentialSpeakerRow(it, canPlan, today, onCreateRequest) }
         if (speakers.members.isNotEmpty()) {
-            Text("Eigene Redner", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(Res.string.history_own_speakers), style = MaterialTheme.typography.labelLarge)
             speakers.members.forEach { PotentialSpeakerRow(it, canPlan, today, onCreateRequest) }
         }
     }
@@ -62,10 +68,12 @@ private fun PotentialSpeakerRow(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(speaker.name, style = MaterialTheme.typography.bodyLarge)
-            subtitleText(speaker)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            subtitleText(speaker)?.let { Text(it.resolve(), style = MaterialTheme.typography.bodySmall) }
             RecencyChip(recencyBadgeOf(speaker.lastVisit, speaker.visitCount, today))
             if (canPlan) {
-                TextButton(onClick = { onCreateRequest(speaker.target) }) { Text("Anfrage anlegen") }
+                TextButton(onClick = {
+                    onCreateRequest(speaker.target)
+                }) { Text(stringResource(Res.string.history_create_request)) }
             }
         }
         val entries = contactMenuEntries(speaker.contact, includeCalls = !HostPlatform.isDesktop)

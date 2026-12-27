@@ -103,8 +103,7 @@ internal val TalkScheduleUiState.navigationState: ListDetailState
         override val hasDetail: Boolean = false
         override val isSaving: Boolean = this@navigationState.isSaving
 
-        // Navigation only asks whether there is an error.
-        override val errorMessage: String? = this@navigationState.errorMessage?.res?.key
+        override val errorMessage: Any? = this@navigationState.errorMessage
     }
 
 /**

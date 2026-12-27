@@ -35,4 +35,6 @@
         <item>Sa</item>
         <item>So</item>
     </string-array>
+    <string name="ui_no_permission">Dafür fehlt dir die Berechtigung.</string>
+    <string name="ui_back_to_list">Zurück zur Liste</string>
 </resources>

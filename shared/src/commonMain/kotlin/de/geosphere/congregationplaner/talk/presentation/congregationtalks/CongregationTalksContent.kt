@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.di.CongregationTalksGraph
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
@@ -118,7 +119,7 @@ private fun CongregationTalkItem(row: CongregationTalkRow, actions: Congregation
         ) {
             Column(Modifier.weight(1f)) {
                 Text(row.heading, style = MaterialTheme.typography.titleMedium)
-                row.supporting?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                row.supporting?.let { Text(it.resolve(), style = MaterialTheme.typography.bodyMedium) }
             }
             if (row.availableInCountry) {
                 AppSwitch(checked = row.pause == null, onCheckedChange = { on -> actions.onSwitch(row.number, on) })

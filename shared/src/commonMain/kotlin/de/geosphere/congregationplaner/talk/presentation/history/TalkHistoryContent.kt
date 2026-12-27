@@ -31,7 +31,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.history_as_tiles
+import congregationplaner.shared.generated.resources.history_days_hint
+import congregationplaner.shared.generated.resources.history_detail_never
+import congregationplaner.shared.generated.resources.history_group_by_frequency
+import congregationplaner.shared.generated.resources.history_never_held_count
+import congregationplaner.shared.generated.resources.history_no_speaker_found
+import congregationplaner.shared.generated.resources.history_no_talks
+import congregationplaner.shared.generated.resources.history_placeholder
+import congregationplaner.shared.generated.resources.history_row_last
+import congregationplaner.shared.generated.resources.history_row_never
+import congregationplaner.shared.generated.resources.history_search_hint
+import congregationplaner.shared.generated.resources.history_search_label
+import congregationplaner.shared.generated.resources.history_title
+import congregationplaner.shared.generated.resources.recency_blocked
+import congregationplaner.shared.generated.resources.weekdays_short
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.RequestTarget
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
@@ -58,6 +75,8 @@ import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Callbacks of the history; bundled so that the composables keep manageable signatures. */
 internal data class TalkHistoryActions(
@@ -109,13 +128,13 @@ internal fun TalkHistoryContent(
         modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ListPaneHeader("Vortragshistorie")
+        ListPaneHeader(stringResource(Res.string.history_title))
         if (!state.canView) {
             NoPermissionState()
             return@Column
         }
         state.errorMessage?.let { message ->
-            ErrorBanner(message, actions.onDismissError)
+            ErrorBanner(message.resolve(), actions.onDismissError)
         }
         if (state.isLoading) {
             LoadingState()
@@ -160,13 +179,13 @@ internal fun TalkHistoryContent(
 private fun TalkHistoryHeader(state: TalkHistoryUiState, actions: TalkHistoryActions) {
     val extras = state.showsHeaderExtras
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (extras) Text("${state.neverHeldCount} von ${state.rows.size} Vorträgen wurden noch nie gehalten.")
+        if (extras) Text(stringResource(Res.string.history_never_held_count, state.neverHeldCount, state.rows.size))
         OutlinedTextField(
             value = state.query,
             onValueChange = actions.onSearch,
-            label = { Text("Redner suchen") },
+            label = { Text(stringResource(Res.string.history_search_label)) },
             supportingText = if (extras) {
-                { Text("Ab dem zweiten Buchstaben: zeigt seine Vorträge und wann er sie gehalten hat") }
+                { Text(stringResource(Res.string.history_search_hint)) }
             } else {
                 null
             },
@@ -176,12 +195,12 @@ private fun TalkHistoryHeader(state: TalkHistoryUiState, actions: TalkHistoryAct
         if (!extras) return@Column
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppSwitch(checked = state.showTiles, onCheckedChange = actions.onShowTiles)
-            Text("Als Kacheln")
+            Text(stringResource(Res.string.history_as_tiles))
         }
         if (!state.showTiles) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppSwitch(checked = state.groupByFrequency, onCheckedChange = actions.onGroupByFrequency)
-                Text("Nach Häufigkeit gruppieren")
+                Text(stringResource(Res.string.history_group_by_frequency))
             }
         }
     }
@@ -204,7 +223,7 @@ private fun TalkHistoryList(
             speakerResults(state, actions, today)
             return@LazyColumn
         }
-        if (state.rows.isEmpty()) item { EmptyState("Noch keine Vorträge in der Liste.") }
+        if (state.rows.isEmpty()) item { EmptyState(stringResource(Res.string.history_no_talks)) }
         if (!state.groupByFrequency) {
             items(state.rows, key = { it.talk.number }) { row -> TalkRowCard(row, state, actions, today) }
             return@LazyColumn
@@ -212,7 +231,7 @@ private fun TalkHistoryList(
         state.groups.forEach { group ->
             stickyHeader(key = "group-${group.count}") {
                 Text(
-                    "${group.title} (${group.rows.size})",
+                    "${group.title.resolve()} (${group.rows.size})",
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -252,11 +271,21 @@ private fun TalkRowCard(row: TalkHistoryRow, state: TalkHistoryUiState, actions:
                 ) {
                     val last = row.entry?.lastHeldOn
                     Text(
-                        if (last == null) "noch nie gehalten" else "zuletzt ${last.toDisplayText()}",
+                        if (last == null) {
+                            stringResource(Res.string.history_row_never)
+                        } else {
+                            stringResource(
+                                Res.string.history_row_last,
+                                last.toDisplayText(stringArrayResource(Res.array.weekdays_short)),
+                            )
+                        },
                         modifier = Modifier.weight(1f),
                     )
                     if (isInactive(row.talk, today)) {
-                        LockBadge(size = LIST_LOCK_SIZE, contentDescription = "gesperrt")
+                        LockBadge(
+                            size = LIST_LOCK_SIZE,
+                            contentDescription = stringResource(Res.string.recency_blocked),
+                        )
                     }
                     RecencyChip(badge)
                 }
@@ -268,7 +297,7 @@ private fun TalkRowCard(row: TalkHistoryRow, state: TalkHistoryUiState, actions:
 /** For each found speaker their talks with the days; a tap opens the talk. */
 private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: TalkHistoryActions, today: LocalDate) {
     val results = state.speakerResults
-    if (results.isEmpty()) item { Text("Kein Redner gefunden.") }
+    if (results.isEmpty()) item { Text(stringResource(Res.string.history_no_speaker_found)) }
     results.forEach { speaker ->
         item(key = "speaker-${speaker.speaker}") {
             Text(speaker.speaker, style = MaterialTheme.typography.titleSmall)
@@ -291,10 +320,13 @@ private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: Tal
                             style = MaterialTheme.typography.titleMedium,
                         )
                         if (isInactive(held.talk, today)) {
-                            LockBadge(size = LIST_LOCK_SIZE, contentDescription = "gesperrt")
+                            LockBadge(
+                                size = LIST_LOCK_SIZE,
+                                contentDescription = stringResource(Res.string.recency_blocked),
+                            )
                         }
                     }
-                    Text(held.daysText())
+                    Text(held.daysText(stringArrayResource(Res.array.weekdays_short)))
                 }
             }
         }
@@ -306,20 +338,21 @@ private fun LazyListScope.speakerResults(state: TalkHistoryUiState, actions: Tal
 private fun TalkHistoryDetail(state: TalkHistoryUiState, onCreateRequest: (RequestTarget) -> Unit, today: LocalDate) {
     val row = state.selected
     if (row == null) {
-        DetailPlaceholder("Wähle einen Vortrag aus, um zu sehen, wann er gehalten wurde.")
+        DetailPlaceholder(stringResource(Res.string.history_placeholder))
         return
     }
     Card(modifier = Modifier.fillMaxWidth(), colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("${row.talk.number} – ${row.talk.titleOn(today)}", style = MaterialTheme.typography.titleMedium)
-            blockedReason(row.talk, today)?.let { BlockedNotice(it) }
+            blockedReason(row.talk, today)?.let { BlockedNotice(it.resolve()) }
             val days = row.entry?.heldOn.orEmpty()
-            if (days.isEmpty()) Text("Noch nie gehalten.")
+            if (days.isEmpty()) Text(stringResource(Res.string.history_detail_never))
             days.reversed().forEach { day ->
                 val speaker = row.entry?.speakers?.get(day)
-                Text(if (speaker == null) day.toDisplayText() else "${day.toDisplayText()} – $speaker")
+                val dayText = day.toDisplayText(stringArrayResource(Res.array.weekdays_short))
+                Text(if (speaker == null) dayText else "$dayText – $speaker")
             }
-            Text("Die Tage ändern sich nur in der Planung am Wochenende.", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(Res.string.history_days_hint), style = MaterialTheme.typography.bodySmall)
             PotentialSpeakersSection(
                 state.potentialSpeakers,
                 state.speakerStatus,
