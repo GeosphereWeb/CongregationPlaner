@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.request_error_save
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ContactResult
@@ -205,7 +208,7 @@ class SpeakerRequestsViewModelTest {
         viewModel.focusRequest("r1")
         val withoutBanner = assertNotNull(state.focusedIndex)
 
-        assertEquals(withoutBanner + 1, state.copy(errorMessage = "Fehler").focusedIndex)
+        assertEquals(withoutBanner + 1, state.copy(errorMessage = UiText(Res.string.request_error_save)).focusedIndex)
     }
 
     @Test

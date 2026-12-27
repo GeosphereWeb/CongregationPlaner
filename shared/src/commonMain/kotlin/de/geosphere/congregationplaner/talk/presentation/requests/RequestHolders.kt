@@ -1,6 +1,10 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.request_error_save
 import de.geosphere.congregationplaner.firestore.DemoModeException
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
@@ -11,6 +15,7 @@ import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.presentation.schedule.uiText
 import de.geosphere.congregationplaner.talk.presentation.schedule.withExternalSpeaker
 import de.geosphere.congregationplaner.talk.presentation.schedule.withFreeSpeaker
 import de.geosphere.congregationplaner.talk.presentation.schedule.withFreeTalk
@@ -218,7 +223,8 @@ internal fun SpeakerRequestsUiState.withAssigned(slot: TalkSlot): SpeakerRequest
     allSlots = allSlots.filterNot { it.date == slot.date } + slot,
 )
 
-internal fun messageOf(error: Throwable): String = when (error) {
-    is TalkScheduleException, is DemoModeException -> error.message
-    else -> null
-} ?: "Die Anfrage konnte nicht gespeichert werden."
+internal fun messageOf(error: Throwable): UiText = when (error) {
+    is TalkScheduleException -> error.uiText()
+    is DemoModeException -> error.messageOr(Res.string.request_error_save)
+    else -> UiText(Res.string.request_error_save)
+}

@@ -25,6 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.request_assign_day
+import congregationplaner.shared.generated.resources.request_no_free_day
+import congregationplaner.shared.generated.resources.weekdays_short
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import de.geosphere.congregationplaner.theming.NightColors
@@ -35,6 +39,8 @@ import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Picks a free day for a request without a day, as a list or as a month calendar. */
 @Composable
@@ -49,7 +55,7 @@ internal fun AssignDayDialog(
 ) {
     var view by remember { mutableStateOf(initialView) }
     SidePage(
-        title = "Tag zuweisen",
+        title = stringResource(Res.string.request_assign_day),
         onDismiss = onDismiss,
         errorMessage = error,
         onDismissError = onDismissError,
@@ -59,7 +65,7 @@ internal fun AssignDayDialog(
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             ViewSwitch(view) { view = it }
-            if (slots.isEmpty()) Text("Es gibt keinen freien Tag. Lege zuerst Termine an.")
+            if (slots.isEmpty()) Text(stringResource(Res.string.request_no_free_day))
             when (view) {
                 AssignView.LIST ->
                     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,7 +81,7 @@ internal fun AssignDayDialog(
 @Composable
 private fun DayRow(slot: TalkSlot, onPick: (TalkSlot) -> Unit) {
     Text(
-        slot.date.toDisplayText(),
+        slot.date.toDisplayText(stringArrayResource(Res.array.weekdays_short)),
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.fillMaxWidth()
             .heightIn(min = 48.dp)
@@ -95,7 +101,7 @@ private fun ViewSwitch(selected: AssignView, onSelect: (AssignView) -> Unit) {
                 selected = option == selected,
                 onClick = { onSelect(option) },
                 shape = SegmentedButtonDefaults.itemShape(index, AssignView.entries.size),
-                label = { Text(option.label) },
+                label = { Text(stringResource(option.label)) },
             )
         }
     }

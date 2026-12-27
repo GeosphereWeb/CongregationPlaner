@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.request_view_calendar
+import congregationplaner.shared.generated.resources.request_view_list
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -57,6 +60,11 @@ class AssignDayCalendarTest {
 
     @Test
     fun `view switch offers list first and then calendar`() {
-        assertEquals(listOf("Liste", "Kalender"), AssignView.entries.map { it.label })
+        assertEquals(
+            listOf(Res.string.request_view_list, Res.string.request_view_calendar),
+            AssignView.entries.map {
+                it.label
+            },
+        )
     }
 }

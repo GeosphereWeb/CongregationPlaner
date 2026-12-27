@@ -28,6 +28,12 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.contact_call_mobile
+import congregationplaner.shared.generated.resources.contact_contact
+import congregationplaner.shared.generated.resources.contact_kind_email
+import congregationplaner.shared.generated.resources.contact_kind_whatsapp
+import congregationplaner.shared.generated.resources.contact_message
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
@@ -38,6 +44,7 @@ import de.geosphere.congregationplaner.user.presentation.contact.chatBubbleIcon
 import de.geosphere.congregationplaner.user.presentation.contact.contactPhoneIcon
 import de.geosphere.congregationplaner.user.presentation.contact.mailIcon
 import de.geosphere.congregationplaner.user.presentation.contact.whatsAppIcon
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The name of a speaker; with [entries] a contact button is right-aligned next to it (like the delete button of the
@@ -83,7 +90,11 @@ internal fun SpeakerContactButton(
         if (plain) {
             // Request cards: an outlined speech bubble next to the other header icons.
             IconButton(onClick = { expanded = true }, modifier = Modifier.size(44.dp)) {
-                Icon(chatBubbleIcon, contentDescription = "Nachricht", tint = NightColors.Lavender)
+                Icon(
+                    chatBubbleIcon,
+                    contentDescription = stringResource(Res.string.contact_message),
+                    tint = NightColors.Lavender,
+                )
             }
         } else {
             // Filled instead of just an icon so that it is recognisable as a button; colour like the call actions when
@@ -96,13 +107,13 @@ internal fun SpeakerContactButton(
                     contentColor = StatusTone.Sky.content,
                 ),
             ) {
-                Icon(contactPhoneIcon, contentDescription = "Kontakt")
+                Icon(contactPhoneIcon, contentDescription = stringResource(Res.string.contact_contact))
             }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             entries.forEach { entry ->
                 DropdownMenuItem(
-                    text = { Text(entry.label) },
+                    text = { Text(stringResource(entry.label)) },
                     leadingIcon = { Icon(entry.kind.icon, contentDescription = null) },
                     onClick = {
                         expanded = false
@@ -129,15 +140,15 @@ private fun SpeakerContactMenuPreview() = PreviewThemeWrapper {
         SpeakerContactMenu(
             "Muster, Max (Nord)",
             listOf(
-                ContactMenuEntry("Handy anrufen", "tel:+491701234567", ContactKind.CALL),
-                ContactMenuEntry("WhatsApp", "https://wa.me/491701234567", ContactKind.WHATSAPP),
-                ContactMenuEntry("E-Mail", "mailto:max@example.org", ContactKind.EMAIL),
+                ContactMenuEntry(Res.string.contact_call_mobile, "tel:+491701234567", ContactKind.CALL),
+                ContactMenuEntry(Res.string.contact_kind_whatsapp, "https://wa.me/491701234567", ContactKind.WHATSAPP),
+                ContactMenuEntry(Res.string.contact_kind_email, "mailto:max@example.org", ContactKind.EMAIL),
             ),
         )
         SpeakerContactMenu("Gast (Hamburg)", emptyList())
         // Request cards use the outlined speech bubble.
         SpeakerContactButton(
-            listOf(ContactMenuEntry("E-Mail", "mailto:max@example.org", ContactKind.EMAIL)),
+            listOf(ContactMenuEntry(Res.string.contact_kind_email, "mailto:max@example.org", ContactKind.EMAIL)),
             plain = true,
         )
     }

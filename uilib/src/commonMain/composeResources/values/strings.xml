@@ -7,4 +7,32 @@
     <string name="ui_unsaved_message">Speichere deine Änderungen, sonst gehen sie verloren.</string>
     <string name="ui_keep_editing">Weiter bearbeiten</string>
     <string name="ui_discard">Verwerfen</string>
+    <string name="ui_calendar_date">%1$s. %2$s %3$s</string>
+    <string name="ui_calendar_free">%1$s, frei</string>
+    <string name="ui_calendar_previous">Vorheriger Monat</string>
+    <string name="ui_calendar_next">Nächster Monat</string>
+    <string name="ui_calendar_assign">Zuweisen</string>
+    <string-array name="ui_months">
+        <item>Januar</item>
+        <item>Februar</item>
+        <item>März</item>
+        <item>April</item>
+        <item>Mai</item>
+        <item>Juni</item>
+        <item>Juli</item>
+        <item>August</item>
+        <item>September</item>
+        <item>Oktober</item>
+        <item>November</item>
+        <item>Dezember</item>
+    </string-array>
+    <string-array name="ui_weekdays_short">
+        <item>Mo</item>
+        <item>Di</item>
+        <item>Mi</item>
+        <item>Do</item>
+        <item>Fr</item>
+        <item>Sa</item>
+        <item>So</item>
+    </string-array>
 </resources>

@@ -24,7 +24,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.request_create
+import congregationplaner.shared.generated.resources.request_error_save
+import congregationplaner.shared.generated.resources.request_none_open
+import congregationplaner.shared.generated.resources.request_undo
+import congregationplaner.shared.generated.resources.request_without_day
 import de.geosphere.congregationplaner.HostPlatform
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ContactResult
@@ -45,6 +53,7 @@ import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.common.ErrorBanner
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SpeakerRequestsContent(
@@ -54,11 +63,13 @@ internal fun SpeakerRequestsContent(
 ) {
     val snackbar = remember { SnackbarHostState() }
     val undo = state.undo
+    val undoMessage = undo?.let { undoText(it).resolve() }.orEmpty()
+    val undoLabel = stringResource(Res.string.request_undo)
     LaunchedEffect(undo) {
         if (undo != null) {
             val result = snackbar.showSnackbar(
-                undoText(undo),
-                actionLabel = "Rückgängig",
+                undoMessage,
+                actionLabel = undoLabel,
                 withDismissAction = true,
                 duration = SnackbarDuration.Long,
             )
@@ -73,8 +84,8 @@ internal fun SpeakerRequestsContent(
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
         if (state.canEdit && undo == null) {
             SpeedDialFab(
-                items = listOf(SpeedDialItem("Anfrage ohne Tag", actions.onNew)),
-                contentDescription = "Anfrage anlegen",
+                items = listOf(SpeedDialItem(stringResource(Res.string.request_without_day), actions.onNew)),
+                contentDescription = stringResource(Res.string.request_create),
                 enabled = !state.isSaving,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding * 2),
             )
@@ -95,7 +106,7 @@ private fun FilterRow(selected: RequestFilter, counts: Map<RequestFilter, Int>, 
             AppFilterChip(
                 selected = filter == selected,
                 onClick = { onSelect(filter) },
-                label = { Text("${filter.label} ${counts[filter] ?: 0}") },
+                label = { Text("${stringResource(filter.textRes)} ${counts[filter] ?: 0}") },
             )
         }
     }
@@ -114,14 +125,14 @@ private fun RequestList(state: SpeakerRequestsUiState, actions: SpeakerRequestsA
     ) {
         state.errorMessage?.takeIf { state.showsErrorBanner }?.let { message ->
             item {
-                ErrorBanner(message, actions.onDismissError)
+                ErrorBanner(message.resolve(), actions.onDismissError)
             }
         }
         if (!state.isLoading && state.items.isEmpty()) {
             item {
                 EmptyState(
-                    "Keine offenen Anfragen.",
-                    actionLabel = "Anfrage anlegen".takeIf { state.canEdit },
+                    stringResource(Res.string.request_none_open),
+                    actionLabel = stringResource(Res.string.request_create).takeIf { state.canEdit },
                     onAction = actions.onNew,
                 )
             }
@@ -230,7 +241,12 @@ private fun SpeakerRequestsHelperPreview() = PreviewThemeWrapper {
 @Composable
 private fun SpeakerRequestsEmptyPreview() = PreviewThemeWrapper {
     SpeakerRequestsContent(
-        SpeakerRequestsUiState(previewToday, canEdit = true, isLoading = false, errorMessage = "Keine Verbindung."),
+        SpeakerRequestsUiState(
+            previewToday,
+            canEdit = true,
+            isLoading = false,
+            errorMessage = UiText(Res.string.request_error_save),
+        ),
         SpeakerRequestsActions(),
     )
 }

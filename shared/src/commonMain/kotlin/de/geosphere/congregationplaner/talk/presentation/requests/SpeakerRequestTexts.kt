@@ -1,34 +1,58 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.raw_text
+import congregationplaner.shared.generated.resources.request_decline_question
+import congregationplaner.shared.generated.resources.request_decline_question_day
+import congregationplaner.shared.generated.resources.request_no_speaker
+import congregationplaner.shared.generated.resources.request_since
+import congregationplaner.shared.generated.resources.request_the_speaker_object
+import congregationplaner.shared.generated.resources.request_three_parts
+import congregationplaner.shared.generated.resources.request_two_parts
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
-import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
+import de.geosphere.congregationplaner.talk.presentation.common.inlineTextRes
+import de.geosphere.congregationplaner.talk.presentation.common.textRes
 import de.geosphere.congregationplaner.ui.list.CardHighlight
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 
 /** Congregation and start, e.g. „Bad Wiessee · seit 29.11.“. */
-internal fun requestSubtitle(open: OpenRequest): String {
-    val since = "seit ${open.request.createdOn.shortText()}"
+internal fun requestSubtitle(open: OpenRequest): UiText {
+    val since = UiText(Res.string.request_since, listOf(open.request.createdOn.shortText()))
     val congregation = open.slot?.speakerCongregation ?: open.request.speakerCongregation
-    return if (congregation.isNullOrBlank()) since else "$congregation · $since"
+    return if (congregation.isNullOrBlank()) {
+        since
+    } else {
+        UiText(
+            Res.string.request_two_parts,
+            listOf(congregation, since),
+        )
+    }
 }
 
 /** One history entry, e.g. „15.12. · Anruf · nicht erreicht“. */
-internal fun attemptLine(attempt: ContactAttempt): String =
-    "${attempt.date.shortText()} · ${attempt.kind.label} · ${attempt.result.label.lowercase()}"
+internal fun attemptLine(attempt: ContactAttempt): UiText = UiText(
+    Res.string.request_three_parts,
+    listOf(attempt.date.shortText(), UiText(attempt.kind.textRes), UiText(attempt.result.inlineTextRes)),
+)
 
 /** The history on the contact page, newest attempt first. */
 internal fun attemptHistory(request: SpeakerRequest): List<ContactAttempt> =
     request.contactAttempts.sortedByDescending { it.date }
 
 /** Subtitle of the contact page, e.g. „Burger, Marc · Bad Wiessee“. */
-internal fun contactSubtitle(open: OpenRequest): String {
-    val name = open.speakerDisplayName ?: "Ohne Redner"
+internal fun contactSubtitle(open: OpenRequest): UiText {
+    val name: Any = open.speakerDisplayName ?: UiText(Res.string.request_no_speaker)
     val congregation = open.slot?.speakerCongregation ?: open.request.speakerCongregation
-    return if (congregation.isNullOrBlank()) name else "$name · $congregation"
+    return if (congregation.isNullOrBlank()) {
+        UiText(Res.string.raw_text, listOf(name))
+    } else {
+        UiText(Res.string.request_two_parts, listOf(name, congregation))
+    }
 }
 
 /** The draft from the dialog "request without day" as request; saving assigns the ID. */
@@ -56,10 +80,10 @@ internal fun requestHighlight(open: OpenRequest, focused: Boolean = false): Card
 }
 
 /** Confirmation before declining; with a day it becomes free again. */
-internal fun declineQuestion(open: OpenRequest): String {
-    val name = open.speakerDisplayName ?: "dem Redner"
-    val day = open.slot?.let { " Der Tag ${it.date.toDisplayText()} wird wieder frei." }.orEmpty()
-    return "Die Anfrage bei $name wird mit allen Kontaktversuchen gelöscht.$day"
+internal fun declineQuestion(open: OpenRequest): UiText {
+    val name: Any = open.speakerDisplayName ?: UiText(Res.string.request_the_speaker_object)
+    val slot = open.slot ?: return UiText(Res.string.request_decline_question, listOf(name))
+    return UiText(Res.string.request_decline_question_day, listOf(name, slot.date))
 }
 
 /** The note of a contact attempt, cut to [SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH] characters. */

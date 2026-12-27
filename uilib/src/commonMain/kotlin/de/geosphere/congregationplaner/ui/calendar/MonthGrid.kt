@@ -9,14 +9,6 @@ import kotlinx.datetime.plus
 
 private const val DAYS_PER_WEEK = 7
 
-private val GERMAN_MONTH_NAMES = listOf(
-    "Januar", "Februar", "März", "April", "Mai", "Juni",
-    "Juli", "August", "September", "Oktober", "November", "Dezember",
-)
-
-/** Weekday headers of the grid, the week starts on Monday. */
-val WEEKDAY_HEADERS = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
-
 /** The days of [month] in full weeks from Monday; cells outside the month are `null`. */
 fun monthGrid(month: YearMonth): List<LocalDate?> {
     val first = month.firstDay
@@ -26,9 +18,17 @@ fun monthGrid(month: YearMonth): List<LocalDate?> {
     return List(leading) { null } + days + List(trailing) { null }
 }
 
-/** German title of the month, e.g. `November 2026`. */
-fun YearMonth.germanTitle(): String = "${GERMAN_MONTH_NAMES[month.number - 1]} $year"
+/** Title of the month, e.g. `November 2026`. */
+internal fun YearMonth.title(monthNames: List<String>): String =
+    "${monthNames[month.number - 1].replaceFirstChar { it.uppercase() }} $year"
 
-/** Screen reader text of a day, e.g. `6. Dezember 2026, frei`. */
-fun LocalDate.dayDescription(isFree: Boolean): String =
-    "$day. ${GERMAN_MONTH_NAMES[month.number - 1]} $year" + if (isFree) ", frei" else ""
+/**
+ * Screen reader text of a day, e.g. `6. Dezember 2026, frei`. [datePattern] takes day, month and year, [freePattern]
+ * takes that date and is `null` for a day that is not free.
+ */
+internal fun LocalDate.dayDescription(monthNames: List<String>, datePattern: String, freePattern: String?): String {
+    val date = datePattern.replace("%1\$s", "$day")
+        .replace("%2\$s", monthNames[month.number - 1])
+        .replace("%3\$s", "$year")
+    return freePattern?.replace("%1\$s", date) ?: date
+}

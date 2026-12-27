@@ -13,6 +13,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.picker_choose_talk
+import congregationplaner.shared.generated.resources.planning_choose_speaker
+import congregationplaner.shared.generated.resources.planning_delete
+import congregationplaner.shared.generated.resources.request_decline_title
+import congregationplaner.shared.generated.resources.request_error_save
+import congregationplaner.shared.generated.resources.request_no_speaker_chosen
+import congregationplaner.shared.generated.resources.request_note_label
+import congregationplaner.shared.generated.resources.request_revert
+import congregationplaner.shared.generated.resources.request_talk_open
+import congregationplaner.shared.generated.resources.request_without_day
+import congregationplaner.shared.generated.resources.save
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.RequestStep
@@ -33,16 +47,17 @@ import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 
 /** The dialog that is open in the state. */
 @Composable
 internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerRequestsActions) {
-    val error = state.errorMessage
+    val error = state.errorMessage?.resolve()
     when (val dialog = state.dialog) {
         is RequestDialog.Contact ->
             ContactAttemptPage(
                 ContactPageState(
-                    subtitle = state.contactSubject?.let(::contactSubtitle),
+                    subtitle = state.contactSubject?.let { contactSubtitle(it).resolve() },
                     history = attemptHistory(dialog.request),
                     form = dialog.form,
                     isSaving = state.isSaving,
@@ -61,9 +76,9 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
             )
         is RequestDialog.Decline -> DeclineDialog(dialog, actions.onConfirmDecline, actions.onDismissDialog)
         is RequestDialog.RevertStep -> ConfirmBar(
-            title = revertTitle(dialog.step),
-            message = revertMessage(dialog.open, dialog.step),
-            confirmText = "Zurücknehmen",
+            title = revertTitle(dialog.step).resolve(),
+            message = revertMessage(dialog.open, dialog.step)?.resolve().orEmpty(),
+            confirmText = stringResource(Res.string.request_revert),
             onConfirm = actions.onConfirmRevert,
             onDismiss = actions.onDismissDialog,
         )
@@ -75,9 +90,9 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
 @Composable
 private fun DeclineDialog(dialog: RequestDialog.Decline, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmBar(
-        title = "Anfrage wirklich löschen?",
-        message = declineQuestion(dialog.open),
-        confirmText = "Löschen",
+        title = stringResource(Res.string.request_decline_title),
+        message = declineQuestion(dialog.open).resolve(),
+        confirmText = stringResource(Res.string.planning_delete),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
         isDangerous = true,
@@ -93,26 +108,28 @@ private fun NewRequestDialog(
     var showSpeakerPicker by remember { mutableStateOf(false) }
     var showTalkPicker by remember { mutableStateOf(false) }
     SidePage(
-        title = "Anfrage ohne Tag",
+        title = stringResource(Res.string.request_without_day),
         onDismiss = actions.onDismissDialog,
         enabled = !state.isSaving,
-        errorMessage = state.errorMessage,
+        errorMessage = state.errorMessage?.resolve(),
         onDismissError = actions.onDismissError,
         hasUnsavedChanges = dialog.isDirty,
         actions = {
             PageCancelButton(onClick = actions.onDismissDialog)
-            PageConfirmButton("Speichern", onClick = actions.onSaveNew, enabled = !state.isSaving)
+            PageConfirmButton(stringResource(Res.string.save), onClick = actions.onSaveNew, enabled = !state.isSaving)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(slotSpeakerText(dialog.draft) ?: "Kein Redner gewählt")
-            TextButton(onClick = { showSpeakerPicker = true }) { Text("Redner wählen") }
-            Text(slotTalkText(dialog.draft) ?: "Vortrag offen")
-            TextButton(onClick = { showTalkPicker = true }) { Text("Vortrag wählen") }
+            Text(slotSpeakerText(dialog.draft) ?: stringResource(Res.string.request_no_speaker_chosen))
+            TextButton(onClick = {
+                showSpeakerPicker = true
+            }) { Text(stringResource(Res.string.planning_choose_speaker)) }
+            Text(slotTalkText(dialog.draft) ?: stringResource(Res.string.request_talk_open))
+            TextButton(onClick = { showTalkPicker = true }) { Text(stringResource(Res.string.picker_choose_talk)) }
             OutlinedTextField(
                 value = dialog.note,
                 onValueChange = actions.onNoteChange,
-                label = { Text("Notiz, z. B. Wunschzeitraum") },
+                label = { Text(stringResource(Res.string.request_note_label)) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -182,7 +199,10 @@ private fun RevertStepDialogPreview() = PreviewThemeWrapper {
 private fun NewRequestDialogPreview() = PreviewThemeWrapper {
     val draft = TalkSlot(previewState.today, LocalTime(0, 0), speakerLastName = "Huber (Nord)", speakerFirstName = "")
     RequestDialogs(
-        previewState.copy(dialog = RequestDialog.New(draft, "Frühjahr"), errorMessage = "Redner fehlt."),
+        previewState.copy(
+            dialog = RequestDialog.New(draft, "Frühjahr"),
+            errorMessage = UiText(Res.string.request_error_save),
+        ),
         SpeakerRequestsActions(),
     )
 }

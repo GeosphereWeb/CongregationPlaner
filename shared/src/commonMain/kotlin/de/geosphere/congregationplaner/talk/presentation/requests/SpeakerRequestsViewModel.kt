@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.presentation.requests
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.RequestFilter
@@ -85,7 +86,7 @@ data class SpeakerRequestsUiState(
     val externalSpeakers: List<ExternalSpeaker> = emptyList(),
     val talks: List<Talk> = emptyList(),
     val dialog: RequestDialog? = null,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val isSaving: Boolean = false,
     val filter: RequestFilter = RequestFilter.ALL,
     /** The last change while undo is offered. */
