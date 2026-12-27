@@ -28,6 +28,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.chip.StatusTone
 import de.geosphere.congregationplaner.user.presentation.contact.whatsAppIcon
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * WhatsApp on the slot card (desktop, where one does not swipe): opens WhatsApp with the filled template. With only one
@@ -90,7 +91,7 @@ private fun WhatsAppTemplateButtonContent(
             properties = PopupProperties(focusable = false),
         ) {
             Text(
-                PASTE_CALENDAR_HINT,
+                stringResource(PASTE_CALENDAR_HINT),
                 style = MaterialTheme.typography.bodySmall,
                 color = StatusTone.Mint.content,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),

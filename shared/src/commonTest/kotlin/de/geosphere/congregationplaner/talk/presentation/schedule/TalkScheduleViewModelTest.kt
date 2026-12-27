@@ -1,5 +1,18 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_cutoffs_not_saved
+import congregationplaner.shared.generated.resources.planning_error_same_person
+import congregationplaner.shared.generated.resources.planning_many_dates
+import congregationplaner.shared.generated.resources.planning_many_dates_dative
+import congregationplaner.shared.generated.resources.planning_no_permission
+import congregationplaner.shared.generated.resources.planning_not_reassigned
+import congregationplaner.shared.generated.resources.planning_reassigned
+import congregationplaner.shared.generated.resources.planning_replace_request
+import congregationplaner.shared.generated.resources.planning_talk_unavailable
+import congregationplaner.shared.generated.resources.planning_time_changed
+import congregationplaner.shared.generated.resources.planning_year_created_some
+import congregationplaner.shared.generated.resources.raw_text
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.congregation.domain.usecase.ObserveOwnCongregationUseCase
 import de.geosphere.congregationplaner.congregation.testing.FakeCongregationMetadataRepository
@@ -11,6 +24,7 @@ import de.geosphere.congregationplaner.notification.domain.permission.Notificati
 import de.geosphere.congregationplaner.notification.domain.usecase.NotifyConfirmedChangedUseCase
 import de.geosphere.congregationplaner.notification.domain.usecase.SendNotificationUseCase
 import de.geosphere.congregationplaner.notification.testing.FakeNotificationRepository
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Chairman
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
@@ -237,7 +251,7 @@ class TalkScheduleViewModelTest {
         assertEquals(40, check.inactiveNumber)
         assertEquals(listOf(12, 40), check.talksOnDate.map { it.number })
         assertEquals(
-            "Nr. 40 ist am Termintag nicht verfügbar; bitte prüfen, ob er gehalten werden kann.",
+            UiText(Res.string.planning_talk_unavailable, listOf(40)),
             unavailableTalkHint(40),
         )
     }
@@ -285,7 +299,13 @@ class TalkScheduleViewModelTest {
         assertFalse(state.isSaving)
         // The two existing slots are on Sundays and stay unchanged.
         assertEquals(50, repository.createdSlots.size)
-        assertEquals("50 Termine für 2026 angelegt, 2 waren schon vorhanden.", state.infoMessage)
+        assertEquals(
+            UiText(
+                Res.string.planning_year_created_some,
+                listOf(UiText(Res.string.planning_many_dates, listOf(50)), 2026, 2),
+            ),
+            state.infoMessage,
+        )
         assertEquals(october25, state.slots.single { it.date == october25.date })
         assertEquals(november1, state.slots.single { it.date == november1.date })
         assertEquals(52, state.slots.size)
@@ -315,7 +335,7 @@ class TalkScheduleViewModelTest {
         viewModel.yearSetup.askCreate()
         viewModel.yearSetup.create()
 
-        assertEquals("denied", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("denied")), state.errorMessage)
         assertNull(state.infoMessage)
         assertFalse(state.isSaving)
         assertEquals(listOf(october25, november1), state.slots)
@@ -330,7 +350,7 @@ class TalkScheduleViewModelTest {
 
         assertFalse(state.confirmCreateYear)
         assertTrue(repository.createdSlots.isEmpty())
-        assertEquals("Dafür fehlt dir die Berechtigung.", state.errorMessage)
+        assertEquals(UiText(Res.string.planning_no_permission), state.errorMessage)
     }
 
     @Test
@@ -349,7 +369,13 @@ class TalkScheduleViewModelTest {
         assertNull(state.yearTimeDialog)
         assertFalse(state.isSaving)
         assertEquals(listOf(october25, november1).map { it.copy(time = LocalTime(9, 30)) }, repository.savedSlots)
-        assertEquals("Uhrzeit von 2 Terminen in 2026 auf 09:30 Uhr geändert.", state.infoMessage)
+        assertEquals(
+            UiText(
+                Res.string.planning_time_changed,
+                listOf(UiText(Res.string.planning_many_dates_dative, listOf(2)), 2026, "09:30"),
+            ),
+            state.infoMessage,
+        )
     }
 
     @Test
@@ -373,7 +399,7 @@ class TalkScheduleViewModelTest {
         viewModel.yearSetup.selectTime(LocalTime(9, 30))
         viewModel.yearSetup.changeTime()
 
-        assertEquals("denied", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("denied")), state.errorMessage)
         assertNull(state.infoMessage)
         assertFalse(state.isSaving)
     }
@@ -385,7 +411,7 @@ class TalkScheduleViewModelTest {
         viewModel.yearSetup.askChangeTime()
 
         assertNull(state.yearTimeDialog)
-        assertEquals("Dafür fehlt dir die Berechtigung.", state.errorMessage)
+        assertEquals(UiText(Res.string.planning_no_permission), state.errorMessage)
     }
 
     @Test
@@ -514,7 +540,7 @@ class TalkScheduleViewModelTest {
 
         assertNull(state.editor!!.slot.speakerMemberId)
         assertEquals(antonAlt, state.editor!!.slot.chairman)
-        assertEquals("Redner und Vorsitzender dürfen nicht dieselbe Person sein.", state.errorMessage)
+        assertEquals(UiText(Res.string.planning_error_same_person), state.errorMessage)
 
         viewModel.dismissError()
         viewModel.picker.selectChairman(null)
@@ -724,7 +750,7 @@ class TalkScheduleViewModelTest {
         viewModel.editor.setSpeakerInformed(true)
         viewModel.changes.save()
 
-        assertEquals("offline", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("offline")), state.errorMessage)
         assertTrue(state.editor!!.isDirty)
         assertFalse(state.isSaving)
     }
@@ -878,7 +904,7 @@ class TalkScheduleViewModelTest {
 
         viewModel.changes.save()
 
-        assertEquals("Die offene Anfrage bei Muster, Max wird gelöscht. Trotzdem speichern?", state.requestWarning)
+        assertEquals(UiText(Res.string.planning_replace_request, listOf("Muster, Max")), state.requestWarning)
         assertTrue(requests.writes.isEmpty())
 
         viewModel.changes.confirmRequestWarning()
@@ -938,7 +964,7 @@ class TalkScheduleViewModelTest {
 
         viewModel.changes.save()
 
-        assertEquals("offline", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("offline")), state.errorMessage)
         assertTrue(state.editor!!.isNew)
         assertFalse(state.isSaving)
     }
@@ -947,7 +973,7 @@ class TalkScheduleViewModelTest {
     fun `dismissing a load error loads the year again`() {
         repository.observeError = IllegalStateException("denied")
         viewModel.onCurrentUserChanged(planner)
-        assertEquals("denied", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("denied")), state.errorMessage)
         assertFalse(state.isLoading)
 
         repository.observeError = null
@@ -1023,7 +1049,7 @@ class TalkScheduleViewModelTest {
         viewModel.onCurrentUserChanged(planner)
 
         viewModel.planningSettings.setSpeakerFreeSince(LocalDate(2025, 11, 2))
-        assertEquals("Die Stichtage konnten nicht gespeichert werden.", state.errorMessage)
+        assertEquals(UiText(Res.string.planning_cutoffs_not_saved), state.errorMessage)
 
         settings.saveResult = Result.success(Unit)
         viewModel.dismissError()
@@ -1080,7 +1106,10 @@ class TalkScheduleViewModelTest {
         assertNull(state.reassign)
         assertEquals(12, repository.slots.value.single { it.date == november1.date }.talkNumber)
         assertNull(repository.slots.value.single { it.date == october25.date }.talkNumber)
-        assertEquals("Umgeplant: So, 25.10.2026 → So, 01.11.2026.", state.infoMessage)
+        assertEquals(
+            UiText(Res.string.planning_reassigned, listOf(LocalDate(2026, 10, 25), LocalDate(2026, 11, 1))),
+            state.infoMessage,
+        )
     }
 
     @Test
@@ -1126,7 +1155,7 @@ class TalkScheduleViewModelTest {
         viewModel.selectSlot(plannedOctober)
         viewModel.reassign.start()
         viewModel.selectSlot(november1)
-        assertEquals("Der Vortrag konnte nicht umgeplant werden.", state.errorMessage)
+        assertEquals(UiText(Res.string.planning_not_reassigned), state.errorMessage)
         assertEquals(plannedOctober, state.reassign?.source)
 
         viewModel.reassign.cancel()

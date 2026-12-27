@@ -1,10 +1,14 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_speaker_link
+import congregationplaner.shared.generated.resources.planning_talk_link
+
 /** Hint on the talk card when it leads to the talk history. */
-internal const val TALK_LINK_HINT = "Antippen: zur Vortragshistorie"
+internal val TALK_LINK_HINT = Res.string.planning_talk_link
 
 /** Hint on the speaker card when it leads to the speaker list. */
-internal const val SPEAKER_LINK_HINT = "Antippen: zur Rednerliste"
+internal val SPEAKER_LINK_HINT = Res.string.planning_speaker_link
 
 /**
  * The talk the editor can jump to in the talk history; `null` without talk number and while changes are unsaved or

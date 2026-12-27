@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_time_not_changed
+import congregationplaner.shared.generated.resources.planning_year_not_created
 import de.geosphere.congregationplaner.talk.domain.usecase.ChangeYearSlotTimesUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.CreateYearSlotsUseCase
 import dev.zacsweers.metro.Inject
@@ -32,7 +35,7 @@ class YearSetupHolder(private val session: TalkScheduleSession, private val useC
             useCases.createYearSlots(user, year)
                 .onSuccess { result ->
                     store.update { it.copy(isSaving = false, infoMessage = yearSlotsMessage(year, result)) }
-                }.onFailure { session.fail(it, "Termine konnten nicht angelegt werden.") }
+                }.onFailure { session.fail(it, Res.string.planning_year_not_created) }
         }
     }
 
@@ -61,7 +64,7 @@ class YearSetupHolder(private val session: TalkScheduleSession, private val useC
             useCases.changeYearTimes(user, year, time)
                 .onSuccess { changed ->
                     store.update { it.copy(isSaving = false, infoMessage = yearTimeMessage(year, changed, time)) }
-                }.onFailure { session.fail(it, "Uhrzeit konnte nicht geändert werden.") }
+                }.onFailure { session.fail(it, Res.string.planning_time_not_changed) }
         }
     }
 

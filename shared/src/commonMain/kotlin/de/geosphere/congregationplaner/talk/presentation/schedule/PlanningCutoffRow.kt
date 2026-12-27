@@ -18,6 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_apply
+import congregationplaner.shared.generated.resources.planning_cutoff_remove
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.presentation.common.dateFromPickerMillis
 import de.geosphere.congregationplaner.talk.presentation.common.toPickerMillis
@@ -27,6 +31,7 @@ import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The cut-off dates of the planning assistant above the slot list: speakers and talks scheduled from this day on are
@@ -40,11 +45,15 @@ internal fun PlanningCutoffRow(
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CutoffChip(
-            cutoffLabel("Redner", settings.speakerFreeSince),
+            speakerCutoffLabel(settings.speakerFreeSince).resolve(),
             settings.speakerFreeSince,
             onSpeakerFreeSinceChange,
         )
-        CutoffChip(cutoffLabel("Vorträge", settings.talkFreeSince), settings.talkFreeSince, onTalkFreeSinceChange)
+        CutoffChip(
+            talkCutoffLabel(settings.talkFreeSince).resolve(),
+            settings.talkFreeSince,
+            onTalkFreeSinceChange,
+        )
     }
 }
 
@@ -60,11 +69,11 @@ private fun CutoffChip(label: String, date: LocalDate?, onChange: (LocalDate?) -
             title = label,
             onDismiss = { showPicker = false },
             actions = {
-                PageCancelButton(text = "Kein Stichtag", onClick = {
+                PageCancelButton(text = stringResource(Res.string.planning_cutoff_remove), onClick = {
                     onChange(null)
                     showPicker = false
                 })
-                PageConfirmButton("Übernehmen", onClick = {
+                PageConfirmButton(stringResource(Res.string.planning_apply), onClick = {
                     state.selectedDateMillis?.let { onChange(dateFromPickerMillis(it)) }
                     showPicker = false
                 })

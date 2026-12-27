@@ -1,5 +1,15 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_no_talk
+import congregationplaner.shared.generated.resources.planning_ro_cancelled
+import congregationplaner.shared.generated.resources.planning_ro_chairman
+import congregationplaner.shared.generated.resources.planning_ro_event
+import congregationplaner.shared.generated.resources.planning_ro_note
+import congregationplaner.shared.generated.resources.planning_ro_speaker
+import congregationplaner.shared.generated.resources.planning_ro_talk
+import congregationplaner.shared.generated.resources.planning_ro_time
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -23,11 +33,17 @@ class TalkSlotReadOnlyTest {
         note = "Unterlagen",
     )
 
+    private fun lines(slot: TalkSlot) = slotReadOnlyLines(slot, "eigene Versammlung", "Redner noch offen")
+
     @Test
     fun `an empty slot shows time and open talk and speaker`() {
         assertEquals(
-            listOf("Zeit: 17:30", "Noch kein Vortrag gewählt", "Redner: Redner noch offen"),
-            slotReadOnlyLines(empty),
+            listOf(
+                UiText(Res.string.planning_ro_time, listOf("17:30")),
+                UiText(Res.string.planning_no_talk),
+                UiText(Res.string.planning_ro_speaker, listOf("Redner noch offen")),
+            ),
+            lines(empty),
         )
     }
 
@@ -35,22 +51,22 @@ class TalkSlotReadOnlyTest {
     fun `a planned slot shows every detail`() {
         assertEquals(
             listOf(
-                "Ereignis: Besuch",
-                "Zeit: 17:30",
-                "Vortrag: Nr. 12 – Titel",
-                "Redner: Muster, Max · eigene Versammlung",
-                "Vorsitz: Beispiel, Tim",
-                "Notiz: Unterlagen",
+                UiText(Res.string.planning_ro_event, listOf("Besuch")),
+                UiText(Res.string.planning_ro_time, listOf("17:30")),
+                UiText(Res.string.planning_ro_talk, listOf("Nr. 12 – Titel")),
+                UiText(Res.string.planning_ro_speaker, listOf("Muster, Max · eigene Versammlung")),
+                UiText(Res.string.planning_ro_chairman, listOf("Beispiel, Tim")),
+                UiText(Res.string.planning_ro_note, listOf("Unterlagen")),
             ),
-            slotReadOnlyLines(planned),
+            lines(planned),
         )
     }
 
     @Test
     fun `a cancelled talk hides the speaker line`() {
         assertEquals(
-            listOf("Zeit: 17:30", "Der Vortrag entfällt."),
-            slotReadOnlyLines(empty.copy(talkCancelled = true)),
+            listOf(UiText(Res.string.planning_ro_time, listOf("17:30")), UiText(Res.string.planning_ro_cancelled)),
+            lines(empty.copy(talkCancelled = true)),
         )
     }
 

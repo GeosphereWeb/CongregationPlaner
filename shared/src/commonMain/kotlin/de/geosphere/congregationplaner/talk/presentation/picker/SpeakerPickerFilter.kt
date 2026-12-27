@@ -10,22 +10,20 @@ import de.geosphere.congregationplaner.talk.presentation.directory.filtered
 
 /**
  * The circuits and congregations of these speakers, each once and sorted by name, for the filter of the speaker
- * picker. Only places with an offered speaker appear; speakers without a known congregation add nothing.
+ * picker. Only places with an offered speaker appear; speakers without a known congregation add nothing. A
+ * missing circuit is named [noCircuit], so the menus never show a blank entry.
  */
-internal fun List<ExternalSpeaker>.pickerDirectory(): ExternalDirectory {
+internal fun List<ExternalSpeaker>.pickerDirectory(noCircuit: String = ""): ExternalDirectory {
     val placed = filter { it.congregationId.isNotEmpty() }
     return ExternalDirectory(
         circuits = placed.distinctBy { it.circuitId }
-            .map { ExternalCircuit(it.circuitId, it.circuitName.ifBlank { UNKNOWN_CIRCUIT }) }
+            .map { ExternalCircuit(it.circuitId, it.circuitName.ifBlank { noCircuit }) }
             .sortedWith(compareBy({ it.name }, { it.id })),
         congregations = placed.distinctBy { it.congregationId }
             .map { ExternalCongregation(it.congregationId, it.circuitId, it.congregationName) }
             .sortedWith(compareBy({ it.name }, { it.id })),
     )
 }
-
-/** Shown for a congregation whose circuit is missing from the directory, so the menus never show a blank entry. */
-private const val UNKNOWN_CIRCUIT = "Ohne Kreis"
 
 /** Own speakers belong to no external congregation, so the picker lists them only while no place is chosen. */
 internal fun DirectoryFilter.showsMembers(canViewMembers: Boolean): Boolean = canViewMembers && !isActive

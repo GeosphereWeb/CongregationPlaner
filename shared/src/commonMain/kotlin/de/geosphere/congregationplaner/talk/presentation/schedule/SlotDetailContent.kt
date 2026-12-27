@@ -4,12 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_reassign
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The opened slot: for the helper only "informed", for the planner the editor including "reschedule". Without
@@ -33,7 +36,7 @@ internal fun SlotDetailContent(
     } else {
         if (state.canStartReassign) {
             SecondaryButton(
-                text = "Auf anderen Tag umplanen",
+                text = stringResource(Res.string.planning_reassign),
                 onClick = actions.onStartReassign,
                 outlined = false,
             )

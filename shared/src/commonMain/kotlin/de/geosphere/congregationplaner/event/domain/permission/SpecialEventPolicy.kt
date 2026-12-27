@@ -5,7 +5,7 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import dev.zacsweers.metro.Inject
 
 /**
- * The congregation admin of the congregation maintains special events.
+ * The c        ongregation admin of the congregation maintains special events.
  * Note: the binding enforcement happens additionally in the Firestore security rules.
  */
 @Inject

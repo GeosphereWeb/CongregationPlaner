@@ -48,12 +48,36 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.ok
+import congregationplaner.shared.generated.resources.planning_add_slot
+import congregationplaner.shared.generated.resources.planning_add_slots
+import congregationplaner.shared.generated.resources.planning_change
+import congregationplaner.shared.generated.resources.planning_change_year_time
+import congregationplaner.shared.generated.resources.planning_change_year_time_hint
+import congregationplaner.shared.generated.resources.planning_create
+import congregationplaner.shared.generated.resources.planning_create_year
+import congregationplaner.shared.generated.resources.planning_create_year_message
+import congregationplaner.shared.generated.resources.planning_create_year_question
+import congregationplaner.shared.generated.resources.planning_new_time
+import congregationplaner.shared.generated.resources.planning_next_year
+import congregationplaner.shared.generated.resources.planning_no_slots_filter
+import congregationplaner.shared.generated.resources.planning_no_slots_year
+import congregationplaner.shared.generated.resources.planning_not_planned_yet
+import congregationplaner.shared.generated.resources.planning_own_congregation
+import congregationplaner.shared.generated.resources.planning_previous_year
+import congregationplaner.shared.generated.resources.planning_select_slot
+import congregationplaner.shared.generated.resources.planning_slot
+import congregationplaner.shared.generated.resources.planning_speaker_open
+import congregationplaner.shared.generated.resources.planning_weekend_title
+import congregationplaner.shared.generated.resources.weekdays_short
 import de.geosphere.congregationplaner.HostPlatform
 import de.geosphere.congregationplaner.congregation.presentation.MeetingTimeInput
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.event.presentation.eventTypeIcon
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
 import de.geosphere.congregationplaner.presentation.text.rememberDateTexts
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.Chairman
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -92,6 +116,8 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 /** Callbacks of the talk planning; bundled so that the composables keep manageable signatures. */
@@ -223,12 +249,12 @@ internal fun TalkScheduleContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ListPaneHeader(
-            title = "Planung am Wochenende",
+            title = stringResource(Res.string.planning_weekend_title),
             pageLabel = state.year.toString(),
             onPrevious = { actions.onYearChange(state.year - 1) },
-            previousDescription = "Vorheriges Jahr",
+            previousDescription = stringResource(Res.string.planning_previous_year),
             onNext = { actions.onYearChange(state.year + 1) },
-            nextDescription = "Nächstes Jahr",
+            nextDescription = stringResource(Res.string.planning_next_year),
             onToday = {
                 if (state.year != today.year) {
                     actions.onYearChange(today.year)
@@ -243,13 +269,13 @@ internal fun TalkScheduleContent(
         }
 
         state.errorMessage?.let { message ->
-            ErrorBanner(message, actions.onDismissError)
+            ErrorBanner(message.resolve(), actions.onDismissError)
         }
 
         state.infoMessage?.let { message ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(message, modifier = Modifier.weight(1f))
-                TextButton(onClick = actions.onDismissInfo) { Text("OK") }
+                Text(message.resolve(), modifier = Modifier.weight(1f))
+                TextButton(onClick = actions.onDismissInfo) { Text(stringResource(Res.string.ok)) }
             }
         }
 
@@ -299,9 +325,9 @@ internal fun TalkScheduleContent(
                                 contentPadding = PaddingValues(bottom = FabClearance),
                             ) {
                                 if (state.slots.isEmpty()) {
-                                    item { Text("Für ${state.year} sind noch keine Termine angelegt.") }
+                                    item { Text(stringResource(Res.string.planning_no_slots_year, state.year)) }
                                 } else if (visibleSlots.isEmpty()) {
-                                    item { Text("Keine Termine für diese Auswahl.") }
+                                    item { Text(stringResource(Res.string.planning_no_slots_filter)) }
                                 }
                                 slotsByMonth(visibleSlots).forEach { monthSlots ->
                                     // The month stays at the top while scrolling; the background covers the slots
@@ -353,14 +379,17 @@ internal fun TalkScheduleContent(
                             if (state.canPlan) {
                                 SpeedDialFab(
                                     items = listOf(
-                                        SpeedDialItem("Alle Termine ${state.year} anlegen", actions.onAskCreateYear),
                                         SpeedDialItem(
-                                            "Uhrzeit aller Termine ${state.year} ändern",
+                                            stringResource(Res.string.planning_create_year, state.year),
+                                            actions.onAskCreateYear,
+                                        ),
+                                        SpeedDialItem(
+                                            stringResource(Res.string.planning_change_year_time, state.year),
                                             actions.onAskChangeYearTime,
                                         ),
-                                        SpeedDialItem("Termin anlegen", actions.onNewSlot),
+                                        SpeedDialItem(stringResource(Res.string.planning_add_slot), actions.onNewSlot),
                                     ),
-                                    contentDescription = "Termine anlegen",
+                                    contentDescription = stringResource(Res.string.planning_add_slots),
                                     enabled = !state.isSaving,
                                     modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding),
                                 )
@@ -375,7 +404,7 @@ internal fun TalkScheduleContent(
                                 PaneAdaptedValue.Hidden,
                             onBack = actions.onCancelEditing,
                             backEnabled = !state.isSaving,
-                            title = "Termin",
+                            title = stringResource(Res.string.planning_slot),
                             bottomBar = editor?.let {
                                 { EditorBottomBar(state.isSaving, it.isDirty, actions.onSave, onCancelEditing) }
                             },
@@ -383,7 +412,7 @@ internal fun TalkScheduleContent(
                             if (editor != null) {
                                 SlotDetailContent(state, editor, nextDate, actions)
                             } else {
-                                DetailPlaceholder("Wähle einen Termin zum Bearbeiten aus.")
+                                DetailPlaceholder(stringResource(Res.string.planning_select_slot))
                             }
                         }
                     }
@@ -396,7 +425,7 @@ internal fun TalkScheduleContent(
         SlotEditorSheet(
             isSaving = state.isSaving,
             onDismiss = { leave(actions.onCancelEditing) },
-            errorMessage = state.errorMessage,
+            errorMessage = state.errorMessage?.resolve(),
             onDismissError = actions.onDismissError,
             bottomBar = { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, onCancelEditing) },
             header = { SlotDetailHeader(editor, nextDate) },
@@ -412,34 +441,37 @@ internal fun TalkScheduleContent(
     }
 
     state.requestWarning?.let { warning ->
-        RequestWarningDialog(warning, actions.onConfirmRequestWarning, actions.onDismissRequestWarning)
+        RequestWarningDialog(warning.resolve(), actions.onConfirmRequestWarning, actions.onDismissRequestWarning)
     }
 
     if (state.confirmCreateYear) {
         ConfirmBar(
-            title = "Alle Termine ${state.year} anlegen?",
-            message = "Für jeden Tag am Wochenende des Jahres wird ein Termin angelegt (Wochentag und Uhrzeit aus " +
-                "den Versammlungsdaten). Bestehende Termine bleiben unverändert.",
+            title = stringResource(Res.string.planning_create_year_question, state.year),
+            message = stringResource(Res.string.planning_create_year_message),
             onConfirm = actions.onConfirmCreateYear,
             onDismiss = actions.onDismissCreateYear,
-            confirmText = "Anlegen",
+            confirmText = stringResource(Res.string.planning_create),
         )
     }
 
     state.yearTimeDialog?.let { time ->
         SidePage(
-            title = "Uhrzeit aller Termine ${state.year} ändern",
+            title = stringResource(Res.string.planning_change_year_time, state.year),
             onDismiss = actions.onDismissChangeYearTime,
-            errorMessage = state.errorMessage,
+            errorMessage = state.errorMessage?.resolve(),
             onDismissError = actions.onDismissError,
             actions = {
                 PageCancelButton(onClick = actions.onDismissChangeYearTime)
-                PageConfirmButton("Ändern", onClick = actions.onConfirmChangeYearTime)
+                PageConfirmButton(stringResource(Res.string.planning_change), onClick = actions.onConfirmChangeYearTime)
             },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Die Uhrzeit wird bei allen Terminen des Jahres gesetzt. Alle anderen Angaben bleiben.")
-                MeetingTimeInput("Neue Uhrzeit", time, onTimeChange = actions.onYearTimeChange)
+                Text(stringResource(Res.string.planning_change_year_time_hint))
+                MeetingTimeInput(
+                    stringResource(Res.string.planning_new_time),
+                    time,
+                    onTimeChange = actions.onYearTimeChange,
+                )
             }
         }
     }
@@ -463,7 +495,7 @@ private fun StatusFilterRow(slots: List<TalkSlot>, filter: Set<SlotStatus>, onTo
             AppFilterChip(
                 selected = selected,
                 onClick = { onToggle(status) },
-                label = { Text("${statusLabel(status)} ${counts[status] ?: 0}", fontSize = 11.sp) },
+                label = { Text("${stringResource(statusLabel(status))} ${counts[status] ?: 0}", fontSize = 11.sp) },
                 modifier = Modifier.height(28.dp),
                 leadingIcon = if (selected) {
                     { Icon(checkIcon, contentDescription = null, modifier = Modifier.size(14.dp)) }
@@ -512,7 +544,8 @@ private fun SlotSummary(slot: TalkSlot, chips: List<SlotChip>, eventIcon: String
         modifier = Modifier.heightIn(min = SLOT_MIN_HEIGHT).height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DateBadge(slot.date.weekdayShortName(), slot.date.day.toString())
+        val weekdays = stringArrayResource(Res.array.weekdays_short)
+        DateBadge(slot.date.weekdayShortName(weekdays), slot.date.day.toString())
         Column(Modifier.weight(1f)) {
             slotEventLine(slot)?.let { event ->
                 Row(
@@ -534,7 +567,7 @@ private fun SlotSummary(slot: TalkSlot, chips: List<SlotChip>, eventIcon: String
                     )
                 }
             }
-            slotListTitle(slot)?.let { title ->
+            slotListTitle(slot, stringResource(Res.string.planning_not_planned_yet))?.let { title ->
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium.copy(
@@ -546,7 +579,11 @@ private fun SlotSummary(slot: TalkSlot, chips: List<SlotChip>, eventIcon: String
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            slotListSpeakerLine(slot)?.let { speaker ->
+            slotListSpeakerLine(
+                slot,
+                stringResource(Res.string.planning_own_congregation),
+                stringResource(Res.string.planning_speaker_open),
+            )?.let { speaker ->
                 Text(
                     speaker,
                     style = MaterialTheme.typography.bodySmall,
@@ -556,7 +593,9 @@ private fun SlotSummary(slot: TalkSlot, chips: List<SlotChip>, eventIcon: String
                 )
             }
         }
-        chips.forEach { VerticalStatusTag(it.text, it.tone, Modifier.fillMaxHeight().padding(start = 4.dp)) }
+        chips.forEach {
+            VerticalStatusTag(stringResource(it.text), it.tone, Modifier.fillMaxHeight().padding(start = 4.dp))
+        }
     }
 }
 

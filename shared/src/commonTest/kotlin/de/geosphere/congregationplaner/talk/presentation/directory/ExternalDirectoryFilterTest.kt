@@ -1,5 +1,10 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.filter_all_circuits
+import congregationplaner.shared.generated.resources.filter_circuits_chosen
+import congregationplaner.shared.generated.resources.raw_text
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
@@ -109,9 +114,11 @@ class ExternalDirectoryFilterTest {
 
     @Test
     fun `summary shows all or the single choice or the count`() {
-        assertEquals("Alle Kreise", filterSummary(emptyList(), "Alle Kreise", "Kreise"))
-        assertEquals("Nord", filterSummary(listOf("Nord"), "Alle Kreise", "Kreise"))
-        assertEquals("2 Kreise gewählt", filterSummary(listOf("Nord", "Süd"), "Alle Kreise", "Kreise"))
+        val all = Res.string.filter_all_circuits
+        val count = Res.string.filter_circuits_chosen
+        assertEquals(UiText(all), filterSummary(emptyList(), all, count))
+        assertEquals(UiText(Res.string.raw_text, listOf("Nord")), filterSummary(listOf("Nord"), all, count))
+        assertEquals(UiText(count, listOf(2)), filterSummary(listOf("Nord", "Süd"), all, count))
     }
 
     @Test

@@ -1,5 +1,11 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.filter_all_circuits
+import congregationplaner.shared.generated.resources.filter_all_congregations
+import congregationplaner.shared.generated.resources.filter_circuits_chosen
+import congregationplaner.shared.generated.resources.filter_congregations_chosen
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
@@ -27,11 +33,16 @@ internal fun ExternalDirectory.congregationLabel(congregation: ExternalCongregat
 internal fun ExternalDirectory.congregationLabel(congregationId: String): String =
     congregations.firstOrNull { it.id == congregationId }?.let(::congregationLabel).orEmpty()
 
-internal fun ExternalDirectory.circuitFilterSummary(filter: DirectoryFilter): String =
-    filterSummary(circuitOptions(filter).filter { it.selected }.map { it.label }, "Alle Kreise", "Kreise")
+internal fun ExternalDirectory.circuitFilterSummary(filter: DirectoryFilter): UiText = filterSummary(
+    circuitOptions(filter).filter {
+        it.selected
+    }.map { it.label },
+    Res.string.filter_all_circuits,
+    Res.string.filter_circuits_chosen,
+)
 
-internal fun ExternalDirectory.congregationFilterSummary(filter: DirectoryFilter): String = filterSummary(
+internal fun ExternalDirectory.congregationFilterSummary(filter: DirectoryFilter): UiText = filterSummary(
     congregationOptions(filter, "").filter { it.selected }.map { it.label },
-    "Alle Versammlungen",
-    "Versammlungen",
+    Res.string.filter_all_congregations,
+    Res.string.filter_congregations_chosen,
 )

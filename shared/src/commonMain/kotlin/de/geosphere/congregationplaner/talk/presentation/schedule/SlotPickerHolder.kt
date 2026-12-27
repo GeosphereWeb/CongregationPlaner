@@ -27,7 +27,7 @@ class SlotPickerHolder(private val session: TalkScheduleSession, private val edi
         val slot = session.store.value.editor?.slot ?: return
         val changed = change(slot)
         if (changed == null) {
-            session.store.update { it.copy(errorMessage = TalkScheduleException.SpeakerIsChairman().message) }
+            session.store.update { it.copy(errorMessage = TalkScheduleException.SpeakerIsChairman().uiText()) }
         } else {
             editor.update(changed)
         }

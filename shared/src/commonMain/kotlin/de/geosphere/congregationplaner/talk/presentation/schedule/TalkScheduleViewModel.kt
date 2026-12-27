@@ -2,6 +2,8 @@ package de.geosphere.congregationplaner.talk.presentation.schedule
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_slots_not_loaded
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
 import de.geosphere.congregationplaner.talk.domain.model.MessageSender
@@ -144,7 +146,7 @@ class TalkScheduleViewModel(
                 .catch { exception ->
                     // The flow has ended; without resetting, observeSlots() would never load again.
                     observing = false
-                    val message = exception.message ?: "Termine konnten nicht geladen werden."
+                    val message = exception.errorText(Res.string.planning_slots_not_loaded)
                     store.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { slots ->
                     store.update { it.withSlots(slots) }

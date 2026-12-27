@@ -10,23 +10,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cancel
+import congregationplaner.shared.generated.resources.planning_swap
+import congregationplaner.shared.generated.resources.planning_swap_question
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 
 /** Hint above the list while the target day for rescheduling is being picked, with "Abbrechen". */
 @Composable
 internal fun ReassignBanner(source: TalkSlot, onCancel: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            reassignBannerText(source),
+            reassignBannerText(source).resolve(),
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onCancel) { Text("Abbrechen") }
+        TextButton(onClick = onCancel) { Text(stringResource(Res.string.cancel)) }
     }
 }
 
@@ -34,11 +40,11 @@ internal fun ReassignBanner(source: TalkSlot, onCancel: () -> Unit) {
 @Composable
 internal fun SwapDialog(source: TalkSlot, target: TalkSlot, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ConfirmBar(
-        title = "Termine tauschen?",
-        message = swapQuestion(source, target),
+        title = stringResource(Res.string.planning_swap_question),
+        message = swapQuestion(source, target).resolve(),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
-        confirmText = "Tauschen",
+        confirmText = stringResource(Res.string.planning_swap),
     )
 }
 

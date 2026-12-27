@@ -1,11 +1,16 @@
 package de.geosphere.congregationplaner.talk.presentation.picker
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.picker_blocked
+import congregationplaner.shared.generated.resources.picker_last_planned
+import congregationplaner.shared.generated.resources.picker_never_planned
+import congregationplaner.shared.generated.resources.picker_not_since
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.talk.domain.model.PlanningUsage
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
-import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import kotlinx.datetime.LocalDate
 
 /** An entry in the picker dialog with the day it was last scheduled and whether a cut-off date blocks it. */
@@ -17,12 +22,12 @@ internal data class Suggestion<T>(
     val knownFrom: LocalDate? = null,
 ) {
     /** Hint below the name, e.g. "zuletzt eingeplant So, 02.11.2025". */
-    val note: String
+    val note: UiText
         get() = when {
-            lastPlanned == null && knownFrom != null -> "seit ${knownFrom.toDisplayText()} nicht eingeplant"
-            lastPlanned == null -> "noch nie eingeplant"
-            blocked -> "gesperrt – eingeplant ${lastPlanned.toDisplayText()}"
-            else -> "zuletzt eingeplant ${lastPlanned.toDisplayText()}"
+            lastPlanned == null && knownFrom != null -> UiText(Res.string.picker_not_since, listOf(knownFrom))
+            lastPlanned == null -> UiText(Res.string.picker_never_planned)
+            blocked -> UiText(Res.string.picker_blocked, listOf(lastPlanned))
+            else -> UiText(Res.string.picker_last_planned, listOf(lastPlanned))
         }
 }
 

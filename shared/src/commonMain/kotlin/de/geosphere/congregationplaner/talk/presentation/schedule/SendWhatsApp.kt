@@ -1,5 +1,7 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_paste_hint
 import de.geosphere.congregationplaner.talk.data.SendOutcome
 import de.geosphere.congregationplaner.talk.data.WhatsAppAttachmentSender
 import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
@@ -25,4 +27,4 @@ internal fun sendWhatsApp(
 }
 
 /** The hint on the desktop when the calendar file is on the clipboard. */
-internal const val PASTE_CALENDAR_HINT = "Kalenderdatei kopiert – im Chat mit Strg+V einfügen"
+internal val PASTE_CALENDAR_HINT = Res.string.planning_paste_hint

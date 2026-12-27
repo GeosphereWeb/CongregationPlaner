@@ -1,5 +1,9 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_replace_request
+import congregationplaner.shared.generated.resources.planning_the_speaker
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.sameSpeakerAs
 
@@ -20,7 +24,8 @@ internal fun TalkSlot.withRequested(requested: Boolean, original: TalkSlot?): Ta
 }
 
 /** Confirmation when saving deletes an open request because the speaker was replaced or removed. */
-internal fun requestReplacementWarning(original: TalkSlot?, edited: TalkSlot): String? =
+internal fun requestReplacementWarning(original: TalkSlot?, edited: TalkSlot): UiText? =
     original?.takeIf { it.isRequested && !it.sameSpeakerAs(edited) }?.let {
-        "Die offene Anfrage bei ${it.speakerDisplayName ?: "dem Redner"} wird gelöscht. Trotzdem speichern?"
+        val name: Any = it.speakerDisplayName ?: UiText(Res.string.planning_the_speaker)
+        UiText(Res.string.planning_replace_request, listOf(name))
     }

@@ -64,8 +64,9 @@ class SlotLinksTest {
 
     @Test
     fun `the link hint is added below an existing supporting text`() {
-        assertEquals("Hinweis\n$TALK_LINK_HINT", withLinkHint("Hinweis", TALK_LINK_HINT))
-        assertEquals(SPEAKER_LINK_HINT, withLinkHint(null, SPEAKER_LINK_HINT))
+        val link = "Antippen"
+        assertEquals("Hinweis\n$link", withLinkHint("Hinweis", link))
+        assertEquals(link, withLinkHint(null, link))
         assertEquals("Hinweis", withLinkHint("Hinweis", null))
         assertNull(withLinkHint(null, null))
     }

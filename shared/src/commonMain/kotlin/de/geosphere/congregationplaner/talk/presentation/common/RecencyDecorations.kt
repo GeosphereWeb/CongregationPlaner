@@ -32,6 +32,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.recency_blocked
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.RecencyLevel
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.RecencyPalette
@@ -41,6 +44,7 @@ import de.geosphere.congregationplaner.ui.icon.lockIcon
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 /** The colour of a level of the "how long ago" scale (CP-191). */
@@ -80,7 +84,7 @@ internal fun RecencyChip(badge: RecencyBadge) {
     val color = recencyPalette().colorOf(badge.level)
     val shape = RoundedCornerShape(6.dp)
     Text(
-        badge.label,
+        badge.label.resolve(),
         color = color,
         style = MaterialTheme.typography.labelMedium,
         modifier = Modifier
@@ -170,7 +174,7 @@ internal fun RecencyLegend() {
         recencyLegend().forEach { badge ->
             val color = palette.colorOf(badge.level)
             val shape = RoundedCornerShape(3.dp)
-            LegendEntry(badge.label) {
+            LegendEntry(badge.label.resolve()) {
                 val square = Modifier.size(14.dp)
                 Box(
                     if (badge.level == RecencyLevel.NEVER) {
@@ -181,7 +185,7 @@ internal fun RecencyLegend() {
                 )
             }
         }
-        LegendEntry("gesperrt") { LockBadge() }
+        LegendEntry(stringResource(Res.string.recency_blocked)) { LockBadge() }
     }
 }
 
@@ -227,7 +231,7 @@ private fun RecencyDecorationsPreview() = PreviewThemeWrapper {
                     RecencyTile(
                         number = index + 1,
                         level = badge.level,
-                        description = badge.tileDescription(index + 1),
+                        description = badge.tileDescription(index + 1).resolve(),
                         blocked = index == 2 || index == 5,
                         selected = index == 3,
                         onClick = {},

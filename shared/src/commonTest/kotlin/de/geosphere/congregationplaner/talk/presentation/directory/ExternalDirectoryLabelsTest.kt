@@ -1,5 +1,11 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.filter_all_circuits
+import congregationplaner.shared.generated.resources.filter_all_congregations
+import congregationplaner.shared.generated.resources.filter_congregations_chosen
+import congregationplaner.shared.generated.resources.raw_text
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
@@ -51,15 +57,18 @@ class ExternalDirectoryLabelsTest {
 
     @Test
     fun `filter summaries name the choice or count it`() {
-        assertEquals("Alle Kreise", directory.circuitFilterSummary(DirectoryFilter()))
-        assertEquals("Alle Versammlungen", directory.congregationFilterSummary(DirectoryFilter()))
+        assertEquals(UiText(Res.string.filter_all_circuits), directory.circuitFilterSummary(DirectoryFilter()))
+        assertEquals(
+            UiText(Res.string.filter_all_congregations),
+            directory.congregationFilterSummary(DirectoryFilter()),
+        )
 
         val filter = DirectoryFilter(circuitIds = setOf("c1"), congregationIds = setOf("n", "s"))
-        assertEquals("609a", directory.circuitFilterSummary(filter))
+        assertEquals(UiText(Res.string.raw_text, listOf("609a")), directory.circuitFilterSummary(filter))
         // With a selected circuit only its congregations count.
-        assertEquals("Nord", directory.congregationFilterSummary(filter))
+        assertEquals(UiText(Res.string.raw_text, listOf("Nord")), directory.congregationFilterSummary(filter))
         assertEquals(
-            "2 Versammlungen gewählt",
+            UiText(Res.string.filter_congregations_chosen, listOf(2)),
             directory.congregationFilterSummary(DirectoryFilter(congregationIds = setOf("n", "s"))),
         )
     }
