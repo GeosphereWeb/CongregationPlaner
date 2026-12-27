@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.contact_kind_email
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ContactResult
@@ -32,7 +34,8 @@ class RequestCardTest {
         speakerFirstName = "Martin",
         speakerCongregation = "Miesbach West",
     )
-    private val entries = listOf(ContactMenuEntry("E-Mail", "mailto:martin@example.org", ContactKind.EMAIL))
+    private val entries =
+        listOf(ContactMenuEntry(Res.string.contact_kind_email, "mailto:martin@example.org", ContactKind.EMAIL))
 
     private fun showOnPhoneWidth(open: OpenRequest) = runComposeUiTest {
         setContent {

@@ -1,13 +1,20 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.request_view_calendar
+import congregationplaner.shared.generated.resources.request_view_list
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minusMonth
 import kotlinx.datetime.plusMonth
+import org.jetbrains.compose.resources.StringResource
 
 /** How the free days are shown in the assign dialog. */
-internal enum class AssignView(val label: String) { LIST("Liste"), CALENDAR("Kalender") }
+internal enum class AssignView(val label: StringResource) {
+    LIST(Res.string.request_view_list),
+    CALENDAR(Res.string.request_view_calendar),
+}
 
 /** The months the assign calendar can show: from [first] to [last], opening on [start]. */
 internal data class CalendarMonths(val first: YearMonth, val start: YearMonth, val last: YearMonth) {

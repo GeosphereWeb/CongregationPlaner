@@ -30,11 +30,11 @@ fun OpenRequest.canRevert(step: RequestStep): Boolean =
     step != RequestStep.CONFIRMED && steps().any { it.step == step && it.done }
 
 /** Filters the list by the open step. */
-enum class RequestFilter(val label: String) {
-    ALL("Alle"),
-    CONTACT("Kontakt"),
-    DATE("Termin"),
-    CONFIRM("Zusage"),
+enum class RequestFilter {
+    ALL,
+    CONTACT,
+    DATE,
+    CONFIRM,
     ;
 
     fun matches(open: OpenRequest): Boolean = when (this) {

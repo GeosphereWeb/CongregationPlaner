@@ -22,6 +22,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.request_revert
+import congregationplaner.shared.generated.resources.request_to_slot
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ContactResult
@@ -39,6 +43,7 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.icon.checkIcon
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The three steps of a request as one row: done steps get a mint check, the open step is gold, the rest stays muted.
@@ -85,9 +90,10 @@ private fun StepColumn(
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         // A tap on a done step offers to take it back.
+        val revertLabel = stringResource(Res.string.request_revert)
         Column(
             if (onRevert != null) {
-                Modifier.clickable(role = Role.Button, onClickLabel = "Zurücknehmen", onClick = onRevert)
+                Modifier.clickable(role = Role.Button, onClickLabel = revertLabel, onClick = onRevert)
             } else {
                 Modifier
             },
@@ -103,20 +109,21 @@ private fun StepColumn(
                 }
             }
             Text(
-                stepLabel(state.step),
+                stringResource(stepLabel(state.step)),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                 color = if (state.done || isCurrent) accent else NightColors.OnBackgroundMuted,
             )
         }
+        val slotLabel = stringResource(Res.string.request_to_slot)
         stepDetail(open, state)?.let { detail ->
             val slotDate = open.slot?.date?.takeIf { state.done && state.step == RequestStep.DATE_ASSIGNED }
             Text(
-                detail,
+                detail.resolve(),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (isCurrent) NightColors.Gold else NightColors.OnBackgroundMuted,
                 modifier = if (slotDate != null) {
-                    Modifier.clickable(role = Role.Button, onClickLabel = "Zum Termin") { onOpenSlot(slotDate) }
+                    Modifier.clickable(role = Role.Button, onClickLabel = slotLabel) { onOpenSlot(slotDate) }
                 } else {
                     Modifier
                 },

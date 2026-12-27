@@ -29,6 +29,16 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.contact_kind_email
+import congregationplaner.shared.generated.resources.request_accept
+import congregationplaner.shared.generated.resources.request_add_contact
+import congregationplaner.shared.generated.resources.request_assign_day
+import congregationplaner.shared.generated.resources.request_delete
+import congregationplaner.shared.generated.resources.request_edit_speaker
+import congregationplaner.shared.generated.resources.request_no_speaker
+import congregationplaner.shared.generated.resources.request_to_slot
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ContactResult
@@ -47,6 +57,7 @@ import de.geosphere.congregationplaner.user.presentation.contact.speakerProfileI
 import de.geosphere.congregationplaner.user.presentation.contact.summarizeIcon
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 
 /** One open request: header icons, steps and the actions that move it forward. */
 @Composable
@@ -79,9 +90,12 @@ internal fun RequestCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(open.speakerDisplayName ?: "Ohne Redner", fontWeight = FontWeight.SemiBold)
                 Text(
-                    requestSubtitle(open),
+                    open.speakerDisplayName ?: stringResource(Res.string.request_no_speaker),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    requestSubtitle(open).resolve(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = NightColors.OnBackgroundMuted,
                 )
@@ -122,7 +136,11 @@ private fun BoxScope.RequestSideIcons(
     Column(Modifier.align(Alignment.TopEnd), horizontalAlignment = Alignment.CenterHorizontally) {
         directorySpeakerId?.let { id ->
             IconButton(onClick = { actions.onOpenSpeaker(id) }, enabled = !isSaving, modifier = Modifier.size(44.dp)) {
-                Icon(speakerProfileIcon, contentDescription = "Redner bearbeiten", tint = NightColors.Lavender)
+                Icon(
+                    speakerProfileIcon,
+                    contentDescription = stringResource(Res.string.request_edit_speaker),
+                    tint = NightColors.Lavender,
+                )
             }
         }
         if (contactEntries.isNotEmpty()) {
@@ -134,7 +152,11 @@ private fun BoxScope.RequestSideIcons(
         enabled = !isSaving,
         modifier = Modifier.align(Alignment.BottomEnd).size(44.dp),
     ) {
-        Icon(deleteOutlineIcon, contentDescription = "Anfrage löschen", tint = NightColors.Coral)
+        Icon(
+            deleteOutlineIcon,
+            contentDescription = stringResource(Res.string.request_delete),
+            tint = NightColors.Coral,
+        )
     }
 }
 
@@ -143,15 +165,34 @@ private fun RequestCardActions(open: OpenRequest, isSaving: Boolean, actions: Sp
     val primary = primaryAction(open)
     // Every action carries a label; on a narrow card the row wraps.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        CardAction("Kontakt eintragen", summarizeIcon, !isSaving, primary == RequestAction.CONTACT) {
+        CardAction(
+            stringResource(Res.string.request_add_contact),
+            summarizeIcon,
+            !isSaving,
+            primary == RequestAction.CONTACT,
+        ) {
             actions.onContact(open)
         }
         val slot = open.slot
         if (slot != null) {
-            CardAction("Zugesagt", checkIcon, !isSaving, primary == RequestAction.ACCEPT) { actions.onAccept(open) }
-            CardAction("Zum Termin", todayIcon, enabled = true, isPrimary = false) { actions.onOpenSlot(slot.date) }
+            CardAction(
+                stringResource(Res.string.request_accept),
+                checkIcon,
+                !isSaving,
+                primary == RequestAction.ACCEPT,
+            ) {
+                actions.onAccept(open)
+            }
+            CardAction(stringResource(Res.string.request_to_slot), todayIcon, enabled = true, isPrimary = false) {
+                actions.onOpenSlot(slot.date)
+            }
         } else {
-            CardAction("Tag zuweisen", todayIcon, !isSaving, primary == RequestAction.ASSIGN) { actions.onAssign(open) }
+            CardAction(
+                stringResource(Res.string.request_assign_day),
+                todayIcon,
+                !isSaving,
+                primary == RequestAction.ASSIGN,
+            ) { actions.onAssign(open) }
         }
     }
 }
@@ -191,7 +232,7 @@ private fun RequestCardPreview() = PreviewThemeWrapper {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         RequestCard(
             previewCardRequest,
-            listOf(ContactMenuEntry("E-Mail", "mailto:martin@example.org", ContactKind.EMAIL)),
+            listOf(ContactMenuEntry(Res.string.contact_kind_email, "mailto:martin@example.org", ContactKind.EMAIL)),
             directorySpeakerId = "m1",
             canEdit = true,
             isSaving = false,

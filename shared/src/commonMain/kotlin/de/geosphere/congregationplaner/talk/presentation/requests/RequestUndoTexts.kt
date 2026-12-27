@@ -1,38 +1,55 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.request_accepted
+import congregationplaner.shared.generated.resources.request_accepted_for
+import congregationplaner.shared.generated.resources.request_day_short
+import congregationplaner.shared.generated.resources.request_no_speaker
+import congregationplaner.shared.generated.resources.request_revert_contacted
+import congregationplaner.shared.generated.resources.request_revert_date
+import congregationplaner.shared.generated.resources.request_revert_title
+import congregationplaner.shared.generated.resources.request_the_day
+import congregationplaner.shared.generated.resources.request_the_speaker_subject
+import congregationplaner.shared.generated.resources.request_undo_contacted
+import congregationplaner.shared.generated.resources.request_undo_date
+import de.geosphere.congregationplaner.presentation.text.ShortWeekday
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.OpenRequest
 import de.geosphere.congregationplaner.talk.domain.model.RequestStep
-import de.geosphere.congregationplaner.talk.presentation.common.weekdayShortName
 import kotlinx.datetime.LocalDate
 
 /** Message after accepting, e.g. „Huber, Stefan bestätigt für So, 17.01.“. */
-internal fun acceptedText(open: OpenRequest): String {
-    val name = open.speakerDisplayName ?: "Der Redner"
-    val day = open.slot?.date?.let { " für ${it.longDayText()}" }.orEmpty()
-    return "$name bestätigt$day"
+internal fun acceptedText(open: OpenRequest): UiText {
+    val name: Any = open.speakerDisplayName ?: UiText(Res.string.request_the_speaker_subject)
+    val date = open.slot?.date ?: return UiText(Res.string.request_accepted, listOf(name))
+    return UiText(Res.string.request_accepted_for, listOf(name, date.shortDayText()))
 }
 
 /** Title of the question before taking a step back. */
-internal fun revertTitle(step: RequestStep): String = "„${stepLabel(step)}“ zurücknehmen?"
+internal fun revertTitle(step: RequestStep): UiText =
+    UiText(Res.string.request_revert_title, listOf(UiText(stepLabel(step))))
 
-/** What taking [step] back does. */
-internal fun revertMessage(open: OpenRequest, step: RequestStep): String = when (step) {
-    RequestStep.CONTACTED -> "Der Kontaktversuch mit „Erreicht“ wird gelöscht. Die anderen Versuche bleiben im Verlauf."
-    RequestStep.DATE_ASSIGNED -> "${open.slot?.date?.longDayText() ?: "Der Tag"} wird wieder frei. " +
-        "Redner und Vortrag bleiben in der Anfrage."
-    RequestStep.CONFIRMED -> ""
+/** What taking [step] back does; `null` for a step that cannot be taken back. */
+internal fun revertMessage(open: OpenRequest, step: RequestStep): UiText? = when (step) {
+    RequestStep.CONTACTED -> UiText(Res.string.request_revert_contacted)
+    RequestStep.DATE_ASSIGNED -> UiText(Res.string.request_revert_date, listOf(open.dayText()))
+    RequestStep.CONFIRMED -> null
 }
 
 /** The snackbar message for [undo]. */
-internal fun undoText(undo: RequestUndo): String = when (undo) {
+internal fun undoText(undo: RequestUndo): UiText = when (undo) {
     is RequestUndo.Accepted -> acceptedText(undo.open)
-    is RequestUndo.ContactReverted -> "„${stepLabel(
-        RequestStep.CONTACTED,
-    )}“ für ${undo.open.nameOrDefault()} zurückgenommen"
+    is RequestUndo.ContactReverted -> UiText(
+        Res.string.request_undo_contacted,
+        listOf(UiText(stepLabel(RequestStep.CONTACTED)), undo.open.nameOrDefault()),
+    )
     is RequestUndo.DateReleased ->
-        "${undo.open.nameOrDefault()}: ${undo.open.slot?.date?.longDayText() ?: "Der Tag"} wieder frei"
+        UiText(Res.string.request_undo_date, listOf(undo.open.nameOrDefault(), undo.open.dayText()))
 }
 
-private fun OpenRequest.nameOrDefault(): String = speakerDisplayName ?: "Ohne Redner"
+private fun OpenRequest.nameOrDefault(): Any = speakerDisplayName ?: UiText(Res.string.request_no_speaker)
 
-private fun LocalDate.longDayText(): String = "${weekdayShortName()}, ${shortText()}"
+private fun OpenRequest.dayText(): UiText = slot?.date?.shortDayText() ?: UiText(Res.string.request_the_day)
+
+private fun LocalDate.shortDayText(): UiText =
+    UiText(Res.string.request_day_short, listOf(ShortWeekday(this), shortText()))

@@ -5,10 +5,14 @@ import congregationplaner.shared.generated.resources.Res
 import congregationplaner.shared.generated.resources.raw_text
 import congregationplaner.shared.generated.resources.weekdays_short
 import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
+import de.geosphere.congregationplaner.talk.presentation.common.weekdayShortName
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
+
+/** Stands for the short weekday of [date] in the arguments of a [UiText]. */
+internal data class ShortWeekday(val date: LocalDate)
 
 /** A text chosen by plain Kotlin code and translated where it is shown; [args] may hold further texts and dates. */
 data class UiText(val res: StringResource, val args: List<Any> = emptyList())
@@ -26,6 +30,7 @@ internal fun UiText.resolve(): String {
         when (it) {
             is UiText -> it.resolve()
             is LocalDate -> it.toDisplayText(stringArrayResource(Res.array.weekdays_short))
+            is ShortWeekday -> it.date.weekdayShortName(stringArrayResource(Res.array.weekdays_short))
             else -> it
         }
     }

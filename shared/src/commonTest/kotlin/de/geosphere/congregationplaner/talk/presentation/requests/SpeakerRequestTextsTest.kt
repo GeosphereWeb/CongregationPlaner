@@ -1,5 +1,31 @@
 package de.geosphere.congregationplaner.talk.presentation.requests
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.contact_kind_call
+import congregationplaner.shared.generated.resources.contact_result_not_reached_inline
+import congregationplaner.shared.generated.resources.raw_text
+import congregationplaner.shared.generated.resources.request_accepted_for
+import congregationplaner.shared.generated.resources.request_day_short
+import congregationplaner.shared.generated.resources.request_decline_question
+import congregationplaner.shared.generated.resources.request_decline_question_day
+import congregationplaner.shared.generated.resources.request_revert_contacted
+import congregationplaner.shared.generated.resources.request_revert_date
+import congregationplaner.shared.generated.resources.request_revert_title
+import congregationplaner.shared.generated.resources.request_since
+import congregationplaner.shared.generated.resources.request_step_attempts
+import congregationplaner.shared.generated.resources.request_step_confirmed
+import congregationplaner.shared.generated.resources.request_step_contacted
+import congregationplaner.shared.generated.resources.request_step_date
+import congregationplaner.shared.generated.resources.request_step_day
+import congregationplaner.shared.generated.resources.request_step_one_attempt
+import congregationplaner.shared.generated.resources.request_step_open
+import congregationplaner.shared.generated.resources.request_step_reached
+import congregationplaner.shared.generated.resources.request_three_parts
+import congregationplaner.shared.generated.resources.request_two_parts
+import congregationplaner.shared.generated.resources.request_undo_contacted
+import congregationplaner.shared.generated.resources.request_undo_date
+import de.geosphere.congregationplaner.presentation.text.ShortWeekday
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ContactResult
@@ -12,11 +38,16 @@ import de.geosphere.congregationplaner.talk.domain.model.assignableSlots
 import de.geosphere.congregationplaner.ui.list.CardHighlight
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SpeakerRequestTextsTest {
     private val today = LocalDate(2026, 11, 24)
+
+    private fun day(date: LocalDate, short: String) =
+        UiText(Res.string.request_day_short, listOf(ShortWeekday(date), short))
+
     private val slot = TalkSlot(LocalDate(2026, 12, 6), LocalTime(10, 0), speakerLastName = "Gast", requestId = "r1")
     private val request = SpeakerRequest(
         "r1",
@@ -87,12 +118,18 @@ class SpeakerRequestTextsTest {
         val dated = StepState(RequestStep.DATE_ASSIGNED, done = true)
         val confirmed = StepState(RequestStep.CONFIRMED, done = false)
 
-        assertEquals("Kontaktiert", stepLabel(RequestStep.CONTACTED))
-        assertEquals("Termin zugewiesen", stepLabel(RequestStep.DATE_ASSIGNED))
-        assertEquals("Bestätigt", stepLabel(RequestStep.CONFIRMED))
-        assertEquals("Anruf 15.12.", stepDetail(done, contacted))
-        assertEquals("So 17.01.", stepDetail(done, dated))
-        assertEquals("offen", stepDetail(done, confirmed))
+        assertEquals(Res.string.request_step_contacted, stepLabel(RequestStep.CONTACTED))
+        assertEquals(Res.string.request_step_date, stepLabel(RequestStep.DATE_ASSIGNED))
+        assertEquals(Res.string.request_step_confirmed, stepLabel(RequestStep.CONFIRMED))
+        assertEquals(
+            UiText(Res.string.request_step_reached, listOf(UiText(Res.string.contact_kind_call), "15.12.")),
+            stepDetail(done, contacted),
+        )
+        assertEquals(
+            UiText(Res.string.request_step_day, listOf(ShortWeekday(LocalDate(2027, 1, 17)), "17.01.")),
+            stepDetail(done, dated),
+        )
+        assertEquals(UiText(Res.string.request_step_open), stepDetail(done, confirmed))
     }
 
     @Test
@@ -104,11 +141,17 @@ class SpeakerRequestTextsTest {
             false,
         )
         val open = StepState(RequestStep.CONTACTED, done = false)
-        assertEquals("2 Versuche", stepDetail(two, open))
-        assertEquals("1 Versuch", stepDetail(OpenRequest(request, null, false, false), open))
+        assertEquals(UiText(Res.string.request_step_attempts, listOf("2")), stepDetail(two, open))
+        assertEquals(
+            UiText(Res.string.request_step_one_attempt),
+            stepDetail(OpenRequest(request, null, false, false), open),
+        )
         val none = OpenRequest(request.copy(contactAttempts = emptyList()), null, false, false)
-        assertEquals("offen", stepDetail(none, open))
-        assertEquals("offen", stepDetail(none, StepState(RequestStep.DATE_ASSIGNED, done = false)))
+        assertEquals(UiText(Res.string.request_step_open), stepDetail(none, open))
+        assertEquals(
+            UiText(Res.string.request_step_open),
+            stepDetail(none, StepState(RequestStep.DATE_ASSIGNED, done = false)),
+        )
         // CONFIRMED only shows "offen" while it is the open step.
         assertEquals(null, stepDetail(none, StepState(RequestStep.CONFIRMED, done = false)))
     }
@@ -116,14 +159,23 @@ class SpeakerRequestTextsTest {
     @Test
     fun `subtitle and attempt line and accepted text`() {
         val withCongregation = OpenRequest(request.copy(speakerCongregation = "Bad Wiessee"), null, false, false)
-        assertEquals("Bad Wiessee · seit 10.11.", requestSubtitle(withCongregation))
-        assertEquals("seit 10.11.", requestSubtitle(OpenRequest(request, null, false, false)))
+        val since = UiText(Res.string.request_since, listOf("10.11."))
+        fun parts(vararg values: Any) = UiText(Res.string.request_two_parts, values.toList())
+        assertEquals(parts("Bad Wiessee", since), requestSubtitle(withCongregation))
+        assertEquals(since, requestSubtitle(OpenRequest(request, null, false, false)))
         assertEquals(
-            "Holzkirchen · seit 10.11.",
+            parts("Holzkirchen", since),
             requestSubtitle(OpenRequest(request, slot.copy(speakerCongregation = "Holzkirchen"), false, false)),
         )
         assertEquals(
-            "15.12. · Anruf · nicht erreicht",
+            UiText(
+                Res.string.request_three_parts,
+                listOf(
+                    "15.12.",
+                    UiText(Res.string.contact_kind_call),
+                    UiText(Res.string.contact_result_not_reached_inline),
+                ),
+            ),
             attemptLine(ContactAttempt(LocalDate(2026, 12, 15), ContactKind.CALL, ContactResult.NOT_REACHED)),
         )
         val huber = slot.copy(
@@ -132,7 +184,10 @@ class SpeakerRequestTextsTest {
             speakerLastName = "Huber",
             speakerFirstName = "Stefan",
         )
-        assertEquals("Huber, Stefan bestätigt für So, 17.01.", acceptedText(OpenRequest(request, huber, false, false)))
+        assertEquals(
+            UiText(Res.string.request_accepted_for, listOf("Huber, Stefan", day(LocalDate(2027, 1, 17), "17.01."))),
+            acceptedText(OpenRequest(request, huber, false, false)),
+        )
     }
 
     @Test
@@ -162,8 +217,14 @@ class SpeakerRequestTextsTest {
             speakerFirstName = "Marc",
             speakerCongregation = "Bad Wiessee",
         )
-        assertEquals("Burger, Marc · Bad Wiessee", contactSubtitle(OpenRequest(request, burger, false, false)))
-        assertEquals("Gast", contactSubtitle(OpenRequest(request, slot, false, false)))
+        assertEquals(
+            UiText(Res.string.request_two_parts, listOf("Burger, Marc", "Bad Wiessee")),
+            contactSubtitle(OpenRequest(request, burger, false, false)),
+        )
+        assertEquals(
+            UiText(Res.string.raw_text, listOf("Gast")),
+            contactSubtitle(OpenRequest(request, slot, false, false)),
+        )
     }
 
     @Test
@@ -180,11 +241,11 @@ class SpeakerRequestTextsTest {
     @Test
     fun `the decline question names speaker and day`() {
         assertEquals(
-            "Die Anfrage bei Gast wird mit allen Kontaktversuchen gelöscht. Der Tag So, 06.12.2026 wird wieder frei.",
+            UiText(Res.string.request_decline_question_day, listOf("Gast", LocalDate(2026, 12, 6))),
             declineQuestion(OpenRequest(request, slot, false, false)),
         )
         val undated = OpenRequest(request.copy(speakerLastName = "Huber", speakerFirstName = ""), null, false, false)
-        assertEquals("Die Anfrage bei Huber wird mit allen Kontaktversuchen gelöscht.", declineQuestion(undated))
+        assertEquals(UiText(Res.string.request_decline_question, listOf("Huber")), declineQuestion(undated))
     }
 
     @Test
@@ -229,18 +290,28 @@ class SpeakerRequestTextsTest {
         )
         val open = OpenRequest(request, huber, false, false)
 
-        assertEquals("„Kontaktiert“ zurücknehmen?", revertTitle(RequestStep.CONTACTED))
-        assertEquals("„Termin zugewiesen“ zurücknehmen?", revertTitle(RequestStep.DATE_ASSIGNED))
+        fun title(step: StringResource) = UiText(Res.string.request_revert_title, listOf(UiText(step)))
+        assertEquals(title(Res.string.request_step_contacted), revertTitle(RequestStep.CONTACTED))
+        assertEquals(title(Res.string.request_step_date), revertTitle(RequestStep.DATE_ASSIGNED))
         assertEquals(
-            "Der Kontaktversuch mit „Erreicht“ wird gelöscht. Die anderen Versuche bleiben im Verlauf.",
+            UiText(Res.string.request_revert_contacted),
             revertMessage(open, RequestStep.CONTACTED),
         )
         assertEquals(
-            "So, 17.01. wird wieder frei. Redner und Vortrag bleiben in der Anfrage.",
+            UiText(Res.string.request_revert_date, listOf(day(LocalDate(2027, 1, 17), "17.01."))),
             revertMessage(open, RequestStep.DATE_ASSIGNED),
         )
         assertEquals(acceptedText(open), undoText(RequestUndo.Accepted(open)))
-        assertEquals("„Kontaktiert“ für Huber, Stefan zurückgenommen", undoText(RequestUndo.ContactReverted(open)))
-        assertEquals("Huber, Stefan: So, 17.01. wieder frei", undoText(RequestUndo.DateReleased(open, request)))
+        assertEquals(
+            UiText(
+                Res.string.request_undo_contacted,
+                listOf(UiText(Res.string.request_step_contacted), "Huber, Stefan"),
+            ),
+            undoText(RequestUndo.ContactReverted(open)),
+        )
+        assertEquals(
+            UiText(Res.string.request_undo_date, listOf("Huber, Stefan", day(LocalDate(2027, 1, 17), "17.01."))),
+            undoText(RequestUndo.DateReleased(open, request)),
+        )
     }
 }

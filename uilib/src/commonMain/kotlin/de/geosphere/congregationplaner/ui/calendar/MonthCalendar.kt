@@ -24,10 +24,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_calendar_assign
+import congregationplaner.uilib.generated.resources.ui_calendar_date
+import congregationplaner.uilib.generated.resources.ui_calendar_free
+import congregationplaner.uilib.generated.resources.ui_calendar_next
+import congregationplaner.uilib.generated.resources.ui_calendar_previous
+import congregationplaner.uilib.generated.resources.ui_months
+import congregationplaner.uilib.generated.resources.ui_weekdays_short
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A month as a grid from Monday; only [highlighted] days are filled and clickable, [today] gets a ring.
@@ -43,33 +53,37 @@ fun MonthCalendar(
     onNext: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val previousLabel = stringResource(Res.string.ui_calendar_previous)
+    val nextLabel = stringResource(Res.string.ui_calendar_next)
+    val weekdays = stringArrayResource(Res.array.ui_weekdays_short)
+    val months = stringArrayResource(Res.array.ui_months)
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(
                 onClick = { onPrevious?.invoke() },
-                modifier = Modifier.semantics { contentDescription = "Vorheriger Monat" },
+                modifier = Modifier.semantics { contentDescription = previousLabel },
                 enabled = onPrevious != null,
             ) { Text("‹") }
             Text(
-                month.germanTitle(),
+                month.title(months),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )
             TextButton(
                 onClick = { onNext?.invoke() },
-                modifier = Modifier.semantics { contentDescription = "Nächster Monat" },
+                modifier = Modifier.semantics { contentDescription = nextLabel },
                 enabled = onNext != null,
             ) { Text("›") }
         }
         Row(Modifier.fillMaxWidth()) {
-            WEEKDAY_HEADERS.forEach { name ->
+            weekdays.forEach { name ->
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Text(name, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
-        monthGrid(month).chunked(WEEKDAY_HEADERS.size).forEach { week ->
+        monthGrid(month).chunked(weekdays.size).forEach { week ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 week.forEach { date ->
                     Box(Modifier.weight(1f).aspectRatio(1f).padding(2.dp), contentAlignment = Alignment.Center) {
@@ -84,12 +98,18 @@ fun MonthCalendar(
 @Composable
 private fun DayCell(date: LocalDate, isHighlighted: Boolean, isToday: Boolean, onPick: (LocalDate) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val description = date.dayDescription(
+        stringArrayResource(Res.array.ui_months),
+        stringResource(Res.string.ui_calendar_date),
+        stringResource(Res.string.ui_calendar_free).takeIf { isHighlighted },
+    )
+    val assignLabel = stringResource(Res.string.ui_calendar_assign)
     // The ring sits outside the fill with a gap, so it stays visible on a highlighted day.
     var cell = Modifier.fillMaxWidth().aspectRatio(1f)
     if (isToday) cell = cell.border(2.dp, colors.tertiary, CircleShape)
-    cell = cell.padding(3.dp).clip(CircleShape).semantics { contentDescription = date.dayDescription(isHighlighted) }
+    cell = cell.padding(3.dp).clip(CircleShape).semantics { contentDescription = description }
     cell = if (isHighlighted) {
-        cell.background(colors.primary).clickable(onClickLabel = "Zuweisen", role = Role.Button) { onPick(date) }
+        cell.background(colors.primary).clickable(onClickLabel = assignLabel, role = Role.Button) { onPick(date) }
     } else {
         cell
     }
