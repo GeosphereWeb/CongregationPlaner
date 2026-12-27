@@ -1,5 +1,13 @@
 package de.geosphere.congregationplaner.importer.presentation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_choose_country_first
+import congregationplaner.shared.generated.resources.import_export_all_years
+import congregationplaner.shared.generated.resources.import_export_year
+import congregationplaner.shared.generated.resources.import_read_failed
+import congregationplaner.shared.generated.resources.import_save_failed
+import congregationplaner.shared.generated.resources.import_source_schedule
+import congregationplaner.shared.generated.resources.import_source_speakers
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.congregation.testing.FakeCongregationMetadataRepository
 import de.geosphere.congregationplaner.event.domain.permission.EventTypePolicy
@@ -19,6 +27,7 @@ import de.geosphere.congregationplaner.importer.domain.usecase.PrepareImportUseC
 import de.geosphere.congregationplaner.organization.domain.model.CountryOption
 import de.geosphere.congregationplaner.organization.testing.listCountries
 import de.geosphere.congregationplaner.organization.testing.testCountry
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataPolicy
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
@@ -215,7 +224,7 @@ class ImportViewModelTest {
         model.onCurrentUserChanged(globalAdmin)
 
         model.choose(ImportSource.TALK_CATALOG)
-        assertTrue(model.uiState.value.errorMessage.orEmpty().contains("kaputt"))
+        assertEquals(UiText(Res.string.import_read_failed, listOf("kaputt")), model.uiState.value.errorMessage)
         model.dismissError()
         assertNull(model.uiState.value.errorMessage)
 
@@ -232,7 +241,7 @@ class ImportViewModelTest {
         assertTrue(model.uiState.value.needsCountry)
 
         model.choose(ImportSource.TALK_CATALOG)
-        assertEquals("Bitte wähle zuerst das Land, in das importiert wird.", model.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.import_choose_country_first), model.uiState.value.errorMessage)
         assertNull(model.uiState.value.pending)
 
         model.dismissError()
@@ -251,8 +260,14 @@ class ImportViewModelTest {
         val source = FakeFileSource(Result.success(null))
         val model = viewModel(source).apply { onCurrentUserChanged(planner, ImportArea.TALK_PLANNING, today) }
 
+        val schedule = UiText(Res.string.import_source_schedule)
         assertEquals(
-            listOf("Vortragsplanung 2026", "Vortragsplanung 2027", "Vortragsplanung alle Jahre", "Rednerliste"),
+            listOf(
+                UiText(Res.string.import_export_year, listOf(schedule, 2026)),
+                UiText(Res.string.import_export_year, listOf(schedule, 2027)),
+                UiText(Res.string.import_export_all_years, listOf(schedule)),
+                UiText(Res.string.import_source_speakers),
+            ),
             model.uiState.value.exportOptions.map { it.label },
         )
         model.export(ExportKind.SCHEDULE, 2027)
@@ -277,7 +292,7 @@ class ImportViewModelTest {
 
         source.saveResult = Result.failure(IllegalStateException("voll"))
         model.export(ExportKind.SPEAKERS, 2026)
-        assertTrue(model.uiState.value.errorMessage.orEmpty().contains("voll"))
+        assertEquals(UiText(Res.string.import_save_failed, listOf("voll")), model.uiState.value.errorMessage)
         assertTrue(!model.uiState.value.isBusy)
     }
 

@@ -1,5 +1,13 @@
 package de.geosphere.congregationplaner.importer.domain.planning
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_duplicate_date
+import congregationplaner.shared.generated.resources.import_invalid_date
+import congregationplaner.shared.generated.resources.import_speaker_unknown_name_only
+import congregationplaner.shared.generated.resources.import_speaker_unknown_no_name
+import congregationplaner.shared.generated.resources.import_talk_unknown
+import congregationplaner.shared.generated.resources.import_talk_unknown_title_only
+import congregationplaner.shared.generated.resources.import_unknown_week_event
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.importer.domain.model.ImportError
 import de.geosphere.congregationplaner.importer.domain.model.ImportKind
@@ -8,6 +16,7 @@ import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.importer.domain.model.PlanEntry
 import de.geosphere.congregationplaner.importer.domain.model.kindFor
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -68,11 +77,11 @@ fun planTalkSchedule(table: ImportTable, context: ScheduleImportContext): TalkSc
 private fun slotEntry(row: ImportRow, run: ScheduleRun): PlanEntry<TalkSlot>? {
     val date = row.text(DATE)?.toDoubleOrNull()?.let { runCatching { excelSerialToDate(it) }.getOrNull() }
     if (date == null) {
-        run.errors += ImportError(row.number, "Ungültiges Datum: ${row.text(DATE)}")
+        run.errors += ImportError(row.number, UiText(Res.string.import_invalid_date, listOf(row.text(DATE).orEmpty())))
         return null
     }
     if (!run.seenDates.add(date)) {
-        run.errors += ImportError(row.number, "Datum $date kommt doppelt vor")
+        run.errors += ImportError(row.number, UiText(Res.string.import_duplicate_date, listOf(date)))
         return null
     }
     val existing = run.existingByDate[date]
@@ -105,7 +114,11 @@ private fun buildSlot(row: ImportRow, date: LocalDate, run: ScheduleRun): TalkSl
         if (event != null) {
             slot = slot.copy(weekEventId = event.id, weekEventName = event.name, talkCancelled = event.cancelsTalk)
         } else if (row.text(EVENT_NAME) != null) {
-            run.errors += ImportError(row.number, "Unbekanntes Wochenereignis: ${row.text(EVENT_NAME)}")
+            run.errors +=
+                ImportError(
+                    row.number,
+                    UiText(Res.string.import_unknown_week_event, listOf(row.text(EVENT_NAME).orEmpty())),
+                )
         }
     }
     row.text(TALK_NUMBER)?.toDoubleOrNull()?.toInt()?.let { number ->
@@ -115,9 +128,10 @@ private fun buildSlot(row: ImportRow, date: LocalDate, run: ScheduleRun): TalkSl
             talk != null -> slot = slot.copy(talkNumber = talk.number, talkTitle = talk.titleOn(slot.date))
             title != null -> {
                 slot = slot.copy(talkTitle = title)
-                run.warnings += ImportError(row.number, "Vortrag $number ist nicht in der Vortragsliste; nur der Titel")
+                run.warnings +=
+                    ImportError(row.number, UiText(Res.string.import_talk_unknown_title_only, listOf(number)))
             }
-            else -> run.errors += ImportError(row.number, "Vortrag $number ist nicht in der Vortragsliste")
+            else -> run.errors += ImportError(row.number, UiText(Res.string.import_talk_unknown, listOf(number)))
         }
     }
     return withSpeaker(slot, row, run)
@@ -140,10 +154,10 @@ private fun withSpeaker(slot: TalkSlot, row: ImportRow, run: ScheduleRun): TalkS
 private fun withFreeSpeaker(slot: TalkSlot, id: String, row: ImportRow, run: ScheduleRun): TalkSlot {
     val name = freeSpeakerName(row)
     if (name == null) {
-        run.errors += ImportError(row.number, "Redner $id ist nicht in der Rednerliste und hat keinen Namen")
+        run.errors += ImportError(row.number, UiText(Res.string.import_speaker_unknown_no_name, listOf(id)))
         return slot
     }
-    run.warnings += ImportError(row.number, "Redner $id ist nicht in der Rednerliste; nur der Name")
+    run.warnings += ImportError(row.number, UiText(Res.string.import_speaker_unknown_name_only, listOf(id)))
     return slot.copy(speakerLastName = name, speakerFirstName = "")
 }
 

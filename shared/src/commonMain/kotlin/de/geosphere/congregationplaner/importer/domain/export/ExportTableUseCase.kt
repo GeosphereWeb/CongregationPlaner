@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.importer.domain.export
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_source_schedule
+import congregationplaner.shared.generated.resources.import_source_speakers
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
@@ -9,11 +12,12 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.StringResource
 
 /** What the talk planner can export; the file names match the import hints, so a file goes back in unchanged. */
-enum class ExportKind(val label: String) {
-    SCHEDULE("Vortragsplanung"),
-    SPEAKERS("Rednerliste"),
+enum class ExportKind(val label: StringResource) {
+    SCHEDULE(Res.string.import_source_schedule),
+    SPEAKERS(Res.string.import_source_speakers),
 }
 
 /** A table ready to save: [dateHeaders] are the columns holding Excel serial dates. */

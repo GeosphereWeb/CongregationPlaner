@@ -1,11 +1,21 @@
 package de.geosphere.congregationplaner.importer.domain.planning
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_email_too_long
+import congregationplaner.shared.generated.resources.import_incomplete_circuit
+import congregationplaner.shared.generated.resources.import_invalid_ranking
+import congregationplaner.shared.generated.resources.import_invalid_speaker
+import congregationplaner.shared.generated.resources.import_name_too_long
+import congregationplaner.shared.generated.resources.import_phone_too_long
+import congregationplaner.shared.generated.resources.import_speaker_no_last_name
+import congregationplaner.shared.generated.resources.import_talk_unknown
 import de.geosphere.congregationplaner.importer.domain.model.ImportError
 import de.geosphere.congregationplaner.importer.domain.model.ImportPlan
 import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.importer.domain.model.PlanEntry
 import de.geosphere.congregationplaner.importer.domain.model.kindFor
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
@@ -56,7 +66,7 @@ fun planSpeakerDirectory(
         val congregationId = row.idText(CONGREGATION_ID)
         val congregationName = row.text(CONGREGATION_NAME)
         if (circuitId == null || circuitName == null || congregationId == null || congregationName == null) {
-            errors += ImportError(row.number, "Kreis oder Versammlung unvollständig")
+            errors += ImportError(row.number, UiText(Res.string.import_incomplete_circuit))
             continue
         }
         circuits.getOrPut(circuitId) { ExternalCircuit(circuitId, circuitName) }
@@ -67,7 +77,7 @@ fun planSpeakerDirectory(
         when {
             talk == null -> Unit
             talk in knownTalkNumbers -> draft.talkNumbers += talk
-            else -> errors += ImportError(row.number, "Vortrag $talk ist nicht in der Vortragsliste")
+            else -> errors += ImportError(row.number, UiText(Res.string.import_talk_unknown, listOf(talk)))
         }
     }
     val speakers = drafts.values.mapNotNull { toSpeaker(it, errors) }
@@ -100,17 +110,20 @@ private fun toSpeaker(draft: SpeakerDraft, errors: MutableList<ImportError>): Vi
     val rankingText = row.text(RANKING)
     val ranking = rankingText?.let(::halfStars) ?: 0
     val problem = when {
-        lastName == null -> "Redner ohne Nachnamen"
-        rankingText != null && halfStars(rankingText) == null -> "Ungültige Bewertung $rankingText"
+        lastName == null -> UiText(Res.string.import_speaker_no_last_name)
+        rankingText != null &&
+            halfStars(
+                rankingText,
+            ) == null -> UiText(Res.string.import_invalid_ranking, listOf(rankingText))
         listOf(lastName, row.text(FIRST_NAME).orEmpty()).any { it.length > VisitingSpeaker.MAX_NAME_LENGTH } ->
-            "Name zu lang"
+            UiText(Res.string.import_name_too_long)
         listOf(row.text(MOBILE), row.text(LANDLINE)).any { (it?.length ?: 0) > VisitingSpeaker.MAX_PHONE_LENGTH } ->
-            "Telefonnummer zu lang"
-        (row.text(EMAIL)?.length ?: 0) > VisitingSpeaker.MAX_EMAIL_LENGTH -> "E-Mail zu lang"
+            UiText(Res.string.import_phone_too_long)
+        (row.text(EMAIL)?.length ?: 0) > VisitingSpeaker.MAX_EMAIL_LENGTH -> UiText(Res.string.import_email_too_long)
         else -> null
     }
     if (problem != null || lastName == null) {
-        errors += ImportError(draft.rowNumber, problem ?: "Ungültiger Redner")
+        errors += ImportError(draft.rowNumber, problem ?: UiText(Res.string.import_invalid_speaker))
         return null
     }
     return VisitingSpeaker(

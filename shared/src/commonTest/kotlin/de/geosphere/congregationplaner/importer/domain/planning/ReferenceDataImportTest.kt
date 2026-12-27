@@ -1,10 +1,13 @@
 package de.geosphere.congregationplaner.importer.domain.planning
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_talk_overlap
 import de.geosphere.congregationplaner.importer.domain.model.ImportError
 import de.geosphere.congregationplaner.importer.domain.model.ImportKind
 import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.importer.domain.model.PlanEntry
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
@@ -120,7 +123,7 @@ class ReferenceDataImportTest {
             LocalDate(2026, 12, 10),
         )
 
-        assertEquals(listOf(ImportError(2, "Die Zeiträume von Vortrag 12 überschneiden sich")), plan.errors)
+        assertEquals(listOf(ImportError(2, UiText(Res.string.import_talk_overlap, listOf(12)))), plan.errors)
         assertEquals(listOf(Talk(13, "Gut")), plan.entries.map { it.item })
     }
 

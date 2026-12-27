@@ -1,11 +1,24 @@
 package de.geosphere.congregationplaner.importer.domain.planning
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_invalid_date
+import congregationplaner.shared.generated.resources.import_invalid_row
+import congregationplaner.shared.generated.resources.import_invalid_talk_number
+import congregationplaner.shared.generated.resources.import_invalid_title
+import congregationplaner.shared.generated.resources.import_talk_end_before_start
+import congregationplaner.shared.generated.resources.import_talk_invalid_title
+import congregationplaner.shared.generated.resources.import_talk_no_title
+import congregationplaner.shared.generated.resources.import_talk_overlap
+import congregationplaner.shared.generated.resources.import_talk_too_many_titles
+import congregationplaner.shared.generated.resources.import_week_event_no_id
+import congregationplaner.shared.generated.resources.import_week_event_too_long
 import de.geosphere.congregationplaner.importer.domain.model.ImportError
 import de.geosphere.congregationplaner.importer.domain.model.ImportKind
 import de.geosphere.congregationplaner.importer.domain.model.ImportPlan
 import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.importer.domain.model.PlanEntry
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
@@ -51,9 +64,9 @@ fun planWeekEvents(table: ImportTable, existing: List<WeekEvent>): WeekEventImpo
         val sourceId = row.text(EVENT_ID_COLUMN)
         val name = row.text(EVENT_NAME_COLUMN) ?: continue
         when {
-            sourceId == null -> errors += ImportError(row.number, "Wochenereignis ohne ID")
+            sourceId == null -> errors += ImportError(row.number, UiText(Res.string.import_week_event_no_id))
             name.length > TalkSlot.MAX_WEEK_EVENT_NAME_LENGTH ->
-                errors += ImportError(row.number, "Wochenereignis zu lang: $name")
+                errors += ImportError(row.number, UiText(Res.string.import_week_event_too_long, listOf(name)))
             else -> {
                 val sameName = existing.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 val wanted = WeekEvent(sourceId, name, name in EVENTS_CANCELLING_TALK)
@@ -86,9 +99,13 @@ fun planTalkCatalog(table: ImportTable, existing: List<Talk>, importDay: LocalDa
         val number = row.text(TALK_NUMBER_COLUMN)?.toDoubleOrNull()?.toInt()?.takeIf { it in 1..Talk.MAX_NUMBER }
         val version = runCatching { versionOf(row, importDay) }
         when {
-            number == null -> errors += ImportError(row.number, "Ungültige Vortragsnummer")
+            number == null -> errors += ImportError(row.number, UiText(Res.string.import_invalid_talk_number))
             version.isFailure -> {
-                errors += ImportError(row.number, version.exceptionOrNull()?.message ?: "Ungültige Zeile")
+                errors +=
+                    ImportError(
+                        row.number,
+                        (version.exceptionOrNull() as? RowProblem)?.text ?: UiText(Res.string.import_invalid_row),
+                    )
                 failed += number
             }
             else -> rowsByNumber.getOrPut(number) { mutableListOf() } += row.number to version.getOrThrow()
@@ -114,9 +131,14 @@ fun planTalkCatalog(table: ImportTable, existing: List<Talk>, importDay: LocalDa
     return ImportPlan(entries, errors.sortedBy { it.row })
 }
 
+/** Why a row cannot be read, as a text for the preview. */
+private class RowProblem(val text: UiText) : IllegalArgumentException()
+
 private fun versionOf(row: ImportRow, importDay: LocalDate): TalkVersion {
     val title = row.text(TALK_TITLE_COLUMN)?.trim()
-    require(!title.isNullOrEmpty() && title.length <= TalkSlot.MAX_TALK_TITLE_LENGTH) { "Ungültiger Titel" }
+    if (title.isNullOrEmpty() || title.length > TalkSlot.MAX_TALK_TITLE_LENGTH) {
+        throw RowProblem(UiText(Res.string.import_invalid_title))
+    }
     val inactive = row.text(TALK_ACTIVE_COLUMN)?.trim()?.lowercase() in INACTIVE_VALUES
     val validTo = importDate(row.text(TALK_VALID_TO_COLUMN))
         ?: importDay.minus(1, DateTimeUnit.DAY).takeIf { inactive }
@@ -136,12 +158,13 @@ private fun importDate(text: String?): LocalDate? {
     return runCatching { LocalDate(year.toInt(), month.toInt(), day.toInt()) }.getOrNull() ?: invalidDate(value)
 }
 
-private fun invalidDate(value: String): Nothing = throw IllegalArgumentException("Ungültiges Datum: $value")
+private fun invalidDate(value: String): Nothing =
+    throw RowProblem(UiText(Res.string.import_invalid_date, listOf(value)))
 
-private fun TalkVersionProblem.importText(number: Int): String = when (this) {
-    TalkVersionProblem.NO_VERSIONS -> "Vortrag $number hat keinen Titel"
-    TalkVersionProblem.TOO_MANY -> "Vortrag $number hat mehr als ${Talk.MAX_VERSIONS} Titel"
-    TalkVersionProblem.INVALID_TITLE -> "Ungültiger Titel bei Vortrag $number"
-    TalkVersionProblem.END_BEFORE_START -> "Bei Vortrag $number liegt „Gültig bis“ vor „Gültig ab“"
-    TalkVersionProblem.OVERLAP -> "Die Zeiträume von Vortrag $number überschneiden sich"
+private fun TalkVersionProblem.importText(number: Int): UiText = when (this) {
+    TalkVersionProblem.NO_VERSIONS -> UiText(Res.string.import_talk_no_title, listOf(number))
+    TalkVersionProblem.TOO_MANY -> UiText(Res.string.import_talk_too_many_titles, listOf(number, Talk.MAX_VERSIONS))
+    TalkVersionProblem.INVALID_TITLE -> UiText(Res.string.import_talk_invalid_title, listOf(number))
+    TalkVersionProblem.END_BEFORE_START -> UiText(Res.string.import_talk_end_before_start, listOf(number))
+    TalkVersionProblem.OVERLAP -> UiText(Res.string.import_talk_overlap, listOf(number))
 }

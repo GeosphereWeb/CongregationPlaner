@@ -1,10 +1,13 @@
 package de.geosphere.congregationplaner.importer.domain.usecase
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_failure
 import de.geosphere.congregationplaner.event.domain.model.EventTypeException
 import de.geosphere.congregationplaner.importer.domain.model.ImportKind
 import de.geosphere.congregationplaner.importer.domain.model.ImportPlan
 import de.geosphere.congregationplaner.importer.domain.model.ImportReport
 import de.geosphere.congregationplaner.importer.domain.model.PlanEntry
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectoryException
 import de.geosphere.congregationplaner.talk.domain.model.TalkReferenceException
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
@@ -21,7 +24,7 @@ internal fun Throwable.isDenied(): Boolean = this is TalkReferenceException.NotA
  * validation and rules apply as in the app. A failing entry is reported and the run continues; a missing permission
  * stops the step at once, because every further entry would fail the same way.
  */
-internal suspend fun <T> write(plan: ImportPlan<T>, label: (T) -> String, save: suspend (T) -> Result<*>): Written<T> {
+internal suspend fun <T> write(plan: ImportPlan<T>, label: (T) -> UiText, save: suspend (T) -> Result<*>): Written<T> {
     var report = ImportReport(skipped = plan.count(ImportKind.SKIP))
     val saved = mutableListOf<PlanEntry<T>>()
     for (entry in plan.entries.filter { it.kind != ImportKind.SKIP }) {
@@ -38,4 +41,5 @@ internal suspend fun <T> write(plan: ImportPlan<T>, label: (T) -> String, save: 
     return Written(report, saved)
 }
 
-internal fun failed(reason: String?, subject: String) = ImportReport(failures = listOf("$subject: $reason"))
+internal fun failed(reason: String?, subject: UiText) =
+    ImportReport(failures = listOf(UiText(Res.string.import_failure, listOf(subject, reason.orEmpty()))))

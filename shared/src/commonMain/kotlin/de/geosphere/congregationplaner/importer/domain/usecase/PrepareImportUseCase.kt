@@ -1,5 +1,19 @@
 package de.geosphere.congregationplaner.importer.domain.usecase
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_label_circuits
+import congregationplaner.shared.generated.resources.import_label_congregations
+import congregationplaner.shared.generated.resources.import_label_event_types
+import congregationplaner.shared.generated.resources.import_label_slots
+import congregationplaner.shared.generated.resources.import_label_speakers
+import congregationplaner.shared.generated.resources.import_label_talks
+import congregationplaner.shared.generated.resources.import_source_schedule
+import congregationplaner.shared.generated.resources.import_source_speakers
+import congregationplaner.shared.generated.resources.import_source_talk_catalog
+import congregationplaner.shared.generated.resources.import_source_week_events
+import congregationplaner.shared.generated.resources.import_source_with_file
+import congregationplaner.shared.generated.resources.import_subject_event_type
+import congregationplaner.shared.generated.resources.import_summary
 import de.geosphere.congregationplaner.congregation.domain.repository.CongregationMetadataRepository
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.event.domain.repository.EventTypeRepository
@@ -18,6 +32,7 @@ import de.geosphere.congregationplaner.importer.domain.planning.planTalkCatalog
 import de.geosphere.congregationplaner.importer.domain.planning.planTalkSchedule
 import de.geosphere.congregationplaner.importer.domain.planning.planWeekEvents
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
@@ -33,26 +48,32 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Clock
 
 /**
  * The four source files of the old planning tool. Week events and talks belong to a country (ADR-0034): a global admin
  * imports them into a chosen country, the other files go into the own congregation.
  */
-enum class ImportSource(val label: String, val fileHint: String, val needsGlobalAdmin: Boolean) {
-    WEEK_EVENTS("Wochenereignisse", "tblWochenereignis.xlsx", needsGlobalAdmin = true),
-    TALK_CATALOG("Vortragsliste", "Export_tblVortaege.xlsx", needsGlobalAdmin = true),
-    SPEAKERS("Rednerliste", "Export_Kreis-Versl-Redner-Vortraege.xlsx", needsGlobalAdmin = false),
-    SCHEDULE("Vortragsplanung", "Export_Vortragsplanung.xlsx", needsGlobalAdmin = false),
+enum class ImportSource(val label: StringResource, val fileHint: String, val needsGlobalAdmin: Boolean) {
+    WEEK_EVENTS(Res.string.import_source_week_events, "tblWochenereignis.xlsx", needsGlobalAdmin = true),
+    TALK_CATALOG(Res.string.import_source_talk_catalog, "Export_tblVortaege.xlsx", needsGlobalAdmin = true),
+    SPEAKERS(Res.string.import_source_speakers, "Export_Kreis-Versl-Redner-Vortraege.xlsx", needsGlobalAdmin = false),
+    SCHEDULE(Res.string.import_source_schedule, "Export_Vortragsplanung.xlsx", needsGlobalAdmin = false),
     ;
 
     /** The file name is only shown where it helps: the admin sources come from the old tool. */
-    val buttonLabel: String get() = if (needsGlobalAdmin) "$label ($fileHint)" else label
+    val buttonLabel: UiText
+        get() = if (needsGlobalAdmin) {
+            UiText(Res.string.import_source_with_file, listOf(UiText(label), fileHint))
+        } else {
+            UiText(label)
+        }
 }
 
 /** One line of the preview: how many entries of a kind will be created, updated or left alone. */
-data class PlanSummary(val label: String, val create: Int, val update: Int, val skip: Int) {
-    val description: String get() = "$label: $create anlegen, $update ändern, $skip unverändert"
+data class PlanSummary(val label: StringResource, val create: Int, val update: Int, val skip: Int) {
+    val description: UiText get() = UiText(Res.string.import_summary, listOf(UiText(label), create, update, skip))
 }
 
 /** The preview of one import: what [run] will do, and which rows cannot be imported. Nothing is written before. */
@@ -114,7 +135,7 @@ class PrepareImportUseCase(
 
     private suspend fun prepareWeekEvents(user: AppUser, table: ImportTable, country: CountryRef): PreparedImport {
         val plan = planWeekEvents(table, weekEvents.observeWeekEvents(country).first()).plan
-        return PreparedImport(listOf(plan.summary("Wochenereignisse")), plan.errors, emptyList()) {
+        return PreparedImport(listOf(plan.summary(Res.string.import_source_week_events)), plan.errors, emptyList()) {
             importReference(user, country, plan, ImportPlan(emptyList(), emptyList()))
         }
     }
@@ -126,7 +147,7 @@ class PrepareImportUseCase(
         today: LocalDate,
     ): PreparedImport {
         val plan = planTalkCatalog(table, catalog.observeTalks(country).first(), today)
-        return PreparedImport(listOf(plan.summary("Vorträge")), plan.errors, emptyList()) {
+        return PreparedImport(listOf(plan.summary(Res.string.import_label_talks)), plan.errors, emptyList()) {
             importReference(user, country, ImportPlan(emptyList(), emptyList()), plan)
         }
     }
@@ -142,9 +163,9 @@ class PrepareImportUseCase(
         val plan = planSpeakerDirectory(table, currentDirectory(user), known)
         return PreparedImport(
             listOf(
-                plan.circuits.summary("Kreise"),
-                plan.congregations.summary("Versammlungen"),
-                plan.speakers.summary("Redner"),
+                plan.circuits.summary(Res.string.import_label_circuits),
+                plan.congregations.summary(Res.string.import_label_congregations),
+                plan.speakers.summary(Res.string.import_label_speakers),
             ),
             plan.speakers.errors,
             emptyList(),
@@ -171,11 +192,16 @@ class PrepareImportUseCase(
         )
         val import = planTalkSchedule(table, context)
         return PreparedImport(
-            listOf(missingTypes.summary("Ereignisarten"), import.slots.summary("Termine")),
+            listOf(
+                missingTypes.summary(Res.string.import_label_event_types),
+                import.slots.summary(Res.string.import_label_slots),
+            ),
             import.slots.errors,
             import.warnings,
         ) {
-            val created = write(missingTypes, { "Ereignisart ${it.name}" }) { saveEventType(user, it) }.report
+            val created = write(missingTypes, {
+                UiText(Res.string.import_subject_event_type, listOf(it.name))
+            }) { saveEventType(user, it) }.report
             val allTypes = ownEventTypes(user)
             val final = context.copy(
                 eventTypes = allTypes,
@@ -200,5 +226,5 @@ class PrepareImportUseCase(
     }
 }
 
-private fun <T> ImportPlan<T>.summary(label: String) =
+private fun <T> ImportPlan<T>.summary(label: StringResource) =
     PlanSummary(label, count(ImportKind.CREATE), count(ImportKind.UPDATE), count(ImportKind.SKIP))
