@@ -16,11 +16,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.picker_no_member
+import congregationplaner.shared.generated.resources.picker_search_name
 import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
+import org.jetbrains.compose.resources.stringResource
 
 /** Selection from members of the congregation (speakers or chairmen) with search by name. */
 @Composable
@@ -43,12 +47,12 @@ internal fun MemberPickerDialog(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Name suchen") },
+                label = { Text(stringResource(Res.string.picker_search_name)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
             LazyColumn(modifier = Modifier.weight(1f)) {
-                if (matches.isEmpty()) item { Text("Kein Mitglied gefunden.") }
+                if (matches.isEmpty()) item { Text(stringResource(Res.string.picker_no_member)) }
                 items(matches, key = { it.memberId }) { member ->
                     Text(
                         member.displayName,

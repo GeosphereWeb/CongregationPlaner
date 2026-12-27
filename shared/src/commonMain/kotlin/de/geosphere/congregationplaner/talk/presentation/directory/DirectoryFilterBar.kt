@@ -20,11 +20,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.filter_all_circuits
+import congregationplaner.shared.generated.resources.filter_all_congregations
+import congregationplaner.shared.generated.resources.filter_circuit
+import congregationplaner.shared.generated.resources.filter_congregation
+import congregationplaner.shared.generated.resources.filter_sort_last_visit
+import congregationplaner.shared.generated.resources.picker_search_name
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.presentation.picker.label
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.field.AppSwitch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Speaker search as in "choose speaker" (family name, first name or congregation) and filter by circuits and
@@ -39,7 +48,7 @@ internal fun DirectoryFilterBar(state: ExternalDirectoryUiState, actions: Extern
         OutlinedTextField(
             value = state.speakerQuery,
             onValueChange = actions.onSearchSpeakers,
-            label = { Text("Name suchen") },
+            label = { Text(stringResource(Res.string.picker_search_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -58,7 +67,7 @@ internal fun DirectoryFilterBar(state: ExternalDirectoryUiState, actions: Extern
         if (state.canSortByLastVisit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppSwitch(checked = state.sortByLastVisit, onCheckedChange = actions.onSortByLastVisit)
-                Text("Nach letztem Besuch")
+                Text(stringResource(Res.string.filter_sort_last_visit))
             }
         }
     }
@@ -85,20 +94,24 @@ internal fun CircuitAndCongregationFilter(
     val congregations = directory.congregationOptions(filter, congregationQuery)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         FilterMenu(
-            title = "Kreis",
-            summary = directory.circuitFilterSummary(filter),
+            title = stringResource(Res.string.filter_circuit),
+            summary = directory.circuitFilterSummary(filter).resolve(),
             options = circuits,
-            actions = FilterMenuActions(actions.onToggleCircuit, actions.onClearCircuits, "Alle Kreise"),
+            actions = FilterMenuActions(
+                actions.onToggleCircuit,
+                actions.onClearCircuits,
+                stringResource(Res.string.filter_all_circuits),
+            ),
             modifier = Modifier.weight(1f),
         )
         FilterMenu(
-            title = "Versammlung",
-            summary = directory.congregationFilterSummary(filter),
+            title = stringResource(Res.string.filter_congregation),
+            summary = directory.congregationFilterSummary(filter).resolve(),
             options = congregations,
             actions = FilterMenuActions(
                 actions.onToggleCongregation,
                 actions.onClearCongregations,
-                "Alle Versammlungen",
+                stringResource(Res.string.filter_all_congregations),
             ),
             query = congregationQuery,
             onQueryChange = actions.onSearchCongregations,
@@ -131,7 +144,7 @@ internal fun FilterMenu(
                 OutlinedTextField(
                     value = query,
                     onValueChange = onQueryChange,
-                    label = { Text("Name suchen") },
+                    label = { Text(stringResource(Res.string.picker_search_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 )

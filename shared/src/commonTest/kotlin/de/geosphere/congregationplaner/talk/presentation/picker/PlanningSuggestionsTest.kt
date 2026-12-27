@@ -1,5 +1,15 @@
 package de.geosphere.congregationplaner.talk.presentation.picker
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.picker_blocked
+import congregationplaner.shared.generated.resources.picker_last_planned
+import congregationplaner.shared.generated.resources.picker_never_planned
+import congregationplaner.shared.generated.resources.picker_not_since
+import congregationplaner.shared.generated.resources.recency_months
+import congregationplaner.shared.generated.resources.recency_never
+import congregationplaner.shared.generated.resources.recency_with_count
+import congregationplaner.shared.generated.resources.recency_years
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.MemberRef
 import de.geosphere.congregationplaner.talk.domain.model.PlanningUsage
@@ -27,8 +37,8 @@ class PlanningSuggestionsTest {
         val suggestions = talks.suggested(usage, showBlocked = false)
 
         assertEquals(listOf(3, 4, 1), suggestions.map { it.item.number })
-        assertEquals("seit So, 01.06.2025 nicht eingeplant", suggestions[0].note)
-        assertEquals("zuletzt eingeplant So, 05.02.2023", suggestions[1].note)
+        assertEquals(UiText(Res.string.picker_not_since, listOf(LocalDate(2025, 6, 1))), suggestions[0].note)
+        assertEquals(UiText(Res.string.picker_last_planned, listOf(LocalDate(2023, 2, 5))), suggestions[1].note)
     }
 
     @Test
@@ -37,7 +47,7 @@ class PlanningSuggestionsTest {
 
         assertEquals(listOf(3, 4, 1, 2), suggestions.map { it.item.number })
         assertEquals(true, suggestions.last().blocked)
-        assertEquals("gesperrt – eingeplant So, 01.03.2026", suggestions.last().note)
+        assertEquals(UiText(Res.string.picker_blocked, listOf(LocalDate(2026, 3, 1))), suggestions.last().note)
     }
 
     @Test
@@ -122,7 +132,10 @@ class PlanningSuggestionsTest {
     fun `without a loading limit an entry was never planned`() {
         val unlimited = usage.copy(settings = TalkPlanningSettings(talkFreeSince = cutoff))
 
-        assertEquals("noch nie eingeplant", talks.suggested(unlimited, showBlocked = false).first().note)
+        assertEquals(
+            UiText(Res.string.picker_never_planned),
+            talks.suggested(unlimited, showBlocked = false).first().note,
+        )
     }
 
     @Test
@@ -131,7 +144,10 @@ class PlanningSuggestionsTest {
 
         assertNull(usage.talkBadge(3, today))
         assertNull(usage.externalBadge("e1", today))
-        assertEquals("vor 8 Mon. · 0×", usage.talkBadge(2, today)?.label)
+        assertEquals(
+            UiText(Res.string.recency_with_count, listOf(UiText(Res.string.recency_months, listOf(8)), 0)),
+            usage.talkBadge(2, today)?.label,
+        )
     }
 
     @Test
@@ -139,8 +155,11 @@ class PlanningSuggestionsTest {
         val usage = PlanningUsage(talkLastPlanned = mapOf(1 to LocalDate(2021, 11, 2)), talkHeldCount = mapOf(1 to 2))
         val today = LocalDate(2026, 11, 25)
 
-        assertEquals("vor 5 J. · 2×", usage.talkBadge(1, today)?.label)
-        assertEquals("nie", usage.talkBadge(99, today)?.label)
+        assertEquals(
+            UiText(Res.string.recency_with_count, listOf(UiText(Res.string.recency_years, listOf(5)), 2)),
+            usage.talkBadge(1, today)?.label,
+        )
+        assertEquals(UiText(Res.string.recency_never), usage.talkBadge(99, today)?.label)
     }
 
     @Test
@@ -151,7 +170,10 @@ class PlanningSuggestionsTest {
         )
         val today = LocalDate(2026, 11, 25)
 
-        assertEquals("vor 2 J. · 3×", usage.externalBadge("e1", today)?.label)
-        assertEquals("nie", usage.externalBadge("e9", today)?.label)
+        assertEquals(
+            UiText(Res.string.recency_with_count, listOf(UiText(Res.string.recency_years, listOf(2)), 3)),
+            usage.externalBadge("e1", today)?.label,
+        )
+        assertEquals(UiText(Res.string.recency_never), usage.externalBadge("e9", today)?.label)
     }
 }

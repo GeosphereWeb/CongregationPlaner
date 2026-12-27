@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_replace_request
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -35,11 +38,11 @@ class RequestEditingTest {
         val other = requested.copy(speakerMemberId = "m2", speakerLastName = "Huber", speakerFirstName = "Jan")
 
         assertEquals(
-            "Die offene Anfrage bei Muster, Max wird gelöscht. Trotzdem speichern?",
+            UiText(Res.string.planning_replace_request, listOf("Muster, Max")),
             requestReplacementWarning(requested, other),
         )
         assertEquals(
-            "Die offene Anfrage bei Muster, Max wird gelöscht. Trotzdem speichern?",
+            UiText(Res.string.planning_replace_request, listOf("Muster, Max")),
             requestReplacementWarning(requested, free),
         )
     }

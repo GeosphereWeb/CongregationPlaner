@@ -17,6 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_apply
+import congregationplaner.shared.generated.resources.planning_choose
+import congregationplaner.shared.generated.resources.planning_date
+import congregationplaner.shared.generated.resources.weekdays_short
 import de.geosphere.congregationplaner.talk.presentation.common.dateFromPickerMillis
 import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import de.geosphere.congregationplaner.talk.presentation.common.toPickerMillis
@@ -26,18 +31,26 @@ import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TalkDateInput(date: LocalDate, label: String = "Datum", onDateChange: (LocalDate) -> Unit) {
+internal fun TalkDateInput(
+    date: LocalDate,
+    label: String = stringResource(Res.string.planning_date),
+    onDateChange: (LocalDate) -> Unit,
+) {
     var showDatePicker by remember { mutableStateOf(false) }
     OutlinedTextField(
-        value = date.toDisplayText(),
+        value = date.toDisplayText(stringArrayResource(Res.array.weekdays_short)),
         onValueChange = {},
         label = { Text(label) },
         modifier = Modifier.fillMaxWidth().clickable { showDatePicker = true },
         readOnly = true,
-        trailingIcon = { TextButton(onClick = { showDatePicker = true }) { Text("Wählen") } },
+        trailingIcon = {
+            TextButton(onClick = { showDatePicker = true }) { Text(stringResource(Res.string.planning_choose)) }
+        },
         singleLine = true,
     )
 
@@ -51,7 +64,7 @@ internal fun TalkDateInput(date: LocalDate, label: String = "Datum", onDateChang
             onDismiss = { showDatePicker = false },
             actions = {
                 PageCancelButton(onClick = { showDatePicker = false })
-                PageConfirmButton("Übernehmen", onClick = {
+                PageConfirmButton(stringResource(Res.string.planning_apply), onClick = {
                     datePickerState.selectedDateMillis?.let { millis -> onDateChange(dateFromPickerMillis(millis)) }
                     showDatePicker = false
                 })

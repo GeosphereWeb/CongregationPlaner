@@ -97,7 +97,7 @@ class SpeakerPickerFilterTest {
     fun `a congregation without known circuit gets a placeholder circuit name`() {
         val orphan = speaker("6", "Olaf", "Ost@cx", "cx").copy(circuitName = "")
 
-        assertEquals(listOf("Ohne Kreis"), listOf(orphan).pickerDirectory().circuits.map { it.name })
+        assertEquals(listOf("Ohne Kreis"), listOf(orphan).pickerDirectory("Ohne Kreis").circuits.map { it.name })
     }
 
     @Test

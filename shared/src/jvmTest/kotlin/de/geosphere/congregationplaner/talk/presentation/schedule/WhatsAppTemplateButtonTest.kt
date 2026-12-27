@@ -22,6 +22,8 @@ import de.geosphere.congregationplaner.talk.data.WhatsAppAttachmentSender
 import de.geosphere.congregationplaner.talk.domain.model.CalendarFile
 import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -68,13 +70,13 @@ class WhatsAppTemplateButtonTest {
 
         onNodeWithContentDescription("WhatsApp").performClick()
 
-        onNodeWithText(PASTE_CALENDAR_HINT).assertIsDisplayed()
+        onNodeWithText(pasteHint).assertIsDisplayed()
         assertEquals(before, onNodeWithText(TALK).getUnclippedBoundsInRoot())
         assertEquals(listOf(invitation.uri), opened)
 
         onNodeWithText(TALK).performClick()
 
-        onNodeWithText(PASTE_CALENDAR_HINT).assertDoesNotExist()
+        onNodeWithText(pasteHint).assertDoesNotExist()
         assertEquals(1, selections)
     }
 
@@ -86,9 +88,11 @@ class WhatsAppTemplateButtonTest {
         onNodeWithText("Erinnerung").performClick()
 
         onNodeWithText("Einladung").assertDoesNotExist()
-        onNodeWithText(PASTE_CALENDAR_HINT).assertDoesNotExist()
+        onNodeWithText(pasteHint).assertDoesNotExist()
         assertEquals(listOf(reminder.uri), opened)
     }
+
+    private val pasteHint = runBlocking { getString(PASTE_CALENDAR_HINT) }
 
     private companion object {
         const val LIST_WIDTH = 360

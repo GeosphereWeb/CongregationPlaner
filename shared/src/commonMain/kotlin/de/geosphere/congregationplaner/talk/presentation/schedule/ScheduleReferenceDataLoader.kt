@@ -1,7 +1,20 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_load_failed
+import congregationplaner.shared.generated.resources.planning_source_congregation
+import congregationplaner.shared.generated.resources.planning_source_cutoffs
+import congregationplaner.shared.generated.resources.planning_source_event_types
+import congregationplaner.shared.generated.resources.planning_source_externals
+import congregationplaner.shared.generated.resources.planning_source_members
+import congregationplaner.shared.generated.resources.planning_source_suggestions
+import congregationplaner.shared.generated.resources.planning_source_talks
+import congregationplaner.shared.generated.resources.planning_source_templates
+import congregationplaner.shared.generated.resources.raw_text
 import de.geosphere.congregationplaner.congregation.domain.usecase.ObserveOwnCongregationUseCase
 import de.geosphere.congregationplaner.event.domain.usecase.ObserveEventTypesUseCase
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildWhatsAppMessagesUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.CheckSlotTalkUseCase
@@ -19,6 +32,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /** The use cases for the lists the editor chooses from and for the cut-off dates of the planning assistant. */
 @Suppress("LongParameterList") // a pure bundle of dependencies so that the ViewModel stays manageable
@@ -49,15 +63,15 @@ class ScheduleReferenceDataLoader(
 ) {
     private val jobs = mutableMapOf<Source, Job>()
 
-    private enum class Source(val label: String) {
-        EVENT_TYPES("Ereignisarten"),
-        TALKS("Vortragsliste"),
-        EXTERNAL_SPEAKERS("Externe Redner"),
-        MEMBERS("Redner und Vorsitzende"),
-        PLANNING_SETTINGS("Stichtage"),
-        PLANNING_SLOTS("Termine für die Vorschläge"),
-        MESSAGE_TEMPLATES("WhatsApp-Vorlagen"),
-        CONGREGATION("Versammlung"),
+    private enum class Source(val label: StringResource) {
+        EVENT_TYPES(Res.string.planning_source_event_types),
+        TALKS(Res.string.planning_source_talks),
+        EXTERNAL_SPEAKERS(Res.string.planning_source_externals),
+        MEMBERS(Res.string.planning_source_members),
+        PLANNING_SETTINGS(Res.string.planning_source_cutoffs),
+        PLANNING_SLOTS(Res.string.planning_source_suggestions),
+        MESSAGE_TEMPLATES(Res.string.planning_source_templates),
+        CONGREGATION(Res.string.planning_source_congregation),
     }
 
     fun observe(user: AppUser) {
@@ -117,7 +131,9 @@ class ScheduleReferenceDataLoader(
                 .catch { exception ->
                     // The flow has ended; without removing it, it would never be started again.
                     jobs.remove(source)
-                    val message = exception.message ?: "${source.label} konnten nicht geladen werden."
+                    val message = (exception as? TalkScheduleException)?.uiText() ?: exception.message
+                        ?.let { UiText(Res.string.raw_text, listOf(it)) }
+                        ?: UiText(Res.string.planning_load_failed, listOf(UiText(source.label)))
                     session.store.update { it.copy(errorMessage = message) }
                 }.collect { value -> session.store.update { apply(it, value) } }
         }

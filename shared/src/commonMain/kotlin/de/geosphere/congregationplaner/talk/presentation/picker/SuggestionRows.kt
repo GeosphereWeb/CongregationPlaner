@@ -16,12 +16,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
-import de.geosphere.congregationplaner.talk.domain.model.RecencyLevel
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.picker_show_blocked
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyBadge
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyChip
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyStripe
+import de.geosphere.congregationplaner.talk.presentation.common.recencyBadgeOf
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 private const val BLOCKED_ALPHA = 0.5f
 
@@ -64,7 +68,7 @@ internal fun ShowBlockedToggle(count: Int, checked: Boolean, onCheckedChange: (B
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Gesperrte anzeigen ($count)", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(Res.string.picker_show_blocked, count), style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
@@ -80,7 +84,7 @@ private fun SuggestionRowsPreview() = PreviewThemeWrapper {
             "44 – Hoffnung",
             "zuletzt eingeplant So, 10.03.2019",
             blocked = false,
-            badge = RecencyBadge(RecencyLevel.OVER_SIX_YEARS, "vor 7 J. · 3×"),
+            badge = recencyBadgeOf(LocalDate(2019, 3, 10), 3, LocalDate(2026, 11, 25)),
             onClick = {},
         )
         SuggestionRow("45 – Hoffnung", "gesperrt – eingeplant So, 07.02.2027", blocked = true, onClick = {})

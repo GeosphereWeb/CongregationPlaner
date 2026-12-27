@@ -1,8 +1,16 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_informed
+import congregationplaner.shared.generated.resources.status_cancelled
+import congregationplaner.shared.generated.resources.status_next
+import congregationplaner.shared.generated.resources.status_not_planned
+import congregationplaner.shared.generated.resources.status_planned
+import congregationplaner.shared.generated.resources.status_requested
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.upcomingTalkSlots
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * Where a slot of the talk planning stands; determines the badge in list and detail. Talk and speaker are always
@@ -40,13 +48,13 @@ internal fun statusCounts(slots: List<TalkSlot>): Map<SlotStatus, Int> = slots.g
 internal fun filterSlots(slots: List<TalkSlot>, filter: Set<SlotStatus>): List<TalkSlot> =
     if (filter.isEmpty()) slots else slots.filter { filterStatus(it) in filter }
 
-internal fun statusLabel(status: SlotStatus): String = when (status) {
-    SlotStatus.NEXT -> "Nächster"
-    SlotStatus.CANCELLED -> "Entfällt"
-    SlotStatus.NOT_PLANNED -> "Nicht geplant"
-    SlotStatus.REQUESTED -> "Angefragt"
-    SlotStatus.PLANNED -> "Geplant"
-    SlotStatus.INFORMED -> "Informiert"
+internal fun statusLabel(status: SlotStatus): StringResource = when (status) {
+    SlotStatus.NEXT -> Res.string.status_next
+    SlotStatus.CANCELLED -> Res.string.status_cancelled
+    SlotStatus.NOT_PLANNED -> Res.string.status_not_planned
+    SlotStatus.REQUESTED -> Res.string.status_requested
+    SlotStatus.PLANNED -> Res.string.status_planned
+    SlotStatus.INFORMED -> Res.string.planning_informed
 }
 
 /** The first slot from [today] on at which a talk is given; cancelled slots do not count. */

@@ -1,5 +1,10 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_reassign_banner
+import congregationplaner.shared.generated.resources.planning_reassigned
+import congregationplaner.shared.generated.resources.planning_swap_message
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -22,14 +27,19 @@ class ReassignTextsTest {
     fun `texts name talk speaker and both days`() {
         assertEquals("Nr. 12 – Der Weg zum Glück · Muster, Max", slotAssignmentText(source))
         assertEquals(
-            "„Nr. 12 – Der Weg zum Glück · Muster, Max“ vom So, 08.11.2026 umplanen: Zieltag in der Liste antippen.",
+            UiText(
+                Res.string.planning_reassign_banner,
+                listOf("Nr. 12 – Der Weg zum Glück · Muster, Max", source.date),
+            ),
             reassignBannerText(source),
         )
         assertEquals(
-            "Am So, 15.11.2026 ist schon „Sondervortrag“ eingeplant. " +
-                "Sollen die Termine So, 08.11.2026 und So, 15.11.2026 tauschen?",
+            UiText(Res.string.planning_swap_message, listOf(target.date, "Sondervortrag", source.date)),
             swapQuestion(source, target),
         )
-        assertEquals("Umgeplant: So, 08.11.2026 → So, 15.11.2026.", reassignedMessage(source, target))
+        assertEquals(
+            UiText(Res.string.planning_reassigned, listOf(source.date, target.date)),
+            reassignedMessage(source, target),
+        )
     }
 }

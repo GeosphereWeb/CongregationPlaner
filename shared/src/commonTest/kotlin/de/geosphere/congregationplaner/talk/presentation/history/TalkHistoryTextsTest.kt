@@ -1,5 +1,10 @@
 package de.geosphere.congregationplaner.talk.presentation.history
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.recency_never
+import congregationplaner.shared.generated.resources.recency_with_count
+import congregationplaner.shared.generated.resources.recency_years
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
@@ -107,8 +112,11 @@ class TalkHistoryTextsTest {
         val days = listOf(LocalDate(2019, 3, 10), LocalDate(2021, 11, 2))
         val held = TalkHistoryRow(Talk(1, "Eins"), TalkHistoryEntry(1, days))
 
-        assertEquals("vor 5 J. · 2×", held.badge(today).label)
-        assertEquals("nie", TalkHistoryRow(Talk(2, "Zwei"), null).badge(today).label)
+        assertEquals(
+            UiText(Res.string.recency_with_count, listOf(UiText(Res.string.recency_years, listOf(5)), 2)),
+            held.badge(today).label,
+        )
+        assertEquals(UiText(Res.string.recency_never), TalkHistoryRow(Talk(2, "Zwei"), null).badge(today).label)
     }
 
     @Test

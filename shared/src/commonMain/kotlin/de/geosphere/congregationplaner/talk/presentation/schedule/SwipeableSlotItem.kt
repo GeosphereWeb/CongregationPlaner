@@ -19,6 +19,10 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_call_landline
+import congregationplaner.shared.generated.resources.planning_call_mobile
+import congregationplaner.shared.generated.resources.planning_choose_template
 import de.geosphere.congregationplaner.talk.data.createWhatsAppAttachmentSender
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerContact
 import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
@@ -30,8 +34,7 @@ import de.geosphere.congregationplaner.ui.list.SwipeableItemWithActions
 import de.geosphere.congregationplaner.user.presentation.contact.callIcon
 import de.geosphere.congregationplaner.user.presentation.contact.smartphoneIcon
 import de.geosphere.congregationplaner.user.presentation.contact.whatsAppIcon
-private const val MOBILE_LABEL = "Handy anrufen"
-private const val LANDLINE_LABEL = "Festnetz anrufen"
+import org.jetbrains.compose.resources.stringResource
 private const val WHATSAPP_LABEL = "WhatsApp"
 
 /**
@@ -62,9 +65,11 @@ internal fun SwipeableSlotItem(
     }
     val attachmentSender = remember { createWhatsAppAttachmentSender() }
     val sendMessage: (WhatsAppMessage) -> Unit = { sendWhatsApp(it, attachmentSender, open) }
+    val mobileLabel = stringResource(Res.string.planning_call_mobile)
+    val landlineLabel = stringResource(Res.string.planning_call_landline)
     val accessibilityActions = listOfNotNull(
-        accessibilityAction(MOBILE_LABEL, contact.mobileCallUri, open),
-        accessibilityAction(LANDLINE_LABEL, contact.landlineCallUri, open),
+        accessibilityAction(mobileLabel, contact.mobileCallUri, open),
+        accessibilityAction(landlineLabel, contact.landlineCallUri, open),
     ) + whatsAppMessages.map { message ->
         CustomAccessibilityAction("$WHATSAPP_LABEL: ${message.name}") {
             sendMessage(message)
@@ -95,10 +100,14 @@ private fun accessibilityAction(label: String, uri: String?, open: (String) -> U
 @Composable
 private fun RowScope.CallActions(contact: SpeakerContact, onOpen: (String) -> Unit) {
     contact.mobileCallUri?.let { uri ->
-        SwipeActionButton(smartphoneIcon, MOBILE_LABEL, StatusTone.Sky, onClick = { onOpen(uri) })
+        SwipeActionButton(smartphoneIcon, stringResource(Res.string.planning_call_mobile), StatusTone.Sky, onClick = {
+            onOpen(uri)
+        })
     }
     contact.landlineCallUri?.let { uri ->
-        SwipeActionButton(callIcon, LANDLINE_LABEL, StatusTone.Sky, onClick = { onOpen(uri) })
+        SwipeActionButton(callIcon, stringResource(Res.string.planning_call_landline), StatusTone.Sky, onClick = {
+            onOpen(uri)
+        })
     }
 }
 
@@ -113,7 +122,7 @@ private fun RowScope.WhatsAppAction(messages: List<WhatsAppMessage>, onSend: (Wh
             StatusTone.Mint,
             onClick = { onSend(messages.first()) },
             onLongClick = { choosing = true }.takeIf { messages.size > 1 },
-            longClickLabel = "Vorlage wählen",
+            longClickLabel = stringResource(Res.string.planning_choose_template),
         )
         DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
             messages.forEach { message ->

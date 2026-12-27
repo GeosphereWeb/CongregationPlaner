@@ -17,6 +17,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.filter_no_circuit
+import congregationplaner.shared.generated.resources.picker_external_speakers
+import congregationplaner.shared.generated.resources.picker_free_entry
+import congregationplaner.shared.generated.resources.picker_no_free_external
+import congregationplaner.shared.generated.resources.picker_no_free_member
+import congregationplaner.shared.generated.resources.picker_own_speakers
+import congregationplaner.shared.generated.resources.picker_search_name
+import congregationplaner.shared.generated.resources.planning_choose_speaker
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.MemberRef
@@ -37,6 +47,7 @@ import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /** Callbacks of the speaker selection; bundled so that the composables keep manageable signatures. */
 internal data class SpeakerActions(
@@ -65,7 +76,7 @@ internal fun SpeakerPickerDialog(
     var query by remember { mutableStateOf("") }
     var showBlocked by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(DirectoryFilter()) }
-    val directory = remember(externalSpeakers) { externalSpeakers.pickerDirectory() }
+    val directory = rememberPickerDirectory(externalSpeakers)
     // Places that left the offered speakers while the dialog is open stop filtering.
     val activeFilter = remember(filter, directory) { filter.within(directory) }
     val matchingMembers = remember(members, query, canViewMembers, activeFilter) {
@@ -84,14 +95,15 @@ internal fun SpeakerPickerDialog(
         matchingMembers.count { usage.isMemberBlocked(it.memberId) } +
             matchingExternal.count { usage.isExternalBlocked(it.id) }
     }
-    val freeName = freeEntryOf(query, TalkSlot.MAX_PERSON_NAME_LENGTH)
     SidePage(
-        title = "Redner wählen",
+        title = stringResource(Res.string.planning_choose_speaker),
         onDismiss = onDismiss,
         actions = {
             PageCancelButton(onClick = onDismiss)
-            freeName?.let { name ->
-                PageConfirmButton("„$name“ frei eintragen", onClick = { actions.onFreeSpeaker(name) })
+            freeEntryOf(query, TalkSlot.MAX_PERSON_NAME_LENGTH)?.let { name ->
+                PageConfirmButton(stringResource(Res.string.picker_free_entry, name), onClick = {
+                    actions.onFreeSpeaker(name)
+                })
             }
         },
     ) {
@@ -99,7 +111,7 @@ internal fun SpeakerPickerDialog(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Name suchen") },
+                label = { Text(stringResource(Res.string.picker_search_name)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
@@ -107,10 +119,10 @@ internal fun SpeakerPickerDialog(
             if (blockedCount > 0) ShowBlockedToggle(blockedCount, showBlocked) { showBlocked = it }
             LazyColumn(modifier = Modifier.weight(1f)) {
                 if (activeFilter.showsMembers(canViewMembers)) {
-                    item { SectionTitle("Eigene Redner") }
-                    if (memberSuggestions.isEmpty()) item { Text("Kein freies Mitglied gefunden.") }
+                    item { SectionTitle(stringResource(Res.string.picker_own_speakers)) }
+                    if (memberSuggestions.isEmpty()) item { Text(stringResource(Res.string.picker_no_free_member)) }
                     items(memberSuggestions, key = { "member-${it.item.memberId}" }) { suggestion ->
-                        SuggestionRow(suggestion.item.displayName, suggestion.note, suggestion.blocked) {
+                        SuggestionRow(suggestion.item.displayName, suggestion.note.resolve(), suggestion.blocked) {
                             actions.onSelectMember(suggestion.item)
                         }
                     }
@@ -119,6 +131,12 @@ internal fun SpeakerPickerDialog(
             }
         }
     }
+}
+
+@Composable
+private fun rememberPickerDirectory(externalSpeakers: List<ExternalSpeaker>): ExternalDirectory {
+    val noCircuit = stringResource(Res.string.filter_no_circuit)
+    return remember(externalSpeakers, noCircuit) { externalSpeakers.pickerDirectory(noCircuit) }
 }
 
 /** Kreis and Versammlung menus over the places of the offered speakers; hidden when none is known. */
@@ -147,12 +165,12 @@ private fun LazyListScope.externalRows(
     today: LocalDate?,
     actions: SpeakerActions,
 ) {
-    item { SectionTitle("Externe Redner") }
-    if (suggestions.isEmpty()) item { Text("Kein freier externer Redner gefunden.") }
+    item { SectionTitle(stringResource(Res.string.picker_external_speakers)) }
+    if (suggestions.isEmpty()) item { Text(stringResource(Res.string.picker_no_free_external)) }
     items(suggestions, key = { "external-${it.item.id}" }) { suggestion ->
         SuggestionRow(
             label = suggestion.item.displayName,
-            note = suggestion.note,
+            note = suggestion.note.resolve(),
             blocked = suggestion.blocked,
             badge = today?.let { usage.externalBadge(suggestion.item.id, it) },
         ) {

@@ -14,6 +14,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.picker_choose_talk
+import congregationplaner.shared.generated.resources.picker_free_entry
+import congregationplaner.shared.generated.resources.picker_no_talk
+import congregationplaner.shared.generated.resources.picker_search_talk
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.PlanningUsage
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
@@ -25,6 +31,7 @@ import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Selection from the talk list with search by number or title; inactive talks cannot be selected.
@@ -50,28 +57,30 @@ internal fun TalkPickerDialog(
     val blockedCount = remember(matches, usage) { matches.count { usage.isTalkBlocked(it.number) } }
     val freeTitle = freeEntryOf(query, TalkSlot.MAX_TALK_TITLE_LENGTH)
     SidePage(
-        title = "Vortrag wählen",
+        title = stringResource(Res.string.picker_choose_talk),
         onDismiss = onDismiss,
         actions = {
             PageCancelButton(onClick = onDismiss)
-            freeTitle?.let { title -> PageConfirmButton("„$title“ frei eintragen", onClick = { onFreeEntry(title) }) }
+            freeTitle?.let { title ->
+                PageConfirmButton(stringResource(Res.string.picker_free_entry, title), onClick = { onFreeEntry(title) })
+            }
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Nummer oder Titel suchen") },
+                label = { Text(stringResource(Res.string.picker_search_talk)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
             if (blockedCount > 0) ShowBlockedToggle(blockedCount, showBlocked) { showBlocked = it }
             LazyColumn(modifier = Modifier.weight(1f)) {
-                if (suggestions.isEmpty()) item { Text("Kein passender freier Vortrag gefunden.") }
+                if (suggestions.isEmpty()) item { Text(stringResource(Res.string.picker_no_talk)) }
                 items(suggestions, key = { it.item.number }) { suggestion ->
                     SuggestionRow(
                         label = suggestion.item.label(date),
-                        note = suggestion.note,
+                        note = suggestion.note.resolve(),
                         blocked = suggestion.blocked,
                         badge = today?.let { usage.talkBadge(suggestion.item.number, it) },
                         onClick = { onSelect(suggestion.item) },

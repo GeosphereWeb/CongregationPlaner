@@ -5,9 +5,10 @@ import de.geosphere.congregationplaner.ui.chip.StatusTone
 import de.geosphere.congregationplaner.ui.list.CardHighlight
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
+import org.jetbrains.compose.resources.StringResource
 
 /** Text and colour of the status badge of a slot. */
-internal data class SlotChip(val text: String, val tone: StatusTone)
+internal data class SlotChip(val text: StringResource, val tone: StatusTone)
 
 /**
  * Badge of a slot in the list: a scheduled slot is the normal case and an unscheduled one already shows the red

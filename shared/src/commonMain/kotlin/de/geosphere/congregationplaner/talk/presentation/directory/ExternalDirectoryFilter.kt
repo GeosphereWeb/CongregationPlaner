@@ -1,6 +1,10 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.raw_text
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
+import org.jetbrains.compose.resources.StringResource
 
 /** The name search of the congregation filter starts with this many letters. */
 internal const val MIN_SEARCH_LENGTH = 2
@@ -78,9 +82,12 @@ internal fun ExternalDirectory.congregationOptions(filter: DirectoryFilter, quer
 }
 
 /** Text of a filter button: "Alle …", the single choice, or the number of choices. */
-internal fun filterSummary(selectedLabels: List<String>, allLabel: String, pluralLabel: String): String =
-    when (selectedLabels.size) {
-        0 -> allLabel
-        1 -> selectedLabels.single()
-        else -> "${selectedLabels.size} $pluralLabel gewählt"
-    }
+internal fun filterSummary(
+    selectedLabels: List<String>,
+    allLabel: StringResource,
+    countLabel: StringResource,
+): UiText = when (selectedLabels.size) {
+    0 -> UiText(allLabel)
+    1 -> UiText(Res.string.raw_text, listOf(selectedLabels.single()))
+    else -> UiText(countLabel, listOf(selectedLabels.size))
+}

@@ -17,17 +17,17 @@ internal fun slotEventIcon(slot: TalkSlot, eventTypes: List<EventType>): String?
     slot.weekEventId?.let { id -> eventTypes.firstOrNull { it.id == id }?.icon }
 
 /** "Nr. 12 – Thema"; without a stored topic only the number, a freely entered talk only with title. */
-internal fun slotTitle(slot: TalkSlot): String = slotTalkText(slot) ?: "Noch nicht geplant"
+internal fun slotTitle(slot: TalkSlot, notPlanned: String): String = slotTalkText(slot) ?: notPlanned
 
 /**
  * Title in the list with bold talk number ("**Nr. 34** – Thema"); nothing is planned on a cancelled slot, so nothing
  * is shown there.
  */
-internal fun slotListTitle(slot: TalkSlot): AnnotatedString? {
+internal fun slotListTitle(slot: TalkSlot, notPlanned: String): AnnotatedString? {
     if (slot.talkCancelled) return null
     val boldLength = slot.talkNumber?.let { "Nr. $it".length } ?: 0
     val bold = AnnotatedString.Range(SpanStyle(fontWeight = FontWeight.Bold), 0, boldLength)
-    return AnnotatedString(slotTitle(slot), listOf(bold))
+    return AnnotatedString(slotTitle(slot, notPlanned), listOf(bold))
 }
 
 /** Speaker in the list; nothing is shown on a cancelled slot (see [slotListTitle]). */
@@ -35,7 +35,8 @@ internal fun slotListTitle(slot: TalkSlot): AnnotatedString? {
 internal val TalkSlot.canBeInformed: Boolean
     get() = hasTalk && hasSpeaker && !talkCancelled && !isRequested
 
-internal fun slotListSpeakerLine(slot: TalkSlot): String? = slotSpeakerLine(slot).takeUnless { slot.talkCancelled }
+internal fun slotListSpeakerLine(slot: TalkSlot, ownCongregation: String, speakerOpen: String): String? =
+    slotSpeakerLine(slot, ownCongregation, speakerOpen).takeUnless { slot.talkCancelled }
 
 /**
  * How the assigned speaker can be reached; `null` without a speaker, without their numbers in [speakers] or
@@ -62,12 +63,7 @@ internal fun slotContact(
  * Speaker with origin: "Muster, Max · eigene Versammlung", "Extern, Eva · Nord", a freely entered speaker only with the
  * name, or "Redner noch offen".
  */
-internal fun slotSpeakerLine(
-    slot: TalkSlot,
-    // shortcut: German defaults for the planning screens until they are translated.
-    ownCongregation: String = "eigene Versammlung",
-    speakerOpen: String = "Redner noch offen",
-): String {
+internal fun slotSpeakerLine(slot: TalkSlot, ownCongregation: String, speakerOpen: String): String {
     val external = slot.externalSpeaker
     val member = slot.speaker
     return when {

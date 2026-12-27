@@ -3,6 +3,7 @@ package de.geosphere.congregationplaner.talk.presentation.schedule
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Chairman
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.MessageSender
@@ -70,16 +71,16 @@ data class TalkScheduleUiState(
     val canViewMembers: Boolean = false,
     val editor: TalkSlotEditorState? = null,
     /** Question before saving if it would delete an open request (ADR-0039); `null` = none. */
-    val requestWarning: String? = null,
+    val requestWarning: UiText? = null,
     /** `true` while the confirmation for "create year" is open. */
     val confirmCreateYear: Boolean = false,
     /** The time selected in the "change time" dialog; `null` while the dialog is closed. */
     val yearTimeDialog: LocalTime? = null,
-    val infoMessage: String? = null,
-    override val errorMessage: String? = null,
-    override val isSaving: Boolean = false,
-) : ListDetailState {
-    override val hasDetail: Boolean get() = editor != null
+    val infoMessage: UiText? = null,
+    val errorMessage: UiText? = null,
+    val isSaving: Boolean = false,
+) {
+    val hasDetail: Boolean get() = editor != null
 
     /** A saved, unchanged slot with talk or speaker can be rescheduled to another day. */
     val canStartReassign: Boolean
@@ -101,7 +102,9 @@ internal val TalkScheduleUiState.navigationState: ListDetailState
     get() = object : ListDetailState {
         override val hasDetail: Boolean = false
         override val isSaving: Boolean = this@navigationState.isSaving
-        override val errorMessage: String? = this@navigationState.errorMessage
+
+        // Navigation only asks whether there is an error.
+        override val errorMessage: String? = this@navigationState.errorMessage?.res?.key
     }
 
 /**

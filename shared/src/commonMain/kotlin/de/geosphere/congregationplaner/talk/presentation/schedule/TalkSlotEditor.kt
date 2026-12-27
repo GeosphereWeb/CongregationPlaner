@@ -15,10 +15,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_choose_chairman
+import congregationplaner.shared.generated.resources.planning_delete
+import congregationplaner.shared.generated.resources.planning_delete_slot
+import congregationplaner.shared.generated.resources.planning_delete_slot_question
+import congregationplaner.shared.generated.resources.planning_informed
+import congregationplaner.shared.generated.resources.planning_note
+import congregationplaner.shared.generated.resources.planning_own_congregation
+import congregationplaner.shared.generated.resources.planning_speaker_open
+import congregationplaner.shared.generated.resources.planning_talk_cancelled
+import congregationplaner.shared.generated.resources.planning_time
+import congregationplaner.shared.generated.resources.planning_update_title
 import congregationplaner.shared.generated.resources.slot_delete_message
+import congregationplaner.shared.generated.resources.status_not_planned
+import congregationplaner.shared.generated.resources.status_planned
 import de.geosphere.congregationplaner.congregation.presentation.MeetingTimeInput
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.presentation.text.rememberDateTexts
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.Chairman
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
@@ -84,15 +98,19 @@ internal fun TalkSlotEditor(
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TalkDateInput(slot.date, onDateChange = { onChange(slot.copy(date = it)) })
-        MeetingTimeInput("Uhrzeit", slot.time, onTimeChange = { onChange(slot.copy(time = it)) })
+        MeetingTimeInput(stringResource(Res.string.planning_time), slot.time, onTimeChange = {
+            onChange(slot.copy(time = it))
+        })
 
         WeekEventDropdown(slot, eventTypes, onSelectWeekEvent)
-        SwitchRow("Vortrag entfällt", slot.talkCancelled) { onChange(slot.copy(talkCancelled = it)) }
+        SwitchRow(stringResource(Res.string.planning_talk_cancelled), slot.talkCancelled) {
+            onChange(slot.copy(talkCancelled = it))
+        }
 
         TalkCard(
             slot = slot,
             talkText = talkText,
-            talkHint = talkCheckHint(talkCheck),
+            talkHint = talkCheckHint(talkCheck)?.resolve(),
             historyTalk = historyTalk,
             actions = CardActions(
                 onPick = { showTalkPicker = true },
@@ -102,7 +120,7 @@ internal fun TalkSlotEditor(
         )
         talkCheck.outdatedTitle?.let { title ->
             SecondaryButton(
-                text = "Titel aktualisieren: „$title“",
+                text = stringResource(Res.string.planning_update_title, title),
                 onClick = { onChange(slot.copy(talkTitle = title)) },
                 enabled = !isSaving,
             )
@@ -115,7 +133,7 @@ internal fun TalkSlotEditor(
                 canViewMembers = canViewMembers,
                 noSpeakers = speakers.isEmpty() && externalSpeakers.isEmpty(),
                 speakerMissing = speakerText == null && !slot.talkCancelled,
-            ),
+            )?.let { stringResource(it) },
             directorySpeaker = directorySpeaker,
             actions = CardActions(
                 onPick = { showSpeakerPicker = true },
@@ -126,7 +144,8 @@ internal fun TalkSlotEditor(
 
         ChairmanCard(
             slot = slot,
-            supporting = chairmanSupporting(canViewMembers, chairmen.isEmpty(), selectableChairmen.isEmpty()),
+            supporting = chairmanSupporting(canViewMembers, chairmen.isEmpty(), selectableChairmen.isEmpty())
+                ?.let { stringResource(it) },
             canPick = canViewMembers && selectableChairmen.isNotEmpty(),
             onPick = { showChairmanPicker = true },
             onRemove = { onSelectChairman(null) },
@@ -135,7 +154,7 @@ internal fun TalkSlotEditor(
         RequestSwitch(slot, onRequestedChange, editor.openRequestId(isSaving), onOpenRequest)
 
         SwitchRow(
-            label = "Informiert",
+            label = stringResource(Res.string.planning_informed),
             checked = slot.confirmed,
             enabled = slot.canBeInformed,
         ) { onChange(slot.copy(confirmed = it)) }
@@ -143,7 +162,7 @@ internal fun TalkSlotEditor(
         OutlinedTextField(
             value = slot.note.orEmpty(),
             onValueChange = { onChange(slot.copy(note = it)) },
-            label = { Text("Notiz") },
+            label = { Text(stringResource(Res.string.planning_note)) },
             supportingText = { Text("${slot.note.orEmpty().length} / ${TalkSlot.MAX_NOTE_LENGTH}") },
             minLines = 2,
             modifier = Modifier.fillMaxWidth(),
@@ -151,15 +170,17 @@ internal fun TalkSlotEditor(
 
         // Only a saved slot can be deleted; a new one has not been created yet.
         if (editor.original != null) {
-            DeleteEntryButton("Termin löschen", onClick = { showDeleteConfirm = true }, enabled = !isSaving)
+            DeleteEntryButton(stringResource(Res.string.planning_delete_slot), onClick = {
+                showDeleteConfirm = true
+            }, enabled = !isSaving)
         }
     }
 
     if (showDeleteConfirm) {
         ConfirmBar(
-            title = "Termin löschen?",
+            title = stringResource(Res.string.planning_delete_slot_question),
             message = stringResource(Res.string.slot_delete_message, rememberDateTexts().dayMonthYear(slot.date)),
-            confirmText = "Löschen",
+            confirmText = stringResource(Res.string.planning_delete),
             onConfirm = {
                 showDeleteConfirm = false
                 onDelete()
@@ -184,7 +205,7 @@ internal fun TalkSlotEditor(
 
     if (showChairmanPicker) {
         MemberPickerDialog(
-            title = "Vorsitzenden wählen",
+            title = stringResource(Res.string.planning_choose_chairman),
             members = selectableChairmen,
             onSelect = {
                 onSelectChairman(it)
@@ -225,8 +246,16 @@ internal fun TalkSlotConfirmEditor(
 ) {
     val slot = editor.slot
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        slotReadOnlyLines(slot).forEach { Text(it) }
-        SwitchRow("Informiert", slot.confirmed, enabled = slot.canBeInformed && !isSaving, onInformedChange)
+        val ownCongregation = stringResource(Res.string.planning_own_congregation)
+        val speakerOpen = stringResource(Res.string.planning_speaker_open)
+        slotReadOnlyLines(slot, ownCongregation, speakerOpen).forEach { Text(it.resolve()) }
+        SwitchRow(
+            stringResource(Res.string.planning_informed),
+            slot.confirmed,
+            enabled =
+            slot.canBeInformed && !isSaving,
+            onInformedChange,
+        )
     }
 }
 
@@ -237,10 +266,11 @@ internal fun TalkSlotConfirmEditor(
 @Composable
 internal fun SlotHeader(slot: TalkSlot, chip: SlotChip) {
     val dates = rememberDateTexts()
+    val chipText = stringResource(chip.text)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            slot.weekEventName?.takeIf { it != chip.text }?.let { StatusChip(it, StatusTone.Sky) }
-            StatusChip(chip.text, chip.tone)
+            slot.weekEventName?.takeIf { it != chipText }?.let { StatusChip(it, StatusTone.Sky) }
+            StatusChip(chipText, chip.tone)
         }
         Column {
             Text(
@@ -320,7 +350,7 @@ private fun TalkSlotEditorMissingSpeakerPreview() {
         talkTitle = "Der Weg zum Glück",
         weekEventName = "Besuch des Kreisaufsehers mit Dienstzusammenkunft",
     )
-    EditorPreview(slot, slot, SlotChip("Nicht geplant", StatusTone.Coral))
+    EditorPreview(slot, slot, SlotChip(Res.string.status_not_planned, StatusTone.Coral))
 }
 
 @ThemePreviews
@@ -336,11 +366,11 @@ private fun TalkSlotConfirmEditorPreview() = PreviewThemeWrapper {
         speakerFirstName = "Max",
         note = "Bringt Unterlagen mit",
     )
-    val chip = SlotChip("Geplant", StatusTone.Gold)
+    val chip = SlotChip(Res.string.status_planned, StatusTone.Gold)
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         SlotHeader(slot, chip)
         TalkSlotConfirmEditor(TalkSlotEditorState(slot, slot), false, {})
-        SlotHeader(slot, SlotChip("Informiert", StatusTone.Mint))
+        SlotHeader(slot, SlotChip(Res.string.planning_informed, StatusTone.Mint))
         TalkSlotConfirmEditor(
             TalkSlotEditorState(slot.copy(confirmed = true), slot),
             false,
@@ -362,7 +392,7 @@ private fun TalkSlotEditorCompletePreview() {
         speakerFirstName = "Max",
         confirmed = true,
     )
-    EditorPreview(slot, slot, SlotChip("Informiert", StatusTone.Mint))
+    EditorPreview(slot, slot, SlotChip(Res.string.planning_informed, StatusTone.Mint))
 }
 
 @ThemePreviews
@@ -378,7 +408,7 @@ private fun TalkSlotEditorExternalSpeakerPreview() {
         speakerFirstName = "Eva",
         speakerCongregation = "Nord",
     )
-    EditorPreview(slot, slot, SlotChip("Geplant", StatusTone.Gold))
+    EditorPreview(slot, slot, SlotChip(Res.string.status_planned, StatusTone.Gold))
 }
 
 @ThemePreviews
@@ -387,5 +417,5 @@ private fun TalkSlotEditorFreeEntriesPreview() {
     val slot = TalkSlot(LocalDate(2026, 11, 15), LocalTime(17, 30))
         .withFreeTalk("Sondervortrag zum Bezirkskongress")
         .withFreeSpeaker("Gast, Paul (Hamburg)")
-    EditorPreview(slot, slot, SlotChip("Geplant", StatusTone.Gold))
+    EditorPreview(slot, slot, SlotChip(Res.string.status_planned, StatusTone.Gold))
 }

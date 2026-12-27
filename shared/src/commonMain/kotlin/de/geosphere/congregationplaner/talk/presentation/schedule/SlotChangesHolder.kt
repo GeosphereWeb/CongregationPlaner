@@ -1,6 +1,11 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_day_taken
+import congregationplaner.shared.generated.resources.planning_slot_not_deleted
+import congregationplaner.shared.generated.resources.planning_slot_not_saved
 import de.geosphere.congregationplaner.notification.domain.usecase.NotifyConfirmedChangedUseCase
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.usecase.ConfirmSpeakerUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteTalkSlotUseCase
@@ -46,7 +51,7 @@ class SlotChangesHolder(
     private fun savePlanned(state: TalkScheduleUiState, editor: TalkSlotEditorState) {
         val user = session.allowedUser() ?: return
         if (useCases.isSlotDateTaken(state.slots, editor.slot, editor.original?.date)) {
-            store.update { it.copy(errorMessage = "Für diesen Tag gibt es schon einen Termin.") }
+            store.update { it.copy(errorMessage = UiText(Res.string.planning_day_taken)) }
         } else {
             val warning = requestReplacementWarning(editor.original, editor.slot)
             if (warning != null) store.update { it.copy(requestWarning = warning) } else write(user, editor)
@@ -74,7 +79,7 @@ class SlotChangesHolder(
                     // A slot in another year would otherwise not be visible in the list.
                     onYearChange(saved.date.year)
                     notifyConfirmedChanged(user, editor.original, saved)
-                }.onFailure { session.fail(it, "Termin konnte nicht gespeichert werden.") }
+                }.onFailure { session.fail(it, Res.string.planning_slot_not_saved) }
         }
     }
 
@@ -93,7 +98,7 @@ class SlotChangesHolder(
                             isSaving = false,
                         )
                     }
-                }.onFailure { session.fail(it, "Termin konnte nicht gelöscht werden.") }
+                }.onFailure { session.fail(it, Res.string.planning_slot_not_deleted) }
         }
     }
 
@@ -108,7 +113,7 @@ class SlotChangesHolder(
                     val saved = original.copy(confirmed = editor.slot.confirmed)
                     store.update { it.copy(editor = TalkSlotEditorState(saved, saved), isSaving = false) }
                     notifyConfirmedChanged(user, original, saved)
-                }.onFailure { session.fail(it, "Der Termin konnte nicht gespeichert werden.") }
+                }.onFailure { session.fail(it, Res.string.planning_slot_not_saved) }
         }
     }
 

@@ -1,6 +1,13 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
 import androidx.compose.ui.text.font.FontWeight
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_informed
+import congregationplaner.shared.generated.resources.status_cancelled
+import congregationplaner.shared.generated.resources.status_next
+import congregationplaner.shared.generated.resources.status_not_planned
+import congregationplaner.shared.generated.resources.status_planned
+import congregationplaner.shared.generated.resources.status_requested
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
@@ -89,9 +96,12 @@ class TalkSlotPresentationTest {
 
         assertEquals(SlotStatus.REQUESTED, slotStatus(requested, nextSlotDate = null))
         assertEquals(SlotStatus.REQUESTED, filterStatus(requested))
-        assertEquals(SlotChip("Angefragt", StatusTone.Gold), slotChip(SlotStatus.REQUESTED))
+        assertEquals(SlotChip(Res.string.status_requested, StatusTone.Gold), slotChip(SlotStatus.REQUESTED))
         assertEquals(
-            listOf(SlotChip("Nächster", StatusTone.Gold), SlotChip("Angefragt", StatusTone.Gold)),
+            listOf(
+                SlotChip(Res.string.status_next, StatusTone.Gold),
+                SlotChip(Res.string.status_requested, StatusTone.Gold),
+            ),
             listSlotChips(requested, SlotStatus.NEXT),
         )
         assertTrue(SlotStatus.REQUESTED in FILTER_STATUSES)
@@ -116,11 +126,11 @@ class TalkSlotPresentationTest {
     fun `chips follow the design`() {
         val s = slot()
 
-        assertEquals(SlotChip("Nächster", StatusTone.Gold), slotChip(SlotStatus.NEXT))
-        assertEquals(SlotChip("Entfällt", StatusTone.Sky), slotChip(SlotStatus.CANCELLED))
-        assertEquals(SlotChip("Nicht geplant", StatusTone.Coral), slotChip(SlotStatus.NOT_PLANNED))
-        assertEquals(SlotChip("Geplant", StatusTone.Sky), slotChip(SlotStatus.PLANNED))
-        assertEquals(SlotChip("Informiert", StatusTone.Mint), slotChip(SlotStatus.INFORMED))
+        assertEquals(SlotChip(Res.string.status_next, StatusTone.Gold), slotChip(SlotStatus.NEXT))
+        assertEquals(SlotChip(Res.string.status_cancelled, StatusTone.Sky), slotChip(SlotStatus.CANCELLED))
+        assertEquals(SlotChip(Res.string.status_not_planned, StatusTone.Coral), slotChip(SlotStatus.NOT_PLANNED))
+        assertEquals(SlotChip(Res.string.status_planned, StatusTone.Sky), slotChip(SlotStatus.PLANNED))
+        assertEquals(SlotChip(Res.string.planning_informed, StatusTone.Mint), slotChip(SlotStatus.INFORMED))
     }
 
     @Test
@@ -160,7 +170,12 @@ class TalkSlotPresentationTest {
     @Test
     fun `filter labels follow the planning terms`() {
         assertEquals(
-            listOf("Nicht geplant", "Angefragt", "Geplant", "Entfällt"),
+            listOf(
+                Res.string.status_not_planned,
+                Res.string.status_requested,
+                Res.string.status_planned,
+                Res.string.status_cancelled,
+            ),
             FILTER_STATUSES.map(::statusLabel),
         )
     }
@@ -187,18 +202,29 @@ class TalkSlotPresentationTest {
 
     @Test
     fun `week event selection shows the stored name or no event`() {
-        assertEquals("Kein Ereignis", weekEventSelection(slot()))
+        assertEquals("Kein Ereignis", weekEventSelection(slot(), "Kein Ereignis"))
         // A removed event type keeps its stored name on the slot.
         val removed = slot { it.copy(weekEventId = "gelöscht", weekEventName = "Kongress") }
-        assertEquals("Kongress", weekEventSelection(removed))
-        assertEquals("", weekEventSelection(slot { it.copy(weekEventId = "kongress", weekEventName = null) }))
+        assertEquals("Kongress", weekEventSelection(removed, "Kein Ereignis"))
+        assertEquals(
+            "",
+            weekEventSelection(
+                slot {
+                    it.copy(weekEventId = "kongress", weekEventName = null)
+                },
+                "Kein Ereignis",
+            ),
+        )
     }
 
     @Test
     fun `a cancelled slot keeps the cancelled chip and has the week event name only in the event line`() {
         val s = slot { it.copy(weekEventId = "kongress", weekEventName = "Kongress", talkCancelled = true) }
 
-        assertEquals(listOf(SlotChip("Entfällt", StatusTone.Sky)), listSlotChips(s, SlotStatus.CANCELLED))
+        assertEquals(
+            listOf(SlotChip(Res.string.status_cancelled, StatusTone.Sky)),
+            listSlotChips(s, SlotStatus.CANCELLED),
+        )
         assertEquals("Kongress", slotEventLine(s))
     }
 
@@ -207,34 +233,45 @@ class TalkSlotPresentationTest {
         val cancelled = slot { it.copy(weekEventId = "kongress", weekEventName = "Kongress", talkCancelled = true) }
         val open = slot()
 
-        assertNull(slotListTitle(cancelled))
-        assertNull(slotListSpeakerLine(cancelled))
-        assertEquals("Noch nicht geplant", slotListTitle(open)?.text)
-        assertEquals("Redner noch offen", slotListSpeakerLine(open))
+        assertNull(slotListTitle(cancelled, "Noch nicht geplant"))
+        assertNull(slotListSpeakerLine(cancelled, "eigene Versammlung", "Redner noch offen"))
+        assertEquals("Noch nicht geplant", slotListTitle(open, "Noch nicht geplant")?.text)
+        assertEquals("Redner noch offen", slotListSpeakerLine(open, "eigene Versammlung", "Redner noch offen"))
     }
 
     @Test
     fun `the list title shows the talk number in bold`() {
-        val title = slotListTitle(slot(block = withTalk))!!
+        val title = slotListTitle(slot(block = withTalk), "Noch nicht geplant")!!
 
         assertEquals("Nr. 12 – Der Weg zum Glück", title.text)
         assertEquals(1, title.spanStyles.size)
         assertEquals(FontWeight.Bold, title.spanStyles.single().item.fontWeight)
         assertEquals("Nr. 12", title.text.substring(title.spanStyles.single().start, title.spanStyles.single().end))
-        assertEquals("Nr. 12", slotListTitle(slot { it.copy(talkNumber = 12, talkTitle = null) })!!.text)
+        assertEquals(
+            "Nr. 12",
+            slotListTitle(
+                slot {
+                    it.copy(talkNumber = 12, talkTitle = null)
+                },
+                "Noch nicht geplant",
+            )!!.text,
+        )
     }
 
     @Test
     fun `title shows the talk number and topic or that nothing is planned`() {
-        assertEquals("Nr. 12 – Der Weg zum Glück", slotTitle(slot(block = withTalk)))
-        assertEquals("Nr. 12", slotTitle(slot { it.copy(talkNumber = 12, talkTitle = null) }))
-        assertEquals("Noch nicht geplant", slotTitle(slot()))
+        assertEquals("Nr. 12 – Der Weg zum Glück", slotTitle(slot(block = withTalk), "Noch nicht geplant"))
+        assertEquals("Nr. 12", slotTitle(slot { it.copy(talkNumber = 12, talkTitle = null) }, "Noch nicht geplant"))
+        assertEquals("Noch nicht geplant", slotTitle(slot(), "Noch nicht geplant"))
     }
 
     @Test
     fun `speaker line names the origin`() {
-        assertEquals("Muster, Max · eigene Versammlung", slotSpeakerLine(slot(block = withMember)))
-        assertEquals("Redner noch offen", slotSpeakerLine(slot()))
+        assertEquals(
+            "Muster, Max · eigene Versammlung",
+            slotSpeakerLine(slot(block = withMember), "eigene Versammlung", "Redner noch offen"),
+        )
+        assertEquals("Redner noch offen", slotSpeakerLine(slot(), "eigene Versammlung", "Redner noch offen"))
         val external = slot {
             it.copy(
                 externalSpeakerId = "e1",
@@ -243,7 +280,7 @@ class TalkSlotPresentationTest {
                 speakerCongregation = "Nord",
             )
         }
-        assertEquals("Extern, Eva · Nord", slotSpeakerLine(external))
+        assertEquals("Extern, Eva · Nord", slotSpeakerLine(external, "eigene Versammlung", "Redner noch offen"))
     }
 
     @Test
@@ -278,9 +315,12 @@ class TalkSlotPresentationTest {
         val s = slot()
 
         assertEquals(emptyList(), listSlotChips(s, SlotStatus.PLANNED))
-        assertEquals(listOf(SlotChip("Informiert", StatusTone.Mint)), listSlotChips(s, SlotStatus.INFORMED))
+        assertEquals(
+            listOf(SlotChip(Res.string.planning_informed, StatusTone.Mint)),
+            listSlotChips(s, SlotStatus.INFORMED),
+        )
         assertEquals(emptyList(), listSlotChips(s, SlotStatus.NOT_PLANNED))
-        assertEquals(listOf(SlotChip("Nächster", StatusTone.Gold)), listSlotChips(s, SlotStatus.NEXT))
+        assertEquals(listOf(SlotChip(Res.string.status_next, StatusTone.Gold)), listSlotChips(s, SlotStatus.NEXT))
     }
 
     @Test
@@ -288,7 +328,10 @@ class TalkSlotPresentationTest {
         val informed = slot { it.copy(confirmed = true) }
 
         assertEquals(
-            listOf(SlotChip("Nächster", StatusTone.Gold), SlotChip("Informiert", StatusTone.Mint)),
+            listOf(
+                SlotChip(Res.string.status_next, StatusTone.Gold),
+                SlotChip(Res.string.planning_informed, StatusTone.Mint),
+            ),
             listSlotChips(informed, SlotStatus.NEXT),
         )
     }
@@ -350,9 +393,9 @@ class TalkSlotPresentationTest {
         val free = slot { it.withFreeTalk("Sondervortrag").withFreeSpeaker("Gast (Hamburg)") }
 
         assertEquals("Sondervortrag", slotTalkText(free))
-        assertEquals("Sondervortrag", slotTitle(free))
+        assertEquals("Sondervortrag", slotTitle(free, "Noch nicht geplant"))
         assertEquals("Gast (Hamburg)", slotSpeakerText(free))
-        assertEquals("Gast (Hamburg)", slotSpeakerLine(free))
+        assertEquals("Gast (Hamburg)", slotSpeakerLine(free, "eigene Versammlung", "Redner noch offen"))
         assertTrue(free.canBeInformed)
         assertEquals(SlotStatus.PLANNED, slotStatus(free, nextSlotDate = null))
     }

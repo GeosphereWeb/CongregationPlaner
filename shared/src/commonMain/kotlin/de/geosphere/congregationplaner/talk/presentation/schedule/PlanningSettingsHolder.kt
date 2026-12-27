@@ -1,5 +1,7 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_cutoffs_not_saved
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -24,7 +26,7 @@ class PlanningSettingsHolder(
         store.update { it.copy(planningSettings = settings, errorMessage = null) }
         session.scope.launch {
             useCases.savePlanningSettings(user, settings)
-                .onFailure { session.fail(it, "Die Stichtage konnten nicht gespeichert werden.") }
+                .onFailure { session.fail(it, Res.string.planning_cutoffs_not_saved) }
         }
     }
 }

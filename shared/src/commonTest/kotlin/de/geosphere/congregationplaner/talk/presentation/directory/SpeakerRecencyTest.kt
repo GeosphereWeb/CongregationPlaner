@@ -1,5 +1,10 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.recency_never
+import congregationplaner.shared.generated.resources.recency_with_count
+import congregationplaner.shared.generated.resources.recency_years
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerVisits
@@ -55,8 +60,11 @@ class SpeakerRecencyTest {
     fun `the badge counts the visits`() {
         val visits = mapOf("s1" to SpeakerVisits(LocalDate(2024, 3, 3), 3))
 
-        assertEquals("vor 2 J. · 3×", state(visits).speakerBadge("s1", today)?.label)
-        assertEquals("nie", state(visits).speakerBadge("s2", today)?.label)
+        assertEquals(
+            UiText(Res.string.recency_with_count, listOf(UiText(Res.string.recency_years, listOf(2)), 3)),
+            state(visits).speakerBadge("s1", today)?.label,
+        )
+        assertEquals(UiText(Res.string.recency_never), state(visits).speakerBadge("s2", today)?.label)
     }
 
     @Test

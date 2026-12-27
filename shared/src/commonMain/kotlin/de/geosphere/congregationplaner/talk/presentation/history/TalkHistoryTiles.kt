@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
@@ -47,7 +48,7 @@ internal fun TalkHistoryTiles(
             RecencyTile(
                 number = row.talk.number,
                 level = badge.level,
-                description = badge.tileDescription(row.talk.number, blocked),
+                description = badge.tileDescription(row.talk.number, blocked).resolve(),
                 blocked = blocked,
                 selected = state.selectedNumber == row.talk.number,
                 onClick = { actions.onSelect(row.talk) },

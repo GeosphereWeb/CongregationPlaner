@@ -1,5 +1,7 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_not_reassigned
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.hasAssignment
 import de.geosphere.congregationplaner.talk.domain.usecase.ReassignTalkUseCase
@@ -49,7 +51,7 @@ class ReassignHolder(private val session: TalkScheduleSession, private val reass
                         it.copy(isSaving = false, reassign = null, infoMessage = reassignedMessage(newFrom, newTo))
                     }
                 }.onFailure {
-                    session.fail(it, "Der Vortrag konnte nicht umgeplant werden.")
+                    session.fail(it, Res.string.planning_not_reassigned)
                     dismissSwap()
                 }
         }

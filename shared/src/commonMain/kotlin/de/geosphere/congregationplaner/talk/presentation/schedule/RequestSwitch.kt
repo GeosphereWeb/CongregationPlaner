@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_requested
+import congregationplaner.shared.generated.resources.planning_to_request
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -11,6 +14,7 @@ import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.form.SwitchRow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Requested" switch in the slot editor; without speaker or with a cancelled talk it cannot be switched on. With
@@ -25,12 +29,14 @@ internal fun RequestSwitch(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SwitchRow(
-            label = "Angefragt (Antwort offen)",
+            label = stringResource(Res.string.planning_requested),
             checked = slot.isRequested,
             enabled = slot.canBeRequested || slot.isRequested,
             onCheckedChange = onRequestedChange,
         )
-        openRequestId?.let { id -> SecondaryButton(text = "Zur Anfrage", onClick = { onOpenRequest(id) }) }
+        openRequestId?.let { id ->
+            SecondaryButton(text = stringResource(Res.string.planning_to_request), onClick = { onOpenRequest(id) })
+        }
     }
 }
 
