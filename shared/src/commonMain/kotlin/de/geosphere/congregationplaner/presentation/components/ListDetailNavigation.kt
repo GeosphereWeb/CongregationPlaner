@@ -24,7 +24,9 @@ interface ListDetailState {
     /** `true` while an entry is open in the detail. */
     val hasDetail: Boolean
     val isSaving: Boolean
-    val errorMessage: String?
+
+    /** Only its presence matters here. */
+    val errorMessage: Any?
 }
 
 /**

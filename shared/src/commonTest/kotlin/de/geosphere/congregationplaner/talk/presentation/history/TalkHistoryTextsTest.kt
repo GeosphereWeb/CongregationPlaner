@@ -1,9 +1,18 @@
 package de.geosphere.congregationplaner.talk.presentation.history
 
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.history_group_never
+import congregationplaner.shared.generated.resources.history_group_times
+import congregationplaner.shared.generated.resources.history_title_expired
+import congregationplaner.shared.generated.resources.history_title_unlisted
+import congregationplaner.shared.generated.resources.history_title_valid_from
 import congregationplaner.shared.generated.resources.recency_never
 import congregationplaner.shared.generated.resources.recency_with_count
 import congregationplaner.shared.generated.resources.recency_years
+import congregationplaner.shared.generated.resources.talk_pause_between
+import congregationplaner.shared.generated.resources.talk_pause_congregation
+import congregationplaner.shared.generated.resources.talk_pause_country
+import congregationplaner.shared.generated.resources.talk_pause_until
 import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkHistoryEntry
@@ -25,13 +34,13 @@ class TalkHistoryTextsTest {
     fun `the days of a speaker are listed with weekday`() {
         val days = SpeakerTalkDays(1, Talk(1, "Eins"), listOf(LocalDate(2026, 10, 25), LocalDate(2026, 11, 8)))
 
-        assertEquals("So, 25.10.2026, So, 08.11.2026", days.daysText())
+        assertEquals("So, 25.10.2026, So, 08.11.2026", days.daysText(listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")))
     }
 
     @Test
     fun `group titles name the count or that it was never held`() {
-        assertEquals("3× gehalten", FrequencyGroup(3, emptyList()).title)
-        assertEquals("Noch nie gehalten", FrequencyGroup(0, emptyList()).title)
+        assertEquals(UiText(Res.string.history_group_times, listOf(3)), FrequencyGroup(3, emptyList()).title)
+        assertEquals(UiText(Res.string.history_group_never), FrequencyGroup(0, emptyList()).title)
     }
 
     @Test
@@ -60,7 +69,13 @@ class TalkHistoryTextsTest {
     fun `a congregation pause names the congregation and the period`() {
         val talk = Talk(1, "Eins").copy(congregationPause = TalkPause(LocalDate(2027, 1, 1), LocalDate(2027, 5, 31)))
 
-        assertEquals("Versammlung: inaktiv 01.01.2027 – 31.05.2027", blockedReason(talk, LocalDate(2027, 2, 1)))
+        assertEquals(
+            UiText(
+                Res.string.talk_pause_congregation,
+                listOf(UiText(Res.string.talk_pause_between, listOf("01.01.2027", "31.05.2027"))),
+            ),
+            blockedReason(talk, LocalDate(2027, 2, 1)),
+        )
     }
 
     @Test
@@ -70,27 +85,39 @@ class TalkHistoryTextsTest {
             congregationPause = TalkPause(LocalDate(2027, 1, 1), LocalDate(2027, 5, 31)),
         )
 
-        assertEquals("Land: inaktiv bis 31.05.2027", blockedReason(talk, LocalDate(2027, 2, 1)))
+        assertEquals(
+            UiText(Res.string.talk_pause_country, listOf(UiText(Res.string.talk_pause_until, listOf("31.05.2027")))),
+            blockedReason(talk, LocalDate(2027, 2, 1)),
+        )
     }
 
     @Test
     fun `a title that starts later names the start`() {
         val talk = Talk(1, listOf(TalkVersion("Eins", validFrom = LocalDate(2027, 3, 1))))
 
-        assertEquals("Titel gültig ab 01.03.2027", blockedReason(talk, LocalDate(2027, 1, 5)))
+        assertEquals(
+            UiText(Res.string.history_title_valid_from, listOf("01.03.2027")),
+            blockedReason(talk, LocalDate(2027, 1, 5)),
+        )
     }
 
     @Test
     fun `a title that ended names the first day without it`() {
         val talk = Talk(1, listOf(TalkVersion("Eins", validTo = LocalDate(2026, 12, 31))))
 
-        assertEquals("Titel nicht mehr gültig seit 01.01.2027", blockedReason(talk, LocalDate(2027, 1, 5)))
+        assertEquals(
+            UiText(Res.string.history_title_expired, listOf("01.01.2027")),
+            blockedReason(talk, LocalDate(2027, 1, 5)),
+        )
         assertNull(blockedReason(talk, LocalDate(2026, 12, 31)))
     }
 
     @Test
     fun `a talk without any title is not in the list`() {
-        assertEquals("nicht in der Vortragsliste", blockedReason(Talk(1, emptyList()), LocalDate(2027, 1, 5)))
+        assertEquals(
+            UiText(Res.string.history_title_unlisted),
+            blockedReason(Talk(1, emptyList()), LocalDate(2027, 1, 5)),
+        )
     }
 
     @Test
@@ -103,7 +130,10 @@ class TalkHistoryTextsTest {
             ),
         )
 
-        assertEquals("Titel gültig ab 01.03.2027", blockedReason(talk, LocalDate(2027, 1, 5)))
+        assertEquals(
+            UiText(Res.string.history_title_valid_from, listOf("01.03.2027")),
+            blockedReason(talk, LocalDate(2027, 1, 5)),
+        )
     }
 
     @Test

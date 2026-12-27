@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
@@ -45,7 +46,7 @@ internal fun CatalogTalkCard(
         if (line.unavailable) Text("nicht verfügbar", color = MaterialTheme.colorScheme.error)
         line.pauseText?.let { text ->
             Text(
-                text,
+                text.resolve(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable(enabled = enabled, onClick = onOpenPause),

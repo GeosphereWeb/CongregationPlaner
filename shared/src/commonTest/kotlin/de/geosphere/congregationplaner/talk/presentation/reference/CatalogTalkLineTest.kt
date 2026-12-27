@@ -1,5 +1,9 @@
 package de.geosphere.congregationplaner.talk.presentation.reference
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.talk_pause_forever
+import congregationplaner.shared.generated.resources.talk_pause_until
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
@@ -23,7 +27,11 @@ class CatalogTalkLineTest {
         val talk = Talk(12, "Gottes Wort").copy(pause = TalkPause(to = LocalDate(2027, 5, 31)))
 
         assertEquals(
-            CatalogTalkLine("12 – Gottes Wort", unavailable = false, pauseText = "inaktiv bis 31.05.2027"),
+            CatalogTalkLine(
+                "12 – Gottes Wort",
+                unavailable = false,
+                pauseText = UiText(Res.string.talk_pause_until, listOf("31.05.2027")),
+            ),
             catalogTalkLine(talk, today),
         )
     }
@@ -33,7 +41,7 @@ class CatalogTalkLineTest {
         val talk = Talk(14, listOf(TalkVersion("Alt", validTo = LocalDate(2020, 1, 1)))).copy(pause = TalkPause())
 
         assertEquals(
-            CatalogTalkLine("14 – Alt", unavailable = true, pauseText = "dauerhaft inaktiv"),
+            CatalogTalkLine("14 – Alt", unavailable = true, pauseText = UiText(Res.string.talk_pause_forever)),
             catalogTalkLine(talk, today),
         )
     }

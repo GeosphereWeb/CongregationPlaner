@@ -34,8 +34,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import congregationplaner.shared.generated.resources.Res
 import congregationplaner.shared.generated.resources.recency_blocked
+import congregationplaner.shared.generated.resources.talk_blocked_notice
 import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.RecencyLevel
+import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.RecencyPalette
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -159,7 +161,7 @@ internal fun LockBadge(modifier: Modifier = Modifier, size: Dp = 16.dp, contentD
 internal fun BlockedNotice(reason: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         LockBadge()
-        Text("Nicht frei zur Planung – $reason", fontWeight = FontWeight.SemiBold)
+        Text(stringResource(Res.string.talk_blocked_notice, reason), fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -212,7 +214,7 @@ private val previewDays = listOf(
 private fun RecencyDecorationsPreview() = PreviewThemeWrapper {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RecencyLegend()
-        BlockedNotice("Versammlung: inaktiv 01.01.2027 – 31.05.2027")
+        BlockedNotice(TalkPause(to = LocalDate(2027, 5, 31)).text().resolve())
         previewDays.forEach { day ->
             val badge = recencyBadgeOf(day, if (day == null) 0 else 2, previewToday)
             Row(

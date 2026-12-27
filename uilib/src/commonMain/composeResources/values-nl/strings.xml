@@ -35,4 +35,6 @@
         <item>za</item>
         <item>zo</item>
     </string-array>
+    <string name="ui_no_permission">Je hebt hiervoor geen toestemming.</string>
+    <string name="ui_back_to_list">Terug naar de lijst</string>
 </resources>

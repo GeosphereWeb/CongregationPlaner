@@ -1,5 +1,10 @@
 package de.geosphere.congregationplaner.talk.presentation.congregationtalks
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.talk_pause_country
+import congregationplaner.shared.generated.resources.talk_pause_from
+import congregationplaner.shared.generated.resources.talk_pause_until
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
@@ -38,7 +43,7 @@ class CongregationTalkRowTest {
     fun `a paused talk shows its period`() {
         val row = congregationTalkRows(talks, today, "13").single()
 
-        assertEquals("inaktiv bis 31.05.2027", row.supporting)
+        assertEquals(UiText(Res.string.talk_pause_until, listOf("31.05.2027")), row.supporting)
         assertNull(congregationTalkRows(talks, today, "12").single().supporting)
     }
 
@@ -49,7 +54,10 @@ class CongregationTalkRowTest {
         val row = congregationTalkRows(listOf(future), today, "").single()
 
         assertEquals(true, row.availableInCountry)
-        assertEquals("Land: inaktiv ab 01.06.2027", row.supporting)
+        assertEquals(
+            UiText(Res.string.talk_pause_country, listOf(UiText(Res.string.talk_pause_from, listOf("01.06.2027")))),
+            row.supporting,
+        )
     }
 
     @Test
@@ -59,7 +67,10 @@ class CongregationTalkRowTest {
         val row = congregationTalkRows(listOf(paused), today, "").single()
 
         assertEquals(false, row.availableInCountry)
-        assertEquals("Land: inaktiv bis 31.05.2027", row.supporting)
+        assertEquals(
+            UiText(Res.string.talk_pause_country, listOf(UiText(Res.string.talk_pause_until, listOf("31.05.2027")))),
+            row.supporting,
+        )
     }
 
     @Test
