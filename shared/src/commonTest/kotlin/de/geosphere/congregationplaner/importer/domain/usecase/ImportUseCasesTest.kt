@@ -1,10 +1,15 @@
 package de.geosphere.congregationplaner.importer.domain.usecase
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_subject_circuit
+import congregationplaner.shared.generated.resources.import_subject_congregation
+import congregationplaner.shared.generated.resources.import_subject_speaker
 import de.geosphere.congregationplaner.importer.domain.model.ImportKind
 import de.geosphere.congregationplaner.importer.domain.model.ImportPlan
 import de.geosphere.congregationplaner.importer.domain.model.PlanEntry
 import de.geosphere.congregationplaner.importer.domain.planning.SpeakerDirectoryImport
 import de.geosphere.congregationplaner.importer.domain.planning.TalkScheduleImport
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.Talk
@@ -156,5 +161,34 @@ class ImportUseCasesTest {
         assertTrue(schedule.savedSlots.isEmpty())
         assertEquals(0, report.created)
         assertEquals(1, report.failures.size)
+    }
+
+    @Test
+    fun refusedDirectoryWritesNameEachEntry() = runBlocking {
+        val repository = FakeExternalSpeakerDirectoryRepository()
+        val policy = TalkSchedulePermissionPolicy()
+        val useCase = ImportSpeakerDirectoryUseCase(
+            SaveExternalCircuitUseCase(repository, policy),
+            SaveExternalCongregationUseCase(repository, policy),
+            SaveVisitingSpeakerUseCase(repository, policy),
+        )
+
+        val report = useCase(
+            member,
+            SpeakerDirectoryImport(
+                circuits = plan(ExternalCircuit("7", "Nord") to ImportKind.CREATE),
+                congregations = plan(ExternalCongregation("20", "7", "Musterstadt") to ImportKind.CREATE),
+                speakers = plan(VisitingSpeaker("5", "20", "Berg") to ImportKind.CREATE),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                UiText(Res.string.import_subject_circuit, listOf("Nord")),
+                UiText(Res.string.import_subject_congregation, listOf("Musterstadt")),
+                UiText(Res.string.import_subject_speaker, listOf("Berg")),
+            ),
+            report.failures.map { it.args.first() },
+        )
     }
 }

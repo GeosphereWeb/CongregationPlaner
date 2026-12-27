@@ -2,6 +2,14 @@ package de.geosphere.congregationplaner.importer.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_choose_country_first
+import congregationplaner.shared.generated.resources.import_export_all_years
+import congregationplaner.shared.generated.resources.import_export_failed
+import congregationplaner.shared.generated.resources.import_export_year
+import congregationplaner.shared.generated.resources.import_preview_failed
+import congregationplaner.shared.generated.resources.import_read_failed
+import congregationplaner.shared.generated.resources.import_save_failed
 import de.geosphere.congregationplaner.importer.data.ImportFileSource
 import de.geosphere.congregationplaner.importer.domain.export.ExportFile
 import de.geosphere.congregationplaner.importer.domain.export.ExportKind
@@ -9,12 +17,12 @@ import de.geosphere.congregationplaner.importer.domain.export.ExportTableUseCase
 import de.geosphere.congregationplaner.importer.domain.export.ExportTalkCatalogUseCase
 import de.geosphere.congregationplaner.importer.domain.model.ImportReport
 import de.geosphere.congregationplaner.importer.domain.usecase.ImportSource
-import de.geosphere.congregationplaner.importer.domain.usecase.MissingImportCountryException
 import de.geosphere.congregationplaner.importer.domain.usecase.PrepareImportUseCase
 import de.geosphere.congregationplaner.importer.domain.usecase.PreparedImport
 import de.geosphere.congregationplaner.organization.domain.usecase.ListCountriesUseCase
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceHolder
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceState
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataPolicy
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -39,7 +47,7 @@ enum class ImportArea { SETTINGS, TALK_PLANNING }
  * One export button: the schedule once per offered year and once for all years ([year] null),
  * the lists once ([year] then only names the request).
  */
-data class ExportOption(val kind: ExportKind, val year: Int?, val label: String)
+data class ExportOption(val kind: ExportKind, val year: Int?, val label: UiText)
 
 /** A parsed file waiting for the user's confirmation. */
 class PendingImport(val source: ImportSource, val prepared: PreparedImport)
@@ -62,7 +70,7 @@ data class ImportUiState(
     val country: CountryChoiceState = CountryChoiceState(),
     val step: ImportStep = ImportStep.Idle,
     val isBusy: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     /** What this user may export here; empty outside the talk planning or without a file dialog. */
     val exportKinds: List<ExportKind> = emptyList(),
     /** The years offered for the schedule export: the current and the next one. */
@@ -79,10 +87,12 @@ data class ImportUiState(
     val exportOptions: List<ExportOption>
         get() = exportKinds.flatMap { kind ->
             if (kind == ExportKind.SCHEDULE) {
-                exportYears.map { ExportOption(kind, it, "${kind.label} $it") } +
-                    ExportOption(kind, null, "${kind.label} alle Jahre")
+                exportYears.map {
+                    ExportOption(kind, it, UiText(Res.string.import_export_year, listOf(UiText(kind.label), it)))
+                } +
+                    ExportOption(kind, null, UiText(Res.string.import_export_all_years, listOf(UiText(kind.label))))
             } else {
-                exportYears.take(1).map { ExportOption(kind, it, kind.label) }
+                exportYears.take(1).map { ExportOption(kind, it, UiText(kind.label)) }
             }
         }
 
@@ -162,15 +172,16 @@ class ImportViewModel(
 
     fun dismissSaved() = mutableUiState.update { it.copy(savedFile = null) }
 
-    fun choose(source: ImportSource) {
+    /** [dialogTitle] is translated by the UI, which knows the chosen language. */
+    fun choose(source: ImportSource, dialogTitle: String = source.fileHint) {
         val user = currentUser
         if (user == null || mutableUiState.value.isBusy || source !in mutableUiState.value.allowedSources) return
         val country = mutableUiState.value.country.selected
-        if (source.needsGlobalAdmin && country == null) return fail(MissingImportCountryException().message.orEmpty())
+        if (source.needsGlobalAdmin && country == null) return fail(UiText(Res.string.import_choose_country_first))
         mutableUiState.update { it.copy(isBusy = true, errorMessage = null, step = ImportStep.Idle) }
         viewModelScope.launch {
-            val table = fileSource.pickTable("${source.label}: ${source.fileHint}").getOrElse {
-                return@launch fail("Die Datei konnte nicht gelesen werden: ${it.message}")
+            val table = fileSource.pickTable(dialogTitle).getOrElse {
+                return@launch fail(UiText(Res.string.import_read_failed, listOf(it.message.orEmpty())))
             }
             if (table == null) {
                 mutableUiState.update { it.copy(isBusy = false) }
@@ -182,7 +193,7 @@ class ImportViewModel(
                         it.copy(isBusy = false, step = ImportStep.Preview(PendingImport(source, prepared)))
                     }
                 }
-                .onFailure { fail("Die Vorschau konnte nicht erstellt werden: ${it.message}") }
+                .onFailure { fail(UiText(Res.string.import_preview_failed, listOf(it.message.orEmpty()))) }
         }
     }
 
@@ -206,7 +217,7 @@ class ImportViewModel(
 
     fun dismissError() = mutableUiState.update { it.copy(errorMessage = null) }
 
-    private fun fail(message: String) = mutableUiState.update { it.copy(isBusy = false, errorMessage = message) }
+    private fun fail(message: UiText) = mutableUiState.update { it.copy(isBusy = false, errorMessage = message) }
 }
 
 /** Imports into a country belong to the global admin in the settings, the others to the talk planner's tab. */
@@ -229,10 +240,12 @@ private fun MutableStateFlow<ImportUiState>.saveExport(
     if (value.isBusy) return
     update { it.copy(isBusy = true, errorMessage = null, savedFile = null) }
     scope.launch {
-        val failed = { message: String -> update { it.copy(isBusy = false, errorMessage = message) } }
-        val file = create().getOrElse { return@launch failed("Der Export konnte nicht erstellt werden: ${it.message}") }
+        val failed = { message: UiText -> update { it.copy(isBusy = false, errorMessage = message) } }
+        val file = create().getOrElse {
+            return@launch failed(UiText(Res.string.import_export_failed, listOf(it.message.orEmpty())))
+        }
         fileSource.saveTable(file.fileName, file.table, file.dateHeaders)
             .onSuccess { saved -> update { it.copy(isBusy = false, savedFile = file.fileName.takeIf { saved }) } }
-            .onFailure { failed("Die Datei konnte nicht gespeichert werden: ${it.message}") }
+            .onFailure { failed(UiText(Res.string.import_save_failed, listOf(it.message.orEmpty()))) }
     }
 }

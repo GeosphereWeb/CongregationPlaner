@@ -1,8 +1,13 @@
 package de.geosphere.congregationplaner.importer.domain.planning
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_email_too_long
+import congregationplaner.shared.generated.resources.import_name_too_long
+import congregationplaner.shared.generated.resources.import_phone_too_long
 import de.geosphere.congregationplaner.importer.domain.model.ImportKind
 import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
@@ -105,5 +110,27 @@ class SpeakerDirectoryImportTest {
         val result = planSpeakerDirectory(table(line("", "")), ExternalDirectory(), emptySet())
         assertEquals(1, result.congregations.entries.size)
         assertEquals(emptyList(), result.speakers.entries)
+    }
+
+    @Test
+    fun tooLongNamePhoneAndEmailAreReportedWithTheirReason() {
+        val result = planSpeakerDirectory(
+            table(
+                line("5", "12", last = "a".repeat(VisitingSpeaker.MAX_NAME_LENGTH + 1)),
+                line("6", "12") + ("Telefon" to "1".repeat(VisitingSpeaker.MAX_PHONE_LENGTH + 1)),
+                line("7", "12") + ("E-Mail" to "a".repeat(VisitingSpeaker.MAX_EMAIL_LENGTH + 1)),
+            ),
+            ExternalDirectory(),
+            setOf(12),
+        )
+
+        assertEquals(
+            listOf(
+                UiText(Res.string.import_name_too_long),
+                UiText(Res.string.import_phone_too_long),
+                UiText(Res.string.import_email_too_long),
+            ),
+            result.speakers.errors.map { it.message },
+        )
     }
 }

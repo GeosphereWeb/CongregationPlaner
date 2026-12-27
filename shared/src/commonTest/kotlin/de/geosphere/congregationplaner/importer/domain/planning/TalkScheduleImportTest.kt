@@ -1,10 +1,13 @@
 package de.geosphere.congregationplaner.importer.domain.planning
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_unknown_week_event
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.importer.domain.model.ImportKind
 import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.importer.domain.model.PlanEntry
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
@@ -199,5 +202,16 @@ class TalkScheduleImportTest {
         )
         assertTrue(plan.entries.all { it.kind == ImportKind.CREATE })
         assertEquals(mapOf("2" to "e2"), eventTypeIdsBySource(rows, listOf(kongress)))
+    }
+
+    @Test
+    fun anUnknownWeekEventWithNameIsReported() {
+        val unknown = row(2, "Datum" to "44927", "ID_Wochenereignis" to "9", "Ereignis" to "Sondertag")
+        val result = planTalkSchedule(table(unknown), context())
+
+        assertEquals(
+            listOf(UiText(Res.string.import_unknown_week_event, listOf("Sondertag"))),
+            result.slots.errors.map { it.message },
+        )
     }
 }

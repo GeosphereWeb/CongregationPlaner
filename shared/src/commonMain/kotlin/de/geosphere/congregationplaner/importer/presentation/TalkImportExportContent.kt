@@ -18,6 +18,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.close
+import congregationplaner.shared.generated.resources.import_export_intro
+import congregationplaner.shared.generated.resources.import_export_title
+import congregationplaner.shared.generated.resources.import_platforms_only
+import congregationplaner.shared.generated.resources.import_saved_file
 import congregationplaner.uilib.generated.resources.Res
 import congregationplaner.uilib.generated.resources.ic_cp_square_arrow_up
 import de.geosphere.congregationplaner.importer.di.ImportGraph
@@ -25,10 +30,13 @@ import de.geosphere.congregationplaner.importer.domain.export.ExportKind
 import de.geosphere.congregationplaner.importer.domain.usecase.ImportSource
 import de.geosphere.congregationplaner.notice.presentation.TalkNoticeRoute
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
+import org.jetbrains.compose.resources.stringResource
+import congregationplaner.shared.generated.resources.Res as SharedRes
 
 /** The "Import/Export" tab of the talk planning: exports as Excel and the imports of the talk planner. */
 @Composable
@@ -66,7 +74,7 @@ internal fun TalkImportExportContent(
         notice()
         if (state.exportKinds.isEmpty() && state.allowedSources.isEmpty()) {
             Text(
-                "Import und Export gibt es in der Android- und Desktop-App.",
+                stringResource(SharedRes.string.import_platforms_only),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -80,9 +88,9 @@ internal fun TalkImportExportContent(
 @Composable
 private fun ExportSection(state: ImportUiState, actions: ImportActions, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        IconHeading(Res.drawable.ic_cp_square_arrow_up, "Export als Excel")
+        IconHeading(Res.drawable.ic_cp_square_arrow_up, stringResource(SharedRes.string.import_export_title))
         Text(
-            "Die Datei hat dieselben Spalten wie der Import; du kannst sie bearbeiten und wieder importieren.",
+            stringResource(SharedRes.string.import_export_intro),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -92,11 +100,11 @@ private fun ExportSection(state: ImportUiState, actions: ImportActions, modifier
                 onClick = { actions.onExport(option.kind, option.year) },
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(option.label) }
+            ) { Text(option.label.resolve()) }
         }
         state.savedFile?.let { file ->
-            Text("Gespeichert: $file", style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = actions.onDismissSaved) { Text("Schließen") }
+            Text(stringResource(SharedRes.string.import_saved_file, file), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = actions.onDismissSaved) { Text(stringResource(SharedRes.string.close)) }
         }
     }
 }

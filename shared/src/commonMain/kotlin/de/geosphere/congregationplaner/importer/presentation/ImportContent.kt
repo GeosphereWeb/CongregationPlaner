@@ -21,6 +21,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.cancel
+import congregationplaner.shared.generated.resources.close
+import congregationplaner.shared.generated.resources.import_action
+import congregationplaner.shared.generated.resources.import_country_hint
+import congregationplaner.shared.generated.resources.import_errors_title
+import congregationplaner.shared.generated.resources.import_export_talk_list
+import congregationplaner.shared.generated.resources.import_intro
+import congregationplaner.shared.generated.resources.import_invalid_date
+import congregationplaner.shared.generated.resources.import_label_slots
+import congregationplaner.shared.generated.resources.import_label_speakers
+import congregationplaner.shared.generated.resources.import_preview_title
+import congregationplaner.shared.generated.resources.import_problems_count
+import congregationplaner.shared.generated.resources.import_read_failed
+import congregationplaner.shared.generated.resources.import_result_title
+import congregationplaner.shared.generated.resources.import_saved_file
+import congregationplaner.shared.generated.resources.import_speaker_unknown_name_only
+import congregationplaner.shared.generated.resources.import_subject_slot
+import congregationplaner.shared.generated.resources.import_title
+import congregationplaner.shared.generated.resources.import_warnings_title
+import congregationplaner.shared.generated.resources.ok
 import congregationplaner.uilib.generated.resources.Res
 import congregationplaner.uilib.generated.resources.ic_cp_tray_arrow_down
 import de.geosphere.congregationplaner.importer.di.ImportGraph
@@ -35,15 +55,19 @@ import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceState
 import de.geosphere.congregationplaner.organization.presentation.country.CountryPicker
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import congregationplaner.shared.generated.resources.Res as SharedRes
 
 internal data class ImportActions(
-    val onChoose: (ImportSource) -> Unit = {},
+    val onChoose: (ImportSource, String) -> Unit = { _, _ -> },
     val onExport: (ExportKind, Int?) -> Unit = { _, _ -> },
     val onExportTalkCatalog: () -> Unit = {},
     val onDismissSaved: () -> Unit = {},
@@ -90,16 +114,15 @@ internal fun IconHeading(icon: DrawableResource, text: String) {
 @Composable
 internal fun ImportContent(state: ImportUiState, actions: ImportActions, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        IconHeading(Res.drawable.ic_cp_tray_arrow_down, "Import aus Excel")
+        IconHeading(Res.drawable.ic_cp_tray_arrow_down, stringResource(SharedRes.string.import_title))
         Text(
-            "Wähle eine Excel-Datei aus dem alten Planungstool oder einem Export. Vor dem Schreiben siehst du, " +
-                "was passiert.",
+            stringResource(SharedRes.string.import_intro),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (state.needsCountry) {
             Text(
-                "Wochenereignisse und Vortragsliste gehören zu einem Land; sie werden in das gewählte Land importiert.",
+                stringResource(SharedRes.string.import_country_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -111,27 +134,28 @@ internal fun ImportContent(state: ImportUiState, actions: ImportActions, modifie
             )
         }
         state.allowedSources.forEach { source ->
+            val dialogTitle = "${stringResource(source.label)}: ${source.fileHint}"
             OutlinedButton(
-                onClick = { actions.onChoose(source) },
+                onClick = { actions.onChoose(source, dialogTitle) },
                 enabled = !state.isBusy && state.pending == null,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text(source.buttonLabel) }
+            ) { Text(source.buttonLabel.resolve()) }
         }
         if (state.canExportTalkCatalog) {
             OutlinedButton(
                 onClick = actions.onExportTalkCatalog,
                 enabled = !state.isBusy && state.pending == null && state.country.selected != null,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Vortragsliste exportieren") }
+            ) { Text(stringResource(SharedRes.string.import_export_talk_list)) }
         }
         state.savedFile?.let { file ->
-            Text("Gespeichert: $file", style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = actions.onDismissSaved) { Text("OK") }
+            Text(stringResource(SharedRes.string.import_saved_file, file), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = actions.onDismissSaved) { Text(stringResource(SharedRes.string.ok)) }
         }
         if (state.isBusy) CircularProgressIndicator()
         state.errorMessage?.let { message ->
-            Text(message, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = actions.onDismissError) { Text("Schließen") }
+            Text(message.resolve(), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = actions.onDismissError) { Text(stringResource(SharedRes.string.close)) }
         }
         state.pending?.let { PendingPreview(it, state.isBusy, actions) }
         state.report?.let { ReportView(state.reportSource, it, actions.onDismissReport) }
@@ -142,13 +166,22 @@ internal fun ImportContent(state: ImportUiState, actions: ImportActions, modifie
 private fun PendingPreview(pending: PendingImport, isBusy: Boolean, actions: ImportActions) {
     val prepared = pending.prepared
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Vorschau: ${pending.source.label}", style = MaterialTheme.typography.titleSmall)
-        prepared.summaries.forEach { Text(it.description, style = MaterialTheme.typography.bodyMedium) }
-        Problems("Fehler (werden nicht importiert)", prepared.errors, MaterialTheme.colorScheme.error)
-        Problems("Hinweise", prepared.warnings, MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(SharedRes.string.import_preview_title, stringResource(pending.source.label)),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        prepared.summaries.forEach { Text(it.description.resolve(), style = MaterialTheme.typography.bodyMedium) }
+        Problems(stringResource(SharedRes.string.import_errors_title), prepared.errors, MaterialTheme.colorScheme.error)
+        Problems(
+            stringResource(SharedRes.string.import_warnings_title),
+            prepared.warnings,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            Button(onClick = actions.onConfirm, enabled = !isBusy) { Text("Importieren") }
-            TextButton(onClick = actions.onCancel, enabled = !isBusy) { Text("Abbrechen") }
+            Button(onClick = actions.onConfirm, enabled = !isBusy) {
+                Text(stringResource(SharedRes.string.import_action))
+            }
+            TextButton(onClick = actions.onCancel, enabled = !isBusy) { Text(stringResource(SharedRes.string.cancel)) }
         }
     }
 }
@@ -156,28 +189,39 @@ private fun PendingPreview(pending: PendingImport, isBusy: Boolean, actions: Imp
 @Composable
 private fun Problems(title: String, problems: List<ImportError>, color: Color) {
     if (problems.isEmpty()) return
-    Text("$title: ${problems.size}", style = MaterialTheme.typography.labelLarge, color = color)
-    problems.shownProblems().forEach { Text(it.description, style = MaterialTheme.typography.bodySmall) }
+    Text(
+        stringResource(SharedRes.string.import_problems_count, title, problems.size),
+        style = MaterialTheme.typography.labelLarge,
+        color = color,
+    )
+    problems.shownProblems().forEach { Text(it.description.resolve(), style = MaterialTheme.typography.bodySmall) }
 }
 
 @Composable
 private fun ReportView(source: ImportSource?, report: ImportReport, onDismiss: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Ergebnis: ${source?.label.orEmpty()}", style = MaterialTheme.typography.titleSmall)
-        Text(report.description, style = MaterialTheme.typography.bodyMedium)
+        val sourceName = source?.let { stringResource(it.label) }.orEmpty()
+        Text(
+            stringResource(SharedRes.string.import_result_title, sourceName),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Text(report.description.resolve(), style = MaterialTheme.typography.bodyMedium)
         report.failures.shownProblems().forEach {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text(it.resolve(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
-        TextButton(onClick = onDismiss) { Text("Schließen") }
+        TextButton(onClick = onDismiss) { Text(stringResource(SharedRes.string.close)) }
     }
 }
 
 private val previewPending = PendingImport(
     ImportSource.SCHEDULE,
     PreparedImport(
-        summaries = listOf(PlanSummary("Termine", 199, 12, 50), PlanSummary("Historie", 80, 0, 0)),
-        errors = listOf(ImportError(17, "Ungültiges Datum: abc")),
-        warnings = listOf(ImportError(4, "Redner 77 ist nicht in der Rednerliste; nur der Name")),
+        summaries = listOf(
+            PlanSummary(SharedRes.string.import_label_slots, 199, 12, 50),
+            PlanSummary(SharedRes.string.import_label_speakers, 80, 0, 0),
+        ),
+        errors = listOf(ImportError(17, UiText(SharedRes.string.import_invalid_date, listOf("abc")))),
+        warnings = listOf(ImportError(4, UiText(SharedRes.string.import_speaker_unknown_name_only, listOf(77)))),
         run = { ImportReport() },
     ),
 )
@@ -206,9 +250,14 @@ private fun ImportContentPreview() = PreviewThemeWrapper {
                 allowedSources = sources,
                 step = ImportStep.Done(
                     ImportSource.SCHEDULE,
-                    ImportReport(created = 199, updated = 12, skipped = 50, failures = listOf("Termin 2023-05-07: …")),
+                    ImportReport(
+                        created = 199,
+                        updated = 12,
+                        skipped = 50,
+                        failures = listOf(UiText(SharedRes.string.import_subject_slot, listOf("2023-05-07"))),
+                    ),
                 ),
-                errorMessage = "Die Datei konnte nicht gelesen werden: keine gültige .xlsx-Datei",
+                errorMessage = UiText(SharedRes.string.import_read_failed, listOf(".xlsx")),
                 isBusy = true,
             ),
             ImportActions(),

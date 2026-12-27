@@ -1,5 +1,20 @@
 package de.geosphere.congregationplaner.importer.domain.usecase
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.import_invalid_row
+import congregationplaner.shared.generated.resources.import_label_circuits
+import congregationplaner.shared.generated.resources.import_label_congregations
+import congregationplaner.shared.generated.resources.import_label_event_types
+import congregationplaner.shared.generated.resources.import_label_slots
+import congregationplaner.shared.generated.resources.import_label_speakers
+import congregationplaner.shared.generated.resources.import_label_talks
+import congregationplaner.shared.generated.resources.import_report
+import congregationplaner.shared.generated.resources.import_row
+import congregationplaner.shared.generated.resources.import_source_schedule
+import congregationplaner.shared.generated.resources.import_source_speakers
+import congregationplaner.shared.generated.resources.import_source_week_events
+import congregationplaner.shared.generated.resources.import_source_with_file
+import congregationplaner.shared.generated.resources.import_summary
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.congregation.testing.FakeCongregationMetadataRepository
 import de.geosphere.congregationplaner.event.domain.model.EventType
@@ -11,6 +26,7 @@ import de.geosphere.congregationplaner.importer.domain.model.ImportError
 import de.geosphere.congregationplaner.importer.domain.model.ImportReport
 import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
@@ -104,13 +120,13 @@ class PrepareImportUseCaseTest {
 
         val prepared = prepare()(planner, ImportSource.SCHEDULE, scheduleTable).getOrThrow()
 
-        assertEquals(0, prepared.summaries.single { it.label == "Termine" }.create)
+        assertEquals(0, prepared.summaries.single { it.label == Res.string.import_label_slots }.create)
     }
 
     @Test
     fun `schedule creates missing event types and links the slots to them`() = runBlocking {
         val prepared = prepare()(planner, ImportSource.SCHEDULE, scheduleTable).getOrThrow()
-        assertEquals("Ereignisarten", prepared.summaries.first().label)
+        assertEquals(Res.string.import_label_event_types, prepared.summaries.first().label)
         assertEquals(listOf(1, 2), prepared.summaries.map { it.create })
         assertTrue(prepared.errors.isEmpty())
         assertTrue(eventTypes.savedTypes.isEmpty())
@@ -141,7 +157,10 @@ class PrepareImportUseCaseTest {
         val summary = prepared.summaries.single()
         assertEquals(1, summary.create)
         assertEquals(1, summary.skip)
-        assertEquals("Vorträge: 1 anlegen, 0 ändern, 1 unverändert", summary.description)
+        assertEquals(
+            UiText(Res.string.import_summary, listOf(UiText(Res.string.import_label_talks), 1, 0, 1)),
+            summary.description,
+        )
     }
 
     private val admin = AppUser(uid = "a", approved = true, isGlobalAdmin = true)
@@ -156,7 +175,7 @@ class PrepareImportUseCaseTest {
             ),
         )
         val prepared = prepare()(admin, ImportSource.WEEK_EVENTS, table, testCongregation.country).getOrThrow()
-        assertEquals(PlanSummary("Wochenereignisse", 1, 0, 1), prepared.summaries.single())
+        assertEquals(PlanSummary(Res.string.import_source_week_events, 1, 0, 1), prepared.summaries.single())
 
         prepared.run()
 
@@ -186,7 +205,14 @@ class PrepareImportUseCaseTest {
         )
         val prepared = prepare()(planner, ImportSource.SPEAKERS, ImportTable(emptyList(), listOf(ImportRow(2, row))))
             .getOrThrow()
-        assertEquals(listOf("Kreise", "Versammlungen", "Redner"), prepared.summaries.map { it.label })
+        assertEquals(
+            listOf(
+                Res.string.import_label_circuits,
+                Res.string.import_label_congregations,
+                Res.string.import_label_speakers,
+            ),
+            prepared.summaries.map { it.label },
+        )
 
         val report = prepared.run()
 
@@ -198,18 +224,23 @@ class PrepareImportUseCaseTest {
     fun `an unavailable file source and the plan texts describe themselves`() = runBlocking {
         assertTrue(!UnavailableImportFileSource.isAvailable)
         assertTrue(UnavailableImportFileSource.pickTable("x").isFailure)
-        assertEquals("Zeile 4: kaputt", ImportError(4, "kaputt").description)
-        assertEquals("Hinweis", ImportError(0, "Hinweis").description)
+        val broken = UiText(Res.string.import_invalid_row)
+        assertEquals(UiText(Res.string.import_row, listOf(4, broken)), ImportError(4, broken).description)
+        assertEquals(broken, ImportError(0, broken).description)
         assertEquals(
-            "1 angelegt, 2 geändert, 3 unverändert, 1 Fehler",
-            ImportReport(1, 2, 3, listOf("x")).description,
+            UiText(Res.string.import_report, listOf(1, 2, 3, 1)),
+            ImportReport(1, 2, 3, listOf(broken)).description,
         )
     }
 
     @Test
     fun `import buttons show the file name only for the admin sources`() {
-        assertEquals("Rednerliste", ImportSource.SPEAKERS.buttonLabel)
-        assertEquals("Vortragsplanung", ImportSource.SCHEDULE.buttonLabel)
-        assertEquals("Wochenereignisse (tblWochenereignis.xlsx)", ImportSource.WEEK_EVENTS.buttonLabel)
+        assertEquals(UiText(Res.string.import_source_speakers), ImportSource.SPEAKERS.buttonLabel)
+        assertEquals(UiText(Res.string.import_source_schedule), ImportSource.SCHEDULE.buttonLabel)
+        val weekEvents = UiText(Res.string.import_source_week_events)
+        assertEquals(
+            UiText(Res.string.import_source_with_file, listOf(weekEvents, "tblWochenereignis.xlsx")),
+            ImportSource.WEEK_EVENTS.buttonLabel,
+        )
     }
 }
