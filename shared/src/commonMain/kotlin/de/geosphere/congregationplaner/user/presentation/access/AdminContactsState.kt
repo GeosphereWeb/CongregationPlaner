@@ -11,8 +11,5 @@ sealed interface AdminContactsState {
     data object Failed : AdminContactsState
 }
 
-internal const val NO_ADMIN_TEXT = "kein Admin vorhanden"
-internal const val UNKNOWN_NAME_TEXT = "Name nicht hinterlegt"
-
 /** Admins who registered themselves have no name until an admin maintains it. */
-internal fun AdminContact.displayName(): String = fullName.ifBlank { UNKNOWN_NAME_TEXT }
+internal fun AdminContact.displayName(unknownName: String): String = fullName.ifBlank { unknownName }

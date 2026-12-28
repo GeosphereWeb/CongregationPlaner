@@ -18,12 +18,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_apply
+import congregationplaner.shared.generated.resources.planning_choose
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,7 +41,7 @@ internal fun MeetingTimeInput(label: String, time: LocalTime, onTimeChange: (Loc
         readOnly = true,
         trailingIcon = {
             TextButton(onClick = { showTimePicker = true }) {
-                Text("Wählen")
+                Text(stringResource(Res.string.planning_choose))
             }
         },
         singleLine = true,
@@ -54,7 +58,7 @@ internal fun MeetingTimeInput(label: String, time: LocalTime, onTimeChange: (Loc
             onDismiss = { showTimePicker = false },
             actions = {
                 PageCancelButton(onClick = { showTimePicker = false })
-                PageConfirmButton("Übernehmen", onClick = {
+                PageConfirmButton(stringResource(Res.string.planning_apply), onClick = {
                     onTimeChange(LocalTime(timePickerState.hour, timePickerState.minute))
                     showTimePicker = false
                 })

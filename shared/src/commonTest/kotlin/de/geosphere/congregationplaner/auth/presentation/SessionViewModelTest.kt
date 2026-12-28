@@ -1,6 +1,9 @@
 package de.geosphere.congregationplaner.auth.presentation
 
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.login_firebase_init
+import congregationplaner.shared.generated.resources.login_firebase_missing
+import congregationplaner.shared.generated.resources.login_offline
 import congregationplaner.shared.generated.resources.password_digit
 import de.geosphere.congregationplaner.auth.domain.repository.ConnectivityRepository
 import de.geosphere.congregationplaner.auth.domain.usecase.GetSignedInUserUseCase
@@ -59,13 +62,13 @@ class SessionViewModelTest {
     fun `the status follows the connection once firebase is ready`() {
         val viewModel = createViewModel()
         online.value = false
-        assertEquals("Firebase wird initialisiert...", viewModel.uiState.value.firebaseStatus)
+        assertEquals(Res.string.login_firebase_init, viewModel.uiState.value.firebaseStatus)
 
         viewModel.onFirebaseInitialized(ready = true)
-        assertEquals("Keine Internetverbindung", viewModel.uiState.value.firebaseStatus)
+        assertEquals(Res.string.login_offline, viewModel.uiState.value.firebaseStatus)
 
         online.value = true
-        assertEquals("", viewModel.uiState.value.firebaseStatus)
+        assertNull(viewModel.uiState.value.firebaseStatus)
     }
 
     @Test
@@ -78,9 +81,9 @@ class SessionViewModelTest {
         val state = viewModel.uiState.value
         assertEquals("uid-1", state.user?.uid)
         assertFalse(state.emailVerified)
-        assertEquals("", state.firebaseStatus)
+        assertNull(state.firebaseStatus)
         viewModel.onFirebaseInitialized(ready = false)
-        assertEquals("Firebase nicht konfiguriert", viewModel.uiState.value.firebaseStatus)
+        assertEquals(Res.string.login_firebase_missing, viewModel.uiState.value.firebaseStatus)
     }
 
     @Test
@@ -106,7 +109,7 @@ class SessionViewModelTest {
 
         viewModel.signOut()
 
-        assertEquals(SessionUiState(firebaseStatus = ""), viewModel.uiState.value)
+        assertEquals(SessionUiState(firebaseStatus = null), viewModel.uiState.value)
         assertEquals(1, repository.signOutCount)
     }
 

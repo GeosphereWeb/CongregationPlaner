@@ -8,9 +8,9 @@ data class ServiceGroup(val id: String = "", val name: String = "") {
 }
 
 /** Values of the Firestore field `serviceGroupRole`: the task of a member in the own service group. */
-enum class ServiceGroupRole(val label: String) {
-    LEADER("Gruppenleiter"),
-    ASSISTANT("Helfer"),
+enum class ServiceGroupRole {
+    LEADER,
+    ASSISTANT,
     ;
 
     companion object {
@@ -47,7 +47,7 @@ sealed class ServiceGroupException(message: String) : Exception(message) {
 
     class DuplicateName : ServiceGroupException("Eine Dienstgruppe mit diesem Namen gibt es schon.")
 
-    class LeaderExists(leader: String) : ServiceGroupException("Die Gruppe hat schon einen Gruppenleiter: $leader.")
+    class LeaderExists(val leader: String) : ServiceGroupException("Die Gruppe hat schon einen Gruppenleiter: $leader.")
 
     class RoleNotAllowed :
         ServiceGroupException(

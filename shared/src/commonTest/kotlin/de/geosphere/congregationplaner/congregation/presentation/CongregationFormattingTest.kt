@@ -7,12 +7,10 @@ import kotlin.test.assertEquals
 class CongregationFormattingTest {
     @Test
     fun `weekday names cover monday to sunday and invalid values`() {
-        assertEquals(
-            listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"),
-            (1..7).map(::weekdayName),
-        )
-        assertEquals("Ungültig", weekdayName(0))
-        assertEquals("Ungültig", weekdayName(8))
+        val names = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+        assertEquals(names, (1..7).map { weekdayName(it, names, "?") })
+        assertEquals("?", weekdayName(0, names, "?"))
+        assertEquals("?", weekdayName(8, names, "?"))
     }
 
     @Test

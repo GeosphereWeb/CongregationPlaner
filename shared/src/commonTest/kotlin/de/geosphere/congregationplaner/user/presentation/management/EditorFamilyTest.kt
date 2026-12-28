@@ -1,5 +1,9 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_landline
+import congregationplaner.shared.generated.resources.member_mobile
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import kotlin.test.Test
@@ -50,7 +54,13 @@ class EditorFamilyTest {
     fun `the phone numbers of the head are shown with their kind`() {
         val head = max.copy(profile = max.profile.copy(mobilePhone = "+49 170 1", landlinePhone = "+49 30 2"))
 
-        assertEquals(listOf("Handy: +49 170 1", "Festnetz: +49 30 2"), EditorFamily(head = head).headPhones)
+        assertEquals(
+            listOf(
+                UiText(Res.string.member_mobile, listOf("+49 170 1")),
+                UiText(Res.string.member_landline, listOf("+49 30 2")),
+            ),
+            EditorFamily(head = head).headPhones,
+        )
     }
 
     @Test

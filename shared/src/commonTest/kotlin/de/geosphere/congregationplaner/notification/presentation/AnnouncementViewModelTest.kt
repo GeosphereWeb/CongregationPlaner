@@ -1,11 +1,15 @@
 package de.geosphere.congregationplaner.notification.presentation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.announce_sent
 import de.geosphere.congregationplaner.event.domain.model.EventAudience
 import de.geosphere.congregationplaner.notification.domain.model.AppNotification
 import de.geosphere.congregationplaner.notification.domain.model.NotificationCategory
 import de.geosphere.congregationplaner.notification.domain.permission.NotificationPermissionPolicy
 import de.geosphere.congregationplaner.notification.domain.usecase.SendNotificationUseCase
 import de.geosphere.congregationplaner.notification.testing.FakeNotificationRepository
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -80,7 +84,7 @@ class AnnouncementViewModelTest {
             repository.sent.single(),
         )
         assertEquals(AnnouncementDraft(), state.draft)
-        assertEquals("Mitteilung gesendet.", state.sentMessage)
+        assertEquals(UiText(Res.string.announce_sent), state.sentMessage)
         assertFalse(state.isSending)
 
         viewModel.updateDraft(AnnouncementDraft(title = "Neu"))
@@ -96,7 +100,7 @@ class AnnouncementViewModelTest {
         viewModel.send()
 
         assertEquals(draft, state.draft)
-        assertEquals("offline", state.errorMessage)
+        assertEquals(rawText("offline"), state.errorMessage)
         viewModel.dismissError()
         assertNull(state.errorMessage)
     }

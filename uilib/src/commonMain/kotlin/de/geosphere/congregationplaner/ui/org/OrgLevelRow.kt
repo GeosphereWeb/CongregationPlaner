@@ -31,10 +31,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_please_choose
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightTextStyle
+import org.jetbrains.compose.resources.stringResource
 
 /** State of a level in the congregation selection. */
 enum class OrgLevelStatus {
@@ -57,7 +60,7 @@ fun OrgLevelRow(
     status: OrgLevelStatus,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "bitte wählen",
+    placeholder: String = stringResource(Res.string.ui_please_choose),
     enabled: Boolean = true,
 ) {
     val active = status == OrgLevelStatus.Active

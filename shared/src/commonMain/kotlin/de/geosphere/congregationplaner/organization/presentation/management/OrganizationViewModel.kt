@@ -2,6 +2,10 @@ package de.geosphere.congregationplaner.organization.presentation.management
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.org_delete_failed
+import congregationplaner.shared.generated.resources.org_load_failed
+import congregationplaner.shared.generated.resources.org_save_failed
 import de.geosphere.congregationplaner.organization.domain.model.OrgLevel
 import de.geosphere.congregationplaner.organization.domain.model.OrgUnit
 import de.geosphere.congregationplaner.organization.domain.permission.OrganizationPermissionPolicy
@@ -9,9 +13,11 @@ import de.geosphere.congregationplaner.organization.domain.usecase.DeleteOrgUnit
 import de.geosphere.congregationplaner.organization.domain.usecase.LimitOrgUnitInputUseCase
 import de.geosphere.congregationplaner.organization.domain.usecase.ObserveOrgUnitsUseCase
 import de.geosphere.congregationplaner.organization.domain.usecase.SaveOrgUnitUseCase
+import de.geosphere.congregationplaner.organization.presentation.organizationMessage
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
 import de.geosphere.congregationplaner.presentation.state.followLatest
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -37,7 +43,7 @@ data class OrganizationUiState(
     val isLoading: Boolean = true,
     override val isSaving: Boolean = false,
     val isDeleting: Boolean = false,
-    override val errorMessage: String? = null,
+    override val errorMessage: UiText? = null,
     val canManage: Boolean = false,
 ) : ListDetailState {
     val level: OrgLevel get() = OrgLevel.entries[path.size]
@@ -107,7 +113,7 @@ class OrganizationViewModel(
                     }
                 }.onFailure { error ->
                     store.update {
-                        it.copy(isSaving = false, errorMessage = error.message ?: "Speichern fehlgeschlagen.")
+                        it.copy(isSaving = false, errorMessage = error.organizationMessage(Res.string.org_save_failed))
                     }
                 }
         }
@@ -130,7 +136,10 @@ class OrganizationViewModel(
                     }
                 }.onFailure { error ->
                     store.update {
-                        it.copy(isDeleting = false, errorMessage = error.message ?: "Löschen fehlgeschlagen.")
+                        it.copy(
+                            isDeleting = false,
+                            errorMessage = error.organizationMessage(Res.string.org_delete_failed),
+                        )
                     }
                 }
         }
@@ -153,7 +162,7 @@ class OrganizationViewModel(
             observeUnits(state.level, state.parentIds)
                 .catch { error ->
                     store.update {
-                        it.copy(isLoading = false, errorMessage = error.message ?: "Laden fehlgeschlagen.")
+                        it.copy(isLoading = false, errorMessage = error.organizationMessage(Res.string.org_load_failed))
                     }
                 }.collect { units ->
                     store.update {

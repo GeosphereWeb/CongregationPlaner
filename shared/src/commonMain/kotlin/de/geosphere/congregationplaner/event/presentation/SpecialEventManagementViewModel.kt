@@ -2,12 +2,18 @@ package de.geosphere.congregationplaner.event.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.event_delete_failed
+import congregationplaner.shared.generated.resources.event_no_permission
+import congregationplaner.shared.generated.resources.event_save_failed
+import congregationplaner.shared.generated.resources.events_load_failed
 import de.geosphere.congregationplaner.event.domain.model.SpecialEvent
 import de.geosphere.congregationplaner.event.domain.permission.SpecialEventPolicy
 import de.geosphere.congregationplaner.event.domain.usecase.DeleteSpecialEventUseCase
 import de.geosphere.congregationplaner.event.domain.usecase.ObserveEventTypesUseCase
 import de.geosphere.congregationplaner.event.domain.usecase.ObserveManagedEventsUseCase
 import de.geosphere.congregationplaner.event.domain.usecase.SaveSpecialEventUseCase
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -20,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Clock
 
 /** Maintenance of the special events by the congregation admin. */
@@ -85,7 +92,7 @@ class SpecialEventManagementViewModel(
                         it.copy(events = events, editor = SpecialEventEditorState(saved, saved), isSaving = false)
                     }
                 }.onFailure { exception ->
-                    mutableUiState.update { it.failed(exception, "Ereignis konnte nicht gespeichert werden.") }
+                    mutableUiState.update { it.failed(exception, Res.string.event_save_failed) }
                 }
         }
     }
@@ -105,7 +112,7 @@ class SpecialEventManagementViewModel(
                         )
                     }
                 }.onFailure { exception ->
-                    mutableUiState.update { it.failed(exception, "Ereignis konnte nicht gelöscht werden.") }
+                    mutableUiState.update { it.failed(exception, Res.string.event_delete_failed) }
                 }
         }
     }
@@ -124,7 +131,7 @@ class SpecialEventManagementViewModel(
             val types = observeEventTypes(user).catch { emit(emptyList()) }
             combine(observeEvents(user), types) { events, eventTypes -> events to eventTypes }
                 .catch { exception ->
-                    val message = exception.message ?: "Ereignisse konnten nicht geladen werden."
+                    val message = exception.eventMessage(Res.string.events_load_failed)
                     mutableUiState.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { (events, eventTypes) ->
                     mutableUiState.update {
@@ -141,10 +148,10 @@ class SpecialEventManagementViewModel(
 
     private fun checkAllowed(): Boolean {
         val allowed = currentUser?.let(policy::canManage) == true
-        if (!allowed) mutableUiState.update { it.copy(errorMessage = "Dafür fehlt dir die Berechtigung.") }
+        if (!allowed) mutableUiState.update { it.copy(errorMessage = UiText(Res.string.event_no_permission)) }
         return allowed
     }
 }
 
-private fun SpecialEventUiState.failed(exception: Throwable, fallback: String) =
-    copy(isSaving = false, errorMessage = exception.message ?: fallback)
+private fun SpecialEventUiState.failed(exception: Throwable, fallback: StringResource) =
+    copy(isSaving = false, errorMessage = exception.eventMessage(fallback))

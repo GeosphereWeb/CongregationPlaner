@@ -23,8 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cancel
+import congregationplaner.shared.generated.resources.cong_add
+import congregationplaner.shared.generated.resources.cong_metadata
+import congregationplaner.shared.generated.resources.org_level_congregation
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.AppTheme
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -34,6 +40,7 @@ import de.geosphere.congregationplaner.ui.common.LoadingState
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -52,10 +59,10 @@ internal fun CongregationMetadataContent(
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ListPaneHeader("Versammlung Metadaten")
+            ListPaneHeader(stringResource(Res.string.cong_metadata))
 
             state.errorMessage?.let { message ->
-                Text(message, color = MaterialTheme.colorScheme.error)
+                Text(message.resolve(), color = MaterialTheme.colorScheme.error)
             }
 
             if (state.isLoading) {
@@ -85,7 +92,7 @@ internal fun CongregationMetadataContent(
                                     PaneAdaptedValue.Hidden,
                                 onBack = actions.onCancel,
                                 backEnabled = !isBusy,
-                                title = "Versammlung",
+                                title = stringResource(Res.string.org_level_congregation),
                                 bottomBar = state.editor?.takeIf { state.permissions.canEditSelection }?.let {
                                     {
                                         EditorBottomBar(
@@ -93,7 +100,7 @@ internal fun CongregationMetadataContent(
                                             saveEnabled = !isBusy && state.isEditorDirty,
                                             onSave = actions.onSave,
                                             onDiscard = onCancelEditing,
-                                            discardText = "Abbrechen",
+                                            discardText = stringResource(Res.string.cancel),
                                             discardEnabled = !isBusy,
                                         )
                                     }
@@ -115,7 +122,7 @@ internal fun CongregationMetadataContent(
         if (state.permissions.canCreate && (!singlePane || state.editor == null)) {
             AddFab(
                 onClick = actions.onCreate,
-                contentDescription = "Versammlung hinzufügen",
+                contentDescription = stringResource(Res.string.cong_add),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding * 2),
                 enabled = !state.isLoading && !isBusy,
             )

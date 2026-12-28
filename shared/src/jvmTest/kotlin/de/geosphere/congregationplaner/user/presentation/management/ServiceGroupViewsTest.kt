@@ -59,7 +59,9 @@ class ServiceGroupViewsTest {
         }
 
         onNodeWithText("Dienstgruppe löschen").performClick()
-        onNodeWithText(deleteGroupMessage(north, 5)).assertExists()
+        onNodeWithText(
+            "„Gruppe Nord“ wird gelöscht. Ihre 5 Mitglieder bleiben erhalten, haben danach aber keine Dienstgruppe.",
+        ).assertExists()
         assertEquals(0, deleted)
         onNodeWithText("Löschen").performClick()
         assertEquals(1, deleted)

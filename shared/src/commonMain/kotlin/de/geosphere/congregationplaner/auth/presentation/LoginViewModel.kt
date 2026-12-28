@@ -2,11 +2,15 @@ package de.geosphere.congregationplaner.auth.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.login_failed
+import congregationplaner.shared.generated.resources.login_registered_message
 import de.geosphere.congregationplaner.auth.domain.model.Registration
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import de.geosphere.congregationplaner.auth.domain.usecase.RegisterUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.SignInUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.SignInWithGoogleUseCase
+import de.geosphere.congregationplaner.presentation.text.UiText
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,8 +38,8 @@ data class LoginUiState(
     /** Global admins sign in without a congregation (ADR-0013). */
     val globalLogin: Boolean = false,
     val form: LoginForm = LoginForm(),
-    val errorMessage: String? = null,
-    val infoMessage: String? = null,
+    val errorMessage: UiText? = null,
+    val infoMessage: UiText? = null,
     val isBusy: Boolean = false,
     val signedInUser: FirebaseUser? = null,
     /** The rules the password of an e-mail sign-in misses; the session shows them as a notice. */
@@ -114,12 +118,11 @@ class LoginViewModel(
     }
 
     private fun onFailure(exception: Throwable) = mutableUiState.update {
-        it.copy(isBusy = false, errorMessage = exception.message ?: "Anmeldung fehlgeschlagen.")
+        it.copy(isBusy = false, errorMessage = exception.authMessage(Res.string.login_failed))
     }
 
     private companion object {
-        const val REGISTERED_MESSAGE =
-            "Registrierung erfolgreich. Bitte prüfe dein E-Mail-Postfach und bestätige deine E-Mail-Adresse."
+        val REGISTERED_MESSAGE = UiText(Res.string.login_registered_message)
     }
 }
 

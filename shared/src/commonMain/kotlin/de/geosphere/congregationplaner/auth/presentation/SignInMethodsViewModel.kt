@@ -20,7 +20,6 @@ import de.geosphere.congregationplaner.auth.domain.usecase.LinkGoogleUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LinkPasswordUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.LoadSignInOptionsUseCase
 import de.geosphere.congregationplaner.presentation.text.UiText
-import de.geosphere.congregationplaner.presentation.text.messageOr
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -152,7 +151,7 @@ class SignInMethodsViewModel(
                 cleared.copy(
                     options = options,
                     isBusy = false,
-                    message = result.fold({ UiText(success) }, { it.messageOr(Res.string.link_failed) }),
+                    message = result.fold({ UiText(success) }, { it.authMessage(Res.string.link_failed) }),
                     isError = result.isFailure,
                 )
             }

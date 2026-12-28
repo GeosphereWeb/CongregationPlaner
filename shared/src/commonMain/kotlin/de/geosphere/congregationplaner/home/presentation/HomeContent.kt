@@ -73,7 +73,7 @@ import congregationplaner.uilib.generated.resources.Res as UiRes
 @Composable
 @Suppress("LongParameterList")
 internal fun HomeContent(
-    firebaseStatus: String,
+    firebaseStatus: StringResource?,
     congregation: SelectedCongregation?,
     state: HomeUiState,
     visible: VisibleNavigation,
@@ -109,11 +109,11 @@ internal fun HomeContent(
                         )
                     }
                 }
-                state.errorMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
-                if (firebaseStatus.isNotEmpty()) {
+                state.errorMessage?.let { item { Text(it.resolve(), color = MaterialTheme.colorScheme.error) } }
+                if (firebaseStatus != null) {
                     item {
                         Text(
-                            firebaseStatus,
+                            stringResource(firebaseStatus),
                             style = MaterialTheme.typography.bodySmall,
                             color = NightColors.OnBackgroundMuted,
                             modifier = Modifier.padding(top = 16.dp),
@@ -283,7 +283,7 @@ private val previewState = HomeUiState(
 
 @Composable
 private fun HomePreview(state: HomeUiState, visible: VisibleNavigation) = AppTheme {
-    HomeContent("Firebase verfügbar", null, state, visible, AppNavigationActions(), previewToday)
+    HomeContent(null, null, state, visible, AppNavigationActions(), previewToday)
 }
 
 @Preview(name = "Vortragsplaner und Admin", widthDp = 360, heightDp = 780)

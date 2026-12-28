@@ -23,6 +23,7 @@ import de.geosphere.congregationplaner.organization.domain.usecase.ListCountries
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceHolder
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceState
 import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.knownText
 import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataPolicy
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -181,7 +182,9 @@ class ImportViewModel(
         mutableUiState.update { it.copy(isBusy = true, errorMessage = null, step = ImportStep.Idle) }
         viewModelScope.launch {
             val table = fileSource.pickTable(dialogTitle).getOrElse {
-                return@launch fail(UiText(Res.string.import_read_failed, listOf(it.message.orEmpty())))
+                return@launch fail(
+                    UiText(Res.string.import_read_failed, listOf(it.knownText() ?: it.message.orEmpty())),
+                )
             }
             if (table == null) {
                 mutableUiState.update { it.copy(isBusy = false) }
@@ -193,7 +196,9 @@ class ImportViewModel(
                         it.copy(isBusy = false, step = ImportStep.Preview(PendingImport(source, prepared)))
                     }
                 }
-                .onFailure { fail(UiText(Res.string.import_preview_failed, listOf(it.message.orEmpty()))) }
+                .onFailure {
+                    fail(UiText(Res.string.import_preview_failed, listOf(it.knownText() ?: it.message.orEmpty())))
+                }
         }
     }
 
@@ -242,10 +247,12 @@ private fun MutableStateFlow<ImportUiState>.saveExport(
     scope.launch {
         val failed = { message: UiText -> update { it.copy(isBusy = false, errorMessage = message) } }
         val file = create().getOrElse {
-            return@launch failed(UiText(Res.string.import_export_failed, listOf(it.message.orEmpty())))
+            return@launch failed(
+                UiText(Res.string.import_export_failed, listOf(it.knownText() ?: it.message.orEmpty())),
+            )
         }
         fileSource.saveTable(file.fileName, file.table, file.dateHeaders)
             .onSuccess { saved -> update { it.copy(isBusy = false, savedFile = file.fileName.takeIf { saved }) } }
-            .onFailure { failed(UiText(Res.string.import_save_failed, listOf(it.message.orEmpty()))) }
+            .onFailure { failed(UiText(Res.string.import_save_failed, listOf(it.knownText() ?: it.message.orEmpty()))) }
     }
 }

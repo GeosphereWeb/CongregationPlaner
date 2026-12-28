@@ -3,6 +3,7 @@ package de.geosphere.congregationplaner.notification.presentation
 import de.geosphere.congregationplaner.event.domain.model.EventAudience
 import de.geosphere.congregationplaner.notification.domain.model.AppNotification
 import de.geosphere.congregationplaner.notification.domain.model.NotificationCategory
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 
 /** The announcement being written. */
@@ -42,9 +43,9 @@ data class AnnouncementUiState(
     val canSend: Boolean = false,
     val draft: AnnouncementDraft = AnnouncementDraft(),
     val isSending: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     /** Confirmation after sending; disappears at the next input. */
-    val sentMessage: String? = null,
+    val sentMessage: UiText? = null,
 ) {
     val canSubmit: Boolean get() = canSend && !isSending && draft.isComplete
 }

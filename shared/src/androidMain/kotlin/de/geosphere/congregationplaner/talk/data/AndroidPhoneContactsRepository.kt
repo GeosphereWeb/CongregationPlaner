@@ -19,6 +19,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import de.geosphere.congregationplaner.auth.data.FirebaseAndroidContextHolder
 import de.geosphere.congregationplaner.platform.awaitActivityResult
+import de.geosphere.congregationplaner.problem.LocalProblem
+import de.geosphere.congregationplaner.problem.LocalProblemException
 import de.geosphere.congregationplaner.talk.domain.model.PHONE_CONTACT_GROUP
 import de.geosphere.congregationplaner.talk.domain.model.PhoneContact
 import de.geosphere.congregationplaner.talk.domain.model.PhoneContactSaved
@@ -26,6 +28,7 @@ import de.geosphere.congregationplaner.talk.domain.model.PhoneContactsPermission
 import de.geosphere.congregationplaner.talk.domain.repository.PhoneContactsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
 
 actual fun createPhoneContactsRepository(): PhoneContactsRepository = AndroidPhoneContactsRepository
 
@@ -37,7 +40,7 @@ internal object AndroidPhoneContactsRepository : PhoneContactsRepository {
 
     override suspend fun save(contact: PhoneContact): Result<PhoneContactSaved> = runCatching {
         val activity = FirebaseAndroidContextHolder.activity as? ComponentActivity
-            ?: error("Kontakte brauchen eine geöffnete App.")
+            ?: throw LocalProblemException(LocalProblem.NEEDS_APP)
         val missing = CONTACT_PERMISSIONS.any { activity.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing) {
             val granted = activity.awaitActivityResult(
@@ -163,7 +166,7 @@ private class ContactsWriter(private val resolver: ContentResolver) {
             put(Groups.ACCOUNT_NAME, account.name)
             put(Groups.GROUP_VISIBLE, 1)
         }
-        val uri = resolver.insert(Groups.CONTENT_URI, values) ?: error("Die Gruppe konnte nicht angelegt werden.")
+        val uri = resolver.insert(Groups.CONTENT_URI, values) ?: throw LocalProblemException(LocalProblem.GROUP_FAILED)
         return ContentUris.parseId(uri)
     }
 

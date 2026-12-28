@@ -18,9 +18,13 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_rating
+import congregationplaner.uilib.generated.resources.ui_star_of
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -34,14 +38,15 @@ enum class StarFill { Empty, Half, Full }
  * of the star (from 1).
  */
 @Composable
-fun StarRating(stars: List<StarFill>, label: String = "Bewertung", onTap: (Int) -> Unit) {
+fun StarRating(stars: List<StarFill>, label: String = stringResource(Res.string.ui_rating), onTap: (Int) -> Unit) {
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium)
         Row {
             stars.forEachIndexed { index, fill ->
+                val description = stringResource(Res.string.ui_star_of, (index + 1).toString(), stars.size.toString())
                 IconButton(
                     onClick = { onTap(index + 1) },
-                    modifier = Modifier.semantics { contentDescription = "Stern ${index + 1} von ${stars.size}" },
+                    modifier = Modifier.semantics { contentDescription = description },
                 ) {
                     Canvas(Modifier.size(28.dp)) { drawStar(fill, NightColors.Gold) }
                 }

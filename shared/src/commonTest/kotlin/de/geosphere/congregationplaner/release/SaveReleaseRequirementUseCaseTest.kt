@@ -1,6 +1,13 @@
 package de.geosphere.congregationplaner.release
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.release_error_https
+import congregationplaner.shared.generated.resources.release_error_too_new
+import congregationplaner.shared.generated.resources.release_error_url_long
+import congregationplaner.shared.generated.resources.release_error_version
 import de.geosphere.congregationplaner.organization.domain.permission.OrganizationPermissionPolicy
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.knownText
 import de.geosphere.congregationplaner.release.domain.model.BuildInfo
 import de.geosphere.congregationplaner.release.domain.model.ReleaseRequirement
 import de.geosphere.congregationplaner.release.domain.usecase.CheckReleaseRequirementUseCase
@@ -23,22 +30,22 @@ class SaveReleaseRequirementUseCaseTest {
         OrganizationPermissionPolicy(),
     )
 
-    private suspend fun errorFor(minVersion: String, downloadUrl: String = LINK, version: String = "0.7.0"): String? =
-        useCase(version)(admin, minVersion, downloadUrl).exceptionOrNull()?.message
+    private suspend fun errorFor(minVersion: String, downloadUrl: String = LINK, version: String = "0.7.0"): UiText? =
+        useCase(version)(admin, minVersion, downloadUrl).exceptionOrNull()?.knownText()
             .also { assertNull(repository.stored.value) }
 
     @Test
     fun `only complete version numbers are accepted`() = runTest {
         for (text in listOf("", "0.7", "0.7.0-dev", "1000.0.0", "neu")) {
-            assertEquals("Bitte die Version als X.Y.Z angeben, zum Beispiel 0.7.0.", errorFor(text), text)
+            assertEquals(UiText(Res.string.release_error_version), errorFor(text), text)
         }
     }
 
     @Test
     fun `the minimum must not lock out the admins own app`() = runTest {
-        assertEquals("Die Mindestversion darf nicht höher sein als diese App (0.7.0).", errorFor("0.7.1"))
+        assertEquals(UiText(Res.string.release_error_too_new, listOf("0.7.0")), errorFor("0.7.1"))
         assertEquals(
-            "Die Mindestversion darf nicht höher sein als diese App (unreleased).",
+            UiText(Res.string.release_error_too_new, listOf("unreleased")),
             errorFor("0.0.1", version = "unreleased"),
         )
     }
@@ -51,9 +58,9 @@ class SaveReleaseRequirementUseCaseTest {
     @Test
     fun `the link must be a short https address`() = runTest {
         for (link in listOf("", "http://x", "https://")) {
-            assertEquals("Der Download-Link muss mit https:// beginnen.", errorFor("0.7.0", link), link)
+            assertEquals(UiText(Res.string.release_error_https), errorFor("0.7.0", link), link)
         }
-        assertEquals("Der Download-Link ist zu lang.", errorFor("0.7.0", "https://" + "x".repeat(493)))
+        assertEquals(UiText(Res.string.release_error_url_long), errorFor("0.7.0", "https://" + "x".repeat(493)))
     }
 
     @Test

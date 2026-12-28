@@ -37,4 +37,18 @@
     </string-array>
     <string name="ui_no_permission">You don't have permission for this.</string>
     <string name="ui_back_to_list">Back to the list</string>
+    <string name="ui_remove">Remove</string>
+    <string name="ui_save">Save</string>
+    <string name="ui_saving">Saving …</string>
+    <string name="ui_edit">Edit</string>
+    <string name="ui_delete">Delete</string>
+    <string name="ui_please_choose">please choose</string>
+    <string name="ui_back">Back</string>
+    <string name="ui_today">Today</string>
+    <string name="ui_rating">Rating</string>
+    <string name="ui_star_of">Star %1$s of %2$s</string>
+    <string name="ui_move_up">Move up</string>
+    <string name="ui_move_down">Move down</string>
+    <string name="ui_ok">OK</string>
+    <string name="ui_forward">Next</string>
 </resources>

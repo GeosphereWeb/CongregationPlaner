@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.event.presentation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.audience_brothers
+import congregationplaner.shared.generated.resources.audience_elders
 import de.geosphere.congregationplaner.event.domain.model.EventAudience
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.event.domain.model.SpecialEvent
@@ -11,6 +14,8 @@ import de.geosphere.congregationplaner.event.domain.usecase.ObserveManagedEvents
 import de.geosphere.congregationplaner.event.domain.usecase.SaveSpecialEventUseCase
 import de.geosphere.congregationplaner.event.testing.FakeEventTypeRepository
 import de.geosphere.congregationplaner.event.testing.FakeSpecialEventRepository
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.testing.testCongregation
@@ -127,7 +132,7 @@ class SpecialEventManagementViewModelTest {
     fun `a load error is shown and dismissing it loads again`() {
         events.observeError = IllegalStateException("offline")
         viewModel.onCurrentUserChanged(admin)
-        assertEquals("offline", state.errorMessage)
+        assertEquals(rawText("offline"), state.errorMessage)
 
         events.observeError = null
         viewModel.dismissError()
@@ -186,8 +191,8 @@ class SpecialEventManagementViewModelTest {
         assertEquals("Fr, 11.06.2027 – So, 13.06.2027", congress.dateRangeText())
         assertEquals("Fr, 11.06.2027", congress.copy(endDate = congress.startDate).dateRangeText())
         assertEquals(
-            "Brüder, Älteste",
-            congress.copy(audience = setOf(EventAudience.ELDERS, EventAudience.BROTHERS)).audienceText(),
+            listOf(UiText(Res.string.audience_brothers), UiText(Res.string.audience_elders)),
+            congress.copy(audience = setOf(EventAudience.ELDERS, EventAudience.BROTHERS)).audienceTexts(),
         )
     }
 }

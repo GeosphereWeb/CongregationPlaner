@@ -2,9 +2,14 @@ package de.geosphere.congregationplaner.notification.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.announce_failed
+import congregationplaner.shared.generated.resources.announce_sent
 import de.geosphere.congregationplaner.notification.domain.model.NotificationCategory
 import de.geosphere.congregationplaner.notification.domain.permission.NotificationPermissionPolicy
 import de.geosphere.congregationplaner.notification.domain.usecase.SendNotificationUseCase
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,11 +46,15 @@ class AnnouncementViewModel(
             sendNotification(user, state.draft.toNotification())
                 .onSuccess {
                     mutableUiState.update {
-                        it.copy(draft = AnnouncementDraft(), isSending = false, sentMessage = "Mitteilung gesendet.")
+                        it.copy(
+                            draft = AnnouncementDraft(),
+                            isSending = false,
+                            sentMessage = UiText(Res.string.announce_sent),
+                        )
                     }
                 }.onFailure { exception ->
                     mutableUiState.update {
-                        it.copy(isSending = false, errorMessage = exception.message ?: "Senden fehlgeschlagen.")
+                        it.copy(isSending = false, errorMessage = exception.messageOr(Res.string.announce_failed))
                     }
                 }
         }

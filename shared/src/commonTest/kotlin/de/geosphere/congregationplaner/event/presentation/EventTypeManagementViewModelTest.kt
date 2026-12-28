@@ -1,5 +1,11 @@
 package de.geosphere.congregationplaner.event.presentation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.event_blueprint_many
+import congregationplaner.shared.generated.resources.event_blueprint_nothing
+import congregationplaner.shared.generated.resources.event_blueprint_one
+import congregationplaner.shared.generated.resources.event_no_permission
+import congregationplaner.shared.generated.resources.event_type_delete_hint
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.event.domain.permission.EventTypePolicy
 import de.geosphere.congregationplaner.event.domain.usecase.AdoptEventTypeBlueprintUseCase
@@ -7,6 +13,8 @@ import de.geosphere.congregationplaner.event.domain.usecase.DeleteEventTypeUseCa
 import de.geosphere.congregationplaner.event.domain.usecase.ObserveEventTypesUseCase
 import de.geosphere.congregationplaner.event.domain.usecase.SaveEventTypeUseCase
 import de.geosphere.congregationplaner.event.testing.FakeEventTypeRepository
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.talk.testing.FakeWeekEventRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -124,7 +132,7 @@ class EventTypeManagementViewModelTest {
         viewModel.requestDelete(congress)
         viewModel.confirmDelete()
 
-        assertEquals("offline", state.errorMessage)
+        assertEquals(rawText("offline"), state.errorMessage)
         assertFalse(state.isSaving)
     }
 
@@ -152,7 +160,7 @@ class EventTypeManagementViewModelTest {
 
         assertNull(state.editor)
         assertNull(state.pendingDelete)
-        assertEquals("Dafür fehlt dir die Berechtigung.", state.errorMessage)
+        assertEquals(UiText(Res.string.event_no_permission), state.errorMessage)
         assertTrue(types.savedTypes.isEmpty())
     }
 
@@ -160,7 +168,7 @@ class EventTypeManagementViewModelTest {
     fun `a load error is shown and dismissing it loads again`() {
         types.observeError = IllegalStateException("kaputt")
         viewModel.onCurrentUserChanged(admin)
-        assertEquals("kaputt", state.errorMessage)
+        assertEquals(rawText("kaputt"), state.errorMessage)
 
         types.observeError = null
         viewModel.dismissMessages()
@@ -171,10 +179,10 @@ class EventTypeManagementViewModelTest {
 
     @Test
     fun `texts for delete hint and blueprint result`() {
-        assertTrue(deleteEventTypeHint(congress).startsWith("„Kreiskongress“ wird gelöscht."))
-        assertEquals("Alle Arten der Vorlage sind schon vorhanden.", blueprintMessage(0))
-        assertEquals("1 Art aus der Vorlage ergänzt.", blueprintMessage(1))
-        assertEquals("3 Arten aus der Vorlage ergänzt.", blueprintMessage(3))
+        assertEquals(UiText(Res.string.event_type_delete_hint, listOf("Kreiskongress")), deleteEventTypeHint(congress))
+        assertEquals(UiText(Res.string.event_blueprint_nothing), blueprintMessage(0))
+        assertEquals(UiText(Res.string.event_blueprint_one), blueprintMessage(1))
+        assertEquals(UiText(Res.string.event_blueprint_many, listOf(3)), blueprintMessage(3))
     }
 
     @Test

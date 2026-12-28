@@ -19,8 +19,11 @@ import congregationplaner.shared.generated.resources.Res
 import congregationplaner.shared.generated.resources.catalog_country
 import congregationplaner.shared.generated.resources.catalog_retry
 import congregationplaner.shared.generated.resources.catalog_select_country
+import congregationplaner.shared.generated.resources.countries_load_failed
 import de.geosphere.congregationplaner.organization.domain.model.CountryOption
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.field.DropdownField
@@ -50,7 +53,7 @@ internal fun CountryPicker(
         }
         state.errorMessage?.let { message ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                Text(message.resolve(), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
                 TextButton(onClick = onRetry) { Text(stringResource(Res.string.catalog_retry)) }
             }
         }
@@ -69,6 +72,6 @@ private fun CountryPickerPreview() = PreviewThemeWrapper {
         CountryPicker(CountryChoiceState(previewCountries, previewCountries[0].ref), {}, {})
         CountryPicker(CountryChoiceState(previewCountries), {}, {})
         CountryPicker(CountryChoiceState(isLoading = true), {}, {})
-        CountryPicker(CountryChoiceState(errorMessage = "Die Länder konnten nicht geladen werden."), {}, {})
+        CountryPicker(CountryChoiceState(errorMessage = UiText(Res.string.countries_load_failed)), {}, {})
     }
 }

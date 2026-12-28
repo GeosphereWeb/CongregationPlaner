@@ -22,6 +22,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,12 +34,17 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.announce_title
+import congregationplaner.shared.generated.resources.audience_brothers
 import de.geosphere.congregationplaner.event.domain.model.EventAudience
 import de.geosphere.congregationplaner.notification.presentation.AnnouncementContent
 import de.geosphere.congregationplaner.notification.presentation.AnnouncementDraft
 import de.geosphere.congregationplaner.notification.presentation.AnnouncementUiState
 import de.geosphere.congregationplaner.ui.overlay.OverlayHost
 import de.geosphere.congregationplaner.ui.overlay.SidePage
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -102,8 +108,13 @@ class KeyboardDismissTest {
 
     @Test
     fun `choosing a recipient with the keyboard keeps the focus on the chip`() = chooseRecipient(InputMode.Keyboard) {
-        onNodeWithText(EventAudience.BROTHERS.label).assertIsFocused()
+        onNodeWithText(brothers).assertIsFocused()
     }
+
+    // The UI follows the default locale, which other tests may change.
+    private val brothers = runBlocking { getString(Res.string.audience_brothers) }
+
+    private val titleLabel = runBlocking { getString(Res.string.announce_title) }
 
     /** Desktop chips take the focus when pressed, phone chips do not; either way touch must leave nothing focused. */
     private fun chooseRecipient(mode: InputMode, check: ComposeUiTest.() -> Unit) = runComposeUiTest {
@@ -113,9 +124,12 @@ class KeyboardDismissTest {
                 OverlayHost { AnnouncementContent(AnnouncementUiState(canSend = true), { draft = it }) }
             }
         }
-        onNodeWithText("Titel").performClick().assertIsFocused()
+        // String resources load asynchronously.
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(brothers).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(titleLabel).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText(titleLabel).performClick().assertIsFocused()
 
-        onNodeWithText(EventAudience.BROTHERS.label).performClick()
+        onNodeWithText(brothers).performClick()
 
         assertEquals(setOf(EventAudience.BROTHERS), draft.groups)
         check()

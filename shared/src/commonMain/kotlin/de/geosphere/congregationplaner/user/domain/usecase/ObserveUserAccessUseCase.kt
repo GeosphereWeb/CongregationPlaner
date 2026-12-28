@@ -39,7 +39,7 @@ class ObserveUserAccessUseCase(private val userRepository: UserRepository) {
         return flow {
             emit(UserAccessState.Loading)
             val isGlobalAdmin = userRepository.isGlobalAdmin(authUser.uid).getOrElse { exception ->
-                emit(UserAccessState.Error(exception.message ?: DEFAULT_ERROR_MESSAGE))
+                emit(UserAccessState.Error(exception.message))
                 return@flow
             }
             when {
@@ -50,7 +50,7 @@ class ObserveUserAccessUseCase(private val userRepository: UserRepository) {
             }
         }.catch { exception ->
             if (exception is CancellationException) throw exception
-            emit(UserAccessState.Error(exception.message ?: DEFAULT_ERROR_MESSAGE))
+            emit(UserAccessState.Error(exception.message))
         }
     }
 
@@ -64,13 +64,13 @@ class ObserveUserAccessUseCase(private val userRepository: UserRepository) {
             return
         }
         val user = userRepository.getOrCreateUser(authUser, congregation).getOrElse { exception ->
-            emit(UserAccessState.Error(exception.message ?: DEFAULT_ERROR_MESSAGE))
+            emit(UserAccessState.Error(exception.message))
             return
         }
         emit(user.toAccessState())
         emitAll(
             userRepository.observeUser(congregation, authUser.uid).map { observed ->
-                observed?.toAccessState() ?: UserAccessState.Error(MISSING_USER_MESSAGE)
+                observed?.toAccessState() ?: UserAccessState.Error(missingProfile = true)
             },
         )
     }
@@ -102,10 +102,5 @@ class ObserveUserAccessUseCase(private val userRepository: UserRepository) {
         UserAccessState.Authorized(this)
     } else {
         UserAccessState.NeedsApproval(this)
-    }
-
-    private companion object {
-        const val DEFAULT_ERROR_MESSAGE = "Nutzerstatus konnte nicht ermittelt werden."
-        const val MISSING_USER_MESSAGE = "Nutzerprofil wurde nicht gefunden."
     }
 }

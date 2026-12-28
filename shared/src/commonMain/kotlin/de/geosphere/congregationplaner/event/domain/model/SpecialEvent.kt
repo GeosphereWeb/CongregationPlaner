@@ -25,12 +25,12 @@ data class SpecialEvent(
 }
 
 /** Values of the Firestore field `audience`: the groups an event is addressed to. */
-enum class EventAudience(val label: String) {
-    ALL("Alle"),
-    BROTHERS("Brüder"),
-    SISTERS("Schwestern"),
-    ELDERS("Älteste"),
-    MINISTERIAL_SERVANTS("Dienstamtgehilfen"),
+enum class EventAudience {
+    ALL,
+    BROTHERS,
+    SISTERS,
+    ELDERS,
+    MINISTERIAL_SERVANTS,
     ;
 
     companion object {

@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.congregation.presentation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cong_error_name_missing
+import congregationplaner.shared.generated.resources.event_no_permission
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.congregation.domain.model.NewCongregationAdmin
 import de.geosphere.congregationplaner.congregation.domain.permission.CongregationPermissionPolicy
@@ -9,6 +12,8 @@ import de.geosphere.congregationplaner.congregation.domain.usecase.DeleteCongreg
 import de.geosphere.congregationplaner.congregation.domain.usecase.ObserveCongregationsUseCase
 import de.geosphere.congregationplaner.congregation.domain.usecase.SaveCongregationUseCase
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +74,7 @@ class CongregationMetadataViewModelTest {
         val state = createViewModel().uiState.value
 
         assertFalse(state.isLoading)
-        assertEquals("offline", state.errorMessage)
+        assertEquals(rawText("offline"), state.errorMessage)
     }
 
     @Test
@@ -81,7 +86,7 @@ class CongregationMetadataViewModelTest {
         assertTrue(viewModel.uiState.value.permissions.canEditSelection)
 
         viewModel.saveCongregation()
-        assertEquals("Bitte gib einen Versammlungsnamen ein.", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.cong_error_name_missing), viewModel.uiState.value.errorMessage)
 
         viewModel.updateEditor(CongregationMetadata(name = "  München  "))
         viewModel.saveCongregation()
@@ -132,7 +137,7 @@ class CongregationMetadataViewModelTest {
         viewModel.editCongregation(berlin)
         viewModel.saveCongregation()
 
-        assertEquals("permission denied", viewModel.uiState.value.errorMessage)
+        assertEquals(rawText("permission denied"), viewModel.uiState.value.errorMessage)
         assertFalse(viewModel.uiState.value.isSaving)
     }
 
@@ -202,7 +207,7 @@ class CongregationMetadataViewModelTest {
         assertTrue(repository.deletedIds.isEmpty())
 
         viewModel.deleteCongregation(berlin)
-        assertEquals("not found", viewModel.uiState.value.errorMessage)
+        assertEquals(rawText("not found"), viewModel.uiState.value.errorMessage)
         assertFalse(viewModel.uiState.value.isDeleting)
     }
 
@@ -404,6 +409,6 @@ class CongregationMetadataViewModelTest {
     }
 
     private companion object {
-        const val MISSING_PERMISSION = "Dafür fehlt dir die Berechtigung."
+        val MISSING_PERMISSION = UiText(Res.string.event_no_permission)
     }
 }

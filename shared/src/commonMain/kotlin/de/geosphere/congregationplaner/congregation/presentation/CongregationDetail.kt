@@ -10,11 +10,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cong_midweek_value
+import congregationplaner.shared.generated.resources.cong_select_or_create
+import congregationplaner.shared.generated.resources.cong_weekend_value
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 @Suppress("LongParameterList")
@@ -25,7 +30,7 @@ internal fun CongregationDetail(
     onChange: (CongregationMetadata) -> Unit,
 ) {
     if (congregation == null) {
-        DetailPlaceholder("Wähle links eine Versammlung aus oder lege eine neue an.")
+        DetailPlaceholder(stringResource(Res.string.cong_select_or_create))
     } else if (!canEdit) {
         CongregationSummary(congregation)
     } else {
@@ -46,12 +51,19 @@ private fun CongregationSummary(congregation: CongregationMetadata) {
         ) {
             Text(congregation.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                "Unter der Woche: ${weekdayName(congregation.midweekMeetingWeekday)} " +
-                    "${congregation.midweekMeetingTime}",
+                stringResource(
+                    Res.string.cong_midweek_value,
+                    weekdayName(congregation.midweekMeetingWeekday),
+                    congregation.midweekMeetingTime.toString(),
+                ),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                "Wochenende: ${weekdayName(congregation.weekendMeetingWeekday)} ${congregation.weekendMeetingTime}",
+                stringResource(
+                    Res.string.cong_weekend_value,
+                    weekdayName(congregation.weekendMeetingWeekday),
+                    congregation.weekendMeetingTime.toString(),
+                ),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }

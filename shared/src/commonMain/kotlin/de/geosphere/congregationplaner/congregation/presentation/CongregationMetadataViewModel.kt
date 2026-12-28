@@ -2,14 +2,21 @@ package de.geosphere.congregationplaner.congregation.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cong_delete_failed
+import congregationplaner.shared.generated.resources.cong_load_failed
+import congregationplaner.shared.generated.resources.cong_save_failed
+import congregationplaner.shared.generated.resources.event_no_permission
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.congregation.domain.permission.CongregationPermissionPolicy
 import de.geosphere.congregationplaner.congregation.domain.usecase.CreateCongregationUseCase
 import de.geosphere.congregationplaner.congregation.domain.usecase.DeleteCongregationUseCase
 import de.geosphere.congregationplaner.congregation.domain.usecase.ObserveCongregationsUseCase
 import de.geosphere.congregationplaner.congregation.domain.usecase.SaveCongregationUseCase
+import de.geosphere.congregationplaner.organization.presentation.organizationMessage
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.state.followLatest
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -34,7 +41,7 @@ data class CongregationMetadataUiState(
     val isLoading: Boolean = true,
     override val isSaving: Boolean = false,
     val isDeleting: Boolean = false,
-    override val errorMessage: String? = null,
+    override val errorMessage: UiText? = null,
     val permissions: CongregationPermissions = CongregationPermissions(),
 ) : ListDetailState {
     override val hasDetail: Boolean get() = editor != null
@@ -91,7 +98,7 @@ class CongregationMetadataViewModel(
                     updateState {
                         it.copy(
                             isLoading = false,
-                            errorMessage = exception.message ?: "Versammlungen konnten nicht geladen werden.",
+                            errorMessage = exception.organizationMessage(Res.string.cong_load_failed),
                         )
                     }
                 }.collect { congregations ->
@@ -182,7 +189,7 @@ class CongregationMetadataViewModel(
                     updateState {
                         it.copy(
                             isSaving = false,
-                            errorMessage = exception.message ?: "Versammlung konnte nicht gespeichert werden.",
+                            errorMessage = exception.organizationMessage(Res.string.cong_save_failed),
                         )
                     }
                 }
@@ -216,7 +223,7 @@ class CongregationMetadataViewModel(
                     updateState {
                         it.copy(
                             isDeleting = false,
-                            errorMessage = exception.message ?: "Versammlung konnte nicht gelöscht werden.",
+                            errorMessage = exception.organizationMessage(Res.string.cong_delete_failed),
                         )
                     }
                 }
@@ -232,7 +239,7 @@ class CongregationMetadataViewModel(
     }
 
     private companion object {
-        const val MISSING_PERMISSION_MESSAGE = "Dafür fehlt dir die Berechtigung."
+        val MISSING_PERMISSION_MESSAGE = UiText(Res.string.event_no_permission)
     }
 }
 

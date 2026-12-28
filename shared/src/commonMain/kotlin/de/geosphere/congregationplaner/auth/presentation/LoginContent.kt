@@ -11,6 +11,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.auth_error_sign_in
+import congregationplaner.shared.generated.resources.login_as_global_admin
+import congregationplaner.shared.generated.resources.login_follows
+import congregationplaner.shared.generated.resources.login_select_before
+import congregationplaner.shared.generated.resources.select_title
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.organization.domain.model.OrgLevel
 import de.geosphere.congregationplaner.organization.domain.model.OrgUnit
@@ -18,6 +24,8 @@ import de.geosphere.congregationplaner.organization.domain.model.SelectedCongreg
 import de.geosphere.congregationplaner.organization.presentation.selection.CongregationSelectionUiState
 import de.geosphere.congregationplaner.organization.presentation.selection.CongregationSelector
 import de.geosphere.congregationplaner.organization.presentation.selection.OrgLevelSelection
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPhonePreview
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -25,6 +33,8 @@ import de.geosphere.congregationplaner.theming.nightTextStyle
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.header.NightScreen
 import de.geosphere.congregationplaner.ui.header.PanelTitle
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Two-step sign-in in the night blue design: first the congregation (via [congregationSelector]), then the
@@ -34,39 +44,43 @@ import de.geosphere.congregationplaner.ui.header.PanelTitle
 fun LoginContent(
     state: LoginUiState,
     step: LoginStep,
-    firebaseStatus: String,
+    firebaseStatus: StringResource?,
     actions: LoginActions,
     congregationSelector: @Composable () -> Unit = {},
 ) {
-    NightScreen(stepLabel = step.stepLabel, current = step.title, previous = step.previousSteps) {
+    NightScreen(
+        stepLabel = step.stepLabel.resolve(),
+        current = step.title.resolve(),
+        previous = step.previousSteps.map { it.resolve() },
+    ) {
         if (step.showCredentials) {
             congregationSelector()
             CredentialsForm(state, step.canSignIn, actions)
         } else {
             if (!step.isNewCongregationFlow) {
-                PanelTitle("Versammlung wählen", "Wähle deine Versammlung, bevor du dich anmeldest.")
+                PanelTitle(stringResource(Res.string.select_title), stringResource(Res.string.login_select_before))
                 Spacer(Modifier.height(14.dp))
             }
             congregationSelector()
             Spacer(Modifier.weight(1f))
             if (!step.isNewCongregationFlow) {
                 SecondaryButton(
-                    text = "Als globaler Admin anmelden",
+                    text = stringResource(Res.string.login_as_global_admin),
                     onClick = actions.onGlobalAdminLogin,
                     modifier = Modifier.fillMaxWidth(),
                     outlined = false,
                 )
                 Text(
-                    text = "Anmeldung folgt, sobald die Versammlung feststeht.",
+                    text = stringResource(Res.string.login_follows),
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                     textAlign = TextAlign.Center,
                     style = nightTextStyle(13.sp, color = NightColors.OnBackgroundMuted),
                 )
             }
         }
-        if (firebaseStatus.isNotEmpty()) {
+        if (firebaseStatus != null) {
             Text(
-                text = firebaseStatus,
+                text = stringResource(firebaseStatus),
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 textAlign = TextAlign.Center,
                 style = nightTextStyle(11.sp, color = NightColors.OnBackgroundMuted, monospace = true),
@@ -95,7 +109,7 @@ private fun LoginPreviewContent(selection: CongregationSelectionUiState, state: 
         LoginContent(
             state = state.copy(form = LoginForm(email = "name@beispiel.de", password = "geheimeswort")),
             step = loginStep(selection, globalLogin = false),
-            firebaseStatus = "",
+            firebaseStatus = null,
             actions = LoginActions(),
             congregationSelector = {
                 CongregationSelector(
@@ -133,4 +147,4 @@ private fun LoginRegisterPreview() = LoginPreviewContent(selectedState, LoginUiS
 @ThemePreviews
 @Composable
 private fun LoginErrorPreview() =
-    LoginPreviewContent(selectedState, LoginUiState(errorMessage = "E-Mail oder Passwort ist falsch."))
+    LoginPreviewContent(selectedState, LoginUiState(errorMessage = UiText(Res.string.auth_error_sign_in)))

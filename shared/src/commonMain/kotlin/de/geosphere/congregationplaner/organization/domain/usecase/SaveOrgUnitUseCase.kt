@@ -18,7 +18,7 @@ class SaveOrgUnitUseCase(private val repository: OrgUnitRepository, private val 
         unit: OrgUnit,
     ): Result<OrgUnit> {
         require(level.isOrgUnit) { "$level is no organization unit." }
-        if (!policy.canManage(user)) return Result.failure(IllegalStateException(MISSING_PERMISSION))
+        if (!policy.canManage(user)) return Result.failure(MissingPermissionException())
         val cleaned = unit.copy(
             name = unit.name.trim(),
             // Only circuits have a circuit overseer.

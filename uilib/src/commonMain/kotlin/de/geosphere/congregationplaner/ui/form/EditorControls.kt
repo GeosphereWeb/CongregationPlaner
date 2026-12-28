@@ -15,6 +15,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_discard
+import congregationplaner.uilib.generated.resources.ui_remove
+import congregationplaner.uilib.generated.resources.ui_save
+import congregationplaner.uilib.generated.resources.ui_saving
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.DangerButton
@@ -22,6 +27,7 @@ import de.geosphere.congregationplaner.ui.button.PrimaryButton
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.card.FieldCard
 import de.geosphere.congregationplaner.ui.field.AppSwitch
+import org.jetbrains.compose.resources.stringResource
 
 private val COMPACT_WIDTH = 600.dp
 private val BUTTON_HEIGHT = 48.dp
@@ -39,7 +45,7 @@ fun SwitchRow(label: String, checked: Boolean, enabled: Boolean = true, onChecke
 fun FieldActions(changeLabel: String, enabled: Boolean, onChange: () -> Unit, onRemove: (() -> Unit)?) {
     Column(horizontalAlignment = Alignment.End) {
         SecondaryButton(changeLabel, onChange, enabled = enabled, outlined = false)
-        if (onRemove != null) TextButton(onClick = onRemove) { Text("Entfernen") }
+        if (onRemove != null) TextButton(onClick = onRemove) { Text(stringResource(Res.string.ui_remove)) }
     }
 }
 
@@ -60,13 +66,13 @@ fun EditorBottomBar(
     saveEnabled: Boolean,
     onSave: () -> Unit,
     onDiscard: () -> Unit,
-    discardText: String = "Verwerfen",
+    discardText: String = stringResource(Res.string.ui_discard),
     discardEnabled: Boolean = !isSaving,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SecondaryButton(discardText, onDiscard, Modifier.weight(1f), discardEnabled, height = BUTTON_HEIGHT)
         PrimaryButton(
-            if (isSaving) "Speichert …" else "Speichern",
+            if (isSaving) stringResource(Res.string.ui_saving) else stringResource(Res.string.ui_save),
             onSave,
             Modifier.weight(1f),
             saveEnabled && !isSaving,

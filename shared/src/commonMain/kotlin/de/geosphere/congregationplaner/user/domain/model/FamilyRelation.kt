@@ -1,10 +1,10 @@
 package de.geosphere.congregationplaner.user.domain.model
 
 /** Values of the Firestore field `relationToHead`: the relation to the family head (ADR-0032). */
-enum class FamilyRelation(val label: String) {
-    SPOUSE("Ehepartner"),
-    CHILD("Kind"),
-    OTHER("Sonstige"),
+enum class FamilyRelation {
+    SPOUSE,
+    CHILD,
+    OTHER,
     ;
 
     companion object {

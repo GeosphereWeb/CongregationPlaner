@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.importer.data
 
+import de.geosphere.congregationplaner.problem.LocalProblem
+import de.geosphere.congregationplaner.problem.localProblem
+
 /** One event of [xmlEvents]; element and attribute names are local names (without namespace prefix). */
 internal sealed interface XmlEvent {
     data class Start(val name: String, val attributes: Map<String, String>) : XmlEvent
@@ -35,7 +38,7 @@ internal fun xmlEvents(xml: String): Sequence<XmlEvent> = sequence {
                 yield(XmlEvent.Text(xml.substring(index + CDATA_START.length, end - "]]>".length)))
                 end
             }
-            xml.startsWith("<!", index) -> error("Die Datei enthält eine nicht unterstützte DTD.")
+            xml.startsWith("<!", index) -> localProblem(LocalProblem.INVALID_XML, "DTD")
             xml.startsWith("</", index) -> {
                 val end = after(xml, ">", index)
                 yield(XmlEvent.End(localName(xml.substring(index + 2, end - 1).trim())))
@@ -47,7 +50,7 @@ internal fun xmlEvents(xml: String): Sequence<XmlEvent> = sequence {
                 val selfClosing = body.endsWith("/")
                 val content = body.removeSuffix("/").trim()
                 val name = content.takeWhile { !it.isWhitespace() }
-                check(name.isNotEmpty()) { "Ungültiges XML an Position $index." }
+                if (name.isEmpty()) localProblem(LocalProblem.INVALID_XML, "position $index")
                 val attributes = parseAttributes(content.substring(name.length))
                 yield(XmlEvent.Start(localName(name), attributes))
                 if (selfClosing) yield(XmlEvent.End(localName(name)))
@@ -69,19 +72,27 @@ private fun parseAttributes(content: String): Map<String, String> {
         while (index < content.length && content[index] != '=' && !content[index].isWhitespace()) index++
         val name = content.substring(nameStart, index)
         index = skipBlanks(content, index)
-        check(name.isNotEmpty() && content.getOrNull(index) == '=') { INVALID_ATTRIBUTE }
+        if (!(
+                name.isNotEmpty() &&
+                    content.getOrNull(
+                        index,
+                    ) == '='
+                )
+        ) {
+            localProblem(LocalProblem.INVALID_XML, INVALID_ATTRIBUTE)
+        }
         index = skipBlanks(content, index + 1)
         val quote = content.getOrNull(index)
-        check(quote == '"' || quote == '\'') { INVALID_ATTRIBUTE }
+        if (!(quote == '"' || quote == '\'')) localProblem(LocalProblem.INVALID_XML, INVALID_ATTRIBUTE)
         val end = content.indexOf(quote, index + 1)
-        check(end >= 0) { INVALID_ATTRIBUTE }
+        if (!(end >= 0)) localProblem(LocalProblem.INVALID_XML, INVALID_ATTRIBUTE)
         attributes[localName(name)] = decodeEntities(content.substring(index + 1, end))
         index = skipBlanks(content, end + 1)
     }
     return attributes
 }
 
-private const val INVALID_ATTRIBUTE = "Ungültiges XML: ein Attribut ist fehlerhaft."
+private const val INVALID_ATTRIBUTE = "attribute"
 
 private fun skipBlanks(text: String, from: Int): Int {
     var index = from
@@ -92,7 +103,7 @@ private fun skipBlanks(text: String, from: Int): Int {
 /** Index just behind the next [marker] from [from]. */
 private fun after(xml: String, marker: String, from: Int): Int {
     val found = xml.indexOf(marker, from)
-    check(found >= 0) { "Ungültiges XML: \"$marker\" fehlt." }
+    if (found < 0) localProblem(LocalProblem.INVALID_XML, marker)
     return found + marker.length
 }
 
@@ -107,7 +118,7 @@ private fun tagEnd(xml: String, from: Int): Int {
             char == '>' -> return i
         }
     }
-    error("Ungültiges XML: ein Tag ist nicht geschlossen.")
+    localProblem(LocalProblem.INVALID_XML, "unclosed tag")
 }
 
 private fun localName(name: String): String = name.substringAfter(':')

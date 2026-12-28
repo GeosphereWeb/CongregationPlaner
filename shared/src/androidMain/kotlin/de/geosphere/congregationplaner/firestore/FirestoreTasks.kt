@@ -21,10 +21,6 @@ internal fun logFirestoreFailure(operation: String, exception: Throwable) {
     Log.e(FIRESTORE_LOG_TAG, "Failed to $operation.", exception)
 }
 
-/** The server did not answer in time; offline writes stay queued and Firestore sends them once online again. */
-internal class FirestoreUnavailableException(cause: Throwable) :
-    Exception("Keine Verbindung zum Server. Änderungen werden übertragen, sobald du wieder online bist.", cause)
-
 // Offline, Firestore completes a write task only once the server confirms it, which can take forever.
 private val SERVER_ANSWER_TIMEOUT = 5.seconds
 

@@ -1,11 +1,16 @@
 package de.geosphere.congregationplaner.organization.presentation.selection
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.select_create_failed
+import congregationplaner.shared.generated.resources.select_created_not_chosen
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
 import de.geosphere.congregationplaner.congregation.domain.usecase.CreateOwnCongregationUseCase
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.organization.domain.model.OrgLevel
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
+import de.geosphere.congregationplaner.organization.presentation.organizationMessage
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.text.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -65,13 +70,13 @@ class NewCongregationHolder(
                         onCreated(SelectedCongregation(ref, created.name, draft.circuitName))
                     }
                 }.onFailure { exception ->
-                    val message = exception.message ?: "Die Versammlung konnte nicht angelegt werden."
+                    val message = exception.organizationMessage(Res.string.select_create_failed)
                     store.update { it.copy(isCreating = false, errorMessage = message) }
                 }
         }
     }
 
     private companion object {
-        const val CREATED_WITHOUT_PATH_MESSAGE = "Die Versammlung wurde angelegt, konnte aber nicht gewählt werden."
+        val CREATED_WITHOUT_PATH_MESSAGE = UiText(Res.string.select_created_not_chosen)
     }
 }

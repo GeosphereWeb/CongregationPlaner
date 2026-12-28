@@ -8,8 +8,12 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.whatsapp_paste_toast
 import de.geosphere.congregationplaner.auth.data.FirebaseAndroidContextHolder
 import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import java.io.File
 
 actual fun createWhatsAppAttachmentSender(): WhatsAppAttachmentSender = AndroidWhatsAppAttachmentSender
@@ -54,7 +58,10 @@ internal object AndroidWhatsAppAttachmentSender : WhatsAppAttachmentSender {
     private fun Activity.copyTextForPasting(text: String) {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText(null, text))
-        Toast.makeText(this, PASTE_TEXT_HINT, Toast.LENGTH_LONG).show()
+        // Falls back to German if the resources cannot be read.
+        val hint = runCatching { runBlocking { getString(Res.string.whatsapp_paste_toast) } }
+            .getOrDefault(PASTE_TEXT_HINT)
+        Toast.makeText(this, hint, Toast.LENGTH_LONG).show()
     }
 
     private fun Activity.tryStart(intent: Intent): Boolean = try {

@@ -32,7 +32,7 @@ class HomeContentTest {
         setContent {
             PreviewThemeWrapper {
                 HomeContent(
-                    firebaseStatus = "",
+                    firebaseStatus = null,
                     congregation = null,
                     state = HomeUiState(),
                     visible = VisibleNavigation(listOf(CongregationSection.MY_SERVICE_GROUP)),
@@ -54,7 +54,7 @@ class HomeContentTest {
             ProvideAppLocale(language.tag) {
                 PreviewThemeWrapper {
                     HomeContent(
-                        firebaseStatus = "",
+                        firebaseStatus = null,
                         congregation = null,
                         state = HomeUiState(
                             HomeSummary(

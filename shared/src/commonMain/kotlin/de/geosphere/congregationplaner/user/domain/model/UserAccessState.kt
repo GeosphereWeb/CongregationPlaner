@@ -34,5 +34,6 @@ sealed interface UserAccessState {
     data class Authorized(val user: AppUser) : UserAccessState
 
     /** The user state could not be determined (e.g. Firestore not reachable). */
-    data class Error(val message: String) : UserAccessState
+    /** [message] is the technical reason if there is one. */
+    data class Error(val message: String? = null, val missingProfile: Boolean = false) : UserAccessState
 }

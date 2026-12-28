@@ -24,7 +24,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_family_of
+import congregationplaner.shared.generated.resources.member_group_not_found
+import congregationplaner.shared.generated.resources.member_hide_contact
+import congregationplaner.shared.generated.resources.member_own_group_failed
+import congregationplaner.shared.generated.resources.member_show_contact
 import de.geosphere.congregationplaner.HostPlatform
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
+import de.geosphere.congregationplaner.presentation.text.resolveJoined
 import de.geosphere.congregationplaner.talk.presentation.common.SpeakerContactButton
 import de.geosphere.congregationplaner.talk.presentation.common.contactMenuEntries
 import de.geosphere.congregationplaner.theming.NightColors
@@ -43,6 +52,7 @@ import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import de.geosphere.congregationplaner.user.presentation.management.MemberCard
 import de.geosphere.congregationplaner.user.presentation.management.memberTitle
+import org.jetbrains.compose.resources.stringResource
 
 /** The members of the own service group by family, read only; a tap on a person shows the contact data. */
 @Composable
@@ -53,12 +63,12 @@ internal fun OwnServiceGroupContent(
 ) {
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         state.name?.let { ListPaneHeader(it) }
-        state.errorMessage?.let { ErrorBanner(it, onDismissError) }
+        state.errorMessage?.let { ErrorBanner(it.resolve(), onDismissError) }
         when {
             !state.canView -> NoPermissionState()
             state.isLoading -> LoadingState()
             state.name != null -> MemberList(state.members, state.currentUserId)
-            state.errorMessage == null -> EmptyState("Deine Dienstgruppe wurde nicht gefunden.")
+            state.errorMessage == null -> EmptyState(stringResource(Res.string.member_group_not_found))
         }
     }
 }
@@ -69,7 +79,7 @@ private fun MemberList(members: FamilyOverview, currentUserId: String?) {
         items(members.families, key = { "family-${it.head.uid}" }) { family ->
             MemberCard {
                 Text(
-                    family.title,
+                    stringResource(Res.string.member_family_of, family.name),
                     style = MaterialTheme.typography.titleSmall,
                     color = NightColors.Lavender,
                     modifier = Modifier.padding(12.dp).semantics { heading() },
@@ -88,25 +98,38 @@ private fun MemberList(members: FamilyOverview, currentUserId: String?) {
 private fun ContactRow(member: AppUser, isHead: Boolean?, currentUserId: String?, initiallyExpanded: Boolean = false) {
     var expanded by rememberSaveable(member.uid) { mutableStateOf(initiallyExpanded) }
     if (isHead != null) HorizontalDivider(color = NightColors.Border)
+    val toggleLabel = if (expanded) {
+        stringResource(Res.string.member_hide_contact)
+    } else {
+        stringResource(Res.string.member_show_contact)
+    }
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(
                 role = Role.Button,
-                onClickLabel = if (expanded) "Kontaktdaten ausblenden" else "Kontaktdaten anzeigen",
+                onClickLabel = toggleLabel,
             ) { expanded = !expanded }
             .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(memberTitle(member, member.uid == currentUserId), color = NightColors.OnBackground)
-            memberPlace(member, isHead)?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = NightColors.OnBackgroundMuted)
+            Text(memberTitle(member, member.uid == currentUserId).resolve(), color = NightColors.OnBackground)
+            memberPlace(member, isHead).takeIf { it.isNotEmpty() }?.let {
+                Text(
+                    it.resolveJoined(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NightColors.OnBackgroundMuted,
+                )
             }
             if (expanded) {
                 memberDetails(member).forEach {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = NightColors.OnBackgroundBody)
+                    Text(
+                        it.resolve(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NightColors.OnBackgroundBody,
+                    )
                 }
             }
         }
@@ -183,7 +206,11 @@ private fun OwnServiceGroupMissingPreview() = PreviewThemeWrapper {
 @Composable
 private fun OwnServiceGroupErrorPreview() = PreviewThemeWrapper {
     OwnServiceGroupContent(
-        OwnServiceGroupUiState(canView = true, isLoading = false, errorMessage = "Keine Verbindung."),
+        OwnServiceGroupUiState(
+            canView = true,
+            isLoading = false,
+            errorMessage = UiText(Res.string.member_own_group_failed),
+        ),
         onDismissError = {},
     )
 }

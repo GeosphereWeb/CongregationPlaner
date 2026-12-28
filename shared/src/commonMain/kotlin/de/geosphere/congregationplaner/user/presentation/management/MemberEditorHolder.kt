@@ -1,12 +1,17 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_details_save_failed
+import congregationplaner.shared.generated.resources.member_invalid_talks
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.presentation.directory.parseTalkNumbers
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.usecase.CreateMemberWithoutAccountUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.UpdateMemberProfileUseCase
 import de.geosphere.congregationplaner.user.presentation.contact.withinInputLimits
+import de.geosphere.congregationplaner.user.presentation.memberMessage
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -87,7 +92,7 @@ class MemberEditorHolder(
                         current.copy(
                             isSaving = false,
                             busyMemberIds = current.busyMemberIds - setOfNotNull(uid),
-                            errorMessage = exception.message ?: "Angaben konnten nicht gespeichert werden.",
+                            errorMessage = exception.memberMessage(Res.string.member_details_save_failed),
                         )
                     },
                 )
@@ -96,7 +101,7 @@ class MemberEditorHolder(
     }
 
     private companion object {
-        const val INVALID_TALKS_MESSAGE = "Vorträge: bitte nur Nummern, getrennt durch Komma oder Leerzeichen."
+        val INVALID_TALKS_MESSAGE = UiText(Res.string.member_invalid_talks)
     }
 
     private fun open(allowed: Boolean, editor: MemberEditorState) = store.update {

@@ -26,6 +26,7 @@ import de.geosphere.congregationplaner.notice.domain.usecase.RenameNoticeImageUs
 import de.geosphere.congregationplaner.notice.domain.usecase.SaveTalkNoticeSettingsUseCase
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.knownText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
@@ -130,7 +131,7 @@ class TalkNoticeViewModel(
             observeSettings(user)
                 .catch {
                     if (it is CancellationException) throw it
-                    fail(UiText(Res.string.notice_load_settings_failed, listOf(it.message.orEmpty())))
+                    fail(UiText(Res.string.notice_load_settings_failed, listOf(it.reason())))
                 }
                 .collect { settings ->
                     val first = !settingsLoaded
@@ -215,7 +216,7 @@ class TalkNoticeViewModel(
         val user = manager() ?: return
         launchBusy {
             val picked = fileSource.pickPng().getOrElse {
-                return@launchBusy fail(UiText(Res.string.notice_read_file_failed, listOf(it.message.orEmpty())))
+                return@launchBusy fail(UiText(Res.string.notice_read_file_failed, listOf(it.reason())))
             }
             if (picked == null) {
                 mutableUiState.update { it.copy(isBusy = false) }
@@ -273,18 +274,18 @@ class TalkNoticeViewModel(
         val start = state.start ?: return
         launchBusy {
             val slots = runCatchingKeepingCancellation { slotsOfYears(congregation, start.year) }.getOrElse {
-                return@launchBusy fail(UiText(Res.string.notice_read_dates_failed, listOf(it.message.orEmpty())))
+                return@launchBusy fail(UiText(Res.string.notice_read_dates_failed, listOf(it.reason())))
             }
             val name = runCatchingKeepingCancellation { congregationName(congregation) }.getOrDefault("")
             val notice = buildTalkNotice(slots, start, state.count, state.settings.title, name, today)
             val png = state.images.firstOrNull { it.id == state.selectedImageId }?.png
             val bytes = renderer.render(notice, state.settings.colorSet, png).getOrElse {
-                return@launchBusy fail(UiText(Res.string.notice_render_failed, listOf(it.message.orEmpty())))
+                return@launchBusy fail(UiText(Res.string.notice_render_failed, listOf(it.reason())))
             }
             val fileName = "Aushang_$start.pdf"
             fileSource.savePdf(fileName, bytes)
                 .onSuccess { saved -> mutableUiState.update { it.copy(isBusy = false, savedFile = saved) } }
-                .onFailure { fail(UiText(Res.string.notice_save_file_failed, listOf(it.message.orEmpty()))) }
+                .onFailure { fail(UiText(Res.string.notice_save_file_failed, listOf(it.reason()))) }
         }
     }
 
@@ -303,3 +304,6 @@ class TalkNoticeViewModel(
 
     private fun fail(message: UiText) = mutableUiState.update { it.copy(isBusy = false, errorMessage = message) }
 }
+
+/** The translated failure, or its raw message if it is unknown. */
+private fun Throwable.reason(): Any = knownText() ?: message.orEmpty()

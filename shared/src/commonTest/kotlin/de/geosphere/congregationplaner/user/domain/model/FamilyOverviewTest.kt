@@ -33,7 +33,7 @@ class FamilyOverviewTest {
 
         assertEquals(listOf(Family(max, listOf(anna, ben, tim, oma))), overview.families)
         assertEquals(listOf(lea), overview.singles)
-        assertEquals("Familie Muster", overview.families.single().title)
+        assertEquals("Muster", overview.families.single().name)
     }
 
     @Test
@@ -53,7 +53,7 @@ class FamilyOverviewTest {
 
     @Test
     fun `a head without last name gives the family their label`() {
-        assertEquals("Familie Max", Family(member("max", "Max", lastName = ""), emptyList()).title)
+        assertEquals("Max", Family(member("max", "Max", lastName = ""), emptyList()).name)
     }
 
     @Test

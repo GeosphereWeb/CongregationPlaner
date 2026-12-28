@@ -2,7 +2,17 @@ package de.geosphere.congregationplaner.release.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.org_load_failed
+import congregationplaner.shared.generated.resources.release_link_failed
+import congregationplaner.shared.generated.resources.release_load_failed
+import congregationplaner.shared.generated.resources.release_lock_message
+import congregationplaner.shared.generated.resources.release_save_failed
+import congregationplaner.shared.generated.resources.save_failed
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.knownText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import de.geosphere.congregationplaner.release.domain.model.BuildInfo
 import de.geosphere.congregationplaner.release.domain.model.ReleaseRequirement
 import de.geosphere.congregationplaner.release.domain.model.raises
@@ -23,8 +33,8 @@ data class AppVersionUiState(
     val downloadUrl: String = "",
     val isSaving: Boolean = false,
     /** Set while the admin is asked whether older apps may be blocked. */
-    val confirmMessage: String? = null,
-    val errorMessage: String? = null,
+    val confirmMessage: UiText? = null,
+    val errorMessage: UiText? = null,
 ) {
     val isDirty: Boolean get() = minVersion != stored?.minVersion.orEmpty() ||
         downloadUrl != stored?.downloadUrl.orEmpty()
@@ -51,7 +61,9 @@ class AppVersionViewModel(
         if (observeJob != null) return
         observeJob = viewModelScope.launch {
             observeRequirement()
-                .catch { fail("Die Mindestversion konnte nicht geladen werden: ${it.message}") }
+                .catch {
+                    fail(UiText(Res.string.release_load_failed, listOf(it.messageOr(Res.string.org_load_failed))))
+                }
                 .collect { requirement -> store.update { it.loaded(requirement) } }
         }
     }
@@ -67,20 +79,22 @@ class AppVersionViewModel(
         check(state.minVersion, state.downloadUrl)
             .onSuccess { requirement ->
                 if (requirement.raises(state.stored)) {
-                    val message = "Alle Apps vor ${requirement.minVersion} werden sofort gesperrt."
+                    val message = UiText(Res.string.release_lock_message, listOf(requirement.minVersion))
                     store.update { it.copy(confirmMessage = message, errorMessage = null) }
                 } else {
                     save(requirement)
                 }
             }
-            .onFailure { fail(it.message) }
+            .onFailure { fail(it.messageOr(Res.string.save_failed)) }
     }
 
     fun confirmSave() {
         val state = store.value
         if (state.confirmMessage == null) return
         dismissConfirm()
-        check(state.minVersion, state.downloadUrl).onSuccess(::save).onFailure { fail(it.message) }
+        check(state.minVersion, state.downloadUrl).onSuccess(::save).onFailure {
+            fail(it.messageOr(Res.string.save_failed))
+        }
     }
 
     fun dismissConfirm() = store.update { it.copy(confirmMessage = null) }
@@ -89,7 +103,7 @@ class AppVersionViewModel(
 
     /** The outcome of opening the link that was typed in. */
     fun onLinkTested(result: Result<Unit>) {
-        if (result.isFailure) fail("Der Link lässt sich nicht öffnen.")
+        if (result.isFailure) fail(UiText(Res.string.release_link_failed))
     }
 
     private fun save(requirement: ReleaseRequirement) {
@@ -100,12 +114,15 @@ class AppVersionViewModel(
                 .onSuccess { store.update { it.showing(requirement).copy(isSaving = false) } }
                 .onFailure { error ->
                     store.update { it.copy(isSaving = false) }
-                    fail("Speichern fehlgeschlagen: ${error.message}")
+                    fail(
+                        error.knownText()
+                            ?: UiText(Res.string.release_save_failed, listOf(error.messageOr(Res.string.save_failed))),
+                    )
                 }
         }
     }
 
-    private fun fail(message: String?) = store.update { it.copy(errorMessage = message) }
+    private fun fail(message: UiText?) = store.update { it.copy(errorMessage = message) }
 }
 
 /** Live values must not overwrite what the admin is typing. */

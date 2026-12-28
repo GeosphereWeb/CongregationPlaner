@@ -1,5 +1,9 @@
 package de.geosphere.congregationplaner.firestore
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.demo_mode_refused
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.knownText
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +19,7 @@ class DemoModeGateTest {
 
         DemoModeGate.set(true)
         val error = assertFailsWith<DemoModeException> { DemoModeGate.checkWritable() }
-        assertEquals("Demomodus: Änderungen werden nicht gespeichert.", error.message)
+        assertEquals(UiText(Res.string.demo_mode_refused), error.knownText())
 
         DemoModeGate.set(false)
         DemoModeGate.checkWritable()

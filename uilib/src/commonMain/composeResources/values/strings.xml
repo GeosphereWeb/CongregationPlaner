@@ -37,4 +37,18 @@
     </string-array>
     <string name="ui_no_permission">Dafür fehlt dir die Berechtigung.</string>
     <string name="ui_back_to_list">Zurück zur Liste</string>
+    <string name="ui_remove">Entfernen</string>
+    <string name="ui_save">Speichern</string>
+    <string name="ui_saving">Speichert …</string>
+    <string name="ui_edit">Bearbeiten</string>
+    <string name="ui_delete">Löschen</string>
+    <string name="ui_please_choose">bitte wählen</string>
+    <string name="ui_back">Zurück</string>
+    <string name="ui_today">Heute</string>
+    <string name="ui_rating">Bewertung</string>
+    <string name="ui_star_of">Stern %1$s von %2$s</string>
+    <string name="ui_move_up">Nach oben</string>
+    <string name="ui_move_down">Nach unten</string>
+    <string name="ui_ok">OK</string>
+    <string name="ui_forward">Vor</string>
 </resources>

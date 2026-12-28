@@ -5,6 +5,7 @@ import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.event.domain.model.SpecialEvent
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.state.followLatest
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.presentation.common.toDisplayText
 import kotlinx.datetime.LocalDate
 
@@ -47,7 +48,7 @@ data class SpecialEventUiState(
     val isLoading: Boolean = true,
     val canManage: Boolean = false,
     val editor: SpecialEventEditorState? = null,
-    override val errorMessage: String? = null,
+    override val errorMessage: UiText? = null,
     override val isSaving: Boolean = false,
 ) : ListDetailState {
     override val hasDetail: Boolean get() = editor != null
@@ -58,7 +59,7 @@ fun SpecialEvent.dateRangeText(): String =
     if (isSingleDay) startDate.toDisplayText() else "${startDate.toDisplayText()} – ${endDate.toDisplayText()}"
 
 /** The groups in fixed order, e.g. "Brüder, Schwestern". */
-fun SpecialEvent.audienceText(): String = audience.sortedBy { it.ordinal }.joinToString(", ") { it.label }
+internal fun SpecialEvent.audienceTexts(): List<UiText> = audience.sortedBy { it.ordinal }.map { UiText(it.labelRes) }
 
 /** Follows changes from outside as long as nothing is changed in the editor and nothing is being saved (CP-218). */
 internal fun SpecialEventEditorState.following(events: List<SpecialEvent>, isSaving: Boolean): SpecialEventEditorState =

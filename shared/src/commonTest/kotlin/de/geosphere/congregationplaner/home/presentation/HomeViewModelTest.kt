@@ -12,6 +12,7 @@ import de.geosphere.congregationplaner.home.domain.model.TalkYearSummary
 import de.geosphere.congregationplaner.home.domain.usecase.ObserveHomeEventsUseCase
 import de.geosphere.congregationplaner.home.domain.usecase.ObserveHomeSummaryUseCase
 import de.geosphere.congregationplaner.home.domain.usecase.ObserveScheduleEventsUseCase
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkYearUseCase
@@ -127,7 +128,7 @@ class HomeViewModelTest {
 
         viewModel.onCurrentUserChanged(planner, today)
 
-        assertEquals("permission denied", state.errorMessage)
+        assertEquals(rawText("permission denied"), state.errorMessage)
     }
 
     @Test

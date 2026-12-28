@@ -15,6 +15,7 @@ import de.geosphere.congregationplaner.MainActivity
 import de.geosphere.congregationplaner.R
 import de.geosphere.congregationplaner.notification.domain.model.NotificationCategory
 import de.geosphere.congregationplaner.notification.domain.model.ReceivedNotification
+import de.geosphere.congregationplaner.notification.presentation.channelName
 
 /**
  * Shows a notification: the monochrome `ic_stat_congregation` in the status bar, plus the app icon in the list.
@@ -27,7 +28,7 @@ internal object NotificationPresenter {
     // Likewise a single "follow up on requests" reminder (CP-263).
     private const val REQUEST_REMINDER_TAG = "request-reminder"
 
-    fun show(context: Context, notification: ReceivedNotification) {
+    suspend fun show(context: Context, notification: ReceivedNotification) {
         // The document ID as tag: if the same notification is polled twice, it replaces itself.
         post(
             context,
@@ -39,7 +40,7 @@ internal object NotificationPresenter {
         )
     }
 
-    fun showSpeakerReminder(context: Context, title: String, body: String) {
+    suspend fun showSpeakerReminder(context: Context, title: String, body: String) {
         post(context, SPEAKER_REMINDER_TAG, NotificationCategory.TALK_PLANNING, title, body, System.currentTimeMillis())
     }
 
@@ -47,7 +48,7 @@ internal object NotificationPresenter {
         NotificationManagerCompat.from(context).cancel(SPEAKER_REMINDER_TAG, 0)
     }
 
-    fun showRequestReminder(context: Context, title: String, body: String) {
+    suspend fun showRequestReminder(context: Context, title: String, body: String) {
         post(context, REQUEST_REMINDER_TAG, NotificationCategory.TALK_PLANNING, title, body, System.currentTimeMillis())
     }
 
@@ -56,7 +57,7 @@ internal object NotificationPresenter {
     }
 
     @Suppress("LongParameterList") // everything is part of exactly one notification
-    private fun post(
+    private suspend fun post(
         context: Context,
         tag: String,
         category: NotificationCategory,
@@ -71,7 +72,7 @@ internal object NotificationPresenter {
         val manager = NotificationManagerCompat.from(context)
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(category.name, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-                .setName(category.label)
+                .setName(category.channelName())
                 .build(),
         )
         val openApp = PendingIntent.getActivity(

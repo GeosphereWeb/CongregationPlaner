@@ -1,5 +1,25 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.duty_leader
+import congregationplaner.shared.generated.resources.gender_female
+import congregationplaner.shared.generated.resources.member_badge_demo
+import congregationplaner.shared.generated.resources.member_badge_open
+import congregationplaner.shared.generated.resources.member_baptized_lower
+import congregationplaner.shared.generated.resources.member_brother
+import congregationplaner.shared.generated.resources.member_contact_person
+import congregationplaner.shared.generated.resources.member_group_duty
+import congregationplaner.shared.generated.resources.member_login
+import congregationplaner.shared.generated.resources.member_member
+import congregationplaner.shared.generated.resources.member_no_account
+import congregationplaner.shared.generated.resources.member_sister
+import congregationplaner.shared.generated.resources.member_waiting
+import congregationplaner.shared.generated.resources.member_you
+import congregationplaner.shared.generated.resources.relation_spouse
+import congregationplaner.shared.generated.resources.role_congregation_admin
+import congregationplaner.shared.generated.resources.role_talk_planner
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
@@ -14,7 +34,10 @@ import kotlin.test.assertNull
 class MemberRowTextTest {
     @Test
     fun `the login email is shown only for members with an account`() {
-        assertEquals("Anmeldung: max@example.com", memberLoginEmail(AppUser(uid = "1", email = "max@example.com")))
+        assertEquals(
+            UiText(Res.string.member_login, listOf("max@example.com")),
+            memberLoginEmail(AppUser(uid = "1", email = "max@example.com")),
+        )
         assertNull(memberLoginEmail(AppUser(uid = "2", email = " ")))
         assertNull(memberLoginEmail(AppUser(uid = "3")))
         assertNull(memberLoginEmail(AppUser(uid = "4", email = "kind@example.com", hasAccount = false)))
@@ -30,7 +53,14 @@ class MemberRowTextTest {
             profile = brother.copy(baptized = true),
         )
 
-        assertEquals("Bruder · Versammlungsadmin · Vortragsplaner", memberSubtitle(member))
+        assertEquals(
+            listOf(
+                UiText(Res.string.member_brother),
+                UiText(Res.string.role_congregation_admin),
+                UiText(Res.string.role_talk_planner),
+            ),
+            memberSubtitle(member),
+        )
     }
 
     @Test
@@ -48,24 +78,31 @@ class MemberRowTextTest {
             profile = MemberProfile(gender = Gender.FEMALE, baptized = true),
         )
 
-        assertEquals("Bruder · Gruppe Nord (Gruppenleiter) · Vortragsplaner", memberSubtitle(leader, group))
-        assertEquals("Schwester · Gruppe Nord", memberSubtitle(sister, group))
+        assertEquals(
+            listOf(
+                UiText(Res.string.member_brother),
+                UiText(Res.string.member_group_duty, listOf("Gruppe Nord", UiText(Res.string.duty_leader))),
+                UiText(Res.string.role_talk_planner),
+            ),
+            memberSubtitle(leader, group),
+        )
+        assertEquals(listOf(UiText(Res.string.member_sister), rawText("Gruppe Nord")), memberSubtitle(sister, group))
     }
 
     @Test
     fun `a pending user waits for approval and gets the badge`() {
         val pending = AppUser(uid = "1", email = "neu@beispiel.de")
 
-        assertEquals("Wartet auf Freigabe", memberSubtitle(pending))
-        assertEquals("offen", memberBadge(pending))
+        assertEquals(listOf(UiText(Res.string.member_waiting)), memberSubtitle(pending))
+        assertEquals(UiText(Res.string.member_badge_open), memberBadge(pending))
     }
 
     @Test
     fun `a member in demo mode is marked in the list but a pending one shows open first`() {
         val demo = AppUser(uid = "d", approved = true, isDemo = true)
 
-        assertEquals("Demo", memberBadge(demo))
-        assertEquals("offen", memberBadge(demo.copy(approved = false)))
+        assertEquals(UiText(Res.string.member_badge_demo), memberBadge(demo))
+        assertEquals(UiText(Res.string.member_badge_open), memberBadge(demo.copy(approved = false)))
     }
 
     @Test
@@ -76,7 +113,10 @@ class MemberRowTextTest {
             profile = MemberProfile(lastName = "Muster", firstName = "Lena", gender = Gender.FEMALE),
         )
 
-        assertEquals("Weiblich · Ohne Konto", memberSubtitle(person))
+        assertEquals(
+            listOf(UiText(Res.string.gender_female), UiText(Res.string.member_no_account)),
+            memberSubtitle(person),
+        )
         assertNull(memberBadge(person))
     }
 
@@ -84,7 +124,7 @@ class MemberRowTextTest {
     fun `an approved member without details is a member`() {
         val member = AppUser(uid = "1", approved = true)
 
-        assertEquals("Mitglied", memberSubtitle(member))
+        assertEquals(listOf(UiText(Res.string.member_member)), memberSubtitle(member))
         assertNull(memberBadge(member))
     }
 
@@ -96,17 +136,20 @@ class MemberRowTextTest {
             profile = MemberProfile(gender = Gender.FEMALE, baptized = true),
         )
 
-        assertEquals("Schwester", memberSubtitle(sister))
+        assertEquals(listOf(UiText(Res.string.member_sister)), memberSubtitle(sister))
         // Without a gender only the baptism is known.
-        assertEquals("getauft", memberSubtitle(sister.copy(profile = MemberProfile(baptized = true))))
+        assertEquals(
+            listOf(UiText(Res.string.member_baptized_lower)),
+            memberSubtitle(sister.copy(profile = MemberProfile(baptized = true))),
+        )
     }
 
     @Test
     fun `the own member is marked`() {
         val member = AppUser(uid = "1", approved = true, profile = brother)
 
-        assertEquals("Muster Max (du)", memberTitle(member, isCurrentUser = true))
-        assertEquals("Muster Max", memberTitle(member, isCurrentUser = false))
+        assertEquals(UiText(Res.string.member_you, listOf("Muster Max")), memberTitle(member, isCurrentUser = true))
+        assertEquals(rawText("Muster Max"), memberTitle(member, isCurrentUser = false))
     }
 
     @Test
@@ -116,8 +159,8 @@ class MemberRowTextTest {
             profile = MemberProfile(familyHeadId = "1", relationToHead = FamilyRelation.SPOUSE),
         )
 
-        assertEquals("Ansprechpartner", familyRole(AppUser(uid = "1"), isHead = true))
-        assertEquals("Ehepartner", familyRole(spouse, isHead = false))
+        assertEquals(UiText(Res.string.member_contact_person), familyRole(AppUser(uid = "1"), isHead = true))
+        assertEquals(UiText(Res.string.relation_spouse), familyRole(spouse, isHead = false))
         assertNull(familyRole(AppUser(uid = "3"), isHead = false))
     }
 }

@@ -13,25 +13,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cong_days
+import congregationplaner.shared.generated.resources.cong_horizon_hint
+import congregationplaner.shared.generated.resources.cong_months
+import congregationplaner.shared.generated.resources.cong_period
+import congregationplaner.shared.generated.resources.cong_special_events
 import de.geosphere.congregationplaner.congregation.domain.model.EventHorizon
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.chip.AppFilterChip
-
-private const val HORIZON_HINT =
-    "Startseite: Termine mit Wochenereignis von heute an so weit im Voraus zeigen " +
-        "(bis ${EventHorizon.MAX_DAYS} Tage oder ${EventHorizon.MAX_MONTHS} Monate)."
+import org.jetbrains.compose.resources.stringResource
 
 /** Period of the home page: a number and "days" or "months" (ADR-0037). */
 @Composable
 internal fun EventHorizonInput(horizon: EventHorizon, onChange: (EventHorizon) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Besondere Ereignisse", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.cong_special_events), style = MaterialTheme.typography.titleSmall)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = horizon.amountText,
                 onValueChange = { onChange(horizon.withAmountText(it)) },
-                label = { Text("Zeitraum") },
+                label = { Text(stringResource(Res.string.cong_period)) },
                 isError = !horizon.isValid,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -41,12 +44,22 @@ internal fun EventHorizonInput(horizon: EventHorizon, onChange: (EventHorizon) -
                 AppFilterChip(
                     selected = horizon.unit == unit,
                     onClick = { onChange(horizon.copy(unit = unit)) },
-                    label = { Text(unit.label) },
+                    label = {
+                        val name = when (unit) {
+                            EventHorizon.Unit.DAYS -> Res.string.cong_days
+                            EventHorizon.Unit.MONTHS -> Res.string.cong_months
+                        }
+                        Text(stringResource(name))
+                    },
                 )
             }
         }
         Text(
-            HORIZON_HINT,
+            stringResource(
+                Res.string.cong_horizon_hint,
+                EventHorizon.MAX_DAYS.toString(),
+                EventHorizon.MAX_MONTHS.toString(),
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = if (horizon.isValid) {
                 MaterialTheme.colorScheme.onSurfaceVariant

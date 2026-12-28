@@ -8,6 +8,7 @@ import de.geosphere.congregationplaner.importer.domain.model.ImportPlan
 import de.geosphere.congregationplaner.importer.domain.model.ImportReport
 import de.geosphere.congregationplaner.importer.domain.model.PlanEntry
 import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.knownText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectoryException
 import de.geosphere.congregationplaner.talk.domain.model.TalkReferenceException
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
@@ -34,12 +35,14 @@ internal suspend fun <T> write(plan: ImportPlan<T>, label: (T) -> UiText, save: 
                 saved += entry
                 report += if (entry.kind == ImportKind.CREATE) ImportReport(created = 1) else ImportReport(updated = 1)
             }
-            failure.isDenied() -> return Written(report + failed(failure.message, label(entry.item)), saved)
-            else -> report += failed(failure.message, label(entry.item))
+            failure.isDenied() -> return Written(report + failed(failure.reason(), label(entry.item)), saved)
+            else -> report += failed(failure.reason(), label(entry.item))
         }
     }
     return Written(report, saved)
 }
 
-internal fun failed(reason: String?, subject: UiText) =
-    ImportReport(failures = listOf(UiText(Res.string.import_failure, listOf(subject, reason.orEmpty()))))
+private fun Throwable.reason(): Any = knownText() ?: message.orEmpty()
+
+internal fun failed(reason: Any?, subject: UiText) =
+    ImportReport(failures = listOf(UiText(Res.string.import_failure, listOf(subject, reason ?: ""))))

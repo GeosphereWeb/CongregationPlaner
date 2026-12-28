@@ -1,6 +1,9 @@
 package de.geosphere.congregationplaner.auth.presentation
 
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.auth_error_google
+import congregationplaner.shared.generated.resources.auth_error_password_mismatch
+import congregationplaner.shared.generated.resources.auth_error_sign_in
 import congregationplaner.shared.generated.resources.password_min_missing
 import de.geosphere.congregationplaner.auth.domain.usecase.RegisterUseCase
 import de.geosphere.congregationplaner.auth.domain.usecase.SignInUseCase
@@ -82,7 +85,7 @@ class LoginViewModelTest {
         viewModel.submit()
 
         assertNull(state.signedInUser)
-        assertEquals("Login fehlgeschlagen. Bitte E-Mail und Passwort prüfen.", state.errorMessage)
+        assertEquals(UiText(Res.string.auth_error_sign_in), state.errorMessage)
     }
 
     @Test
@@ -112,7 +115,7 @@ class LoginViewModelTest {
 
         assertEquals(AuthMode.REGISTER, state.mode)
         assertEquals(form, state.form)
-        assertEquals("Die Passwörter stimmen nicht überein.", state.errorMessage)
+        assertEquals(UiText(Res.string.auth_error_password_mismatch), state.errorMessage)
         assertTrue(repository.registrations.isEmpty())
     }
 
@@ -129,7 +132,7 @@ class LoginViewModelTest {
     @Test
     fun `google sign in and global login`() {
         viewModel.signInWithGoogle()
-        assertEquals("Google-Anmeldung fehlgeschlagen oder wurde abgebrochen.", state.errorMessage)
+        assertEquals(UiText(Res.string.auth_error_google), state.errorMessage)
 
         viewModel.setGlobalLogin(true)
         assertTrue(state.globalLogin)

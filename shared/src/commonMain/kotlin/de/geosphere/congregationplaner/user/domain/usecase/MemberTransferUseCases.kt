@@ -34,7 +34,9 @@ class FindLinkCandidatesUseCase {
 }
 
 /** Result of the takeover: the new members and, per speaker not taken over, the reason. */
-data class SpeakerAdoption(val adopted: List<AppUser>, val failures: List<String>)
+data class AdoptionFailure(val speaker: String, val cause: Throwable)
+
+data class SpeakerAdoption(val adopted: List<AppUser>, val failures: List<AdoptionFailure>)
 
 /**
  * Takes speakers from the speaker directory into the own congregation as persons without account: brother, baptized,
@@ -52,11 +54,11 @@ class AdoptVisitingSpeakersUseCase(
     suspend operator fun invoke(user: AppUser, speakers: List<VisitingSpeaker>): Result<SpeakerAdoption> {
         if (!policy.canTransfer(user)) return Result.failure(MemberProfileException.NotAllowed())
         val adopted = mutableListOf<AppUser>()
-        val failures = mutableListOf<String>()
+        val failures = mutableListOf<AdoptionFailure>()
         speakers.forEach { speaker ->
             adopt(user, speaker).fold(
                 onSuccess = { adopted += it },
-                onFailure = { failures += "${speaker.label()}: ${it.message ?: "nicht übernommen"}" },
+                onFailure = { failures += AdoptionFailure(speaker.label(), it) },
             )
         }
         return Result.success(SpeakerAdoption(adopted, failures))

@@ -34,12 +34,28 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cancel
+import congregationplaner.shared.generated.resources.name
+import congregationplaner.shared.generated.resources.org_add
+import congregationplaner.shared.generated.resources.org_create
+import congregationplaner.shared.generated.resources.org_delete_text
+import congregationplaner.shared.generated.resources.org_delete_title
+import congregationplaner.shared.generated.resources.org_edit
+import congregationplaner.shared.generated.resources.org_none_yet
+import congregationplaner.shared.generated.resources.org_open_hint
+import congregationplaner.shared.generated.resources.org_overseer_optional
+import congregationplaner.shared.generated.resources.org_overseer_value
+import congregationplaner.shared.generated.resources.planning_delete
 import de.geosphere.congregationplaner.congregation.presentation.CongregationMetadataRoute
 import de.geosphere.congregationplaner.organization.di.OrganizationManagementGraph
 import de.geosphere.congregationplaner.organization.domain.model.OrgLevel
 import de.geosphere.congregationplaner.organization.domain.model.OrgUnit
+import de.geosphere.congregationplaner.organization.presentation.labelRes
+import de.geosphere.congregationplaner.organization.presentation.pluralRes
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -57,17 +73,7 @@ import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
-
-/** Plural of the level for lists, path line and the button to the next level. */
-internal val OrgLevel.pluralLabel: String
-    get() = when (this) {
-        OrgLevel.REGION -> "Regionen"
-        OrgLevel.SUBREGION -> "Subregionen"
-        OrgLevel.BRANCH -> "Zweige"
-        OrgLevel.COUNTRY -> "Länder"
-        OrgLevel.CIRCUIT -> "Kreise"
-        OrgLevel.CONGREGATION -> "Versammlungen"
-    }
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun OrganizationRoute(currentUser: AppUser) {
@@ -123,7 +129,7 @@ internal data class OrganizationActions(
 /** "Regionen › EMEA › Europa": every entry except the last jumps back to its level. */
 @Composable
 private fun PathBar(path: List<OrgUnit>, onGoTo: (Int) -> Unit) {
-    val labels = listOf(OrgLevel.REGION.pluralLabel) + path.map(OrgUnit::displayName)
+    val labels = listOf(stringResource(OrgLevel.REGION.pluralRes)) + path.map(OrgUnit::displayName)
     FlowRow(verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
         labels.forEachIndexed { depth, label ->
             if (depth > 0) Text("›", color = NightColors.OnBackgroundMuted)
@@ -155,7 +161,7 @@ internal fun OrganizationContent(
             Modifier.fillMaxSize().padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            state.errorMessage?.let { Text(it.resolve(), color = MaterialTheme.colorScheme.error) }
 
             if (state.isLoading) {
                 LoadingState()
@@ -185,7 +191,7 @@ internal fun OrganizationContent(
                                     PaneAdaptedValue.Hidden,
                                 onBack = actions.onCancel,
                                 backEnabled = !isBusy,
-                                title = level.label,
+                                title = stringResource(level.labelRes),
                                 bottomBar = state.editor?.let { editor ->
                                     {
                                         EditorBottomBar(
@@ -193,7 +199,7 @@ internal fun OrganizationContent(
                                             saveEnabled = !isBusy && editor.isDirty,
                                             onSave = actions.onSave,
                                             onDiscard = onCancelEditing,
-                                            discardText = "Abbrechen",
+                                            discardText = stringResource(Res.string.cancel),
                                             discardEnabled = !isBusy,
                                         )
                                     }
@@ -201,9 +207,7 @@ internal fun OrganizationContent(
                             ) {
                                 val editor = state.editor
                                 if (editor == null) {
-                                    DetailPlaceholder(
-                                        "Tippe auf einen Eintrag, um ihn zu öffnen; „Bearbeiten“ ändert seinen Namen.",
-                                    )
+                                    DetailPlaceholder(stringResource(Res.string.org_open_hint))
                                 } else {
                                     OrgUnitEditor(
                                         level = level,
@@ -222,7 +226,7 @@ internal fun OrganizationContent(
         if (state.canManage && (!singlePane || state.editor == null)) {
             AddFab(
                 onClick = actions.onCreate,
-                contentDescription = "${level.label} hinzufügen",
+                contentDescription = stringResource(Res.string.org_add, stringResource(level.labelRes)),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding * 2),
                 enabled = !state.isLoading && !isBusy,
             )
@@ -231,10 +235,13 @@ internal fun OrganizationContent(
 
     unitToDelete?.let { unit ->
         ConfirmBar(
-            title = "${level.label} löschen?",
-            message = "„${unit.displayName}“ wird dauerhaft gelöscht. Das geht nur, solange darunter keine " +
-                "${checkNotNull(level.child).pluralLabel} mehr stehen.",
-            confirmText = "Löschen",
+            title = stringResource(Res.string.org_delete_title, stringResource(level.labelRes)),
+            message = stringResource(
+                Res.string.org_delete_text,
+                unit.displayName,
+                stringResource(checkNotNull(level.child).pluralRes),
+            ),
+            confirmText = stringResource(Res.string.planning_delete),
             onConfirm = {
                 actions.onDelete(unit)
                 unitToDelete = null
@@ -263,9 +270,9 @@ private fun OrgUnitList(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = FabClearance),
     ) {
-        item { Text(level.pluralLabel, style = MaterialTheme.typography.titleMedium) }
+        item { Text(stringResource(level.pluralRes), style = MaterialTheme.typography.titleMedium) }
         if (units.isEmpty()) {
-            item { EmptyState("Noch keine ${level.pluralLabel} vorhanden.") }
+            item { EmptyState(stringResource(Res.string.org_none_yet, stringResource(level.pluralRes))) }
         }
         // A tap opens the level below; editing is done via its own action.
         items(units, key = { it.id }) { unit ->
@@ -279,7 +286,10 @@ private fun OrgUnitList(
             ) {
                 Text("${unit.displayName}  ›", style = MaterialTheme.typography.titleMedium)
                 if (unit.overseerName.isNotBlank()) {
-                    Text("Kreisaufseher: ${unit.overseerName}", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(Res.string.org_overseer_value, unit.overseerName),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
         }
@@ -292,13 +302,16 @@ private fun OrgUnitEditor(level: OrgLevel, editor: OrgUnitEditorState, isBusy: B
     Card(colors = nightCardColors()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                if (editor.isNew) "${level.label} anlegen" else "${level.label} bearbeiten",
+                stringResource(
+                    if (editor.isNew) Res.string.org_create else Res.string.org_edit,
+                    stringResource(level.labelRes),
+                ),
                 style = MaterialTheme.typography.titleMedium,
             )
             OutlinedTextField(
                 value = unit.name,
                 onValueChange = { actions.onUpdate(unit.copy(name = it)) },
-                label = { Text("Name") },
+                label = { Text(stringResource(Res.string.name)) },
                 singleLine = true,
                 enabled = !isBusy,
                 modifier = Modifier.fillMaxWidth(),
@@ -307,7 +320,7 @@ private fun OrgUnitEditor(level: OrgLevel, editor: OrgUnitEditorState, isBusy: B
                 OutlinedTextField(
                     value = unit.overseerName,
                     onValueChange = { actions.onUpdate(unit.copy(overseerName = it)) },
-                    label = { Text("Kreisaufseher (optional)") },
+                    label = { Text(stringResource(Res.string.org_overseer_optional)) },
                     singleLine = true,
                     enabled = !isBusy,
                     modifier = Modifier.fillMaxWidth(),

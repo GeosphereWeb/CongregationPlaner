@@ -14,7 +14,7 @@ import congregationplaner.shared.generated.resources.raw_text
 import de.geosphere.congregationplaner.congregation.domain.usecase.ObserveOwnCongregationUseCase
 import de.geosphere.congregationplaner.event.domain.usecase.ObserveEventTypesUseCase
 import de.geosphere.congregationplaner.presentation.text.UiText
-import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
+import de.geosphere.congregationplaner.presentation.text.knownText
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildWhatsAppMessagesUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.CheckSlotTalkUseCase
@@ -131,7 +131,7 @@ class ScheduleReferenceDataLoader(
                 .catch { exception ->
                     // The flow has ended; without removing it, it would never be started again.
                     jobs.remove(source)
-                    val message = (exception as? TalkScheduleException)?.uiText() ?: exception.message
+                    val message = exception.knownText() ?: exception.message
                         ?.let { UiText(Res.string.raw_text, listOf(it)) }
                         ?: UiText(Res.string.planning_load_failed, listOf(UiText(source.label)))
                     session.store.update { it.copy(errorMessage = message) }

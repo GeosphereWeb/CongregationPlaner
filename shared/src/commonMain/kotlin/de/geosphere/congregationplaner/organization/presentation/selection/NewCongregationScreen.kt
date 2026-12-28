@@ -10,6 +10,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.catalog_retry
+import congregationplaner.shared.generated.resources.select_circuit_value
+import congregationplaner.shared.generated.resources.select_create_text
+import congregationplaner.shared.generated.resources.select_create_title
+import congregationplaner.shared.generated.resources.select_creating
+import congregationplaner.shared.generated.resources.select_new_label
+import congregationplaner.shared.generated.resources.select_other_name
+import congregationplaner.shared.generated.resources.select_relogin_hint
+import congregationplaner.shared.generated.resources.select_resend
+import congregationplaner.shared.generated.resources.select_verified
+import congregationplaner.shared.generated.resources.select_verify_title
+import congregationplaner.shared.generated.resources.sign_out
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -18,6 +32,7 @@ import de.geosphere.congregationplaner.ui.button.PrimaryButton
 import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.header.NightScreen
 import de.geosphere.congregationplaner.ui.header.PanelTitle
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * After sign-in: creates the noted congregation as soon as the e-mail address is confirmed. Until then the screen
@@ -40,31 +55,57 @@ internal fun NewCongregationScreen(
     // Runs once per draft and per confirmation; a failure does not restart by itself.
     LaunchedEffect(emailVerified, draft) { if (emailVerified) onCreate() }
     NightScreen(
-        stepLabel = "NEUE VERSAMMLUNG",
+        stepLabel = stringResource(Res.string.select_new_label),
         current = draft.name,
-        previous = listOf("Kreis ${draft.circuitName}"),
+        previous = listOf(stringResource(Res.string.select_circuit_value, draft.circuitName)),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (emailVerified) {
-                PanelTitle("Versammlung anlegen", "„${draft.name}“ wird für dich angelegt.")
-                if (isCreating) Text("Wird angelegt …", style = nightTextStyle(14.sp, color = NightColors.Sky))
+                PanelTitle(
+                    stringResource(Res.string.select_create_title),
+                    stringResource(Res.string.select_create_text, draft.name),
+                )
+                if (isCreating) {
+                    Text(
+                        stringResource(Res.string.select_creating),
+                        style = nightTextStyle(14.sp, color = NightColors.Sky),
+                    )
+                }
                 if (errorMessage != null) {
                     Text(errorMessage, style = nightTextStyle(14.sp, color = NightColors.Coral))
-                    PrimaryButton("Erneut versuchen", onCreate, Modifier.fillMaxWidth(), enabled = !isCreating)
-                    SecondaryButton("Anderen Namen wählen", onChangeName, Modifier.fillMaxWidth(), outlined = false)
+                    PrimaryButton(
+                        stringResource(Res.string.catalog_retry),
+                        onCreate,
+                        Modifier.fillMaxWidth(),
+                        enabled = !isCreating,
+                    )
+                    SecondaryButton(
+                        stringResource(Res.string.select_other_name),
+                        onChangeName,
+                        Modifier.fillMaxWidth(),
+                        outlined = false,
+                    )
                 }
             } else {
-                PanelTitle("E-Mail-Adresse bestätigen", verificationHint(draft.name, email))
-                PrimaryButton("Ich habe bestätigt", onRefresh, Modifier.fillMaxWidth())
-                SecondaryButton("E-Mail erneut senden", onResend, Modifier.fillMaxWidth(), outlined = false)
+                PanelTitle(
+                    stringResource(Res.string.select_verify_title),
+                    verificationHint(draft.name, email).resolve(),
+                )
+                PrimaryButton(stringResource(Res.string.select_verified), onRefresh, Modifier.fillMaxWidth())
+                SecondaryButton(
+                    stringResource(Res.string.select_resend),
+                    onResend,
+                    Modifier.fillMaxWidth(),
+                    outlined = false,
+                )
                 Text(
-                    "Klappt es nicht, melde dich ab und mit derselben E-Mail-Adresse wieder an.",
+                    stringResource(Res.string.select_relogin_hint),
                     style = nightTextStyle(13.sp, color = NightColors.OnBackgroundMuted),
                 )
             }
         }
         Spacer(Modifier.weight(1f))
-        SecondaryButton("Abmelden", onSignOut, Modifier.fillMaxWidth(), outlined = false)
+        SecondaryButton(stringResource(Res.string.sign_out), onSignOut, Modifier.fillMaxWidth(), outlined = false)
     }
 }
 

@@ -3,39 +3,32 @@ package de.geosphere.congregationplaner.congregation.presentation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
-import de.geosphere.congregationplaner.theming.ThemePreviews
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cong_invalid_weekday
+import congregationplaner.shared.generated.resources.weekdays
 import de.geosphere.congregationplaner.ui.field.DropdownField
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun WeekdaySelector(label: String, weekday: Int, onWeekdayChange: (Int) -> Unit) {
+    val names = stringArrayResource(Res.array.weekdays)
     DropdownField(
         label = label,
         value = weekdayName(weekday),
-        options = WEEKDAYS,
-        optionText = { it.second },
-        onSelect = { onWeekdayChange(it.first) },
+        options = (1..7).toList(),
+        optionText = { names.getOrElse(it - 1) { "" } },
+        onSelect = onWeekdayChange,
     )
 }
 
-internal fun weekdayName(weekday: Int): String = WEEKDAYS.firstOrNull { it.first == weekday }?.second ?: "Ungültig"
+/** Name of the ISO [weekday] (1 = Monday) from [names], [invalid] for anything else. */
+internal fun weekdayName(weekday: Int, names: List<String>, invalid: String): String =
+    names.getOrNull(weekday - 1) ?: invalid
 
-private val WEEKDAYS = listOf(
-    1 to "Montag",
-    2 to "Dienstag",
-    3 to "Mittwoch",
-    4 to "Donnerstag",
-    5 to "Freitag",
-    6 to "Samstag",
-    7 to "Sonntag",
-)
-
-@ThemePreviews
 @Composable
-private fun WeekdaySelectorPreview() = PreviewThemeWrapper {
-    WeekdaySelector(
-        label = "Wochentag der Zusammenkunft",
-        weekday = 3,
-        onWeekdayChange = {},
-    )
-}
+internal fun weekdayName(weekday: Int): String = weekdayName(
+    weekday,
+    stringArrayResource(Res.array.weekdays),
+    stringResource(Res.string.cong_invalid_weekday),
+)

@@ -12,9 +12,9 @@ private const val MAX_AMOUNT_DIGITS = 3
  * Stored as `event_horizon` on the congregation document, e.g. `3M` or `30D`.
  */
 data class EventHorizon(val amount: Int = DEFAULT_MONTHS, val unit: Unit = Unit.MONTHS) {
-    enum class Unit(val code: Char, val max: Int, val label: String) {
-        DAYS('D', MAX_DAYS, "Tage"),
-        MONTHS('M', MAX_MONTHS, "Monate"),
+    enum class Unit(val code: Char, val max: Int) {
+        DAYS('D', MAX_DAYS),
+        MONTHS('M', MAX_MONTHS),
     }
 
     val isValid: Boolean get() = amount in 1..unit.max

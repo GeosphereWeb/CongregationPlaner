@@ -23,6 +23,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_family_of
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -30,20 +33,27 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.Family
 import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import org.jetbrains.compose.resources.stringResource
 
 /** One family in the member list: the contact person first, then the relatives; every person can be opened. */
 @Composable
 internal fun FamilyCard(family: Family, currentUserId: String?, selectedUid: String?, onSelect: (AppUser) -> Unit) {
     MemberCard {
         Text(
-            family.title,
+            stringResource(Res.string.member_family_of, family.name),
             style = MaterialTheme.typography.titleSmall,
             color = NightColors.Lavender,
             modifier = Modifier.padding(12.dp).semantics { heading() },
         )
-        MemberCardRow(family.head, familyRole(family.head, isHead = true), currentUserId, selectedUid, onSelect)
+        MemberCardRow(
+            family.head,
+            familyRole(family.head, isHead = true)?.resolve(),
+            currentUserId,
+            selectedUid,
+            onSelect,
+        )
         family.relatives.forEach {
-            MemberCardRow(it, familyRole(it, isHead = false), currentUserId, selectedUid, onSelect)
+            MemberCardRow(it, familyRole(it, isHead = false)?.resolve(), currentUserId, selectedUid, onSelect)
         }
     }
 }
@@ -83,13 +93,13 @@ internal fun MemberCardRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(memberTitle(member, member.uid == currentUserId), color = NightColors.OnBackground)
+            Text(memberTitle(member, member.uid == currentUserId).resolve(), color = NightColors.OnBackground)
             supportingText?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = NightColors.OnBackgroundMuted)
             }
         }
         memberBadge(member)?.let {
-            Text(it, style = MaterialTheme.typography.labelMedium, color = NightColors.Gold)
+            Text(it.resolve(), style = MaterialTheme.typography.labelMedium, color = NightColors.Gold)
         }
     }
 }

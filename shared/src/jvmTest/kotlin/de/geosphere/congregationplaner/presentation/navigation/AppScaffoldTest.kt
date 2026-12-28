@@ -24,7 +24,7 @@ class AppScaffoldTest {
         setContent {
             AppScaffold(
                 state = navigation,
-                firebaseStatus = "",
+                firebaseStatus = null,
                 currentUser = AppUser(uid = "u1"),
                 congregation = null,
                 home = HomeUiState(),
@@ -51,7 +51,7 @@ class AppScaffoldTest {
             ProvideAppLocale(language.tag) {
                 AppScaffold(
                     state = navigation,
-                    firebaseStatus = "",
+                    firebaseStatus = null,
                     currentUser = AppUser(uid = "u1"),
                     congregation = SelectedCongregation(
                         ref = CongregationRef("emea", "europe", "central", "de", "609a", "berlin-mitte"),

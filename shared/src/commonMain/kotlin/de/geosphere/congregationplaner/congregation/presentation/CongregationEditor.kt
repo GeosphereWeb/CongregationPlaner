@@ -11,10 +11,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cong_edit
+import congregationplaner.shared.generated.resources.cong_hall_address
+import congregationplaner.shared.generated.resources.cong_hall_hint
+import congregationplaner.shared.generated.resources.cong_midweek_day
+import congregationplaner.shared.generated.resources.cong_midweek_time
+import congregationplaner.shared.generated.resources.cong_new
+import congregationplaner.shared.generated.resources.cong_times_admin
+import congregationplaner.shared.generated.resources.cong_times_year
+import congregationplaner.shared.generated.resources.cong_weekend_day
+import congregationplaner.shared.generated.resources.cong_weekend_time
+import congregationplaner.shared.generated.resources.name
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightCardColors
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 @Suppress("LongParameterList")
@@ -29,13 +42,13 @@ internal fun CongregationEditor(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                if (congregation.isNew) "Neue Versammlung" else "Versammlung bearbeiten",
+                if (congregation.isNew) stringResource(Res.string.cong_new) else stringResource(Res.string.cong_edit),
                 style = MaterialTheme.typography.titleMedium,
             )
             OutlinedTextField(
                 value = congregation.name,
                 onValueChange = { onChange(congregation.copy(name = it)) },
-                label = { Text("Name") },
+                label = { Text(stringResource(Res.string.name)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
@@ -43,7 +56,7 @@ internal fun CongregationEditor(
                 MeetingTimesFields(congregation, onChange)
             } else {
                 Text(
-                    "Die Zusammenkunftszeiten pflegt der Versammlungsadmin der Versammlung.",
+                    stringResource(Res.string.cong_times_admin),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -68,26 +81,26 @@ private fun CongregationEditorPreview() = PreviewThemeWrapper {
 private fun MeetingTimesFields(congregation: CongregationMetadata, onChange: (CongregationMetadata) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            "Zeiten ${rememberCurrentYear()} (gelten auch für Jahre ohne Abweichung)",
+            stringResource(Res.string.cong_times_year, rememberCurrentYear().toString()),
             style = MaterialTheme.typography.titleSmall,
         )
         WeekdaySelector(
-            label = "Wochentag der Zusammenkunft unter der Woche",
+            label = stringResource(Res.string.cong_midweek_day),
             weekday = congregation.midweekMeetingWeekday,
             onWeekdayChange = { onChange(congregation.copy(midweekMeetingWeekday = it)) },
         )
         MeetingTimeInput(
-            label = "Uhrzeit der Zusammenkunft unter der Woche",
+            label = stringResource(Res.string.cong_midweek_time),
             time = congregation.midweekMeetingTime,
             onTimeChange = { onChange(congregation.copy(midweekMeetingTime = it)) },
         )
         WeekdaySelector(
-            label = "Wochentag der Wochenend-Zusammenkunft",
+            label = stringResource(Res.string.cong_weekend_day),
             weekday = congregation.weekendMeetingWeekday,
             onWeekdayChange = { onChange(congregation.copy(weekendMeetingWeekday = it)) },
         )
         MeetingTimeInput(
-            label = "Uhrzeit der Wochenend-Zusammenkunft",
+            label = stringResource(Res.string.cong_weekend_time),
             time = congregation.weekendMeetingTime,
             onTimeChange = { onChange(congregation.copy(weekendMeetingTime = it)) },
         )
@@ -96,8 +109,8 @@ private fun MeetingTimesFields(congregation: CongregationMetadata, onChange: (Co
         OutlinedTextField(
             value = congregation.hallAddress,
             onValueChange = { onChange(congregation.copy(hallAddress = it)) },
-            label = { Text("Adresse des Königreichssaals") },
-            supportingText = { Text("Steht als Ort im Kalendertermin für Redner, z. B. für die Navigation.") },
+            label = { Text(stringResource(Res.string.cong_hall_address)) },
+            supportingText = { Text(stringResource(Res.string.cong_hall_hint)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
