@@ -1,5 +1,7 @@
 package de.geosphere.congregationplaner.talk.presentation.reference
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.catalog_pause_failed
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.usecase.SetCountryTalkPauseUseCase
@@ -61,7 +63,7 @@ class CountryTalkPauseHolder(
             setPause(user, country, number, pause)
                 .onSuccess { state.update { onSaved(it.withPause(number, pause)) } }
                 .onFailure { exception ->
-                    val message = exception.message ?: "Die Pause konnte nicht gespeichert werden."
+                    val message = exception.catalogMessage(Res.string.catalog_pause_failed)
                     state.update { it.copy(errorMessage = message) }
                 }
         }

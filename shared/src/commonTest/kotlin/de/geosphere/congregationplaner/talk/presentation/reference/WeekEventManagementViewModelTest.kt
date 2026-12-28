@@ -1,8 +1,11 @@
 package de.geosphere.congregationplaner.talk.presentation.reference
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.raw_text
 import de.geosphere.congregationplaner.organization.domain.model.CountryOption
 import de.geosphere.congregationplaner.organization.testing.listCountries
 import de.geosphere.congregationplaner.organization.testing.testCountry
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteWeekEventUseCase
@@ -133,7 +136,7 @@ class WeekEventManagementViewModelTest {
         viewModel.updateEditor(state.editor!!.copy(name = "Neu"))
         events.saveResult = Result.failure(IllegalStateException("offline"))
         viewModel.save()
-        assertEquals("offline", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("offline")), state.errorMessage)
         assertTrue(state.editor!!.isNew)
         assertFalse(state.isSaving)
     }
@@ -151,14 +154,14 @@ class WeekEventManagementViewModelTest {
 
         events.deleteResult = Result.failure(IllegalStateException("denied"))
         viewModel.delete(besuch)
-        assertEquals("denied", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("denied")), state.errorMessage)
     }
 
     @Test
     fun `a load error is retried when dismissed and losing the permission clears everything`() {
         events.observeError = IllegalStateException("denied")
         viewModel.onCurrentUserChanged(admin)
-        assertEquals("denied", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("denied")), state.errorMessage)
 
         events.observeError = null
         viewModel.dismissError()

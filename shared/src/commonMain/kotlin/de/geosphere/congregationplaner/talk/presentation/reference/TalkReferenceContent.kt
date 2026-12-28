@@ -34,12 +34,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.catalog_choose_country
+import congregationplaner.shared.generated.resources.catalog_create_event
+import congregationplaner.shared.generated.resources.catalog_create_talk
+import congregationplaner.shared.generated.resources.catalog_delete_event_title
+import congregationplaner.shared.generated.resources.catalog_delete_message
+import congregationplaner.shared.generated.resources.catalog_delete_talk_title
+import congregationplaner.shared.generated.resources.catalog_edit_event
+import congregationplaner.shared.generated.resources.catalog_edit_talk
+import congregationplaner.shared.generated.resources.catalog_empty
+import congregationplaner.shared.generated.resources.catalog_empty_events
+import congregationplaner.shared.generated.resources.catalog_new_event
+import congregationplaner.shared.generated.resources.catalog_new_talk
+import congregationplaner.shared.generated.resources.catalog_number
+import congregationplaner.shared.generated.resources.catalog_number_fixed
+import congregationplaner.shared.generated.resources.catalog_select_event
+import congregationplaner.shared.generated.resources.catalog_select_talk
+import congregationplaner.shared.generated.resources.close
+import congregationplaner.shared.generated.resources.import_source_week_events
+import congregationplaner.shared.generated.resources.name
+import congregationplaner.shared.generated.resources.planning_talk
+import congregationplaner.shared.generated.resources.planning_talk_cancelled
+import congregationplaner.shared.generated.resources.planning_week_event
+import congregationplaner.shared.generated.resources.section_congregation_talks_tab
 import de.geosphere.congregationplaner.organization.domain.model.CountryOption
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceState
 import de.geosphere.congregationplaner.organization.presentation.country.CountryPicker
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
@@ -60,11 +85,11 @@ import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.ui.field.AppSwitch
 import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
-import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /** Callbacks of the maintenance UI; bundled so that the composables keep manageable signatures. */
 internal data class TalkCatalogActions(
@@ -174,12 +199,14 @@ internal fun TalkReferenceContent(
             enabled = !catalogState.isSaving && !eventState.isSaving,
         )
         if (catalogState.country.selected == null) {
-            if (catalogState.country.countries.isNotEmpty()) Text("Wähle das Land, dessen Listen du pflegen willst.")
+            if (catalogState.country.countries.isNotEmpty()) Text(stringResource(Res.string.catalog_choose_country))
             return@Column
         }
-        NightTabRow(listOf("Vorträge", "Wochenereignisse"), selectedIndex = selectedTab, onSelect = {
-            selectedTab = it
-        })
+        val tabs = listOf(
+            stringResource(Res.string.section_congregation_talks_tab),
+            stringResource(Res.string.import_source_week_events),
+        )
+        NightTabRow(tabs, selectedIndex = selectedTab, onSelect = { selectedTab = it })
         if (selectedTab == 0) {
             TalkCatalogTab(catalogState, catalogActions)
         } else {
@@ -244,74 +271,71 @@ internal fun ReferenceListDetail(
 
 @Composable
 private fun TalkCatalogTab(state: TalkCatalogUiState, actions: TalkCatalogActions) {
-    ErrorRow(state.errorMessage, actions.onDismissError)
+    ErrorRow(state.errorMessage?.resolve(), actions.onDismissError)
     var talkToDelete by remember { mutableStateOf<Talk?>(null) }
     talkToDelete?.let { talk ->
-        ConfirmBar(
-            title = "Vortrag löschen?",
-            message = "„${talk.number} – ${talk.titleOn(state.today)}“ wird dauerhaft gelöscht.",
-            confirmText = "Löschen",
+        DeleteConfirm(
+            title = stringResource(Res.string.catalog_delete_talk_title),
+            message = stringResource(
+                Res.string.catalog_delete_message,
+                "${talk.number} – ${talk.titleOn(state.today)}",
+            ),
+            enabled = !state.isSaving,
             onConfirm = {
                 actions.onDelete(talk)
                 talkToDelete = null
             },
             onDismiss = { talkToDelete = null },
-            isDangerous = true,
-            enabled = !state.isSaving,
         )
     }
     if (state.isLoading) {
         LoadingState()
         return
     }
+    val emptyText = stringResource(Res.string.catalog_empty)
     ReferenceListDetail(
         state = state,
         onClose = actions.onCancel,
-        createLabel = "Vortrag anlegen",
+        createLabel = stringResource(Res.string.catalog_create_talk),
         onCreate = actions.onNew,
-        list = {
-            ReferenceList {
-                if (state.talks.isEmpty()) item { EmptyState("Noch keine Vorträge in der Liste.") }
-                items(state.talks, key = { it.number }) { talk ->
-                    CatalogTalkCard(
-                        line = catalogTalkLine(talk, state.today),
-                        paused = talk.pause != null,
-                        selected = state.editor?.original?.number == talk.number,
-                        enabled = !state.isSaving,
-                        onSelect = { actions.onEdit(talk) },
-                        onDelete = { talkToDelete = talk },
-                        onSwitch = { on -> actions.onPauseSwitch(talk.number, on) },
-                        onOpenPause = { actions.onOpenPause(talk.number) },
-                    )
-                }
-            }
-        },
+        list = { ReferenceList { talkCards(state, actions, emptyText, onDelete = { talkToDelete = it }) } },
         detail = {
             state.editor?.let { TalkEditorCard(it, state.isSaving, state.today, actions) }
-                ?: DetailPlaceholder("Wähle einen Vortrag aus oder lege einen neuen an.")
+                ?: DetailPlaceholder(stringResource(Res.string.catalog_select_talk))
         },
-        detailTitle = "Vortrag",
+        detailTitle = stringResource(Res.string.planning_talk),
         bottomBar = state.editor?.let { editor ->
-            { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, actions.onCancel, "Schließen") }
+            {
+                EditorBottomBar(
+                    state.isSaving,
+                    editor.isDirty,
+                    actions.onSave,
+                    actions.onCancel,
+                    stringResource(Res.string.close),
+                )
+            }
         },
     )
-    state.pauseEditor?.let { TalkPausePage(it, state.today, actions.pause, state.errorMessage) }
+    state.pauseEditor?.let { TalkPausePage(it, state.today, actions.pause, state.errorMessage?.resolve()) }
 }
 
 @Composable
 private fun TalkEditorCard(editor: TalkEditorState, isSaving: Boolean, today: LocalDate, actions: TalkCatalogActions) {
     Card(colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (editor.isNew) "Neuer Vortrag" else "Vortrag ändern", style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (editor.isNew) Res.string.catalog_new_talk else Res.string.catalog_edit_talk),
+                style = MaterialTheme.typography.titleMedium,
+            )
             OutlinedTextField(
                 value = editor.numberText,
                 onValueChange = { actions.onEditorChange(editor.copy(numberText = it)) },
-                label = { Text("Nummer") },
+                label = { Text(stringResource(Res.string.catalog_number)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 enabled = editor.isNew,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                supportingText = { if (!editor.isNew) Text("Die Nummer ist die ID und bleibt unverändert.") },
+                supportingText = { if (!editor.isNew) Text(stringResource(Res.string.catalog_number_fixed)) },
             )
             TalkVersions(editor, isSaving, today, actions.onVersionEdit)
         }
@@ -320,20 +344,18 @@ private fun TalkEditorCard(editor: TalkEditorState, isSaving: Boolean, today: Lo
 
 @Composable
 private fun WeekEventTab(state: WeekEventUiState, actions: WeekEventActions) {
-    ErrorRow(state.errorMessage, actions.onDismissError)
+    ErrorRow(state.errorMessage?.resolve(), actions.onDismissError)
     var eventToDelete by remember { mutableStateOf<WeekEvent?>(null) }
     eventToDelete?.let { event ->
-        ConfirmBar(
-            title = "Wochenereignis löschen?",
-            message = "„${event.name}“ wird dauerhaft gelöscht.",
-            confirmText = "Löschen",
+        DeleteConfirm(
+            title = stringResource(Res.string.catalog_delete_event_title),
+            message = stringResource(Res.string.catalog_delete_message, event.name),
+            enabled = !state.isSaving,
             onConfirm = {
                 actions.onDelete(event)
                 eventToDelete = null
             },
             onDismiss = { eventToDelete = null },
-            isDangerous = true,
-            enabled = !state.isSaving,
         )
     }
     if (state.isLoading) {
@@ -343,11 +365,11 @@ private fun WeekEventTab(state: WeekEventUiState, actions: WeekEventActions) {
     ReferenceListDetail(
         state = state,
         onClose = actions.onCancel,
-        createLabel = "Ereignis anlegen",
+        createLabel = stringResource(Res.string.catalog_create_event),
         onCreate = actions.onNew,
         list = {
             ReferenceList {
-                if (state.events.isEmpty()) item { EmptyState("Noch keine Wochenereignisse.") }
+                if (state.events.isEmpty()) item { EmptyState(stringResource(Res.string.catalog_empty_events)) }
                 items(state.events, key = { it.id }) { event ->
                     SelectableListCard(
                         selected = state.editor?.original?.id == event.id,
@@ -357,18 +379,26 @@ private fun WeekEventTab(state: WeekEventUiState, actions: WeekEventActions) {
                         canDelete = true,
                     ) {
                         Text(event.name, style = MaterialTheme.typography.titleMedium)
-                        if (event.cancelsTalk) Text("Vortrag entfällt")
+                        if (event.cancelsTalk) Text(stringResource(Res.string.planning_talk_cancelled))
                     }
                 }
             }
         },
         detail = {
             state.editor?.let { WeekEventEditorCard(it, actions) }
-                ?: DetailPlaceholder("Wähle ein Ereignis aus oder lege ein neues an.")
+                ?: DetailPlaceholder(stringResource(Res.string.catalog_select_event))
         },
-        detailTitle = "Wochenereignis",
+        detailTitle = stringResource(Res.string.planning_week_event),
         bottomBar = state.editor?.let { editor ->
-            { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, actions.onCancel, "Schließen") }
+            {
+                EditorBottomBar(
+                    state.isSaving,
+                    editor.isDirty,
+                    actions.onSave,
+                    actions.onCancel,
+                    stringResource(Res.string.close),
+                )
+            }
         },
     )
 }
@@ -378,18 +408,18 @@ private fun WeekEventEditorCard(editor: WeekEventEditorState, actions: WeekEvent
     Card(colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                if (editor.isNew) "Neues Wochenereignis" else "Wochenereignis ändern",
+                stringResource(if (editor.isNew) Res.string.catalog_new_event else Res.string.catalog_edit_event),
                 style = MaterialTheme.typography.titleMedium,
             )
             OutlinedTextField(
                 value = editor.name,
                 onValueChange = { actions.onEditorChange(editor.copy(name = it)) },
-                label = { Text("Name") },
+                label = { Text(stringResource(Res.string.name)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Vortrag entfällt", modifier = Modifier.weight(1f))
+                Text(stringResource(Res.string.planning_talk_cancelled), modifier = Modifier.weight(1f))
                 AppSwitch(
                     checked = editor.cancelsTalk,
                     onCheckedChange = { actions.onEditorChange(editor.copy(cancelsTalk = it)) },

@@ -15,11 +15,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.catalog_country
+import congregationplaner.shared.generated.resources.catalog_retry
+import congregationplaner.shared.generated.resources.catalog_select_country
 import de.geosphere.congregationplaner.organization.domain.model.CountryOption
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.field.DropdownField
+import org.jetbrains.compose.resources.stringResource
 
 /** Selection of an existing country; shows loading and load errors with "retry". */
 @Composable
@@ -33,8 +38,8 @@ internal fun CountryPicker(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             DropdownField(
-                label = "Land",
-                value = state.selectedOption?.displayName ?: "Land wählen",
+                label = stringResource(Res.string.catalog_country),
+                value = state.selectedOption?.displayName ?: stringResource(Res.string.catalog_select_country),
                 options = state.countries,
                 optionText = { it.displayName },
                 onSelect = { onSelect(it.ref) },
@@ -46,7 +51,7 @@ internal fun CountryPicker(
         state.errorMessage?.let { message ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                TextButton(onClick = onRetry) { Text("Erneut versuchen") }
+                TextButton(onClick = onRetry) { Text(stringResource(Res.string.catalog_retry)) }
             }
         }
     }
