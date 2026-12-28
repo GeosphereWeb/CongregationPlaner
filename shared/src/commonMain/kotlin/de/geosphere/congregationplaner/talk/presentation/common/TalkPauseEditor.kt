@@ -14,7 +14,6 @@ data class TalkPauseEditor(
     val savedFrom: LocalDate? = from,
     val savedTo: LocalDate? = to,
 ) {
-    val title: String get() = "Pause für Nr. $number"
     val isValid: Boolean get() = TalkPause(from, to).isValid
     val isDirty: Boolean get() = from != savedFrom || to != savedTo
 }

@@ -14,7 +14,7 @@ sealed class TalkReferenceException(message: String) : Exception(message) {
 
     class MissingNumber : TalkReferenceException("Bitte gib eine Vortragsnummer ein.")
 
-    class NumberTaken(number: Int) : TalkReferenceException("Die Nummer $number gibt es schon.")
+    class NumberTaken(val number: Int) : TalkReferenceException("Die Nummer $number gibt es schon.")
 
     class InvalidWeekEvent :
         TalkReferenceException(

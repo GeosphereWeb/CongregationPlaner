@@ -2,6 +2,11 @@ package de.geosphere.congregationplaner.talk.presentation.congregationtalks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.catalog_load_failed
+import congregationplaner.shared.generated.resources.catalog_pause_failed
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
@@ -29,7 +34,7 @@ data class CongregationTalksUiState(
     val query: String = "",
     val isLoading: Boolean = true,
     val canPlan: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val editor: TalkPauseEditor? = null,
     /** The rows for [talks], [today] and [query]; the ViewModel recomputes them on every change. */
     val rows: List<CongregationTalkRow> = emptyList(),
@@ -70,7 +75,7 @@ class CongregationTalksViewModel(
         observeJob = viewModelScope.launch {
             observeTalks(user)
                 .catch { exception ->
-                    val message = exception.message ?: "Vortragsliste konnte nicht geladen werden."
+                    val message = exception.messageOr(Res.string.catalog_load_failed)
                     mutableUiState.updateWithRows { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { talks ->
                     mutableUiState.updateWithRows { it.copy(talks = talks, isLoading = false) }
@@ -128,7 +133,7 @@ class CongregationTalksViewModel(
             setTalkPause(user, number, pause)
                 .onSuccess { onSaved() }
                 .onFailure { exception ->
-                    val message = exception.message ?: "Die Pause konnte nicht gespeichert werden."
+                    val message = exception.messageOr(Res.string.catalog_pause_failed)
                     mutableUiState.updateWithRows { it.copy(errorMessage = message) }
                 }
         }

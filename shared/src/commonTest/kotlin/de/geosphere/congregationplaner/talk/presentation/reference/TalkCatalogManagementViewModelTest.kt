@@ -1,9 +1,15 @@
 package de.geosphere.congregationplaner.talk.presentation.reference
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.catalog_error_missing_number
+import congregationplaner.shared.generated.resources.catalog_error_number_taken
+import congregationplaner.shared.generated.resources.catalog_problem_overlap
+import congregationplaner.shared.generated.resources.raw_text
 import de.geosphere.congregationplaner.organization.domain.model.CountryOption
 import de.geosphere.congregationplaner.organization.testing.FakeCountryRepository
 import de.geosphere.congregationplaner.organization.testing.listCountries
 import de.geosphere.congregationplaner.organization.testing.testCountry
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
@@ -258,8 +264,9 @@ class TalkCatalogManagementViewModelTest {
 
     @Test
     fun `each version problem has a hint`() {
-        TalkVersionProblem.entries.forEach { assertTrue(talkVersionProblemText(it).isNotBlank()) }
-        assertEquals("Die Zeiträume der Titel überschneiden sich.", talkVersionProblemText(TalkVersionProblem.OVERLAP))
+        val texts = TalkVersionProblem.entries.map { talkVersionProblemText(it) }
+        assertEquals(texts.size, texts.distinct().size)
+        assertEquals(UiText(Res.string.catalog_problem_overlap), talkVersionProblemText(TalkVersionProblem.OVERLAP))
     }
 
     @Test
@@ -269,12 +276,12 @@ class TalkCatalogManagementViewModelTest {
         viewModel.updateEditor(state.editor!!.copy(numberText = "", versions = listOf(TalkVersion("Titel"))))
 
         viewModel.save()
-        assertEquals("Bitte gib eine Vortragsnummer ein.", state.errorMessage)
+        assertEquals(UiText(Res.string.catalog_error_missing_number), state.errorMessage)
 
         viewModel.dismissError()
         viewModel.updateEditor(state.editor!!.copy(numberText = "1"))
         viewModel.save()
-        assertEquals("Die Nummer 1 gibt es schon.", state.errorMessage)
+        assertEquals(UiText(Res.string.catalog_error_number_taken, listOf(1)), state.errorMessage)
         assertTrue(catalog.savedTalks.isEmpty())
     }
 
@@ -292,7 +299,7 @@ class TalkCatalogManagementViewModelTest {
         viewModel.updateEditor(state.editor!!.copy(versions = listOf(TalkVersion("Titel"))))
         catalog.saveResult = Result.failure(IllegalStateException("offline"))
         viewModel.save()
-        assertEquals("offline", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("offline")), state.errorMessage)
         assertTrue(state.editor!!.isNew)
     }
 
@@ -309,14 +316,14 @@ class TalkCatalogManagementViewModelTest {
 
         catalog.deleteResult = Result.failure(IllegalStateException("denied"))
         viewModel.delete(second)
-        assertEquals("denied", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("denied")), state.errorMessage)
     }
 
     @Test
     fun `closing the editor discards it and a load error is retried when dismissed`() {
         catalog.observeError = IllegalStateException("denied")
         viewModel.onCurrentUserChanged(admin)
-        assertEquals("denied", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("denied")), state.errorMessage)
         assertFalse(state.isLoading)
 
         catalog.observeError = null
@@ -434,7 +441,7 @@ class TalkCatalogManagementViewModelTest {
 
         viewModel.pause.onSwitch(1, on = false)
 
-        assertEquals("denied", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("denied")), state.errorMessage)
         assertNull(state.pauseEditor)
         assertNull(state.talks.single { it.number == 1 }.pause)
     }

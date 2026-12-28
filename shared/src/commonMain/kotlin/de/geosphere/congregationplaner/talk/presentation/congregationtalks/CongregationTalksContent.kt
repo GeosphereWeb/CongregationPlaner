@@ -19,7 +19,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.catalog_none_found
+import congregationplaner.shared.generated.resources.catalog_pause_failed
+import congregationplaner.shared.generated.resources.catalog_search
+import congregationplaner.shared.generated.resources.catalog_search_hint
+import congregationplaner.shared.generated.resources.catalog_unavailable
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.di.CongregationTalksGraph
 import de.geosphere.congregationplaner.talk.domain.model.Talk
@@ -37,6 +44,7 @@ import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun CongregationTalksRoute(currentUser: AppUser) {
@@ -78,18 +86,18 @@ internal fun CongregationTalksContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        state.errorMessage?.takeIf { state.editor == null }?.let { ErrorBanner(it, actions.onDismissError) }
+        state.errorMessage?.takeIf { state.editor == null }?.let { ErrorBanner(it.resolve(), actions.onDismissError) }
         OutlinedTextField(
             value = state.query,
             onValueChange = actions.onQueryChange,
-            label = { Text("Vortrag suchen") },
-            supportingText = { Text("Nummer oder Titel; pausierte Vorträge bietet die Planung nicht an") },
+            label = { Text(stringResource(Res.string.catalog_search)) },
+            supportingText = { Text(stringResource(Res.string.catalog_search_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         when {
             state.isLoading -> LoadingState()
-            state.rows.isEmpty() -> EmptyState("Keine Vorträge gefunden.")
+            state.rows.isEmpty() -> EmptyState(stringResource(Res.string.catalog_none_found))
             else -> LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 16.dp),
@@ -99,7 +107,7 @@ internal fun CongregationTalksContent(
             }
         }
     }
-    state.editor?.let { TalkPausePage(it, state.today, actions.pause, state.errorMessage) }
+    state.editor?.let { TalkPausePage(it, state.today, actions.pause, state.errorMessage?.resolve()) }
 }
 
 @Composable
@@ -125,7 +133,7 @@ private fun CongregationTalkItem(row: CongregationTalkRow, actions: Congregation
                 AppSwitch(checked = row.pause == null, onCheckedChange = { on -> actions.onSwitch(row.number, on) })
             } else {
                 Text(
-                    "nicht verfügbar",
+                    stringResource(Res.string.catalog_unavailable),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -177,7 +185,7 @@ private fun CongregationTalksErrorPreview() = PreviewThemeWrapper {
             today = today,
             isLoading = false,
             canPlan = true,
-            errorMessage = "Die Pause konnte nicht gespeichert werden.",
+            errorMessage = UiText(Res.string.catalog_pause_failed),
             rows = congregationTalkRows(talks, today, ""),
         ),
         actions = CongregationTalksActions(),

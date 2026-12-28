@@ -2,11 +2,22 @@ package de.geosphere.congregationplaner.talk.presentation.reference
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.catalog_delete_talk_failed
+import congregationplaner.shared.generated.resources.catalog_load_failed
+import congregationplaner.shared.generated.resources.catalog_missing_permission
+import congregationplaner.shared.generated.resources.catalog_problem_end_before_start
+import congregationplaner.shared.generated.resources.catalog_problem_no_versions
+import congregationplaner.shared.generated.resources.catalog_problem_overlap
+import congregationplaner.shared.generated.resources.catalog_problem_title
+import congregationplaner.shared.generated.resources.catalog_problem_too_many
+import congregationplaner.shared.generated.resources.catalog_save_talk_failed
 import de.geosphere.congregationplaner.organization.domain.usecase.ListCountriesUseCase
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceHolder
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceState
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.state.followLatest
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
@@ -33,6 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Clock
 
 /**
@@ -58,13 +70,13 @@ data class TalkEditorState(
 }
 
 /** The hint in the editor why the versions cannot be saved like this. */
-internal fun talkVersionProblemText(problem: TalkVersionProblem): String = when (problem) {
-    TalkVersionProblem.NO_VERSIONS -> "Ein Vortrag braucht mindestens einen Titel."
-    TalkVersionProblem.TOO_MANY -> "Höchstens ${Talk.MAX_VERSIONS} Titelvarianten."
+internal fun talkVersionProblemText(problem: TalkVersionProblem): UiText = when (problem) {
+    TalkVersionProblem.NO_VERSIONS -> UiText(Res.string.catalog_problem_no_versions)
+    TalkVersionProblem.TOO_MANY -> UiText(Res.string.catalog_problem_too_many, listOf(Talk.MAX_VERSIONS))
     TalkVersionProblem.INVALID_TITLE ->
-        "Jeder Titel braucht 1 bis ${TalkSlot.MAX_TALK_TITLE_LENGTH} Zeichen."
-    TalkVersionProblem.END_BEFORE_START -> "„Gültig bis“ liegt vor „Gültig ab“."
-    TalkVersionProblem.OVERLAP -> "Die Zeiträume der Titel überschneiden sich."
+        UiText(Res.string.catalog_problem_title, listOf(TalkSlot.MAX_TALK_TITLE_LENGTH))
+    TalkVersionProblem.END_BEFORE_START -> UiText(Res.string.catalog_problem_end_before_start)
+    TalkVersionProblem.OVERLAP -> UiText(Res.string.catalog_problem_overlap)
 }
 
 /** Changes the versions of the open talk via [EditTalkVersionsUseCase] (ADR-0025). */
@@ -100,7 +112,7 @@ data class TalkCatalogUiState(
     val editor: TalkEditorState? = null,
     /** The open "pause" page; independent of the editor. */
     val pauseEditor: TalkPauseEditor? = null,
-    override val errorMessage: String? = null,
+    override val errorMessage: UiText? = null,
     override val isSaving: Boolean = false,
 ) : ListDetailState {
     override val hasDetail: Boolean get() = editor != null
@@ -220,7 +232,7 @@ class TalkCatalogManagementViewModel(
         val talk = editor.talk
         val error = if (editor.isNew || talk == null) input.checkNewNumber(talk?.number, state.talks) else null
         if (talk == null || error != null) {
-            mutableUiState.update { it.copy(errorMessage = error?.message) }
+            mutableUiState.update { it.copy(errorMessage = error?.uiText()) }
             return
         }
         mutableUiState.update { it.copy(isSaving = true, errorMessage = null) }
@@ -235,7 +247,7 @@ class TalkCatalogManagementViewModel(
                         it.copy(talks = talks, editor = next, isSaving = false)
                     }
                 }.onFailure { exception ->
-                    mutableUiState.update { it.failed(exception, "Vortrag konnte nicht gespeichert werden.") }
+                    mutableUiState.update { it.failed(exception, Res.string.catalog_save_talk_failed) }
                 }
         }
     }
@@ -256,7 +268,7 @@ class TalkCatalogManagementViewModel(
                         )
                     }
                 }.onFailure { exception ->
-                    mutableUiState.update { it.failed(exception, "Vortrag konnte nicht gelöscht werden.") }
+                    mutableUiState.update { it.failed(exception, Res.string.catalog_delete_talk_failed) }
                 }
         }
     }
@@ -274,7 +286,7 @@ class TalkCatalogManagementViewModel(
         observeJob = viewModelScope.launch {
             observeCatalog(country)
                 .catch { exception ->
-                    val message = exception.message ?: "Vortragsliste konnte nicht geladen werden."
+                    val message = exception.catalogMessage(Res.string.catalog_load_failed)
                     mutableUiState.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { talks ->
                     mutableUiState.update { state ->
@@ -291,17 +303,13 @@ class TalkCatalogManagementViewModel(
 
     private fun checkAllowed(): Boolean {
         val allowed = currentUser?.let(policy::canManage) == true
-        if (!allowed) mutableUiState.update { it.copy(errorMessage = MISSING_PERMISSION_MESSAGE) }
+        if (!allowed) mutableUiState.update { it.copy(errorMessage = UiText(Res.string.catalog_missing_permission)) }
         return allowed
-    }
-
-    private companion object {
-        const val MISSING_PERMISSION_MESSAGE = "Dafür fehlt dir die Berechtigung."
     }
 }
 
-private fun TalkCatalogUiState.failed(exception: Throwable, fallback: String) =
-    copy(isSaving = false, errorMessage = exception.message ?: fallback)
+private fun TalkCatalogUiState.failed(exception: Throwable, fallback: StringResource) =
+    copy(isSaving = false, errorMessage = exception.catalogMessage(fallback))
 
 /** The new state of the open talk if the editor should follow it (CP-218); otherwise `null`. */
 internal fun TalkEditorState.latestFrom(talks: List<Talk>, isSaving: Boolean): Talk? =

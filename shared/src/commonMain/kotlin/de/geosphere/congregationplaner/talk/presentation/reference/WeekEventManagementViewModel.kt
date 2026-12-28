@@ -2,11 +2,17 @@ package de.geosphere.congregationplaner.talk.presentation.reference
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.catalog_delete_event_failed
+import congregationplaner.shared.generated.resources.catalog_load_events_failed
+import congregationplaner.shared.generated.resources.catalog_missing_permission
+import congregationplaner.shared.generated.resources.catalog_save_event_failed
 import de.geosphere.congregationplaner.organization.domain.usecase.ListCountriesUseCase
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceHolder
 import de.geosphere.congregationplaner.organization.presentation.country.CountryChoiceState
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.state.followLatest
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.WeekEvent
 import de.geosphere.congregationplaner.talk.domain.permission.TalkReferenceDataPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteWeekEventUseCase
@@ -20,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /** The week event being edited; [original] is `null` while a new one is being created. */
 data class WeekEventEditorState(val name: String, val cancelsTalk: Boolean, val original: WeekEvent? = null) {
@@ -35,7 +42,7 @@ data class WeekEventUiState(
     /** The country whose events are maintained. */
     val country: CountryChoiceState = CountryChoiceState(),
     val editor: WeekEventEditorState? = null,
-    override val errorMessage: String? = null,
+    override val errorMessage: UiText? = null,
     override val isSaving: Boolean = false,
 ) : ListDetailState {
     override val hasDetail: Boolean get() = editor != null
@@ -123,7 +130,7 @@ class WeekEventManagementViewModel(
                         it.copy(events = events, editor = next, isSaving = false)
                     }
                 }.onFailure { exception ->
-                    mutableUiState.update { it.failed(exception, "Wochenereignis konnte nicht gespeichert werden.") }
+                    mutableUiState.update { it.failed(exception, Res.string.catalog_save_event_failed) }
                 }
         }
     }
@@ -144,7 +151,7 @@ class WeekEventManagementViewModel(
                         )
                     }
                 }.onFailure { exception ->
-                    mutableUiState.update { it.failed(exception, "Wochenereignis konnte nicht gelöscht werden.") }
+                    mutableUiState.update { it.failed(exception, Res.string.catalog_delete_event_failed) }
                 }
         }
     }
@@ -162,7 +169,7 @@ class WeekEventManagementViewModel(
         observeJob = viewModelScope.launch {
             observeEvents(country)
                 .catch { exception ->
-                    val message = exception.message ?: "Wochenereignisse konnten nicht geladen werden."
+                    val message = exception.catalogMessage(Res.string.catalog_load_events_failed)
                     mutableUiState.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { events ->
                     mutableUiState.update {
@@ -174,17 +181,13 @@ class WeekEventManagementViewModel(
 
     private fun checkAllowed(): Boolean {
         val allowed = currentUser?.let(policy::canManage) == true
-        if (!allowed) mutableUiState.update { it.copy(errorMessage = MISSING_PERMISSION_MESSAGE) }
+        if (!allowed) mutableUiState.update { it.copy(errorMessage = UiText(Res.string.catalog_missing_permission)) }
         return allowed
-    }
-
-    private companion object {
-        const val MISSING_PERMISSION_MESSAGE = "Dafür fehlt dir die Berechtigung."
     }
 }
 
-private fun WeekEventUiState.failed(exception: Throwable, fallback: String) =
-    copy(isSaving = false, errorMessage = exception.message ?: fallback)
+private fun WeekEventUiState.failed(exception: Throwable, fallback: StringResource) =
+    copy(isSaving = false, errorMessage = exception.catalogMessage(fallback))
 
 /** Follows changes from outside as long as nothing is changed in the editor and nothing is being saved (CP-218). */
 internal fun WeekEventEditorState.following(events: List<WeekEvent>, isSaving: Boolean): WeekEventEditorState =
