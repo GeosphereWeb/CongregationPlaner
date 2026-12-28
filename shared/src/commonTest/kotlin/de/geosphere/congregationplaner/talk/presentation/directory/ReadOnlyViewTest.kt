@@ -1,5 +1,18 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_circuit
+import congregationplaner.shared.generated.resources.directory_circuit_line
+import congregationplaner.shared.generated.resources.directory_congregation
+import congregationplaner.shared.generated.resources.directory_congregation_line
+import congregationplaner.shared.generated.resources.directory_email_line
+import congregationplaner.shared.generated.resources.directory_excluded
+import congregationplaner.shared.generated.resources.directory_landline_line
+import congregationplaner.shared.generated.resources.directory_mobile_line
+import congregationplaner.shared.generated.resources.directory_speaker
+import congregationplaner.shared.generated.resources.directory_talks_line
+import congregationplaner.shared.generated.resources.raw_text
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
@@ -16,7 +29,7 @@ class ReadOnlyViewTest {
     @Test
     fun `a circuit shows its name`() {
         assertEquals(
-            ReadOnlyView("Kreis", listOf("Nord")),
+            ReadOnlyView(UiText(Res.string.directory_circuit), listOf(UiText(Res.string.raw_text, listOf("Nord")))),
             readOnlyView(ExternalDirectoryEditor.Circuit(north, north), directory),
         )
     }
@@ -24,7 +37,13 @@ class ReadOnlyViewTest {
     @Test
     fun `a congregation shows its circuit`() {
         assertEquals(
-            ReadOnlyView("Versammlung", listOf("Altdorf", "Kreis: Nord")),
+            ReadOnlyView(
+                UiText(Res.string.directory_congregation),
+                listOf(
+                    UiText(Res.string.raw_text, listOf("Altdorf")),
+                    UiText(Res.string.directory_circuit_line, listOf("Nord")),
+                ),
+            ),
             readOnlyView(ExternalDirectoryEditor.Congregation(altdorf, altdorf), directory),
         )
     }
@@ -55,7 +74,13 @@ class ReadOnlyViewTest {
         val view = readOnlyView(ExternalDirectoryEditor.Speaker(speaker, "", speaker), directory)
 
         assertEquals(
-            listOf("Berg", "Versammlung: Altdorf", "Handy: 0170 1", "Festnetz: 08092 2", "E-Mail: lea@example.org"),
+            listOf(
+                UiText(Res.string.raw_text, listOf("Berg")),
+                UiText(Res.string.directory_congregation_line, listOf("Altdorf")),
+                UiText(Res.string.directory_mobile_line, listOf("0170 1")),
+                UiText(Res.string.directory_landline_line, listOf("08092 2")),
+                UiText(Res.string.directory_email_line, listOf("lea@example.org")),
+            ),
             view.lines,
         )
     }
@@ -66,7 +91,7 @@ class ReadOnlyViewTest {
 
         val view = readOnlyView(ExternalDirectoryEditor.Speaker(speaker, "", speaker), directory)
 
-        assertEquals(listOf("Berg"), view.lines)
+        assertEquals(listOf(UiText(Res.string.raw_text, listOf("Berg"))), view.lines)
     }
 
     @Test
@@ -83,10 +108,15 @@ class ReadOnlyViewTest {
 
         val view = readOnlyView(ExternalDirectoryEditor.Speaker(speaker, "12, 45", speaker), directory)
 
-        assertEquals("Redner", view.title)
+        assertEquals(UiText(Res.string.directory_speaker), view.title)
         assertEquals(
             // The rating is the planner's own judgement; the read-only view (talk helpers) never shows it.
-            listOf("Berg, Lea", "Versammlung: Altdorf", "Handy: 0170 1", "Vorträge: 12, 45"),
+            listOf(
+                UiText(Res.string.raw_text, listOf("Berg, Lea")),
+                UiText(Res.string.directory_congregation_line, listOf("Altdorf")),
+                UiText(Res.string.directory_mobile_line, listOf("0170 1")),
+                UiText(Res.string.directory_talks_line, listOf("12, 45")),
+            ),
             view.lines,
         )
     }
@@ -97,6 +127,13 @@ class ReadOnlyViewTest {
 
         val view = readOnlyView(ExternalDirectoryEditor.Speaker(speaker, "", speaker), directory)
 
-        assertEquals(listOf("Berg", "Versammlung: Altdorf", "Von der Planung ausgeschlossen"), view.lines)
+        assertEquals(
+            listOf(
+                UiText(Res.string.raw_text, listOf("Berg")),
+                UiText(Res.string.directory_congregation_line, listOf("Altdorf")),
+                UiText(Res.string.directory_excluded),
+            ),
+            view.lines,
+        )
     }
 }

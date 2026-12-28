@@ -12,7 +12,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_circuit_line
+import congregationplaner.shared.generated.resources.directory_circuit_name
+import congregationplaner.shared.generated.resources.directory_congregation_name
+import congregationplaner.shared.generated.resources.directory_delete_circuit_question
+import congregationplaner.shared.generated.resources.directory_delete_congregation_question
+import congregationplaner.shared.generated.resources.directory_delete_speaker_question
+import congregationplaner.shared.generated.resources.directory_edit_circuit
+import congregationplaner.shared.generated.resources.directory_edit_congregation
+import congregationplaner.shared.generated.resources.directory_edit_speaker
+import congregationplaner.shared.generated.resources.directory_new_circuit
+import congregationplaner.shared.generated.resources.directory_new_congregation
+import congregationplaner.shared.generated.resources.directory_new_speaker
+import congregationplaner.shared.generated.resources.directory_select_hint
+import congregationplaner.shared.generated.resources.planning_delete
 import de.geosphere.congregationplaner.HostPlatform
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.presentation.common.SpeakerContactMenu
 import de.geosphere.congregationplaner.talk.presentation.common.contactMenuEntries
@@ -22,9 +39,10 @@ import de.geosphere.congregationplaner.theming.nightCardColors
 import de.geosphere.congregationplaner.ui.field.FormTextField
 import de.geosphere.congregationplaner.ui.form.DeleteEntryButton
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
+import org.jetbrains.compose.resources.stringResource
 
 /** What is deleted after the confirmation. */
-internal class DeleteRequest(val text: String, val confirm: () -> Unit)
+internal class DeleteRequest(val text: UiText, val confirm: () -> Unit)
 
 @Composable
 internal fun ExternalDirectoryDetail(
@@ -41,50 +59,71 @@ internal fun ExternalDirectoryDetail(
         return
     }
     when (editor) {
-        null -> DetailPlaceholder("Wähle einen Kreis, eine Versammlung oder einen Redner aus.")
+        null -> DetailPlaceholder(stringResource(Res.string.directory_select_hint))
 
         is ExternalDirectoryEditor.Circuit -> EditorCard(
-            title = if (editor.original == null) "Neuer Kreis" else "Kreis bearbeiten",
+            title = stringResource(
+                if (editor.original == null) Res.string.directory_new_circuit else Res.string.directory_edit_circuit,
+            ),
             isBusy = isBusy,
             onDelete = editor.original?.let { circuit ->
                 {
                     onRequestDelete(
-                        DeleteRequest("Kreis „${circuit.name}“ wird gelöscht.") { actions.onDeleteCircuit(circuit) },
+                        DeleteRequest(UiText(Res.string.directory_delete_circuit_question, listOf(circuit.name))) {
+                            actions.onDeleteCircuit(circuit)
+                        },
                     )
                 }
             },
         ) {
-            FormTextField("Name des Kreises", editor.circuit.name) {
+            FormTextField(stringResource(Res.string.directory_circuit_name), editor.circuit.name) {
                 actions.onEditorChange(editor.copy(circuit = editor.circuit.copy(name = it)))
             }
         }
 
         is ExternalDirectoryEditor.Congregation -> EditorCard(
-            title = if (editor.original == null) "Neue Versammlung" else "Versammlung bearbeiten",
+            title = stringResource(
+                if (editor.original == null) {
+                    Res.string.directory_new_congregation
+                } else {
+                    Res.string.directory_edit_congregation
+                },
+            ),
             isBusy = isBusy,
             onDelete = editor.original?.let { congregation ->
                 {
                     onRequestDelete(
-                        DeleteRequest("Versammlung „${congregation.name}“ wird gelöscht.") {
+                        DeleteRequest(
+                            UiText(Res.string.directory_delete_congregation_question, listOf(congregation.name)),
+                        ) {
                             actions.onDeleteCongregation(congregation)
                         },
                     )
                 }
             },
         ) {
-            Text("Kreis: ${directory.circuitName(editor.congregation.circuitId)}")
-            FormTextField("Name der Versammlung", editor.congregation.name) {
+            Text(
+                stringResource(
+                    Res.string.directory_circuit_line,
+                    directory.circuitName(editor.congregation.circuitId),
+                ),
+            )
+            FormTextField(stringResource(Res.string.directory_congregation_name), editor.congregation.name) {
                 actions.onEditorChange(editor.copy(congregation = editor.congregation.copy(name = it)))
             }
         }
 
         is ExternalDirectoryEditor.Speaker -> EditorCard(
-            title = if (editor.original == null) "Neuer Redner" else "Redner bearbeiten",
+            title = stringResource(
+                if (editor.original == null) Res.string.directory_new_speaker else Res.string.directory_edit_speaker,
+            ),
             isBusy = isBusy,
             onDelete = editor.original?.let { speaker ->
                 {
                     onRequestDelete(
-                        DeleteRequest("Redner „${speaker.displayName()}“ wird gelöscht.") {
+                        DeleteRequest(
+                            UiText(Res.string.directory_delete_speaker_question, listOf(speaker.displayName())),
+                        ) {
                             actions.onDeleteSpeaker(speaker)
                         },
                     )
@@ -122,9 +161,10 @@ private fun SavedSpeakerContact(saved: VisitingSpeaker) {
 internal fun ReadOnlyCard(view: ReadOnlyView) {
     Card(modifier = Modifier.fillMaxWidth(), colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(view.title, style = MaterialTheme.typography.titleMedium)
+            Text(view.title.resolve(), style = MaterialTheme.typography.titleMedium)
             val entries = contactMenuEntries(view.contact, includeCalls = !HostPlatform.isDesktop)
-            view.lines.forEachIndexed { index, line ->
+            view.lines.forEachIndexed { index, text ->
+                val line = text.resolve()
                 if (index == 0 && entries.isNotEmpty()) SpeakerContactMenu(line, entries) else Text(line)
             }
         }
@@ -138,7 +178,7 @@ internal fun EditorCard(title: String, isBusy: Boolean, onDelete: (() -> Unit)?,
             Text(title, style = MaterialTheme.typography.titleMedium)
             fields()
             // Only a saved entry can be deleted; a new one has not been created yet.
-            onDelete?.let { DeleteEntryButton("Löschen", it, enabled = !isBusy) }
+            onDelete?.let { DeleteEntryButton(stringResource(Res.string.planning_delete), it, enabled = !isBusy) }
         }
     }
 }

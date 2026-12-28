@@ -1,6 +1,10 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_congregation_count
+import congregationplaner.shared.generated.resources.directory_congregation_count_one
+import congregationplaner.shared.generated.resources.directory_speaker_count
+import congregationplaner.shared.generated.resources.directory_speaker_count_one
 import congregationplaner.shared.generated.resources.filter_all_circuits
 import congregationplaner.shared.generated.resources.filter_all_congregations
 import congregationplaner.shared.generated.resources.filter_circuits_chosen
@@ -16,9 +20,17 @@ internal fun ExternalDirectory.congregationsIn(circuitId: String): List<External
 internal fun ExternalDirectory.speakersIn(congregationId: String): List<VisitingSpeaker> =
     speakers.filter { it.congregationId == congregationId }
 
-internal fun congregationCountLabel(count: Int): String = if (count == 1) "1 Versammlung" else "$count Versammlungen"
+internal fun congregationCountLabel(count: Int): UiText = if (count == 1) {
+    UiText(Res.string.directory_congregation_count_one)
+} else {
+    UiText(Res.string.directory_congregation_count, listOf(count))
+}
 
-internal fun speakerCountLabel(count: Int): String = "$count Redner"
+internal fun speakerCountLabel(count: Int): UiText = if (count == 1) {
+    UiText(Res.string.directory_speaker_count_one)
+} else {
+    UiText(Res.string.directory_speaker_count, listOf(count))
+}
 
 internal fun VisitingSpeaker.displayName(): String =
     listOf(lastName, firstName).filter(String::isNotBlank).joinToString(", ")

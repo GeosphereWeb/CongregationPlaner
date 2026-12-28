@@ -1,7 +1,14 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_add_circuit
+import congregationplaner.shared.generated.resources.directory_add_congregation
+import congregationplaner.shared.generated.resources.directory_add_speaker
+import congregationplaner.shared.generated.resources.directory_talk_unknown
+import congregationplaner.shared.generated.resources.raw_text
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.state.followLatest
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
@@ -9,6 +16,7 @@ import de.geosphere.congregationplaner.talk.domain.model.SpeakerVisits
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.StringResource
 
 /** The entry in the detail; `original` is `null` while the entry is new and not saved yet. */
 sealed interface ExternalDirectoryEditor {
@@ -37,10 +45,10 @@ sealed interface ExternalDirectoryEditor {
 }
 
 /** What the FAB can create; [CIRCUIT] needs no parent, the others the circuit or congregation. */
-enum class AddTarget(val label: String) {
-    CIRCUIT("Kreis hinzufügen"),
-    CONGREGATION("Versammlung hinzufügen"),
-    SPEAKER("Redner hinzufügen"),
+enum class AddTarget(val label: StringResource) {
+    CIRCUIT(Res.string.directory_add_circuit),
+    CONGREGATION(Res.string.directory_add_congregation),
+    SPEAKER(Res.string.directory_add_speaker),
 }
 
 data class AddAction(val target: AddTarget, val parentId: String = "")
@@ -66,10 +74,11 @@ internal fun List<Int>.toText(): String = joinToString(", ")
  * For every entered talk number a line with the title valid on [date], in input order; numbers without a talk in the
  * list are marked, entries that are not a number are missing.
  */
-internal fun talkTitleLines(text: String, talks: List<Talk>, date: LocalDate): List<String> {
+internal fun talkTitleLines(text: String, talks: List<Talk>, date: LocalDate): List<UiText> {
     val byNumber = talks.associateBy { it.number }
     return talkNumbersIn(text).map { number ->
-        "$number – ${byNumber[number]?.titleOn(date) ?: "nicht in der Vortragsliste"}"
+        byNumber[number]?.let { UiText(Res.string.raw_text, listOf("$number – ${it.titleOn(date)}")) }
+            ?: UiText(Res.string.directory_talk_unknown, listOf(number))
     }
 }
 
@@ -118,13 +127,13 @@ data class ExternalDirectoryUiState(
     /** Whether the speaker can be copied into the phone book (Android and read permission), CP-211. */
     val canSaveToContacts: Boolean = false,
     val isSavingContact: Boolean = false,
-    /** Result of the last copy into the phone book, e.g. "Kontakt angelegt". */
-    val contactsMessage: String? = null,
+    /** Result of the last copy into the phone book, e.g. "contact created". */
+    val contactsMessage: UiText? = null,
     /** Visits per speaker (CP-193); `null` while they are not loaded or may not be read. */
     val visits: Map<String, SpeakerVisits>? = null,
     /** Flat list by last visit instead of the tree. */
     val sortByLastVisit: Boolean = false,
-    override val errorMessage: String? = null,
+    override val errorMessage: UiText? = null,
 ) : ListDetailState {
     override val hasDetail: Boolean get() = editor != null
 

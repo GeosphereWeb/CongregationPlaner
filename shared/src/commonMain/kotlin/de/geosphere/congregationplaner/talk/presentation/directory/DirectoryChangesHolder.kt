@@ -1,6 +1,16 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_delete_circuit_failed
+import congregationplaner.shared.generated.resources.directory_delete_congregation_failed
+import congregationplaner.shared.generated.resources.directory_delete_speaker_failed
+import congregationplaner.shared.generated.resources.directory_save_circuit_failed
+import congregationplaner.shared.generated.resources.directory_save_congregation_failed
+import congregationplaner.shared.generated.resources.directory_save_speaker_failed
+import congregationplaner.shared.generated.resources.directory_talk_numbers_invalid
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
@@ -15,6 +25,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /** The use cases that write the directory. */
 @Inject
@@ -39,7 +50,7 @@ class DirectoryChangesHolder(
         if (state.isSaving || state.isDeleting) return
         when (val editor = state.editor) {
             is ExternalDirectoryEditor.Circuit ->
-                run(SAVE, "Kreis konnte nicht gespeichert werden.", { useCases.saveCircuit(it, editor.circuit) }) {
+                run(SAVE, Res.string.directory_save_circuit_failed, { useCases.saveCircuit(it, editor.circuit) }) {
                         current,
                         saved,
                     ->
@@ -49,7 +60,7 @@ class DirectoryChangesHolder(
 
             is ExternalDirectoryEditor.Congregation -> run(
                 SAVE,
-                "Versammlung konnte nicht gespeichert werden.",
+                Res.string.directory_save_congregation_failed,
                 { useCases.saveCongregation(it, editor.congregation) },
             ) { current, saved ->
                 current.withDirectory { it.copy(congregations = it.congregations.upsert(saved) { c -> c.id }) }
@@ -61,36 +72,38 @@ class DirectoryChangesHolder(
         }
     }
 
-    fun delete(circuit: ExternalCircuit) =
-        run(DELETE, "Kreis konnte nicht gelöscht werden.", { useCases.deleteCircuit(it, circuit.id) }) { current, _ ->
-            current.withDirectory { it.copy(circuits = it.circuits.filterNot { c -> c.id == circuit.id }) }
-                .closing { it is ExternalDirectoryEditor.Circuit && it.id == circuit.id }
-        }
+    fun delete(circuit: ExternalCircuit) = run(DELETE, Res.string.directory_delete_circuit_failed, {
+        useCases.deleteCircuit(it, circuit.id)
+    }) { current, _ ->
+        current.withDirectory { it.copy(circuits = it.circuits.filterNot { c -> c.id == circuit.id }) }
+            .closing { it is ExternalDirectoryEditor.Circuit && it.id == circuit.id }
+    }
 
     fun delete(congregation: ExternalCongregation) = run(
         DELETE,
-        "Versammlung konnte nicht gelöscht werden.",
+        Res.string.directory_delete_congregation_failed,
         { useCases.deleteCongregation(it, congregation.id) },
     ) { current, _ ->
         current.withDirectory { it.copy(congregations = it.congregations.filterNot { c -> c.id == congregation.id }) }
             .closing { it is ExternalDirectoryEditor.Congregation && it.id == congregation.id }
     }
 
-    fun delete(speaker: VisitingSpeaker) =
-        run(DELETE, "Redner konnte nicht gelöscht werden.", { useCases.deleteSpeaker(it, speaker.id) }) { current, _ ->
-            current.withDirectory { it.copy(speakers = it.speakers.filterNot { s -> s.id == speaker.id }) }
-                .closing { it is ExternalDirectoryEditor.Speaker && it.id == speaker.id }
-        }
+    fun delete(speaker: VisitingSpeaker) = run(DELETE, Res.string.directory_delete_speaker_failed, {
+        useCases.deleteSpeaker(it, speaker.id)
+    }) { current, _ ->
+        current.withDirectory { it.copy(speakers = it.speakers.filterNot { s -> s.id == speaker.id }) }
+            .closing { it is ExternalDirectoryEditor.Speaker && it.id == speaker.id }
+    }
 
     private fun saveSpeaker(editor: ExternalDirectoryEditor.Speaker) {
         val numbers = parseTalkNumbers(editor.talksText)
         if (numbers == null) {
-            store.update { it.copy(errorMessage = "Vortragsnummern ungültig: nur Zahlen, durch Komma getrennt.") }
+            store.update { it.copy(errorMessage = UiText(Res.string.directory_talk_numbers_invalid)) }
             return
         }
         run(
             SAVE,
-            "Redner konnte nicht gespeichert werden.",
+            Res.string.directory_save_speaker_failed,
             { useCases.saveSpeaker(it, editor.speaker.copy(talkNumbers = numbers)) },
         ) { current, saved ->
             current.withDirectory { it.copy(speakers = it.speakers.upsert(saved) { s -> s.id }) }
@@ -101,7 +114,7 @@ class DirectoryChangesHolder(
     /** Runs [call]; [deleting] distinguishes which marker is running. Afterwards [onDone] takes over the result. */
     private fun <T> run(
         deleting: Boolean,
-        failureMessage: String,
+        failureMessage: StringResource,
         call: suspend (AppUser) -> Result<T>,
         onDone: (ExternalDirectoryUiState, T) -> ExternalDirectoryUiState,
     ) {
@@ -113,7 +126,7 @@ class DirectoryChangesHolder(
             store.update { state ->
                 result.fold(
                     onSuccess = { onDone(state, it).busy(deleting, false) },
-                    onFailure = { state.busy(deleting, false).copy(errorMessage = it.message ?: failureMessage) },
+                    onFailure = { state.busy(deleting, false).copy(errorMessage = it.messageOr(failureMessage)) },
                 )
             }
         }

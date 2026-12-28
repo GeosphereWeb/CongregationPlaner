@@ -1,5 +1,12 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_contact_created
+import congregationplaner.shared.generated.resources.directory_contact_denied
+import congregationplaner.shared.generated.resources.directory_contact_failed
+import congregationplaner.shared.generated.resources.directory_contact_updated
+import congregationplaner.shared.generated.resources.raw_text
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.PhoneContactSaved
@@ -265,7 +272,7 @@ class ExternalDirectoryViewModelTest {
 
         viewModel.changes.save()
 
-        assertEquals("offline", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("offline")), state.errorMessage)
         assertNotNull(state.editor)
         assertFalse(state.isSaving)
     }
@@ -326,7 +333,7 @@ class ExternalDirectoryViewModelTest {
 
         viewModel.changes.delete(berg)
 
-        assertEquals("denied", state.errorMessage)
+        assertEquals(UiText(Res.string.raw_text, listOf("denied")), state.errorMessage)
         assertEquals(listOf(berg), state.directory.speakers)
         assertFalse(state.isDeleting)
     }
@@ -451,12 +458,12 @@ class ExternalDirectoryViewModelTest {
         assertTrue(state.showSaveToContacts)
 
         viewModel.contacts.saveToContacts()
-        assertEquals("Kontakt angelegt", state.contactsMessage)
+        assertEquals(UiText(Res.string.directory_contact_created), state.contactsMessage)
         assertEquals("Altdorf", phoneBook.saved.single().organization)
 
         phoneBook.result = Result.success(PhoneContactSaved.UPDATED)
         viewModel.contacts.saveToContacts()
-        assertEquals("Kontakt aktualisiert", state.contactsMessage)
+        assertEquals(UiText(Res.string.directory_contact_updated), state.contactsMessage)
         assertFalse(state.isSavingContact)
 
         viewModel.contacts.dismissMessage()
@@ -471,7 +478,7 @@ class ExternalDirectoryViewModelTest {
 
         viewModel.contacts.saveToContacts()
 
-        assertEquals("Ohne die Berechtigung „Kontakte“ kann die App keine Kontakte anlegen.", state.contactsMessage)
+        assertEquals(UiText(Res.string.directory_contact_denied), state.contactsMessage)
     }
 
     @Test
@@ -482,7 +489,7 @@ class ExternalDirectoryViewModelTest {
 
         viewModel.contacts.saveToContacts()
 
-        assertEquals("Kontakt konnte nicht gespeichert werden.", state.contactsMessage)
+        assertEquals(UiText(Res.string.directory_contact_failed), state.contactsMessage)
     }
 
     @Test

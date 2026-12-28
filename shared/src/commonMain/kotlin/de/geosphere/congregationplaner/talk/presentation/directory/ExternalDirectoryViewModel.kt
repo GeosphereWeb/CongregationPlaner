@@ -2,7 +2,10 @@ package de.geosphere.congregationplaner.talk.presentation.directory
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_load_failed
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
@@ -108,7 +111,7 @@ class ExternalDirectoryViewModel(
         observeJob = viewModelScope.launch {
             observeDirectory(user)
                 .catch { exception ->
-                    val message = exception.message ?: "Externe Redner konnten nicht geladen werden."
+                    val message = exception.messageOr(Res.string.directory_load_failed)
                     store.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { directory ->
                     store.update {
