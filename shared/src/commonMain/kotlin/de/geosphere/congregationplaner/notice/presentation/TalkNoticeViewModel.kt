@@ -2,6 +2,12 @@ package de.geosphere.congregationplaner.notice.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.notice_load_settings_failed
+import congregationplaner.shared.generated.resources.notice_read_dates_failed
+import congregationplaner.shared.generated.resources.notice_read_file_failed
+import congregationplaner.shared.generated.resources.notice_render_failed
+import congregationplaner.shared.generated.resources.notice_save_file_failed
 import de.geosphere.congregationplaner.congregation.domain.repository.CongregationMetadataRepository
 import de.geosphere.congregationplaner.notice.data.NoticeFileSource
 import de.geosphere.congregationplaner.notice.data.NoticePdfRenderer
@@ -19,6 +25,7 @@ import de.geosphere.congregationplaner.notice.domain.usecase.ObserveTalkNoticeSe
 import de.geosphere.congregationplaner.notice.domain.usecase.RenameNoticeImageUseCase
 import de.geosphere.congregationplaner.notice.domain.usecase.SaveTalkNoticeSettingsUseCase
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
@@ -61,7 +68,7 @@ data class TalkNoticeUiState(
     val selectedImageId: String? = null,
     val isBusy: Boolean = false,
     val savedFile: String? = null,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val pendingDeleteImage: NoticeImage? = null,
 ) {
     val canAddImage: Boolean get() = !isBusy && images.size < MAX_IMAGES
@@ -123,7 +130,7 @@ class TalkNoticeViewModel(
             observeSettings(user)
                 .catch {
                     if (it is CancellationException) throw it
-                    fail("Die Einstellungen konnten nicht geladen werden: ${it.message}")
+                    fail(UiText(Res.string.notice_load_settings_failed, listOf(it.message.orEmpty())))
                 }
                 .collect { settings ->
                     val first = !settingsLoaded
@@ -170,7 +177,7 @@ class TalkNoticeViewModel(
                 }
                 initSelection()
             }
-            .onFailure { fail(it.message.orEmpty()) }
+            .onFailure { fail(it.noticeMessage()) }
     }
 
     /** Preselects the default graphic once, as soon as both the settings and the images are known. */
@@ -196,7 +203,7 @@ class TalkNoticeViewModel(
         launchBusy {
             saveSettings(user, change(mutableUiState.value.settings))
                 .onSuccess { saved -> mutableUiState.update { it.copy(isBusy = false, settings = saved) } }
-                .onFailure { fail(it.message.orEmpty()) }
+                .onFailure { fail(it.noticeMessage()) }
         }
     }
 
@@ -208,7 +215,7 @@ class TalkNoticeViewModel(
         val user = manager() ?: return
         launchBusy {
             val picked = fileSource.pickPng().getOrElse {
-                return@launchBusy fail("Die Datei konnte nicht gelesen werden: ${it.message}")
+                return@launchBusy fail(UiText(Res.string.notice_read_file_failed, listOf(it.message.orEmpty())))
             }
             if (picked == null) {
                 mutableUiState.update { it.copy(isBusy = false) }
@@ -216,7 +223,7 @@ class TalkNoticeViewModel(
             }
             addImageUseCase(user, picked.name.ifBlank { DEFAULT_IMAGE_NAME }, picked.bytes)
                 .onSuccess { finishImageChange(user) }
-                .onFailure { fail(it.message.orEmpty()) }
+                .onFailure { fail(it.noticeMessage()) }
         }
     }
 
@@ -227,7 +234,7 @@ class TalkNoticeViewModel(
         launchBusy {
             renameImageUseCase(user, id, name)
                 .onSuccess { finishImageChange(user) }
-                .onFailure { fail(it.message.orEmpty()) }
+                .onFailure { fail(it.noticeMessage()) }
         }
     }
 
@@ -240,7 +247,7 @@ class TalkNoticeViewModel(
         launchBusy {
             deleteImage(user, image.id)
                 .onSuccess { finishImageChange(user) }
-                .onFailure { fail(it.message.orEmpty()) }
+                .onFailure { fail(it.noticeMessage()) }
         }
     }
 
@@ -266,18 +273,18 @@ class TalkNoticeViewModel(
         val start = state.start ?: return
         launchBusy {
             val slots = runCatchingKeepingCancellation { slotsOfYears(congregation, start.year) }.getOrElse {
-                return@launchBusy fail("Die Termine konnten nicht gelesen werden: ${it.message}")
+                return@launchBusy fail(UiText(Res.string.notice_read_dates_failed, listOf(it.message.orEmpty())))
             }
             val name = runCatchingKeepingCancellation { congregationName(congregation) }.getOrDefault("")
             val notice = buildTalkNotice(slots, start, state.count, state.settings.title, name, today)
             val png = state.images.firstOrNull { it.id == state.selectedImageId }?.png
             val bytes = renderer.render(notice, state.settings.colorSet, png).getOrElse {
-                return@launchBusy fail("Der Aushang konnte nicht erstellt werden: ${it.message}")
+                return@launchBusy fail(UiText(Res.string.notice_render_failed, listOf(it.message.orEmpty())))
             }
             val fileName = "Aushang_$start.pdf"
             fileSource.savePdf(fileName, bytes)
                 .onSuccess { saved -> mutableUiState.update { it.copy(isBusy = false, savedFile = saved) } }
-                .onFailure { fail("Die Datei konnte nicht gespeichert werden: ${it.message}") }
+                .onFailure { fail(UiText(Res.string.notice_save_file_failed, listOf(it.message.orEmpty()))) }
         }
     }
 
@@ -294,5 +301,5 @@ class TalkNoticeViewModel(
         busyJob = viewModelScope.launch { block() }
     }
 
-    private fun fail(message: String) = mutableUiState.update { it.copy(isBusy = false, errorMessage = message) }
+    private fun fail(message: UiText) = mutableUiState.update { it.copy(isBusy = false, errorMessage = message) }
 }

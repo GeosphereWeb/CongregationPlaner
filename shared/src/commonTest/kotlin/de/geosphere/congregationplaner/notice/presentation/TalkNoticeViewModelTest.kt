@@ -1,5 +1,13 @@
 package de.geosphere.congregationplaner.notice.presentation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.notice_error_image_size
+import congregationplaner.shared.generated.resources.notice_error_title
+import congregationplaner.shared.generated.resources.notice_load_settings_failed
+import congregationplaner.shared.generated.resources.notice_read_dates_failed
+import congregationplaner.shared.generated.resources.notice_read_file_failed
+import congregationplaner.shared.generated.resources.notice_render_failed
+import congregationplaner.shared.generated.resources.notice_save_file_failed
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.congregation.testing.FakeCongregationMetadataRepository
 import de.geosphere.congregationplaner.notice.data.NoticeFileSource
@@ -20,6 +28,7 @@ import de.geosphere.congregationplaner.notice.domain.usecase.RenameNoticeImageUs
 import de.geosphere.congregationplaner.notice.domain.usecase.SaveTalkNoticeSettingsUseCase
 import de.geosphere.congregationplaner.notice.testing.testPng
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
@@ -96,11 +105,13 @@ class TalkNoticeViewModelTest {
         ),
     )
     private val requestedYears = mutableListOf<Int>()
+    private var scheduleFailure: Throwable? = null
 
     // Like the real repository: only the slots of the requested year.
     private val yearSchedule = object : TalkScheduleRepository by schedule {
         override fun observeYear(congregation: CongregationRef, year: Int): Flow<List<TalkSlot>> {
             requestedYears += year
+            scheduleFailure?.let { error -> return flow { throw error } }
             return schedule.observeYear(congregation, year).map { slots -> slots.filter { it.date.year == year } }
         }
     }
@@ -299,15 +310,35 @@ class TalkNoticeViewModelTest {
     }
 
     @Test
-    fun `a renderer failure shows a German message`() {
+    fun `a renderer failure shows the reason`() {
         renderer.result = Result.failure(IllegalStateException("kaputt"))
         val vm = viewModel().apply { onCurrentUserChanged(planner, today) }
 
         vm.createPdf()
 
-        assertEquals("Der Aushang konnte nicht erstellt werden: kaputt", vm.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.notice_render_failed, listOf("kaputt")), vm.uiState.value.errorMessage)
         assertTrue(fileSource.saved.isEmpty())
         assertEquals(false, vm.uiState.value.isBusy)
+    }
+
+    @Test
+    fun `file and schedule failures show the reason`() {
+        val vm = viewModel().apply { onCurrentUserChanged(planner, today) }
+        val reason = listOf("kaputt")
+
+        fileSource.picked = Result.failure(IllegalStateException("kaputt"))
+        vm.addImage()
+        assertEquals(UiText(Res.string.notice_read_file_failed, reason), vm.uiState.value.errorMessage)
+
+        fileSource.saveResult = Result.failure(IllegalStateException("kaputt"))
+        vm.createPdf()
+        assertEquals(UiText(Res.string.notice_save_file_failed, reason), vm.uiState.value.errorMessage)
+
+        // A year that is not cached yet has to be read, and that read fails.
+        vm.changeStart(LocalDate(2030, 1, 6))
+        scheduleFailure = IllegalStateException("kaputt")
+        vm.createPdf()
+        assertEquals(UiText(Res.string.notice_read_dates_failed, reason), vm.uiState.value.errorMessage)
     }
 
     @Test
@@ -355,7 +386,7 @@ class TalkNoticeViewModelTest {
 
         vm.addImage()
 
-        assertEquals("Die Grafik ist größer als 700 KB.", vm.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.notice_error_image_size, listOf(700)), vm.uiState.value.errorMessage)
         assertTrue(vm.uiState.value.images.isEmpty())
         vm.dismissError()
         assertNull(vm.uiState.value.errorMessage)
@@ -392,7 +423,7 @@ class TalkNoticeViewModelTest {
 
         vm.editTitle(" ")
         vm.saveTitle()
-        assertEquals("Die Überschrift muss 1 bis 120 Zeichen haben.", vm.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.notice_error_title, listOf(120)), vm.uiState.value.errorMessage)
     }
 
     @Test
@@ -433,7 +464,7 @@ class TalkNoticeViewModelTest {
 
         val vm = viewModel(failing).apply { onCurrentUserChanged(planner, today) }
 
-        assertTrue(vm.uiState.value.errorMessage?.contains("boom") == true)
+        assertEquals(UiText(Res.string.notice_load_settings_failed, listOf("boom")), vm.uiState.value.errorMessage)
     }
 
     @Test

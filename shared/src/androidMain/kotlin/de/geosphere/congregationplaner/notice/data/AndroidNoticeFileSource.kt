@@ -4,10 +4,15 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.notice_dialog_needs_app
+import congregationplaner.shared.generated.resources.notice_open_failed
+import congregationplaner.shared.generated.resources.notice_save_failed
 import de.geosphere.congregationplaner.auth.data.FirebaseAndroidContextHolder
 import de.geosphere.congregationplaner.platform.awaitActivityResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
 
 actual fun createNoticeFileSource(): NoticeFileSource = AndroidNoticeFileSource
 
@@ -25,7 +30,7 @@ internal object AndroidNoticeFileSource : NoticeFileSource {
                 ?: return@runCatching null
         withContext(Dispatchers.IO) {
             val bytes = activity.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: error("Die Datei konnte nicht geöffnet werden.")
+                ?: error(getString(Res.string.notice_open_failed))
             PickedPng(pickedPngName(displayName(activity, uri)), bytes)
         }
     }
@@ -37,7 +42,7 @@ internal object AndroidNoticeFileSource : NoticeFileSource {
                 ?: return@runCatching null
         withContext(Dispatchers.IO) {
             activity.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                ?: error("Die Datei konnte nicht gespeichert werden.")
+                ?: error(getString(Res.string.notice_save_failed))
             // The system may have renamed the file (e.g. "Aushang (1).pdf"); show what was really created.
             displayName(activity, uri).ifBlank { fileName }
         }
@@ -48,6 +53,6 @@ internal object AndroidNoticeFileSource : NoticeFileSource {
             if (cursor.moveToFirst()) cursor.getString(0) else null
         } ?: uri.lastPathSegment.orEmpty()
 
-    private fun activity(): ComponentActivity = FirebaseAndroidContextHolder.activity as? ComponentActivity
-        ?: error("Der Dateidialog braucht eine geöffnete App.")
+    private suspend fun activity(): ComponentActivity = FirebaseAndroidContextHolder.activity as? ComponentActivity
+        ?: error(getString(Res.string.notice_dialog_needs_app))
 }
