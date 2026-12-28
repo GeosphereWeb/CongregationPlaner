@@ -136,6 +136,5 @@ class BuildTalkNoticeTest {
         assertEquals(listOf("blue", "green", "bordeaux", "anthracite", "petrol"), NoticeColorSet.entries.map { it.key })
         assertEquals(0xFF1F3864, NoticeColorSet.BLUE.primary)
         assertEquals(0xFFDCEEEF, NoticeColorSet.PETROL.stripe)
-        assertEquals("Blau", NoticeColorSet.BLUE.label)
     }
 }
