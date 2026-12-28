@@ -4,7 +4,6 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.ui.chip.StatusTone
 import de.geosphere.congregationplaner.ui.list.CardHighlight
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.isoDayNumber
 import org.jetbrains.compose.resources.StringResource
 
 /** Text and colour of the status badge of a slot. */
@@ -36,9 +35,7 @@ internal fun slotHighlight(slot: TalkSlot, today: LocalDate): CardHighlight = wh
 }
 
 /** True if [date] is in the same week (Monday to Sunday) as [today]. */
-internal fun isCurrentWeek(date: LocalDate, today: LocalDate): Boolean = weekStartDays(date) == weekStartDays(today)
-
-private fun weekStartDays(date: LocalDate): Long = date.toEpochDays() - (date.dayOfWeek.isoDayNumber - 1)
+internal fun isCurrentWeek(date: LocalDate, today: LocalDate): Boolean = weekStart(date) == weekStart(today)
 
 /** Text and colour of the status badge; the name of the week event is never in the badge but in [slotEventLine]. */
 internal fun slotChip(status: SlotStatus): SlotChip = when (status) {

@@ -240,7 +240,7 @@ internal fun TalkScheduleContent(
     // The slot behind which actions are currently revealed; there is always at most one.
     var revealedSlotId by remember { mutableStateOf<String?>(null) }
     val visibleSlots = filterSlots(state.slots, state.statusFilter)
-    val todayIndex = slotListIndex(visibleSlots, today)
+    val todayIndex = slotListIndex(visibleSlots, weekStart(today))
     // The sticky month header covers the top of the list, so the target sits just below it.
     val headerOffset = -with(LocalDensity.current) { MONTH_HEADER_HEIGHT.roundToPx() }
 
@@ -256,8 +256,9 @@ internal fun TalkScheduleContent(
             onNext = { actions.onYearChange(state.year + 1) },
             nextDescription = stringResource(Res.string.planning_next_year),
             onToday = {
-                if (state.year != today.year) {
-                    actions.onYearChange(today.year)
+                val weekYear = currentWeekYear(today)
+                if (state.year != weekYear) {
+                    actions.onYearChange(weekYear)
                 } else {
                     todayIndex?.let { scope.launch { listState.animateScrollToItem(it, headerOffset) } }
                 }
@@ -286,9 +287,9 @@ internal fun TalkScheduleContent(
             return@Column
         }
 
-        // Opening the list (and switching the year) puts the next upcoming slot at the top; a jump from the home
-        // screen puts the slot of that day there instead, once the slots of its year are loaded.
-        val startIndex = slotListIndex(visibleSlots, state.focusDate ?: today)
+        // Opening the list (and switching the year) puts the slot of the current week (or the next one) at the top; a
+        // jump from the home screen puts the slot of that day there instead, once the slots of its year are loaded.
+        val startIndex = slotListIndex(visibleSlots, state.focusDate ?: weekStart(today))
         LaunchedEffect(state.year, state.slots.firstOrNull()?.date?.year, state.focusDate) {
             startIndex?.let { listState.scrollToItem(it, headerOffset) }
         }
