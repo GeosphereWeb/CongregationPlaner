@@ -27,6 +27,22 @@ class TalkSlotScrollTest {
     }
 
     @Test
+    fun `the week starts on Monday and belongs to the year of its Sunday`() {
+        val monday = LocalDate(2026, 12, 28)
+        assertEquals(monday, weekStart(monday))
+        assertEquals(monday, weekStart(LocalDate(2027, 1, 3)))
+        assertEquals(2027, currentWeekYear(monday))
+        assertEquals(2026, currentWeekYear(LocalDate(2026, 12, 27)))
+    }
+
+    @Test
+    fun `a past slot of the current week is still the target`() {
+        // Sunday 11.1. after a meeting on Saturday 10.1.
+        val weekly = listOf(slot(1, 10), slot(1, 17))
+        assertEquals(1, slotListIndex(weekly, weekStart(LocalDate(2026, 1, 11))))
+    }
+
+    @Test
     fun `there is no index without a slot on or after the day`() {
         assertNull(slotListIndex(slots, LocalDate(2026, 3, 2)))
         assertNull(slotListIndex(emptyList(), LocalDate(2026, 1, 1)))

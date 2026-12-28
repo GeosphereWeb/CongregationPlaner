@@ -40,7 +40,7 @@ class TalkScheduleViewModel(
         // The WhatsApp links and the check of the talk in the editor follow every change of slots, speakers, templates,
         // sender
         // and talk list.
-        UiStateStore(TalkScheduleUiState(year = today.year)) { state ->
+        UiStateStore(TalkScheduleUiState(year = currentWeekYear(today))) { state ->
             state.copy(
                 editor = state.editor?.let { editor ->
                     editor.copy(talkCheck = referenceUseCases.checkSlotTalk(editor.slot, state.talks))
