@@ -23,7 +23,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_delete_title
+import congregationplaner.shared.generated.resources.directory_list_title
+import congregationplaner.shared.generated.resources.directory_title
+import congregationplaner.shared.generated.resources.planning_delete
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCircuit
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
@@ -44,6 +50,7 @@ import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /** Callbacks of the maintenance; bundled so that the composables keep manageable signatures. */
 internal data class ExternalDirectoryActions(
@@ -156,13 +163,13 @@ internal fun ExternalDirectoryContent(
             Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ListPaneHeader("Externe Redner")
+            ListPaneHeader(stringResource(Res.string.directory_title))
             if (!state.canView) {
                 NoPermissionState()
                 return@Column
             }
             state.errorMessage?.let { message ->
-                ErrorBanner(message, actions.onDismissError)
+                ErrorBanner(message.resolve(), actions.onDismissError)
             }
             if (state.isLoading) {
                 LoadingState()
@@ -182,7 +189,7 @@ internal fun ExternalDirectoryContent(
                                 PaneAdaptedValue.Hidden,
                             onBack = actions.onClose,
                             backEnabled = !isBusy,
-                            title = "Rednerliste",
+                            title = stringResource(Res.string.directory_list_title),
                             bottomBar = directoryBottomBar(state, actions, isBusy, singlePane),
                         ) {
                             ExternalDirectoryDetail(
@@ -204,7 +211,7 @@ internal fun ExternalDirectoryContent(
         if (state.canPlan && !coveredByDetail) {
             AddFab(
                 onClick = { actions.add(addAction) },
-                contentDescription = addAction.target.label,
+                contentDescription = stringResource(addAction.target.label),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding * 2),
                 enabled = !state.isLoading && !isBusy,
             )
@@ -213,9 +220,9 @@ internal fun ExternalDirectoryContent(
 
     deleteRequest?.let { request ->
         ConfirmBar(
-            title = "Löschen?",
-            message = request.text,
-            confirmText = "Löschen",
+            title = stringResource(Res.string.directory_delete_title),
+            message = request.text.resolve(),
+            confirmText = stringResource(Res.string.planning_delete),
             onConfirm = {
                 request.confirm()
                 deleteRequest = null

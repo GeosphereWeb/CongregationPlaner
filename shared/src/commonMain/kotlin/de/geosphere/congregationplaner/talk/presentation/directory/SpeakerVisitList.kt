@@ -10,12 +10,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_empty_speakers
+import congregationplaner.shared.generated.resources.directory_empty_speakers_filtered
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerVisits
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /** All filtered speakers in one list, whoever has not been here longest first; for inviting (CP-193). */
 @Composable
@@ -37,7 +41,15 @@ internal fun SpeakerVisitList(
     ) {
         if (speakers.isEmpty()) {
             item {
-                EmptyState(if (state.isFiltered) "Keine Redner für diesen Filter." else "Noch keine Redner angelegt.")
+                EmptyState(
+                    stringResource(
+                        if (state.isFiltered) {
+                            Res.string.directory_empty_speakers_filtered
+                        } else {
+                            Res.string.directory_empty_speakers
+                        },
+                    ),
+                )
             }
         }
         items(speakers, key = { "visit-${it.id}" }) { speaker ->

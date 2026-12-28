@@ -19,6 +19,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_circuit_heading
+import congregationplaner.shared.generated.resources.directory_congregation_heading
+import congregationplaner.shared.generated.resources.directory_empty
+import congregationplaner.shared.generated.resources.directory_empty_filtered
+import congregationplaner.shared.generated.resources.directory_excluded
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyBadge
 import de.geosphere.congregationplaner.talk.presentation.common.RecencyChip
@@ -30,6 +37,7 @@ import de.geosphere.congregationplaner.ui.button.FabClearance
 import de.geosphere.congregationplaner.ui.common.EmptyState
 import de.geosphere.congregationplaner.ui.list.SelectableListCard
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ExternalDirectoryTree(
@@ -48,11 +56,7 @@ internal fun ExternalDirectoryTree(
         // Space below the last entry so that the FAB does not cover it.
         contentPadding = PaddingValues(bottom = FabClearance),
     ) {
-        if (directory.circuits.isEmpty()) {
-            item {
-                EmptyState(if (state.isFiltered) "Keine Einträge für diesen Filter." else "Noch keine Kreise angelegt.")
-            }
-        }
+        if (directory.circuits.isEmpty()) item { EmptyTree(state.isFiltered) }
         directory.circuits.forEach { circuit ->
             stickyHeader(key = "circuit-${circuit.id}") {
                 SelectableListCard(
@@ -63,8 +67,11 @@ internal fun ExternalDirectoryTree(
                     canDelete = false,
                     accent = NightColors.Lavender,
                 ) {
-                    Text("Kreis ${circuit.name}", style = MaterialTheme.typography.titleMedium)
-                    Text(congregationCountLabel(directory.congregationsIn(circuit.id).size))
+                    Text(
+                        stringResource(Res.string.directory_circuit_heading, circuit.name),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(congregationCountLabel(directory.congregationsIn(circuit.id).size).resolve())
                 }
             }
             directory.congregationsIn(circuit.id).forEach { congregation ->
@@ -77,8 +84,11 @@ internal fun ExternalDirectoryTree(
                         canDelete = false,
                         accent = NightColors.Sky,
                     ) {
-                        Text("Versammlung ${congregation.name}", style = MaterialTheme.typography.titleSmall)
-                        Text(speakerCountLabel(directory.speakersIn(congregation.id).size))
+                        Text(
+                            stringResource(Res.string.directory_congregation_heading, congregation.name),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(speakerCountLabel(directory.speakersIn(congregation.id).size).resolve())
                     }
                 }
                 directory.speakersIn(congregation.id).forEach { speaker ->
@@ -95,6 +105,11 @@ internal fun ExternalDirectoryTree(
             }
         }
     }
+}
+
+@Composable
+private fun EmptyTree(isFiltered: Boolean) {
+    EmptyState(stringResource(if (isFiltered) Res.string.directory_empty_filtered else Res.string.directory_empty))
 }
 
 /**
@@ -129,7 +144,7 @@ internal fun SpeakerRow(
                 congregation?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 if (speaker.excludedFromPlanning) {
                     Text(
-                        EXCLUDED_FROM_PLANNING_LABEL,
+                        stringResource(Res.string.directory_excluded),
                         style = MaterialTheme.typography.bodySmall,
                         color = NightColors.OnBackgroundMuted,
                     )
@@ -150,4 +165,13 @@ private fun ExternalDirectoryTreePreview() = PreviewThemeWrapper {
         listState = rememberLazyListState(),
         today = previewToday,
     )
+}
+
+@ThemePreviews
+@Composable
+private fun EmptyTreePreview() = PreviewThemeWrapper {
+    Column {
+        EmptyTree(isFiltered = false)
+        EmptyTree(isFiltered = true)
+    }
 }

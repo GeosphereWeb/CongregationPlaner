@@ -1,6 +1,12 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_contact_created
+import congregationplaner.shared.generated.resources.directory_contact_denied
+import congregationplaner.shared.generated.resources.directory_contact_failed
+import congregationplaner.shared.generated.resources.directory_contact_updated
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.PhoneContactSaved
 import de.geosphere.congregationplaner.talk.domain.model.PhoneContactsPermissionDenied
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerToPhoneContactsUseCase
@@ -22,12 +28,20 @@ class SpeakerContactsHolder(
         store.update { it.copy(isSavingContact = true, contactsMessage = null) }
         scope.launch {
             val message = saveToContacts(speaker, congregation).fold(
-                onSuccess = { if (it == PhoneContactSaved.CREATED) "Kontakt angelegt" else "Kontakt aktualisiert" },
+                onSuccess = {
+                    UiText(
+                        if (it == PhoneContactSaved.CREATED) {
+                            Res.string.directory_contact_created
+                        } else {
+                            Res.string.directory_contact_updated
+                        },
+                    )
+                },
                 onFailure = {
                     if (it is PhoneContactsPermissionDenied) {
-                        "Ohne die Berechtigung „Kontakte“ kann die App keine Kontakte anlegen."
+                        UiText(Res.string.directory_contact_denied)
                     } else {
-                        "Kontakt konnte nicht gespeichert werden."
+                        UiText(Res.string.directory_contact_failed)
                     }
                 },
             )

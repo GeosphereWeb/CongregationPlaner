@@ -1,6 +1,10 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_congregation_count
+import congregationplaner.shared.generated.resources.directory_congregation_count_one
+import congregationplaner.shared.generated.resources.directory_speaker_count
+import congregationplaner.shared.generated.resources.directory_speaker_count_one
 import congregationplaner.shared.generated.resources.filter_all_circuits
 import congregationplaner.shared.generated.resources.filter_all_congregations
 import congregationplaner.shared.generated.resources.filter_congregations_chosen
@@ -28,10 +32,11 @@ class ExternalDirectoryLabelsTest {
 
     @Test
     fun `the congregation count uses the singular for one`() {
-        assertEquals("0 Versammlungen", congregationCountLabel(0))
-        assertEquals("1 Versammlung", congregationCountLabel(1))
-        assertEquals("2 Versammlungen", congregationCountLabel(2))
-        assertEquals("2 Redner", speakerCountLabel(2))
+        assertEquals(UiText(Res.string.directory_congregation_count, listOf(0)), congregationCountLabel(0))
+        assertEquals(UiText(Res.string.directory_congregation_count_one), congregationCountLabel(1))
+        assertEquals(UiText(Res.string.directory_congregation_count, listOf(2)), congregationCountLabel(2))
+        assertEquals(UiText(Res.string.directory_speaker_count, listOf(2)), speakerCountLabel(2))
+        assertEquals(UiText(Res.string.directory_speaker_count_one), speakerCountLabel(1))
     }
 
     @Test

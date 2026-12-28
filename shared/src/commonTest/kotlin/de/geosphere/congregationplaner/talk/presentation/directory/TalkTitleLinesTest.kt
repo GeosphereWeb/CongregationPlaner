@@ -1,5 +1,9 @@
 package de.geosphere.congregationplaner.talk.presentation.directory
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_talk_unknown
+import congregationplaner.shared.generated.resources.raw_text
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
 import kotlinx.datetime.LocalDate
@@ -19,15 +23,20 @@ class TalkTitleLinesTest {
         ),
     )
 
+    private fun line(text: String) = UiText(Res.string.raw_text, listOf(text))
+
     @Test
     fun `each number gets its current title in input order`() {
-        assertEquals(listOf("45 – Neuer Titel", "12 – Der Weg zum Glück"), talkTitleLines("45; 12", talks, today))
+        assertEquals(
+            listOf(line("45 – Neuer Titel"), line("12 – Der Weg zum Glück")),
+            talkTitleLines("45; 12", talks, today),
+        )
     }
 
     @Test
     fun `unknown numbers are marked and invalid entries and duplicates are skipped`() {
         assertEquals(
-            listOf("999 – nicht in der Vortragsliste", "12 – Der Weg zum Glück"),
+            listOf(UiText(Res.string.directory_talk_unknown, listOf(999)), line("12 – Der Weg zum Glück")),
             talkTitleLines("999 abc 12 12", talks, today),
         )
     }

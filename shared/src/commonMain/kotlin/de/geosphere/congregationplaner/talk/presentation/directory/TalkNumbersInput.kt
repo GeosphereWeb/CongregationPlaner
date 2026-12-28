@@ -20,6 +20,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.directory_choose_from_list
+import congregationplaner.shared.generated.resources.directory_choose_talks
+import congregationplaner.shared.generated.resources.directory_no_talk
+import congregationplaner.shared.generated.resources.directory_sort_ascending
+import congregationplaner.shared.generated.resources.directory_talk_numbers
+import congregationplaner.shared.generated.resources.directory_talk_numbers_hint
+import congregationplaner.shared.generated.resources.picker_search_talk
+import congregationplaner.shared.generated.resources.planning_apply
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.presentation.common.rememberToday
 import de.geosphere.congregationplaner.talk.presentation.picker.label
@@ -30,6 +39,7 @@ import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The talk numbers of a speaker: type them, choose from the talk list or sort ascending; below the titles for the
@@ -46,17 +56,17 @@ internal fun TalkNumbersInput(
     OutlinedTextField(
         value = text,
         onValueChange = onTextChange,
-        label = { Text("Vorträge (Nummern)") },
-        supportingText = { Text("Nummern aus der Vortragsliste, z. B. 12, 45, 101") },
+        label = { Text(stringResource(Res.string.directory_talk_numbers)) },
+        supportingText = { Text(stringResource(Res.string.directory_talk_numbers_hint)) },
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { picking = true }, enabled = enabled && talks.isNotEmpty()) {
-            Text("Aus Vortragsliste wählen")
+            Text(stringResource(Res.string.directory_choose_from_list))
         }
         OutlinedButton(onClick = { onTextChange(sortedTalkText(text)) }, enabled = enabled) {
-            Text("Aufsteigend sortieren")
+            Text(stringResource(Res.string.directory_sort_ascending))
         }
     }
     val today = rememberToday()
@@ -88,23 +98,24 @@ private fun TalkNumbersDialog(
     var selected by remember { mutableStateOf(initial) }
     val matches = remember(talks, query, today) { talks.matching(query, today) }
     SidePage(
-        title = "Vorträge wählen",
+        title = stringResource(Res.string.directory_choose_talks),
         onDismiss = onDismiss,
         actions = {
             PageCancelButton(onClick = onDismiss)
-            PageConfirmButton("Übernehmen", onClick = { onConfirm(selected) })
+            PageConfirmButton(stringResource(Res.string.planning_apply), onClick = { onConfirm(selected) })
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Nummer oder Titel suchen") },
+                label = { Text(stringResource(Res.string.picker_search_talk)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
+            val noMatch = stringResource(Res.string.directory_no_talk)
             LazyColumn(modifier = Modifier.weight(1f)) {
-                if (matches.isEmpty()) item { Text("Kein passender Vortrag gefunden.") }
+                if (matches.isEmpty()) item { Text(noMatch) }
                 items(matches, key = { it.number }) { talk ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
