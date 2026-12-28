@@ -19,9 +19,22 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.announce_groups
+import congregationplaner.shared.generated.resources.announce_new
+import congregationplaner.shared.generated.resources.announce_roles
+import congregationplaner.shared.generated.resources.announce_send
+import congregationplaner.shared.generated.resources.announce_sending
+import congregationplaner.shared.generated.resources.announce_sent
+import congregationplaner.shared.generated.resources.announce_text
+import congregationplaner.shared.generated.resources.announce_title
+import congregationplaner.shared.generated.resources.server_offline
 import de.geosphere.congregationplaner.event.domain.model.EventAudience
+import de.geosphere.congregationplaner.event.presentation.labelRes
 import de.geosphere.congregationplaner.notification.di.NotificationGraph
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.presentation.reference.ErrorRow
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -30,7 +43,9 @@ import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.ui.common.NoPermissionState
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
+import de.geosphere.congregationplaner.user.presentation.labelRes
 import dev.zacsweers.metro.createGraph
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AnnouncementRoute(currentUser: AppUser) {
@@ -61,8 +76,8 @@ internal fun AnnouncementContent(
             NoPermissionState()
             return@Column
         }
-        ErrorRow(state.errorMessage, onDismissError)
-        state.sentMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+        ErrorRow(state.errorMessage?.resolve(), onDismissError)
+        state.sentMessage?.let { Text(it.resolve(), color = MaterialTheme.colorScheme.primary) }
         AnnouncementForm(state, onDraftChange, onSend)
     }
 }
@@ -77,11 +92,11 @@ private fun AnnouncementForm(
     val enabled = !state.isSending
     Card(colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Neue Mitteilung", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.announce_new), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = draft.title,
                 onValueChange = { onDraftChange(draft.copy(title = it)) },
-                label = { Text("Titel") },
+                label = { Text(stringResource(Res.string.announce_title)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 enabled = enabled,
@@ -89,35 +104,43 @@ private fun AnnouncementForm(
             OutlinedTextField(
                 value = draft.body,
                 onValueChange = { onDraftChange(draft.copy(body = it)) },
-                label = { Text("Text") },
+                label = { Text(stringResource(Res.string.announce_text)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3,
                 enabled = enabled,
             )
-            Text("An Gruppen", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(Res.string.announce_groups), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EventAudience.entries.forEach { group ->
                     AppFilterChip(
                         selected = group in draft.groups,
                         onClick = { onDraftChange(draft.toggled(group)) },
-                        label = { Text(group.label) },
+                        label = { Text(stringResource(group.labelRes)) },
                         enabled = enabled,
                     )
                 }
             }
-            Text("An Rollen", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(Res.string.announce_roles), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CongregationRole.entries.forEach { role ->
                     AppFilterChip(
                         selected = role in draft.roles,
                         onClick = { onDraftChange(draft.toggled(role)) },
-                        label = { Text(role.label) },
+                        label = { Text(stringResource(role.labelRes)) },
                         enabled = enabled,
                     )
                 }
             }
             Button(onClick = onSend, enabled = state.canSubmit) {
-                Text(if (state.isSending) "Sendet …" else "Senden")
+                Text(
+                    if (state.isSending) {
+                        stringResource(
+                            Res.string.announce_sending,
+                        )
+                    } else {
+                        stringResource(Res.string.announce_send)
+                    },
+                )
             }
         }
     }
@@ -139,14 +162,19 @@ private fun AnnouncementContentPreview() = PreviewThemeWrapper {
 @ThemePreviews
 @Composable
 private fun AnnouncementContentSentPreview() = PreviewThemeWrapper {
-    AnnouncementContent(AnnouncementUiState(canSend = true, sentMessage = "Mitteilung gesendet."))
+    AnnouncementContent(AnnouncementUiState(canSend = true, sentMessage = UiText(Res.string.announce_sent)))
 }
 
 @ThemePreviews
 @Composable
 private fun AnnouncementContentSendingErrorPreview() = PreviewThemeWrapper {
     AnnouncementContent(
-        AnnouncementUiState(canSend = true, draft = previewDraft, isSending = true, errorMessage = "Keine Verbindung."),
+        AnnouncementUiState(
+            canSend = true,
+            draft = previewDraft,
+            isSending = true,
+            errorMessage = UiText(Res.string.server_offline),
+        ),
     )
 }
 

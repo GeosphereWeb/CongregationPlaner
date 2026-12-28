@@ -7,12 +7,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_family
+import congregationplaner.shared.generated.resources.member_head_choice
+import congregationplaner.shared.generated.resources.member_head_none
+import congregationplaner.shared.generated.resources.member_head_of
+import congregationplaner.shared.generated.resources.member_no_family
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.chip.AppFilterChip
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import de.geosphere.congregationplaner.user.presentation.labelRes
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Section "family" in the member editor: a head sees their family, everyone else chooses a head and their relation to
@@ -26,25 +35,31 @@ internal fun MemberFamilyFields(
     onChange: (MemberProfile) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Familie", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(Res.string.member_family), style = MaterialTheme.typography.labelLarge)
         if (family.isHead) {
-            Text("Familienoberhaupt von: ${family.relativesText}", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(Res.string.member_head_of, family.relativesText),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             return@Column
         }
         OptionSelector(
-            text = "Oberhaupt: ${family.head?.label ?: "keins"}",
-            noneText = "Keine Familie",
+            text = stringResource(
+                Res.string.member_head_choice,
+                family.head?.label ?: stringResource(Res.string.member_head_none),
+            ),
+            noneText = stringResource(Res.string.member_no_family),
             options = family.candidates.map { it.uid to it.label },
             enabled = enabled,
         ) { onChange(profile.copy(familyHeadId = it)) }
-        family.headPhones.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        family.headPhones.forEach { Text(it.resolve(), style = MaterialTheme.typography.bodyMedium) }
         if (profile.familyHeadId != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FamilyRelation.entries.forEach { relation ->
                     AppFilterChip(
                         selected = profile.relationToHead == relation,
                         onClick = { onChange(profile.copy(relationToHead = relation)) },
-                        label = { Text(relation.label) },
+                        label = { Text(stringResource(relation.labelRes)) },
                         enabled = enabled,
                     )
                 }

@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_edit_group
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -22,6 +24,8 @@ import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
 import de.geosphere.congregationplaner.user.domain.model.ServiceGroupMembers
 import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
+import de.geosphere.congregationplaner.user.presentation.labelRes
+import org.jetbrains.compose.resources.stringResource
 
 /** One service group in the member list: the name opens the group, every person can be opened. */
 @Composable
@@ -32,6 +36,7 @@ internal fun ServiceGroupCard(
     onEditGroup: (ServiceGroup) -> Unit,
     onSelect: (AppUser) -> Unit,
 ) {
+    val editLabel = stringResource(Res.string.member_edit_group)
     MemberCard {
         Text(
             serviceGroupTitle(group),
@@ -39,12 +44,13 @@ internal fun ServiceGroupCard(
             color = NightColors.Lavender,
             modifier = Modifier.fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = "Dienstgruppe bearbeiten") { onEditGroup(group.group) }
+                .clickable(role = Role.Button, onClickLabel = editLabel) { onEditGroup(group.group) }
                 .padding(12.dp)
                 .semantics { heading() },
         )
         group.members.forEach {
-            MemberCardRow(it, it.profile.serviceGroupRole?.label, currentUserId, selectedUid, onSelect)
+            val duty = it.profile.serviceGroupRole?.let { role -> stringResource(role.labelRes) }
+            MemberCardRow(it, duty, currentUserId, selectedUid, onSelect)
         }
     }
 }

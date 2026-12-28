@@ -26,9 +26,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.close
+import congregationplaner.shared.generated.resources.event_adopt_blueprint
+import congregationplaner.shared.generated.resources.event_choose_icon
+import congregationplaner.shared.generated.resources.event_talk_cancelled
+import congregationplaner.shared.generated.resources.event_type
+import congregationplaner.shared.generated.resources.event_type_change
+import congregationplaner.shared.generated.resources.event_type_create
+import congregationplaner.shared.generated.resources.event_type_delete_title
+import congregationplaner.shared.generated.resources.event_type_new
+import congregationplaner.shared.generated.resources.event_type_none_yet
+import congregationplaner.shared.generated.resources.event_type_select
+import congregationplaner.shared.generated.resources.event_types_load_failed
+import congregationplaner.shared.generated.resources.name
+import congregationplaner.shared.generated.resources.ok
+import congregationplaner.shared.generated.resources.planning_delete
 import de.geosphere.congregationplaner.event.di.EventTypeGraph
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.presentation.reference.ErrorRow
 import de.geosphere.congregationplaner.talk.presentation.reference.ReferenceListDetail
 import de.geosphere.congregationplaner.theming.NightColors
@@ -47,6 +65,7 @@ import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun EventTypeRoute(currentUser: AppUser) {
@@ -80,11 +99,11 @@ internal fun EventTypeContent(state: EventTypeUiState, actions: EventTypeActions
             NoPermissionState()
             return@Column
         }
-        ErrorRow(state.errorMessage, actions.onDismissError)
+        ErrorRow(state.errorMessage?.resolve(), actions.onDismissError)
         state.infoMessage?.let { message ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(message, color = NightColors.Sky, modifier = Modifier.weight(1f))
-                TextButton(onClick = actions.onDismissInfo) { Text("OK") }
+                Text(message.resolve(), color = NightColors.Sky, modifier = Modifier.weight(1f))
+                TextButton(onClick = actions.onDismissInfo) { Text(stringResource(Res.string.ok)) }
             }
         }
         if (state.isLoading) {
@@ -92,29 +111,32 @@ internal fun EventTypeContent(state: EventTypeUiState, actions: EventTypeActions
             return@Column
         }
         OutlinedButton(onClick = actions.onAdoptBlueprint, enabled = !state.isSaving) {
-            Text("Vorlage des Landes übernehmen")
+            Text(stringResource(Res.string.event_adopt_blueprint))
         }
         ReferenceListDetail(
             state = state,
             onClose = actions.onCancel,
-            createLabel = "Ereignisart anlegen",
+            createLabel = stringResource(Res.string.event_type_create),
             onCreate = actions.onNew,
             list = { EventTypeList(state, actions) },
             detail = {
                 state.editor?.let { EventTypeEditorCard(it, state.isSaving, actions) }
-                    ?: DetailPlaceholder("Wähle eine Ereignisart aus oder lege eine neue an.")
+                    ?: DetailPlaceholder(stringResource(Res.string.event_type_select))
             },
-            detailTitle = "Ereignisart",
+            detailTitle = stringResource(Res.string.event_type),
             bottomBar = state.editor?.let { editor ->
-                { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, actions.onCancel, "Schließen") }
+                {
+                    val close = stringResource(Res.string.close)
+                    EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, actions.onCancel, close)
+                }
             },
         )
     }
     state.pendingDelete?.let { type ->
         ConfirmBar(
-            title = "Ereignisart löschen?",
-            message = deleteEventTypeHint(type),
-            confirmText = "Löschen",
+            title = stringResource(Res.string.event_type_delete_title),
+            message = deleteEventTypeHint(type).resolve(),
+            confirmText = stringResource(Res.string.planning_delete),
             onConfirm = actions.onConfirmDelete,
             onDismiss = actions.onCancelDelete,
             isDangerous = true,
@@ -126,7 +148,7 @@ internal fun EventTypeContent(state: EventTypeUiState, actions: EventTypeActions
 private fun EventTypeList(state: EventTypeUiState, actions: EventTypeActions) {
     LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (state.types.isEmpty()) {
-            item { EmptyState("Noch keine Ereignisarten. Übernimm die Vorlage des Landes oder lege eine an.") }
+            item { EmptyState(stringResource(Res.string.event_type_none_yet)) }
         }
         items(state.types, key = { it.id }) { type ->
             SelectableListCard(
@@ -143,7 +165,12 @@ private fun EventTypeList(state: EventTypeUiState, actions: EventTypeActions) {
                     Icon(painterResource(eventTypeIcon(type.icon)), contentDescription = null, Modifier.size(20.dp))
                     Text(type.name, style = MaterialTheme.typography.titleMedium)
                 }
-                if (type.cancelsTalk) Text("Vortrag entfällt", style = MaterialTheme.typography.bodySmall)
+                if (type.cancelsTalk) {
+                    Text(
+                        stringResource(Res.string.event_talk_cancelled),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
     }
@@ -156,18 +183,24 @@ private fun EventTypeEditorCard(editor: EventTypeEditorState, isSaving: Boolean,
     Card(colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                if (editor.isNew) "Neue Ereignisart" else "Ereignisart ändern",
+                if (editor.isNew) {
+                    stringResource(
+                        Res.string.event_type_new,
+                    )
+                } else {
+                    stringResource(Res.string.event_type_change)
+                },
                 style = MaterialTheme.typography.titleMedium,
             )
             OutlinedTextField(
                 value = type.name,
                 onValueChange = { actions.onEditorChange(editor.copy(type = type.copy(name = it))) },
-                label = { Text("Name") },
+                label = { Text(stringResource(Res.string.name)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Vortrag entfällt", modifier = Modifier.weight(1f))
+                Text(stringResource(Res.string.event_talk_cancelled), modifier = Modifier.weight(1f))
                 AppSwitch(
                     checked = type.cancelsTalk,
                     onCheckedChange = { actions.onEditorChange(editor.copy(type = type.copy(cancelsTalk = it))) },
@@ -176,7 +209,9 @@ private fun EventTypeEditorCard(editor: EventTypeEditorState, isSaving: Boolean,
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(eventTypeIcon(type.icon)), contentDescription = null, Modifier.size(32.dp))
                 Text(iconLabel(type.icon), modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = { picking = true }, enabled = !isSaving) { Text("Icon wählen") }
+                OutlinedButton(onClick = {
+                    picking = true
+                }, enabled = !isSaving) { Text(stringResource(Res.string.event_choose_icon)) }
             }
         }
     }
@@ -216,7 +251,11 @@ private fun EventTypeContentPreview() = PreviewThemeWrapper {
 @Composable
 private fun EventTypeContentEmptyPreview() = PreviewThemeWrapper {
     EventTypeContent(
-        state = EventTypeUiState(isLoading = false, canManage = true, errorMessage = "Keine Verbindung."),
+        state = EventTypeUiState(
+            isLoading = false,
+            canManage = true,
+            errorMessage = UiText(Res.string.event_types_load_failed),
+        ),
         actions = EventTypeActions(),
     )
 }

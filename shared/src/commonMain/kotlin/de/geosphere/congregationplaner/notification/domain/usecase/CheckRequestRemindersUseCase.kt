@@ -12,27 +12,12 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.number
 
 /**
  * Result of the check: the requests whose "remind on" is due, and whether to remind now. Without due requests the
  * device removes a reminder that is still shown.
  */
-data class RequestReminderCheck(val due: List<OpenRequest>, val remindNow: Boolean) {
-    val title: String get() = "Anfragen nachfassen"
-
-    /** One line per request, e.g. "Burger, Marc: Anruf 15.12. – nicht erreicht". */
-    val body: String
-        get() = due.joinToString("\n") { open ->
-            val name = open.speakerDisplayName ?: "Ohne Redner"
-            val last = open.request.contactAttempts.maxByOrNull { it.date }
-            if (last == null) {
-                "$name: noch kein Kontakt"
-            } else {
-                "$name: ${last.kind.label} ${last.date.shortText()} – ${last.result.label.lowercase()}"
-            }
-        }
-}
+data class RequestReminderCheck(val due: List<OpenRequest>, val remindNow: Boolean)
 
 /**
  * Reminds talk planners of requests whose reminder date is today or past (CP-263). Helpers do not work on requests and
@@ -72,6 +57,3 @@ class CheckRequestRemindersUseCase(
             }
         }
 }
-
-private fun LocalDate.shortText(): String =
-    "${day.toString().padStart(2, '0')}.${month.number.toString().padStart(2, '0')}."

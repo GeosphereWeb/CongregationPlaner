@@ -25,11 +25,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.event_choose_icon
+import congregationplaner.shared.generated.resources.event_no_icon
+import congregationplaner.shared.generated.resources.event_search_icon
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Selection of an icon from the app set with search; [selected] is marked. */
 @Composable
@@ -42,7 +47,7 @@ internal fun EventIconPickerDialog(
     var query by remember { mutableStateOf("") }
     val matches = remember(icons, query) { icons.matchingIcons(query) }
     SidePage(
-        title = "Icon wählen",
+        title = stringResource(Res.string.event_choose_icon),
         onDismiss = onDismiss,
         actions = {
             PageCancelButton(onClick = onDismiss)
@@ -52,11 +57,11 @@ internal fun EventIconPickerDialog(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Suchen, z. B. „arena“") },
+                label = { Text(stringResource(Res.string.event_search_icon)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
-            if (matches.isEmpty()) Text("Kein Icon gefunden.")
+            if (matches.isEmpty()) Text(stringResource(Res.string.event_no_icon))
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(56.dp),
                 modifier = Modifier.fillMaxWidth().weight(1f),

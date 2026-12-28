@@ -1,10 +1,14 @@
 package de.geosphere.congregationplaner.organization.presentation.country
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.countries_load_failed
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.organization.domain.model.CountryOption
 import de.geosphere.congregationplaner.organization.domain.model.CountryRef
 import de.geosphere.congregationplaner.organization.domain.model.preferredFor
 import de.geosphere.congregationplaner.organization.domain.usecase.ListCountriesUseCase
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -14,7 +18,7 @@ data class CountryChoiceState(
     val countries: List<CountryOption> = emptyList(),
     val selected: CountryRef? = null,
     val isLoading: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 ) {
     val selectedOption: CountryOption? get() = countries.firstOrNull { it.ref == selected }
 }
@@ -46,7 +50,7 @@ class CountryChoiceHolder(
                     write(CountryChoiceState(countries, selected))
                     onSelected(selected)
                 }.onFailure { exception ->
-                    val message = exception.message ?: "Die Länder konnten nicht geladen werden."
+                    val message = exception.messageOr(Res.string.countries_load_failed)
                     write(read().copy(isLoading = false, errorMessage = message))
                 }
         }

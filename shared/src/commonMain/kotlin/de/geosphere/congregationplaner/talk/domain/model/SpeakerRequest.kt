@@ -7,19 +7,19 @@ import kotlinx.datetime.minus
 import kotlin.random.Random
 
 /** How the planner tried to reach the speaker. */
-enum class ContactKind(val label: String) {
-    CALL("Anruf"),
-    EMAIL("E-Mail"),
-    WHATSAPP("WhatsApp"),
-    IN_PERSON("Persönlich"),
+enum class ContactKind {
+    CALL,
+    EMAIL,
+    WHATSAPP,
+    IN_PERSON,
 }
 
 /** What the contact attempt came to; only [REACHED] ticks off CONTACTED. */
-enum class ContactResult(val label: String) {
-    REACHED("Erreicht"),
-    NOT_REACHED("Nicht erreicht"),
-    MESSAGE_SENT("Nachricht gesendet"),
-    CALLS_BACK("Meldet sich"),
+enum class ContactResult {
+    REACHED,
+    NOT_REACHED,
+    MESSAGE_SENT,
+    CALLS_BACK,
 }
 
 /** One contact attempt of a request, e.g. call on 12.11., not reached. */

@@ -1,10 +1,17 @@
 package de.geosphere.congregationplaner.organization.presentation.selection
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.select_clipboard_empty
+import congregationplaner.shared.generated.resources.select_link_invalid
+import congregationplaner.shared.generated.resources.select_link_unknown
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.organization.domain.model.OrgLevel
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
 import de.geosphere.congregationplaner.organization.domain.usecase.LoadOrganizationUnitsUseCase
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.knownText
+import de.geosphere.congregationplaner.presentation.text.rawText
 
 /**
  * Selects the congregation via an invitation link. [launchLoad] replaces a running load so that the selection in the
@@ -63,15 +70,19 @@ class InviteLinkHolder(
                     }
                 }.onFailure { exception ->
                     store.update {
-                        it.copy(isResolvingLink = false, errorMessage = exception.message ?: UNKNOWN_LINK_MESSAGE)
+                        it.copy(
+                            isResolvingLink = false,
+                            errorMessage =
+                            exception.knownText() ?: exception.message?.let(::rawText) ?: UNKNOWN_LINK_MESSAGE,
+                        )
                     }
                 }
         }
     }
 
     private companion object {
-        const val INVALID_LINK_MESSAGE = "Der Einladungslink ist ungültig."
-        const val EMPTY_CLIPBOARD_MESSAGE = "Die Zwischenablage enthält keinen Text."
-        const val UNKNOWN_LINK_MESSAGE = "Die Versammlung aus dem Einladungslink wurde nicht gefunden."
+        val INVALID_LINK_MESSAGE = UiText(Res.string.select_link_invalid)
+        val EMPTY_CLIPBOARD_MESSAGE = UiText(Res.string.select_clipboard_empty)
+        val UNKNOWN_LINK_MESSAGE = UiText(Res.string.select_link_unknown)
     }
 }

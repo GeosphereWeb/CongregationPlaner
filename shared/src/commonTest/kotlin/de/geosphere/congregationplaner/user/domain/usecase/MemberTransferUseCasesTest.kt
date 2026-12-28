@@ -106,7 +106,7 @@ class MemberTransferUseCasesTest {
         val adoption = adopt(adminPlanner, listOf(nameless)).getOrThrow()
 
         assertTrue(adoption.adopted.isEmpty())
-        assertTrue(adoption.failures.single().startsWith("Berg:"))
+        assertEquals("Berg", adoption.failures.single().speaker)
         assertTrue(directory.deletedIds.isEmpty())
     }
 
@@ -116,7 +116,9 @@ class MemberTransferUseCasesTest {
 
         val adoption = adopt(adminPlanner, listOf(berg)).getOrThrow()
 
-        assertEquals("Berg, Lea: offline", adoption.failures.single())
+        val failure = adoption.failures.single()
+        assertEquals("Berg, Lea", failure.speaker)
+        assertEquals("offline", failure.cause.message)
         assertTrue(directory.deletedIds.isEmpty())
     }
 

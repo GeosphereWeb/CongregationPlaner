@@ -1,15 +1,29 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_adopt_failed
+import congregationplaner.shared.generated.resources.member_adopt_failure
+import congregationplaner.shared.generated.resources.member_adopted_many
+import congregationplaner.shared.generated.resources.member_adopted_one
+import congregationplaner.shared.generated.resources.member_link_failed
+import congregationplaner.shared.generated.resources.member_linked
+import congregationplaner.shared.generated.resources.member_load_speakers_failed
+import congregationplaner.shared.generated.resources.member_not_adopted
+import congregationplaner.shared.generated.resources.text_two_lines
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import de.geosphere.congregationplaner.talk.domain.model.ExternalDirectory
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.usecase.AdoptVisitingSpeakersUseCase
+import de.geosphere.congregationplaner.user.domain.usecase.AdoptionFailure
 import de.geosphere.congregationplaner.user.domain.usecase.FindLinkCandidatesUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.LinkMemberAccountUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.MemberTransferPolicy
 import de.geosphere.congregationplaner.user.domain.usecase.SpeakerAdoption
+import de.geosphere.congregationplaner.user.presentation.memberMessage
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -96,8 +110,7 @@ class MemberTransferHolder(
                     store.update {
                         it.copy(
                             adoptDialog = null,
-                            errorMessage =
-                            error.message ?: "Redner konnten nicht geladen werden.",
+                            errorMessage = error.memberMessage(Res.string.member_load_speakers_failed),
                         )
                     }
                 },
@@ -131,11 +144,14 @@ class MemberTransferHolder(
                         state.copy(
                             adoptDialog = null,
                             infoMessage = adoptionMessage(adoption),
-                            errorMessage = adoption.failures.joinToString("\n").ifEmpty { null },
+                            errorMessage = adoptionFailureMessage(adoption.failures),
                         )
                     },
                     onFailure = { error ->
-                        state.copy(adoptDialog = null, errorMessage = error.message ?: "Übernehmen fehlgeschlagen.")
+                        state.copy(
+                            adoptDialog = null,
+                            errorMessage = error.memberMessage(Res.string.member_adopt_failed),
+                        )
                     },
                 )
             }
@@ -164,7 +180,7 @@ class MemberTransferHolder(
                 result.fold(
                     onSuccess = { linked -> state.afterLink(linked, person) },
                     onFailure = { error ->
-                        state.copy(linkDialog = null, errorMessage = error.message ?: "Verknüpfen fehlgeschlagen.")
+                        state.copy(linkDialog = null, errorMessage = error.memberMessage(Res.string.member_link_failed))
                     },
                 )
             }
@@ -179,7 +195,7 @@ internal fun UserManagementUiState.afterLink(linked: AppUser, person: AppUser): 
         members = saved.members.filterNot { it.uid == person.uid },
         editor = editor?.let { if (it.member?.uid == linked.uid) MemberEditorState(linked.profile, linked) else it },
         linkDialog = null,
-        infoMessage = "${linked.label} ist jetzt mit dem Konto verknüpft.",
+        infoMessage = UiText(Res.string.member_linked, listOf(linked.label)),
     )
 }
 
@@ -195,8 +211,16 @@ internal fun speakerChoices(directory: ExternalDirectory): List<SpeakerChoice> {
     }.sortedBy { it.name.lowercase() }
 }
 
-internal fun adoptionMessage(adoption: SpeakerAdoption): String? = when (adoption.adopted.size) {
+/** One line per speaker that could not be taken over, `null` if there is none. */
+internal fun adoptionFailureMessage(failures: List<AdoptionFailure>): UiText? = failures
+    .map {
+        val reason = it.cause.messageOr(Res.string.member_not_adopted)
+        UiText(Res.string.member_adopt_failure, listOf(it.speaker, reason))
+    }
+    .reduceOrNull { all, line -> UiText(Res.string.text_two_lines, listOf(all, line)) }
+
+internal fun adoptionMessage(adoption: SpeakerAdoption): UiText? = when (adoption.adopted.size) {
     0 -> null
-    1 -> "1 Redner ist jetzt Mitglied der Versammlung."
-    else -> "${adoption.adopted.size} Redner sind jetzt Mitglieder der Versammlung."
+    1 -> UiText(Res.string.member_adopted_one)
+    else -> UiText(Res.string.member_adopted_many, listOf(adoption.adopted.size))
 }

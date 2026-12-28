@@ -25,6 +25,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_adopt_count
+import congregationplaner.shared.generated.resources.member_adopt_hint
+import congregationplaner.shared.generated.resources.member_adopt_speakers
+import congregationplaner.shared.generated.resources.member_adopting
+import congregationplaner.shared.generated.resources.member_directory_empty
+import congregationplaner.shared.generated.resources.member_filter_all
+import congregationplaner.shared.generated.resources.member_filter_all_congregations
+import congregationplaner.shared.generated.resources.member_filter_congregation
+import congregationplaner.shared.generated.resources.member_link
+import congregationplaner.shared.generated.resources.member_link_hint
+import congregationplaner.shared.generated.resources.member_link_person
+import congregationplaner.shared.generated.resources.member_linking
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.PageCancelButton
@@ -32,6 +45,7 @@ import de.geosphere.congregationplaner.ui.overlay.PageConfirmButton
 import de.geosphere.congregationplaner.ui.overlay.SidePage
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
+import org.jetbrains.compose.resources.stringResource
 
 /** Multiple selection of the speakers from the directory who become members of the own congregation. */
 @Composable
@@ -43,12 +57,15 @@ internal fun AdoptSpeakersDialog(
     onFilter: (String?) -> Unit = {},
 ) {
     TransferPage(
-        title = "Redner als Mitglieder übernehmen",
-        hint = "Die gewählten Redner werden Personen ohne Konto in deiner Versammlung; ihre geplanten Termine " +
-            "zeigen danach auf sie, und sie verschwinden aus dem Rednerverzeichnis.",
+        title = stringResource(Res.string.member_adopt_speakers),
+        hint = stringResource(Res.string.member_adopt_hint),
         isWorking = dialog.isWorking,
         canConfirm = dialog.canConfirm,
-        confirmText = if (dialog.isWorking) "Übernimmt …" else "Übernehmen (${dialog.selected.size})",
+        confirmText = if (dialog.isWorking) {
+            stringResource(Res.string.member_adopting)
+        } else {
+            stringResource(Res.string.member_adopt_count, dialog.selected.size)
+        },
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     ) {
@@ -57,7 +74,7 @@ internal fun AdoptSpeakersDialog(
         }
         when {
             dialog.isLoading -> CircularProgressIndicator()
-            dialog.speakers.isEmpty() -> Text("Das Rednerverzeichnis ist leer.")
+            dialog.speakers.isEmpty() -> Text(stringResource(Res.string.member_directory_empty))
             else -> LazyColumn(Modifier.weight(1f)) {
                 items(dialog.visibleSpeakers, key = { it.id }) { speaker ->
                     Row(
@@ -115,12 +132,13 @@ private fun CongregationFilter(dialog: AdoptSpeakersDialogState, onFilter: (Stri
     var expanded by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { expanded = true }, enabled = !dialog.isWorking) {
-            Text("Versammlung: ${dialog.congregationFilter ?: "Alle"} ▾")
+            val chosen = dialog.congregationFilter ?: stringResource(Res.string.member_filter_all)
+            Text(stringResource(Res.string.member_filter_congregation, chosen) + " ▾")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             (listOf<String?>(null) + dialog.congregations).forEach { congregation ->
                 DropdownMenuItem(
-                    text = { Text(congregation ?: "Alle Versammlungen") },
+                    text = { Text(congregation ?: stringResource(Res.string.member_filter_all_congregations)) },
                     onClick = {
                         expanded = false
                         onFilter(congregation)
@@ -141,12 +159,15 @@ internal fun LinkAccountDialog(
     onDismiss: () -> Unit,
 ) {
     TransferPage(
-        title = "Mit Person ohne Konto verknüpfen",
-        hint = "Die Angaben der gewählten Person gehen auf das Konto ${dialog.account.label} über, ihre Termine " +
-            "zeigen danach auf das Konto, und die Person ohne Konto wird entfernt.",
+        title = stringResource(Res.string.member_link_person),
+        hint = stringResource(Res.string.member_link_hint, dialog.account.label),
         isWorking = dialog.isWorking,
         canConfirm = dialog.canConfirm,
-        confirmText = if (dialog.isWorking) "Verknüpft …" else "Verknüpfen",
+        confirmText = if (dialog.isWorking) {
+            stringResource(Res.string.member_linking)
+        } else {
+            stringResource(Res.string.member_link)
+        },
         onConfirm = onConfirm,
         onDismiss = onDismiss,
     ) {

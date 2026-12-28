@@ -19,9 +19,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_close
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import org.jetbrains.compose.resources.stringResource
 
 /** Space below the last list entry so that the [SpeedDialFab] does not cover it (FAB 56 dp + 2 × 16 dp margin). */
 val FabClearance = 88.dp
@@ -77,7 +80,7 @@ fun SpeedDialFab(
         ) {
             Icon(
                 addIcon,
-                contentDescription = if (open) "Schließen" else contentDescription,
+                contentDescription = if (open) stringResource(Res.string.ui_close) else contentDescription,
                 modifier = Modifier.rotate(if (open) OPEN_ROTATION else 0f),
             )
         }

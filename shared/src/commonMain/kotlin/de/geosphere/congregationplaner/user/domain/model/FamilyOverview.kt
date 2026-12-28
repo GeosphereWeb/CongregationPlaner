@@ -2,7 +2,7 @@ package de.geosphere.congregationplaner.user.domain.model
 
 /** A family of the congregation (ADR-0032): [head] is the contact person, [relatives] name them as their head. */
 data class Family(val head: AppUser, val relatives: List<AppUser>) {
-    val title: String get() = "Familie ${head.profile.lastName.ifBlank { head.label }}"
+    val name: String get() = head.profile.lastName.ifBlank { head.label }
 }
 
 /** The members grouped by family; [singles] belong to none. */

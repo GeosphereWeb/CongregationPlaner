@@ -7,12 +7,12 @@ import kotlin.time.Instant
 /**
  * Kind of a notification (ADR-0035). It determines who may send it and, on Android, the notification channel.
  */
-enum class NotificationCategory(val label: String) {
+enum class NotificationCategory {
     /** Changes to the talk planning, e.g. "speaker informed"; to talk planners and helpers. */
-    TALK_PLANNING("Vortragsplanung"),
+    TALK_PLANNING,
 
     /** Free announcement to groups and roles; only with the role "send notifications". */
-    ANNOUNCEMENT("Mitteilungen"),
+    ANNOUNCEMENT,
 }
 
 /**

@@ -1,6 +1,18 @@
 package de.geosphere.congregationplaner.user.presentation.servicegroup
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.duty_assistant
+import congregationplaner.shared.generated.resources.member_address
+import congregationplaner.shared.generated.resources.member_contact_person
+import congregationplaner.shared.generated.resources.member_email
+import congregationplaner.shared.generated.resources.member_emergency
+import congregationplaner.shared.generated.resources.member_landline
+import congregationplaner.shared.generated.resources.member_mobile
+import congregationplaner.shared.generated.resources.member_no_contact
+import congregationplaner.shared.generated.resources.relation_spouse
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.EmergencyContact
 import de.geosphere.congregationplaner.user.domain.model.FamilyRelation
@@ -130,7 +142,7 @@ class OwnServiceGroupViewModelTest {
 
         viewModel.onCurrentUserChanged(helper)
 
-        assertEquals("offline", state.errorMessage)
+        assertEquals(rawText("offline"), state.errorMessage)
         assertFalse(state.isLoading)
         viewModel.dismissError()
         assertNull(state.errorMessage)
@@ -155,7 +167,7 @@ class OwnServiceGroupViewModelTest {
 
         denied.complete(Unit)
 
-        assertEquals("PERMISSION_DENIED", state.errorMessage)
+        assertEquals(rawText("PERMISSION_DENIED"), state.errorMessage)
         assertNull(state.name)
         assertTrue(state.members.families.isEmpty() && state.members.singles.isEmpty())
 
@@ -185,18 +197,21 @@ class OwnServiceGroupViewModelTest {
 
         assertEquals(
             listOf(
-                "Handy: 0170 1",
-                "Festnetz: 030 2",
-                "E-Mail: max@example.com",
-                "E-Mail: max@work.example",
-                "Anschrift: Weg 1, 10115 Berlin",
-                "Notfallkontakt: Lea (Tochter, Hamburg): 0171 3, 040 4",
-                "Notfallkontakt: Tom: 0172 5",
+                UiText(Res.string.member_mobile, listOf("0170 1")),
+                UiText(Res.string.member_landline, listOf("030 2")),
+                UiText(Res.string.member_email, listOf("max@example.com")),
+                UiText(Res.string.member_email, listOf("max@work.example")),
+                UiText(Res.string.member_address, listOf("Weg 1, 10115 Berlin")),
+                UiText(Res.string.member_emergency, listOf("Lea (Tochter, Hamburg): 0171 3, 040 4")),
+                UiText(Res.string.member_emergency, listOf("Tom: 0172 5")),
             ),
             memberDetails(member),
         )
-        assertEquals(listOf("Anschrift: Berlin"), memberDetails(AppUser(profile = MemberProfile(city = "Berlin"))))
-        assertEquals(listOf("Keine Kontaktdaten hinterlegt."), memberDetails(AppUser(uid = "2")))
+        assertEquals(
+            listOf(UiText(Res.string.member_address, listOf("Berlin"))),
+            memberDetails(AppUser(profile = MemberProfile(city = "Berlin"))),
+        )
+        assertEquals(listOf(UiText(Res.string.member_no_contact)), memberDetails(AppUser(uid = "2")))
     }
 
     @Test
@@ -212,10 +227,13 @@ class OwnServiceGroupViewModelTest {
 
     @Test
     fun `the row names family role and task`() {
-        assertEquals("Ansprechpartner · Helfer", memberPlace(helper, isHead = true))
-        assertEquals("Ehepartner", memberPlace(wife, isHead = false))
-        assertNull(memberPlace(other, isHead = false))
+        assertEquals(
+            listOf(UiText(Res.string.member_contact_person), UiText(Res.string.duty_assistant)),
+            memberPlace(helper, isHead = true),
+        )
+        assertEquals(listOf(UiText(Res.string.relation_spouse)), memberPlace(wife, isHead = false))
+        assertTrue(memberPlace(other, isHead = false).isEmpty())
         // The relation to a head of another group says nothing here.
-        assertNull(memberPlace(single, isHead = null))
+        assertTrue(memberPlace(single, isHead = null).isEmpty())
     }
 }

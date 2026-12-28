@@ -1,12 +1,21 @@
 package de.geosphere.congregationplaner.auth.presentation
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.login_global_admin_title
+import congregationplaner.shared.generated.resources.login_new_congregation
+import congregationplaner.shared.generated.resources.login_sign_in
+import congregationplaner.shared.generated.resources.login_step
+import congregationplaner.shared.generated.resources.login_which_congregation
+import congregationplaner.shared.generated.resources.select_circuit_value
 import de.geosphere.congregationplaner.organization.presentation.selection.CongregationSelectionUiState
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 
 /** What the header and the content of the sign-in show in the current step. */
 data class LoginStep(
-    val stepLabel: String,
-    val title: String,
-    val previousSteps: List<String> = emptyList(),
+    val stepLabel: UiText,
+    val title: UiText,
+    val previousSteps: List<UiText> = emptyList(),
     /** The congregation is fixed; now come the credentials. */
     val showCredentials: Boolean = false,
     val canSignIn: Boolean = false,
@@ -21,9 +30,9 @@ fun loginStep(selection: CongregationSelectionUiState, globalLogin: Boolean): Lo
     return LoginStep(
         stepLabel = stepLabel(showCredentials, isNewFlow),
         title = when {
-            showCredentials -> congregationName(selection, globalLogin) ?: "Anmelden"
-            isNewFlow -> "Neue Versammlung"
-            else -> "Welche Versammlung?"
+            showCredentials -> congregationName(selection, globalLogin) ?: UiText(Res.string.login_sign_in)
+            isNewFlow -> UiText(Res.string.login_new_congregation)
+            else -> UiText(Res.string.login_which_congregation)
         },
         previousSteps = if (!globalLogin && (showCredentials || isNewFlow)) circuitStep(selection) else emptyList(),
         showCredentials = showCredentials,
@@ -37,22 +46,26 @@ private fun showsCredentials(selection: CongregationSelectionUiState, globalLogi
     selection.isNewCongregationConfirmed ||
     (selection.activeSelection != null && !selection.isPicking)
 
-private fun stepLabel(showCredentials: Boolean, isNewFlow: Boolean): String {
+private fun stepLabel(showCredentials: Boolean, isNewFlow: Boolean): UiText {
     val totalSteps = if (isNewFlow) NEW_CONGREGATION_STEPS else SELECTION_STEPS
     val step = when {
         showCredentials -> totalSteps
         isNewFlow -> NEW_CONGREGATION_NAME_STEP
         else -> 1
     }
-    return "SCHRITT $step / $totalSteps"
+    return UiText(Res.string.login_step, listOf(step, totalSteps))
 }
 
-private fun congregationName(selection: CongregationSelectionUiState, globalLogin: Boolean): String? =
-    if (globalLogin) "Globale Verwaltung" else selection.newCongregation?.name ?: selection.selected?.displayName
+private fun congregationName(selection: CongregationSelectionUiState, globalLogin: Boolean): UiText? =
+    if (globalLogin) {
+        UiText(Res.string.login_global_admin_title)
+    } else {
+        (selection.newCongregation?.name ?: selection.selected?.displayName)?.let(::rawText)
+    }
 
-private fun circuitStep(selection: CongregationSelectionUiState): List<String> =
+private fun circuitStep(selection: CongregationSelectionUiState): List<UiText> =
     (selection.newCongregation?.circuitName ?: selection.selected?.circuitDisplayName)
-        ?.let { listOf("Kreis $it") }
+        ?.let { listOf(UiText(Res.string.select_circuit_value, listOf(it))) }
         .orEmpty()
 
 private const val SELECTION_STEPS = 2

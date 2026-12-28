@@ -2,6 +2,16 @@ package de.geosphere.congregationplaner.event.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.event_blueprint_failed
+import congregationplaner.shared.generated.resources.event_blueprint_many
+import congregationplaner.shared.generated.resources.event_blueprint_nothing
+import congregationplaner.shared.generated.resources.event_blueprint_one
+import congregationplaner.shared.generated.resources.event_no_permission
+import congregationplaner.shared.generated.resources.event_type_delete_failed
+import congregationplaner.shared.generated.resources.event_type_delete_hint
+import congregationplaner.shared.generated.resources.event_type_save_failed
+import congregationplaner.shared.generated.resources.event_types_load_failed
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.event.domain.permission.EventTypePolicy
 import de.geosphere.congregationplaner.event.domain.usecase.AdoptEventTypeBlueprintUseCase
@@ -10,6 +20,7 @@ import de.geosphere.congregationplaner.event.domain.usecase.ObserveEventTypesUse
 import de.geosphere.congregationplaner.event.domain.usecase.SaveEventTypeUseCase
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.state.followLatest
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -18,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /** The event type being edited; [original] is `null` while a new one is being created. */
 data class EventTypeEditorState(val type: EventType, val original: EventType? = null) {
@@ -32,23 +44,21 @@ data class EventTypeUiState(
     val editor: EventTypeEditorState? = null,
     /** The type whose deletion is about to be confirmed. */
     val pendingDelete: EventType? = null,
-    val infoMessage: String? = null,
-    override val errorMessage: String? = null,
+    val infoMessage: UiText? = null,
+    override val errorMessage: UiText? = null,
     override val isSaving: Boolean = false,
 ) : ListDetailState {
     override val hasDetail: Boolean get() = editor != null
 }
 
 /** Hint before deleting: references remain but lose their icon (ADR-0036). */
-internal fun deleteEventTypeHint(type: EventType): String =
-    "„${type.name}“ wird gelöscht. Termine und Ereignisse, die diese Art nutzen, behalten ihren Namen, " +
-        "zeigen aber das Standard-Icon."
+internal fun deleteEventTypeHint(type: EventType): UiText = UiText(Res.string.event_type_delete_hint, listOf(type.name))
 
 /** Feedback after "apply template". */
-internal fun blueprintMessage(added: Int): String = when (added) {
-    0 -> "Alle Arten der Vorlage sind schon vorhanden."
-    1 -> "1 Art aus der Vorlage ergänzt."
-    else -> "$added Arten aus der Vorlage ergänzt."
+internal fun blueprintMessage(added: Int): UiText = when (added) {
+    0 -> UiText(Res.string.event_blueprint_nothing)
+    1 -> UiText(Res.string.event_blueprint_one)
+    else -> UiText(Res.string.event_blueprint_many, listOf(added))
 }
 
 /** Maintenance of the event types by the congregation admin (ADR-0036). */
@@ -110,7 +120,7 @@ class EventTypeManagementViewModel(
                         it.copy(types = types, editor = EventTypeEditorState(saved, saved), isSaving = false)
                     }
                 }.onFailure { exception ->
-                    mutableUiState.update { it.failed(exception, "Ereignisart konnte nicht gespeichert werden.") }
+                    mutableUiState.update { it.failed(exception, Res.string.event_type_save_failed) }
                 }
         }
     }
@@ -136,7 +146,7 @@ class EventTypeManagementViewModel(
                         )
                     }
                 }.onFailure { exception ->
-                    mutableUiState.update { it.failed(exception, "Ereignisart konnte nicht gelöscht werden.") }
+                    mutableUiState.update { it.failed(exception, Res.string.event_type_delete_failed) }
                 }
         }
     }
@@ -150,7 +160,7 @@ class EventTypeManagementViewModel(
                 .onSuccess { added ->
                     mutableUiState.update { it.copy(isSaving = false, infoMessage = blueprintMessage(added)) }
                 }.onFailure { exception ->
-                    mutableUiState.update { it.failed(exception, "Die Vorlage konnte nicht übernommen werden.") }
+                    mutableUiState.update { it.failed(exception, Res.string.event_blueprint_failed) }
                 }
         }
     }
@@ -167,7 +177,7 @@ class EventTypeManagementViewModel(
         observeJob = viewModelScope.launch {
             observeTypes(user)
                 .catch { exception ->
-                    val message = exception.message ?: "Ereignisarten konnten nicht geladen werden."
+                    val message = exception.eventMessage(Res.string.event_types_load_failed)
                     mutableUiState.update { it.copy(isLoading = false, errorMessage = message) }
                 }.collect { types ->
                     mutableUiState.update {
@@ -179,13 +189,13 @@ class EventTypeManagementViewModel(
 
     private fun checkAllowed(): Boolean {
         val allowed = currentUser?.let(policy::canManage) == true
-        if (!allowed) mutableUiState.update { it.copy(errorMessage = "Dafür fehlt dir die Berechtigung.") }
+        if (!allowed) mutableUiState.update { it.copy(errorMessage = UiText(Res.string.event_no_permission)) }
         return allowed
     }
 }
 
-private fun EventTypeUiState.failed(exception: Throwable, fallback: String) =
-    copy(isSaving = false, errorMessage = exception.message ?: fallback)
+private fun EventTypeUiState.failed(exception: Throwable, fallback: StringResource) =
+    copy(isSaving = false, errorMessage = exception.eventMessage(fallback))
 
 /** Follows changes from outside as long as nothing is changed in the editor and nothing is being saved (CP-218). */
 internal fun EventTypeEditorState.following(types: List<EventType>, isSaving: Boolean): EventTypeEditorState =

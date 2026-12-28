@@ -10,6 +10,7 @@ import de.geosphere.congregationplaner.organization.testing.FakeCountryRepositor
 import de.geosphere.congregationplaner.organization.testing.listCountries
 import de.geosphere.congregationplaner.organization.testing.testCountry
 import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPause
 import de.geosphere.congregationplaner.talk.domain.model.TalkVersion
@@ -127,7 +128,7 @@ class TalkCatalogManagementViewModelTest {
         countries.failure = IllegalStateException("offline")
         viewModel.onCurrentUserChanged(admin)
 
-        assertEquals("offline", state.country.errorMessage)
+        assertEquals(rawText("offline"), state.country.errorMessage)
         assertNull(state.country.selected)
 
         countries.failure = null

@@ -1,7 +1,5 @@
 package de.geosphere.congregationplaner.ui.list
 
-import de.geosphere.congregationplaner.ui.icon.deleteIcon
-import de.geosphere.congregationplaner.ui.icon.editIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,9 +28,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_delete
+import congregationplaner.uilib.generated.resources.ui_edit
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
+import de.geosphere.congregationplaner.ui.icon.deleteIcon
+import de.geosphere.congregationplaner.ui.icon.editIcon
+import org.jetbrains.compose.resources.stringResource
 
 /** Coloured highlight of a list entry: info (blue) or warning (reddish). */
 enum class CardHighlight {
@@ -104,13 +108,13 @@ fun SelectableListCard(
         }
         if (onEdit != null) {
             IconButton(onClick = onEdit, enabled = actionsEnabled, modifier = Modifier.size(40.dp)) {
-                Icon(editIcon, contentDescription = "Bearbeiten", tint = NightColors.Lavender)
+                Icon(editIcon, contentDescription = stringResource(Res.string.ui_edit), tint = NightColors.Lavender)
             }
         }
         val delete: @Composable () -> Unit = {
             if (canDelete) {
                 IconButton(onClick = onDelete, enabled = actionsEnabled, modifier = Modifier.size(40.dp)) {
-                    Icon(deleteIcon, contentDescription = "Löschen", tint = NightColors.Coral)
+                    Icon(deleteIcon, contentDescription = stringResource(Res.string.ui_delete), tint = NightColors.Coral)
                 }
             }
         }
@@ -166,7 +170,7 @@ private fun SelectableListCardPreview() = PreviewThemeWrapper {
             canDelete = true,
             topAction = {
                 IconButton(onClick = {}, modifier = Modifier.size(40.dp)) {
-                    Icon(editIcon, contentDescription = "Bearbeiten", tint = NightColors.Sky)
+                    Icon(editIcon, contentDescription = stringResource(Res.string.ui_edit), tint = NightColors.Sky)
                 }
             },
         ) {

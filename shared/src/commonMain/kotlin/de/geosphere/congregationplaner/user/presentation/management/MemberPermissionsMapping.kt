@@ -1,5 +1,9 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_lock_last
+import congregationplaner.shared.generated.resources.member_lock_own
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.permission.AdminRoleLock
@@ -24,7 +28,7 @@ internal fun memberPermissions(
     }
 }
 
-private fun lockReason(lock: AdminRoleLock): String = when (lock) {
-    AdminRoleLock.OWN_ROLE -> "Die eigene Admin-Rolle bleibt bestehen."
-    AdminRoleLock.LAST_ADMIN -> "Eine Versammlung braucht mindestens einen Admin."
+private fun lockReason(lock: AdminRoleLock): UiText = when (lock) {
+    AdminRoleLock.OWN_ROLE -> UiText(Res.string.member_lock_own)
+    AdminRoleLock.LAST_ADMIN -> UiText(Res.string.member_lock_last)
 }

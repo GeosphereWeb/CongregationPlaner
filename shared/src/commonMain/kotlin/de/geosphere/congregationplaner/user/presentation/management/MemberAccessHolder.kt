@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_remove_failed
+import congregationplaner.shared.generated.resources.member_save_failed
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -7,9 +10,11 @@ import de.geosphere.congregationplaner.user.domain.usecase.RemoveMemberUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberApprovalUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberDemoUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberRoleUseCase
+import de.geosphere.congregationplaner.user.presentation.memberMessage
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /** The use cases for a member's access. */
 @Inject
@@ -27,22 +32,21 @@ class MemberAccessHolder(
     private val useCases: MemberAccessUseCases,
     private val currentUser: () -> AppUser?,
 ) {
-    fun setApproved(member: AppUser, approved: Boolean) = change(member, "Mitglied konnte nicht gespeichert werden.") {
+    fun setApproved(member: AppUser, approved: Boolean) = change(member, Res.string.member_save_failed) {
         useCases.setMemberApproval(it, member, approved).map { saved -> { state -> state.withSavedMember(saved) } }
     }
 
-    fun setDemo(member: AppUser, demo: Boolean) = change(member, "Mitglied konnte nicht gespeichert werden.") {
+    fun setDemo(member: AppUser, demo: Boolean) = change(member, Res.string.member_save_failed) {
         useCases.setMemberDemo(it, member, demo).map { saved -> { state -> state.withSavedMember(saved) } }
     }
 
-    fun toggleRole(member: AppUser, role: CongregationRole) =
-        change(member, "Mitglied konnte nicht gespeichert werden.") {
-            val members = store.value.members
-            useCases.setMemberRole(it, member, role, granted = role !in member.roles, members = members)
-                .map { saved -> { state -> state.withSavedMember(saved) } }
-        }
+    fun toggleRole(member: AppUser, role: CongregationRole) = change(member, Res.string.member_save_failed) {
+        val members = store.value.members
+        useCases.setMemberRole(it, member, role, granted = role !in member.roles, members = members)
+            .map { saved -> { state -> state.withSavedMember(saved) } }
+    }
 
-    fun remove(member: AppUser) = change(member, "Mitglied konnte nicht entfernt werden.") {
+    fun remove(member: AppUser) = change(member, Res.string.member_remove_failed) {
         useCases.removeMember(it, member).map {
             { state ->
                 state.copy(
@@ -61,7 +65,7 @@ class MemberAccessHolder(
      */
     private fun change(
         member: AppUser,
-        fallback: String,
+        fallback: StringResource,
         action: suspend (AppUser) -> Result<(UserManagementUiState) -> UserManagementUiState>,
     ) {
         val user = currentUser()
@@ -75,7 +79,7 @@ class MemberAccessHolder(
                     onFailure = { exception ->
                         state.copy(
                             busyMemberIds = state.busyMemberIds - member.uid,
-                            errorMessage = exception.message ?: fallback,
+                            errorMessage = exception.memberMessage(fallback),
                         )
                     },
                 )

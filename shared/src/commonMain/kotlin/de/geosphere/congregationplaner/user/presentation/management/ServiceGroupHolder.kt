@@ -1,13 +1,22 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_delete_group_many
+import congregationplaner.shared.generated.resources.member_delete_group_none
+import congregationplaner.shared.generated.resources.member_delete_group_one
+import congregationplaner.shared.generated.resources.member_group_delete_failed
+import congregationplaner.shared.generated.resources.member_group_save_failed
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
 import de.geosphere.congregationplaner.user.domain.usecase.DeleteServiceGroupUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SaveServiceGroupUseCase
+import de.geosphere.congregationplaner.user.presentation.memberMessage
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /** The page of one service group; [group] is `null` for a new one. */
 data class ServiceGroupEditorState(val name: String = "", val group: ServiceGroup? = null) {
@@ -16,12 +25,11 @@ data class ServiceGroupEditorState(val name: String = "", val group: ServiceGrou
 }
 
 /** What happens to the [memberCount] members when [group] is deleted. */
-internal fun deleteGroupMessage(group: ServiceGroup, memberCount: Int): String =
-    "„${group.name}“ wird gelöscht. " + when (memberCount) {
-        0 -> "Sie hat keine Mitglieder."
-        1 -> "Ihr Mitglied bleibt erhalten, hat danach aber keine Dienstgruppe."
-        else -> "Ihre $memberCount Mitglieder bleiben erhalten, haben danach aber keine Dienstgruppe."
-    }
+internal fun deleteGroupMessage(group: ServiceGroup, memberCount: Int): UiText = when (memberCount) {
+    0 -> UiText(Res.string.member_delete_group_none, listOf(group.name))
+    1 -> UiText(Res.string.member_delete_group_one, listOf(group.name))
+    else -> UiText(Res.string.member_delete_group_many, listOf(group.name, memberCount))
+}
 
 @Inject
 class ServiceGroupUseCases(val save: SaveServiceGroupUseCase, val delete: DeleteServiceGroupUseCase)
@@ -44,11 +52,11 @@ class ServiceGroupHolder(
 
     fun close() = store.update { if (it.isSaving) it else it.copy(groupEditor = null, errorMessage = null) }
 
-    fun save() = run("Die Dienstgruppe konnte nicht gespeichert werden.") { user, editor ->
+    fun save() = run(Res.string.member_group_save_failed) { user, editor ->
         useCases.save(user, (editor.group ?: ServiceGroup()).copy(name = editor.name))
     }
 
-    fun delete() = run("Die Dienstgruppe konnte nicht gelöscht werden.") { user, editor ->
+    fun delete() = run(Res.string.member_group_delete_failed) { user, editor ->
         useCases.delete(user, editor.group?.id.orEmpty())
     }
 
@@ -60,7 +68,7 @@ class ServiceGroupHolder(
         }
     }
 
-    private fun run(failureMessage: String, action: suspend (AppUser, ServiceGroupEditorState) -> Result<Any>) {
+    private fun run(failureMessage: StringResource, action: suspend (AppUser, ServiceGroupEditorState) -> Result<Any>) {
         val editor = store.value.groupEditor
         val user = currentUser()
         if (editor == null || user == null || store.value.isSaving) return
@@ -75,7 +83,7 @@ class ServiceGroupHolder(
                 )
                 result.fold(
                     onSuccess = { finished.copy(groupEditor = null) },
-                    onFailure = { finished.copy(errorMessage = it.message ?: failureMessage) },
+                    onFailure = { finished.copy(errorMessage = it.memberMessage(failureMessage)) },
                 )
             }
         }

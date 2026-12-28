@@ -1,7 +1,12 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_landline
+import congregationplaner.shared.generated.resources.member_mobile
+import congregationplaner.shared.generated.resources.member_no_permission
 import de.geosphere.congregationplaner.presentation.components.ListDetailState
 import de.geosphere.congregationplaner.presentation.state.followLatest
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.presentation.directory.toText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -42,10 +47,14 @@ data class EditorFamily(
     val relativesText: String get() = relatives.joinToString(", ") { it.label }
 
     /** The phone numbers of the head, who is the contact person of the family. */
-    val headPhones: List<String>
+    val headPhones: List<UiText>
         get() = listOfNotNull(
-            head?.profile?.mobilePhone?.takeIf(String::isNotBlank)?.let { "Handy: $it" },
-            head?.profile?.landlinePhone?.takeIf(String::isNotBlank)?.let { "Festnetz: $it" },
+            head?.profile?.mobilePhone?.takeIf(String::isNotBlank)?.let {
+                UiText(Res.string.member_mobile, listOf(it))
+            },
+            head?.profile?.landlinePhone?.takeIf(String::isNotBlank)?.let {
+                UiText(Res.string.member_landline, listOf(it))
+            },
         )
 }
 
@@ -66,7 +75,7 @@ data class MemberPermissions(
     val canEditProfile: Boolean = false,
     val toggleableRoles: Set<CongregationRole> = emptySet(),
     /** Why the admin role stays, otherwise `null`. */
-    val adminRoleLockReason: String? = null,
+    val adminRoleLockReason: UiText? = null,
 )
 
 data class UserManagementUiState(
@@ -77,7 +86,7 @@ data class UserManagementUiState(
     val isLoading: Boolean = true,
     /** Members for whom a change is being saved. */
     val busyMemberIds: Set<String> = emptySet(),
-    override val errorMessage: String? = null,
+    override val errorMessage: UiText? = null,
     val canManage: Boolean = false,
     /** The rights derived from the policy per member ID. */
     val memberPermissions: Map<String, MemberPermissions> = emptyMap(),
@@ -87,7 +96,7 @@ data class UserManagementUiState(
     val canTransfer: Boolean = false,
     val adoptDialog: AdoptSpeakersDialogState? = null,
     val linkDialog: LinkAccountDialogState? = null,
-    val infoMessage: String? = null,
+    val infoMessage: UiText? = null,
     /** Persons without account that an account can be linked with (derived by the ViewModel via the use case). */
     val linkCandidates: List<AppUser> = emptyList(),
     /** The talk list so that the editor shows the titles for a speaker's numbers. */
@@ -151,7 +160,7 @@ data class UserManagementUiState(
     )
 }
 
-internal const val MISSING_PERMISSION_MESSAGE = "Dafür fehlt dir die Berechtigung."
+internal val MISSING_PERMISSION_MESSAGE = UiText(Res.string.member_no_permission)
 
 /** Follows changes from outside as long as nothing is changed in the editor and nothing is being saved (CP-218). */
 internal fun MemberEditorState.following(members: List<AppUser>, isSaving: Boolean): MemberEditorState =

@@ -25,6 +25,28 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.access_account_created
+import congregationplaner.shared.generated.resources.access_almost
+import congregationplaner.shared.generated.resources.access_approval
+import congregationplaner.shared.generated.resources.access_approval_hint
+import congregationplaner.shared.generated.resources.access_approval_pending
+import congregationplaner.shared.generated.resources.access_check_failed
+import congregationplaner.shared.generated.resources.access_check_status
+import congregationplaner.shared.generated.resources.access_error
+import congregationplaner.shared.generated.resources.access_global_admin
+import congregationplaner.shared.generated.resources.access_no_access
+import congregationplaner.shared.generated.resources.access_not_checked
+import congregationplaner.shared.generated.resources.access_not_global_admin
+import congregationplaner.shared.generated.resources.access_not_registered
+import congregationplaner.shared.generated.resources.access_other_congregation
+import congregationplaner.shared.generated.resources.access_profile_missing
+import congregationplaner.shared.generated.resources.access_registered_hint
+import congregationplaner.shared.generated.resources.access_status_failed
+import congregationplaner.shared.generated.resources.access_waiting
+import congregationplaner.shared.generated.resources.catalog_retry
+import congregationplaner.shared.generated.resources.select_step_access
+import congregationplaner.shared.generated.resources.sign_out
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPhonePreview
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -37,6 +59,7 @@ import de.geosphere.congregationplaner.ui.header.NightScreen
 import de.geosphere.congregationplaner.user.domain.model.AdminContact
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.UserAccessState
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Shown while a signed-in user does not (yet) have access to the app.
@@ -64,14 +87,17 @@ internal fun UserAccessGateScreen(
         }
 
         is UserAccessState.NeedsApproval -> GateContent(
-            current = "Warten auf Freigabe",
-            chipText = "Freigabe ausstehend",
+            current = stringResource(Res.string.access_waiting),
+            chipText = stringResource(Res.string.access_approval_pending),
             chipTone = StatusTone.Gold,
-            title = "Fast geschafft",
-            message = approvalMessage(state.user.email.orEmpty()),
+            title = stringResource(Res.string.access_almost),
+            message = accountMessage(
+                stringResource(Res.string.access_approval, state.user.email.orEmpty()),
+                state.user.email.orEmpty(),
+            ),
             adminContacts = adminContacts,
-            hint = "Sobald die Freigabe erteilt ist, geht es ohne neue Anmeldung weiter.",
-            primaryAction = "Status prüfen",
+            hint = stringResource(Res.string.access_approval_hint),
+            primaryAction = stringResource(Res.string.access_check_status),
             onPrimaryAction = onRefresh,
             onChangeCongregation = onChangeCongregation,
             onSignOut = onSignOut,
@@ -81,34 +107,49 @@ internal fun UserAccessGateScreen(
             EmailVerificationGate(state.email, onConfirmEmail, onResendEmail, onChangeCongregation, onSignOut)
 
         is UserAccessState.NotGlobalAdmin -> GateContent(
-            current = "Kein globaler Admin",
-            chipText = "Nicht eingetragen",
+            current = stringResource(Res.string.access_not_global_admin),
+            chipText = stringResource(Res.string.access_not_registered),
             chipTone = StatusTone.Gold,
-            title = "Noch kein Zugang",
-            message = globalAdminMessage(state.email.orEmpty()),
+            title = stringResource(Res.string.access_no_access),
+            message = accountMessage(
+                stringResource(Res.string.access_global_admin, state.email.orEmpty()),
+                state.email.orEmpty(),
+            ),
             adminContacts = null,
-            hint = "Sobald du eingetragen bist, geht es ohne neue Anmeldung weiter.",
-            primaryAction = "Status prüfen",
+            hint = stringResource(Res.string.access_registered_hint),
+            primaryAction = stringResource(Res.string.access_check_status),
             onPrimaryAction = onRefresh,
             onChangeCongregation = null,
             onSignOut = onSignOut,
         )
 
-        is UserAccessState.Error -> GateContent(
-            current = "Zugriff nicht geprüft",
-            chipText = "Fehler",
-            chipTone = StatusTone.Coral,
-            title = "Zugriff konnte nicht geprüft werden",
-            message = AnnotatedString(state.message),
-            adminContacts = null,
-            hint = null,
-            primaryAction = "Erneut versuchen",
-            onPrimaryAction = onRefresh,
-            onChangeCongregation = onChangeCongregation,
-            onSignOut = onSignOut,
-        )
+        is UserAccessState.Error -> ErrorGate(state, onRefresh, onChangeCongregation, onSignOut)
     }
 }
+
+@Composable
+private fun ErrorGate(
+    state: UserAccessState.Error,
+    onRefresh: () -> Unit,
+    onChangeCongregation: () -> Unit,
+    onSignOut: () -> Unit,
+) = GateContent(
+    current = stringResource(Res.string.access_not_checked),
+    chipText = stringResource(Res.string.access_error),
+    chipTone = StatusTone.Coral,
+    title = stringResource(Res.string.access_check_failed),
+    message = AnnotatedString(
+        state.message ?: stringResource(
+            if (state.missingProfile) Res.string.access_profile_missing else Res.string.access_status_failed,
+        ),
+    ),
+    adminContacts = null,
+    hint = null,
+    primaryAction = stringResource(Res.string.catalog_retry),
+    onPrimaryAction = onRefresh,
+    onChangeCongregation = onChangeCongregation,
+    onSignOut = onSignOut,
+)
 
 @Composable
 @Suppress("LongParameterList", "LongMethod")
@@ -126,7 +167,11 @@ internal fun GateContent(
     onSignOut: () -> Unit,
     secondaryAction: Pair<String, () -> Unit>? = null,
 ) {
-    NightScreen(stepLabel = "ZUGANG", current = current, previous = listOf("Konto angelegt")) {
+    NightScreen(
+        stepLabel = stringResource(Res.string.select_step_access),
+        current = current,
+        previous = listOf(stringResource(Res.string.access_account_created)),
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             StatusChip(chipText, chipTone)
             Text(title, style = nightTextStyle(28.sp, FontWeight.Bold, letterSpacing = (-0.56).sp))
@@ -139,37 +184,13 @@ internal fun GateContent(
             PrimaryButton(primaryAction, onPrimaryAction, Modifier.fillMaxWidth())
             secondaryAction?.let { (text, onClick) -> SecondaryButton(text, onClick, Modifier.fillMaxWidth()) }
             if (onChangeCongregation != null) {
-                SecondaryButton("Andere Versammlung wählen", onChangeCongregation, Modifier.fillMaxWidth())
+                SecondaryButton(
+                    stringResource(Res.string.access_other_congregation),
+                    onChangeCongregation,
+                    Modifier.fillMaxWidth(),
+                )
             }
-            SecondaryButton("Abmelden", onSignOut, Modifier.fillMaxWidth(), outlined = false)
-        }
-    }
-}
-
-/** The congregation's admins the user can contact until approved. */
-@Composable
-@Suppress("MagicNumber")
-private fun AdminContactList(state: AdminContactsState) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            "ADMINS DEINER VERSAMMLUNG",
-            style = nightTextStyle(
-                11.sp,
-                color = NightColors.OnBackgroundMuted,
-                monospace = true,
-                letterSpacing = 0.88.sp,
-            ),
-        )
-        val muted = nightTextStyle(15.sp, color = NightColors.OnBackgroundMuted)
-        when (state) {
-            AdminContactsState.Loading -> Text("Admins werden geladen …", style = muted)
-            AdminContactsState.Failed ->
-                Text("Admins konnten nicht geladen werden.", style = nightTextStyle(15.sp, color = NightColors.Coral))
-            is AdminContactsState.Loaded -> if (state.contacts.isEmpty()) {
-                Text(NO_ADMIN_TEXT, style = muted)
-            } else {
-                state.contacts.forEach { Text(it.displayName(), style = nightTextStyle(16.sp, FontWeight.Medium)) }
-            }
+            SecondaryButton(stringResource(Res.string.sign_out), onSignOut, Modifier.fillMaxWidth(), outlined = false)
         }
     }
 }

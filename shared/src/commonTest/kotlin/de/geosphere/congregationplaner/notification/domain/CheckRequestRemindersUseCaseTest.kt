@@ -1,10 +1,17 @@
 package de.geosphere.congregationplaner.notification.domain
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.contact_kind_call
+import congregationplaner.shared.generated.resources.contact_result_not_reached_inline
+import congregationplaner.shared.generated.resources.reminder_last_attempt
+import congregationplaner.shared.generated.resources.reminder_no_contact
 import de.geosphere.congregationplaner.auth.testing.FakeAuthRepository
 import de.geosphere.congregationplaner.auth.testing.FakeAuthUser
 import de.geosphere.congregationplaner.notification.domain.usecase.CheckRequestRemindersUseCase
+import de.geosphere.congregationplaner.notification.presentation.lines
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
 import de.geosphere.congregationplaner.organization.domain.repository.CongregationSelectionStore
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
 import de.geosphere.congregationplaner.talk.domain.model.ContactKind
 import de.geosphere.congregationplaner.talk.domain.model.ContactResult
@@ -74,7 +81,6 @@ class CheckRequestRemindersUseCaseTest {
         val result = check(at(today), null).getOrThrow()
         assertEquals(listOf("r1"), result.due.map { it.request.id })
         assertTrue(result.remindNow)
-        assertEquals("Anfragen nachfassen", result.title)
 
         assertFalse(check(at(today, hour = 7), null).getOrThrow().remindNow)
         assertFalse(check(at(today), remindedOn = today).getOrThrow().remindNow)
@@ -135,9 +141,18 @@ class CheckRequestRemindersUseCaseTest {
 
         val result = check(at(today), null).getOrThrow()
 
+        val attempt = listOf(
+            "Burger, Marc",
+            UiText(Res.string.contact_kind_call),
+            "15.12.",
+            UiText(Res.string.contact_result_not_reached_inline),
+        )
         assertEquals(
-            "Huber, Stefan: noch kein Kontakt\nBurger, Marc: Anruf 15.12. – nicht erreicht",
-            result.body,
+            listOf(
+                UiText(Res.string.reminder_no_contact, listOf("Huber, Stefan")),
+                UiText(Res.string.reminder_last_attempt, attempt),
+            ),
+            result.lines(),
         )
     }
 

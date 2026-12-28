@@ -1,6 +1,10 @@
 package de.geosphere.congregationplaner.auth.presentation
 
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.auth_error_current_password
+import congregationplaner.shared.generated.resources.auth_error_google_in_use
+import congregationplaner.shared.generated.resources.auth_error_link
+import congregationplaner.shared.generated.resources.auth_error_password_mismatch
 import congregationplaner.shared.generated.resources.google_linked
 import congregationplaner.shared.generated.resources.method_google
 import congregationplaner.shared.generated.resources.method_linked
@@ -9,7 +13,6 @@ import congregationplaner.shared.generated.resources.method_password
 import congregationplaner.shared.generated.resources.methods_load_failed
 import congregationplaner.shared.generated.resources.password_is_changed
 import congregationplaner.shared.generated.resources.password_is_set
-import congregationplaner.shared.generated.resources.raw_text
 import de.geosphere.congregationplaner.auth.domain.model.AuthException
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.GOOGLE
 import de.geosphere.congregationplaner.auth.domain.model.SignInMethod.PASSWORD
@@ -119,7 +122,7 @@ class SignInMethodsViewModelTest {
 
         viewModel.linkGoogle()
 
-        assertEquals(UiText(Res.string.raw_text, listOf("Verknüpfen fehlgeschlagen.")), viewModel.uiState.value.message)
+        assertEquals(UiText(Res.string.auth_error_link), viewModel.uiState.value.message)
         assertTrue(viewModel.uiState.value.isError)
         assertFalse(viewModel.uiState.value.isBusy)
     }
@@ -131,7 +134,7 @@ class SignInMethodsViewModelTest {
 
         viewModel.linkGoogle()
 
-        assertEquals(UiText(Res.string.raw_text, listOf("Verknüpfen fehlgeschlagen.")), viewModel.uiState.value.message)
+        assertEquals(UiText(Res.string.auth_error_link), viewModel.uiState.value.message)
         assertTrue(viewModel.uiState.value.isError)
         assertFalse(viewModel.uiState.value.isBusy)
     }
@@ -166,7 +169,7 @@ class SignInMethodsViewModelTest {
         viewModel.linkGoogle()
 
         assertEquals(
-            UiText(Res.string.raw_text, listOf(AuthException.GoogleAccountInUse().message.orEmpty())),
+            UiText(Res.string.auth_error_google_in_use),
             viewModel.uiState.value.message,
         )
         assertTrue(viewModel.uiState.value.isError)
@@ -202,7 +205,7 @@ class SignInMethodsViewModelTest {
 
         assertEquals("geheim1", viewModel.uiState.value.password)
         assertEquals(
-            UiText(Res.string.raw_text, listOf(AuthException.PasswordMismatch().message.orEmpty())),
+            UiText(Res.string.auth_error_password_mismatch),
             viewModel.uiState.value.message,
         )
         assertTrue(repository.linkedPasswords.isEmpty())
@@ -256,7 +259,7 @@ class SignInMethodsViewModelTest {
         viewModel.changePassword()
 
         val state = viewModel.uiState.value
-        assertEquals(UiText(Res.string.raw_text, listOf("Das bisherige Passwort stimmt nicht.")), state.message)
+        assertEquals(UiText(Res.string.auth_error_current_password), state.message)
         assertTrue(state.isError)
         assertEquals("falsch", state.currentPassword)
     }

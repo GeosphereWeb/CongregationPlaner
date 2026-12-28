@@ -146,9 +146,9 @@ fun String?.toNameProfile(): MemberProfile {
 }
 
 /** Values of the Firestore field `gender`. */
-enum class Gender(val label: String) {
-    MALE("Männlich"),
-    FEMALE("Weiblich"),
+enum class Gender {
+    MALE,
+    FEMALE,
     ;
 
     companion object {
@@ -157,10 +157,10 @@ enum class Gender(val label: String) {
 }
 
 /** Values of the Firestore field `appointment`. */
-enum class Appointment(val label: String) {
-    NONE("Kein Dienstamt"),
-    MINISTERIAL_SERVANT("Dienstamtgehilfe"),
-    ELDER("Ältester"),
+enum class Appointment {
+    NONE,
+    MINISTERIAL_SERVANT,
+    ELDER,
     ;
 
     companion object {

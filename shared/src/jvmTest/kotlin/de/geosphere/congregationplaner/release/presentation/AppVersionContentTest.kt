@@ -7,6 +7,9 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.release_lock_message
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.release.domain.model.ReleaseRequirement
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.ui.overlay.OverlayHost
@@ -51,7 +54,8 @@ class AppVersionContentTest {
 
     @Test
     fun `blocking older apps needs a confirmation`() = runComposeUiTest {
-        show(saved.copy(minVersion = "0.7.0", confirmMessage = "Alle Apps vor 0.7.0 werden sofort gesperrt."))
+        val message = UiText(Res.string.release_lock_message, listOf("0.7.0"))
+        show(saved.copy(minVersion = "0.7.0", confirmMessage = message))
 
         onNodeWithText("Alle Apps vor 0.7.0 werden sofort gesperrt.").assertExists()
         onNodeWithText("Sperren").performClick()

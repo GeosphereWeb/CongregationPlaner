@@ -26,6 +26,7 @@ import congregationplaner.uilib.generated.resources.ic_cp_exclamation_circle_duo
 import congregationplaner.uilib.generated.resources.ic_cp_information_circle_duo
 import congregationplaner.uilib.generated.resources.ic_cp_lock_duo
 import congregationplaner.uilib.generated.resources.ui_no_permission
+import congregationplaner.uilib.generated.resources.ui_ok
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPreviewWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -93,7 +94,7 @@ fun ErrorBanner(message: String, onDismiss: () -> Unit, modifier: Modifier = Mod
             color = NightColors.OnBackground,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onDismiss) { Text("OK", color = NightColors.Coral) }
+        TextButton(onClick = onDismiss) { Text(stringResource(Res.string.ui_ok), color = NightColors.Coral) }
     }
 }
 

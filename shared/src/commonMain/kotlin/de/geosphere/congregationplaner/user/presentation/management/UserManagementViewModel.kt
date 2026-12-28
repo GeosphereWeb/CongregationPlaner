@@ -2,6 +2,9 @@ package de.geosphere.congregationplaner.user.presentation.management
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_load_failed
+import congregationplaner.shared.generated.resources.member_load_groups_failed
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkCatalogUseCase
@@ -9,6 +12,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveMembersUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveServiceGroupsUseCase
+import de.geosphere.congregationplaner.user.presentation.memberMessage
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
@@ -112,13 +116,13 @@ class UserManagementViewModel(
 
     private suspend fun collectServiceGroups(user: AppUser) = listUseCases.observeServiceGroups(user)
         .catch { exception ->
-            val message = exception.message ?: "Dienstgruppen konnten nicht geladen werden."
+            val message = exception.memberMessage(Res.string.member_load_groups_failed)
             store.update { it.copy(errorMessage = message) }
         }.collect { groups -> store.update { it.copy(serviceGroups = groups) } }
 
     private suspend fun collectMembers(congregation: CongregationRef) = listUseCases.observeMembers(congregation)
         .catch { exception ->
-            val message = exception.message ?: "Mitglieder konnten nicht geladen werden."
+            val message = exception.memberMessage(Res.string.member_load_failed)
             store.update { it.copy(isLoading = false, errorMessage = message) }
         }.collect { members ->
             store.update {

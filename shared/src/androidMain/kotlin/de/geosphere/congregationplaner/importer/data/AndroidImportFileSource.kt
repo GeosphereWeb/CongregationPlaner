@@ -5,6 +5,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import de.geosphere.congregationplaner.auth.data.FirebaseAndroidContextHolder
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.platform.awaitActivityResult
+import de.geosphere.congregationplaner.problem.LocalProblem
+import de.geosphere.congregationplaner.problem.LocalProblemException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -26,7 +28,7 @@ internal object AndroidImportFileSource : ImportFileSource {
                 ?: return@runCatching null
         withContext(Dispatchers.IO) {
             val bytes = activity.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: error("Die Datei konnte nicht geöffnet werden.")
+                ?: throw LocalProblemException(LocalProblem.OPEN_FAILED)
             Xlsx.readFirstSheet(ZipArchive.unzip(bytes))
         }
     }
@@ -41,11 +43,11 @@ internal object AndroidImportFileSource : ImportFileSource {
                 ?: return false
         withContext(Dispatchers.IO) {
             activity.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                ?: error("Die Datei konnte nicht gespeichert werden.")
+                ?: throw LocalProblemException(LocalProblem.SAVE_FAILED)
         }
         return true
     }
 
     private fun activity(): ComponentActivity = FirebaseAndroidContextHolder.activity as? ComponentActivity
-        ?: error("Der Dateidialog braucht eine geöffnete App.")
+        ?: throw LocalProblemException(LocalProblem.NEEDS_APP)
 }

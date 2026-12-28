@@ -1,7 +1,20 @@
 package de.geosphere.congregationplaner.user.presentation.management
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.demo_mode_refused
+import congregationplaner.shared.generated.resources.group_error_duplicate
+import congregationplaner.shared.generated.resources.member_adopted_one
+import congregationplaner.shared.generated.resources.member_delete_group_many
+import congregationplaner.shared.generated.resources.member_delete_group_none
+import congregationplaner.shared.generated.resources.member_delete_group_one
+import congregationplaner.shared.generated.resources.member_error_phone
+import congregationplaner.shared.generated.resources.member_invalid_talks
+import congregationplaner.shared.generated.resources.member_lock_own
+import congregationplaner.shared.generated.resources.member_no_permission
 import de.geosphere.congregationplaner.firestore.DemoModeException
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.talk.domain.model.ExternalCongregation
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
@@ -189,7 +202,7 @@ class UserManagementViewModelTest {
         viewModel.transfer.adopt()
 
         assertNull(viewModel.uiState.value.adoptDialog)
-        assertEquals("1 Redner ist jetzt Mitglied der Versammlung.", viewModel.uiState.value.infoMessage)
+        assertEquals(UiText(Res.string.member_adopted_one), viewModel.uiState.value.infoMessage)
         assertEquals(listOf("Berg"), repository.createdMembers.map { it.profile.lastName })
         assertEquals(listOf("e1"), directory.deletedIds)
     }
@@ -244,7 +257,7 @@ class UserManagementViewModelTest {
         viewModel.transfer.toggleSpeaker("e3")
         viewModel.transfer.adopt()
         assertNull(viewModel.uiState.value.infoMessage)
-        assertTrue(viewModel.uiState.value.errorMessage.orEmpty().startsWith("Ohne:"))
+        assertEquals("Ohne", viewModel.uiState.value.errorMessage?.args?.first())
         viewModel.dismissError()
 
         val broken = object : ExternalSpeakerDirectoryRepository by directory {
@@ -273,7 +286,7 @@ class UserManagementViewModelTest {
         failing.onCurrentUserChanged(adminPlanner)
         failing.transfer.openAdopt()
         assertNull(failing.uiState.value.adoptDialog)
-        assertEquals("offline", failing.uiState.value.errorMessage)
+        assertEquals(rawText("offline"), failing.uiState.value.errorMessage)
     }
 
     @Test
@@ -301,7 +314,7 @@ class UserManagementViewModelTest {
         viewModel.transfer.selectPerson("p1")
         viewModel.transfer.link()
         assertNull(viewModel.uiState.value.linkDialog)
-        assertEquals("denied", viewModel.uiState.value.errorMessage)
+        assertEquals(rawText("denied"), viewModel.uiState.value.errorMessage)
         assertTrue(repository.removedUids.isEmpty())
     }
 
@@ -379,7 +392,7 @@ class UserManagementViewModelTest {
 
         viewModel.access.setApproved(pending, true)
 
-        assertEquals("Demomodus: Änderungen werden nicht gespeichert.", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.demo_mode_refused), viewModel.uiState.value.errorMessage)
         assertEquals(pending, viewModel.uiState.value.members.first())
     }
 
@@ -417,7 +430,7 @@ class UserManagementViewModelTest {
 
         assertEquals(listOf(member.copy(isDemo = true)), repository.updatedMembers)
         assertTrue(viewModel.uiState.value.members.first { it.uid == member.uid }.isDemo)
-        assertEquals("Dafür fehlt dir die Berechtigung.", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.member_no_permission), viewModel.uiState.value.errorMessage)
     }
 
     @Test
@@ -429,7 +442,7 @@ class UserManagementViewModelTest {
 
         assertTrue(repository.updatedMembers.isEmpty())
         assertTrue(repository.removedUids.isEmpty())
-        assertEquals("Dafür fehlt dir die Berechtigung.", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.member_no_permission), viewModel.uiState.value.errorMessage)
 
         viewModel.dismissError()
         assertNull(viewModel.uiState.value.errorMessage)
@@ -446,7 +459,7 @@ class UserManagementViewModelTest {
         assertFalse(permissionsOf(admin).canEdit)
         assertFalse(CongregationRole.CONGREGATION_ADMIN in permissionsOf(admin).toggleableRoles)
         assertTrue(CongregationRole.TASK_PLANNER in permissionsOf(admin).toggleableRoles)
-        assertEquals("Die eigene Admin-Rolle bleibt bestehen.", permissionsOf(admin).adminRoleLockReason)
+        assertEquals(UiText(Res.string.member_lock_own), permissionsOf(admin).adminRoleLockReason)
     }
 
     @Test
@@ -491,11 +504,11 @@ class UserManagementViewModelTest {
         repository.removeResult = Result.failure(IllegalStateException("offline"))
 
         viewModel.access.setApproved(pending, true)
-        assertEquals("permission-denied", viewModel.uiState.value.errorMessage)
+        assertEquals(rawText("permission-denied"), viewModel.uiState.value.errorMessage)
         assertTrue(viewModel.uiState.value.busyMemberIds.isEmpty())
 
         viewModel.access.remove(pending)
-        assertEquals("offline", viewModel.uiState.value.errorMessage)
+        assertEquals(rawText("offline"), viewModel.uiState.value.errorMessage)
         assertEquals(2, viewModel.uiState.value.members.size)
     }
 
@@ -627,7 +640,7 @@ class UserManagementViewModelTest {
         viewModel.editor.updateTalks("45, x")
         viewModel.editor.save()
         assertEquals(
-            "Vorträge: bitte nur Nummern, getrennt durch Komma oder Leerzeichen.",
+            UiText(Res.string.member_invalid_talks),
             viewModel.uiState.value.errorMessage,
         )
         assertTrue(repository.updatedProfiles.isEmpty())
@@ -661,7 +674,7 @@ class UserManagementViewModelTest {
         viewModel.editor.save()
 
         val state = viewModel.uiState.value
-        assertEquals("permission-denied", state.errorMessage)
+        assertEquals(rawText("permission-denied"), state.errorMessage)
         assertEquals(MemberProfile(mobilePhone = "0170"), state.editor?.profile)
         assertFalse(state.isSaving)
         assertTrue(state.busyMemberIds.isEmpty())
@@ -669,7 +682,7 @@ class UserManagementViewModelTest {
         viewModel.editor.update(MemberProfile(mobilePhone = "abc"))
         viewModel.editor.save()
         assertEquals(
-            "Telefonnummern dürfen nur Ziffern, Leerzeichen und + ( ) / - enthalten (max. 30 Zeichen).",
+            UiText(Res.string.member_error_phone, listOf(30)),
             viewModel.uiState.value.errorMessage,
         )
     }
@@ -684,7 +697,7 @@ class UserManagementViewModelTest {
         viewModel.editor.add()
 
         assertNull(viewModel.uiState.value.editor)
-        assertEquals("Dafür fehlt dir die Berechtigung.", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.member_no_permission), viewModel.uiState.value.errorMessage)
     }
 
     @Test
@@ -810,7 +823,7 @@ class UserManagementViewModelTest {
         viewModel.groups.save()
 
         assertEquals("gruppe nord", viewModel.uiState.value.groupEditor?.name)
-        assertEquals("Eine Dienstgruppe mit diesem Namen gibt es schon.", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.group_error_duplicate), viewModel.uiState.value.errorMessage)
         assertFalse(viewModel.uiState.value.isSaving)
         viewModel.groups.close()
         assertNull(viewModel.uiState.value.groupEditor)
@@ -899,20 +912,20 @@ class UserManagementViewModelTest {
         viewModel.onCurrentUserChanged(admin)
 
         assertEquals(setOf(admin, pending), viewModel.uiState.value.members.toSet())
-        assertEquals("offline", viewModel.uiState.value.errorMessage)
+        assertEquals(rawText("offline"), viewModel.uiState.value.errorMessage)
     }
 
     @Test
     fun `the question before deleting counts the members`() {
         val group = ServiceGroup("g1", "Gruppe Nord")
 
-        assertEquals("„Gruppe Nord“ wird gelöscht. Sie hat keine Mitglieder.", deleteGroupMessage(group, 0))
+        assertEquals(UiText(Res.string.member_delete_group_none, listOf("Gruppe Nord")), deleteGroupMessage(group, 0))
         assertEquals(
-            "„Gruppe Nord“ wird gelöscht. Ihr Mitglied bleibt erhalten, hat danach aber keine Dienstgruppe.",
+            UiText(Res.string.member_delete_group_one, listOf("Gruppe Nord")),
             deleteGroupMessage(group, 1),
         )
         assertEquals(
-            "„Gruppe Nord“ wird gelöscht. Ihre 5 Mitglieder bleiben erhalten, haben danach aber keine Dienstgruppe.",
+            UiText(Res.string.member_delete_group_many, listOf("Gruppe Nord", 5)),
             deleteGroupMessage(group, 5),
         )
     }

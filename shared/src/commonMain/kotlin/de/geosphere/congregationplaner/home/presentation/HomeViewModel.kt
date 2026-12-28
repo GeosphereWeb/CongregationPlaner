@@ -2,8 +2,12 @@ package de.geosphere.congregationplaner.home.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.home_load_failed
 import de.geosphere.congregationplaner.home.domain.model.HomeSummary
 import de.geosphere.congregationplaner.home.domain.usecase.ObserveHomeSummaryUseCase
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.messageOr
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -17,7 +21,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
-data class HomeUiState(val summary: HomeSummary = HomeSummary(), val errorMessage: String? = null)
+data class HomeUiState(val summary: HomeSummary = HomeSummary(), val errorMessage: UiText? = null)
 
 /** Holds the data of the home page; the blocks follow from the roles of the signed-in user. */
 @Inject
@@ -42,7 +46,7 @@ class HomeViewModel(private val observeSummary: ObserveHomeSummaryUseCase) : Vie
         observeJob = viewModelScope.launch {
             observeSummary(user, today)
                 .catch { exception ->
-                    val message = exception.message ?: "Die Startseite konnte nicht geladen werden."
+                    val message = exception.messageOr(Res.string.home_load_failed)
                     mutableUiState.update { it.copy(errorMessage = message) }
                 }.collect { summary -> mutableUiState.update { HomeUiState(summary) } }
         }

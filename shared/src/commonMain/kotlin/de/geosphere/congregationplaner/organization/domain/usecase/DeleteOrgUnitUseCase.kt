@@ -15,7 +15,7 @@ class DeleteOrgUnitUseCase(
 ) {
     suspend operator fun invoke(user: AppUser, level: OrgLevel, parentIds: List<String>, unit: OrgUnit): Result<Unit> {
         require(level.isOrgUnit) { "$level is no organization unit." }
-        if (!policy.canManage(user)) return Result.failure(IllegalStateException(MISSING_PERMISSION))
+        if (!policy.canManage(user)) return Result.failure(MissingPermissionException())
         if (unit.id.isBlank()) return Result.failure(IllegalArgumentException("Die Einheit hat keine ID."))
         return repository.delete(level, parentIds, unit)
     }

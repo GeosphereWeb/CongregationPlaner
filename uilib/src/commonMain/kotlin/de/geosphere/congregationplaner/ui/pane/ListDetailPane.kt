@@ -31,7 +31,10 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_back
+import congregationplaner.uilib.generated.resources.ui_forward
 import congregationplaner.uilib.generated.resources.ui_back_to_list
+import congregationplaner.uilib.generated.resources.ui_today
 import de.geosphere.congregationplaner.theming.AppTheme
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.ui.appbar.NightTopBar
@@ -137,9 +140,9 @@ fun ListPaneHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onPrevious: (() -> Unit)? = null,
-    previousDescription: String = "Zurück",
+    previousDescription: String = stringResource(Res.string.ui_back),
     onNext: (() -> Unit)? = null,
-    nextDescription: String = "Vor",
+    nextDescription: String = stringResource(Res.string.ui_forward),
     onToday: (() -> Unit)? = null,
     pageLabel: String? = null,
 ) {
@@ -176,7 +179,7 @@ fun ListPaneHeader(
                 if (onToday != null) {
                     Spacer(Modifier.weight(1f))
                     FilledTonalIconButton(onClick = onToday, modifier = Modifier.size(44.dp)) {
-                        Icon(todayIcon, contentDescription = "Heute")
+                        Icon(todayIcon, contentDescription = stringResource(Res.string.ui_today))
                     }
                 }
             }

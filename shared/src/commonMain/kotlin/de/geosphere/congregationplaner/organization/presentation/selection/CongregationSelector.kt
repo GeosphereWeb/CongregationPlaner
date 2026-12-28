@@ -27,10 +27,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cancel
+import congregationplaner.shared.generated.resources.select_apply_link
+import congregationplaner.shared.generated.resources.select_back
+import congregationplaner.shared.generated.resources.select_change
+import congregationplaner.shared.generated.resources.select_checking
+import congregationplaner.shared.generated.resources.select_circuit_value
+import congregationplaner.shared.generated.resources.select_invite_label
+import congregationplaner.shared.generated.resources.select_label
+import congregationplaner.shared.generated.resources.select_missing
+import congregationplaner.shared.generated.resources.select_new_hint
+import congregationplaner.shared.generated.resources.select_new_label
+import congregationplaner.shared.generated.resources.select_new_name
+import congregationplaner.shared.generated.resources.select_new_placeholder
+import congregationplaner.shared.generated.resources.select_next
+import congregationplaner.shared.generated.resources.select_or_invite
+import congregationplaner.shared.generated.resources.select_paste
+import congregationplaner.shared.generated.resources.select_reload
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.organization.domain.model.OrgLevel
 import de.geosphere.congregationplaner.organization.domain.model.OrgUnit
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
+import de.geosphere.congregationplaner.organization.presentation.labelRes
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPhonePreview
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -40,6 +60,7 @@ import de.geosphere.congregationplaner.ui.button.SecondaryButton
 import de.geosphere.congregationplaner.ui.field.FieldBox
 import de.geosphere.congregationplaner.ui.org.OrgLevelRow
 import de.geosphere.congregationplaner.ui.org.OrgLevelStatus
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Selection of the congregation in the sign-in: either level by level (region → … → congregation) or via an invitation
@@ -66,7 +87,12 @@ internal fun CongregationSelector(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         val selected = state.selected
         if (selected != null && !state.isPicking) {
-            SelectedCongregationCard("VERSAMMLUNG", selected.displayName, selected.circuitDisplayName, onStartPicking)
+            SelectedCongregationCard(
+                stringResource(Res.string.select_label),
+                selected.displayName,
+                selected.circuitDisplayName,
+                onStartPicking,
+            )
             return@Column
         }
         val draft = state.newCongregation
@@ -90,7 +116,7 @@ internal fun CongregationSelector(
 
         if (state.canStartNewCongregation) {
             SecondaryButton(
-                "Meine Versammlung fehlt: neu anlegen",
+                stringResource(Res.string.select_missing),
                 onStartNewCongregation,
                 Modifier.fillMaxWidth(),
                 outlined = false,
@@ -100,13 +126,13 @@ internal fun CongregationSelector(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             HorizontalDivider(modifier = Modifier.weight(1f), color = NightColors.Border)
             Text(
-                "oder mit Einladungslink",
+                stringResource(Res.string.select_or_invite),
                 style = nightTextStyle(13.sp, FontWeight.Medium, NightColors.OnBackgroundMuted),
             )
             HorizontalDivider(modifier = Modifier.weight(1f), color = NightColors.Border)
         }
         FieldBox(
-            label = "Einladungslink vom Versammlungsadmin",
+            label = stringResource(Res.string.select_invite_label),
             value = state.inviteLinkInput,
             onValueChange = onInviteLinkChange,
             placeholder = "${CongregationRef.INVITE_LINK_PREFIX}…",
@@ -116,14 +142,20 @@ internal fun CongregationSelector(
         val clipboardManager = LocalClipboardManager.current
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PrimaryButton(
-                text = if (state.isResolvingLink) "Prüft …" else "Link übernehmen",
+                text = if (state.isResolvingLink) {
+                    stringResource(
+                        Res.string.select_checking,
+                    )
+                } else {
+                    stringResource(Res.string.select_apply_link)
+                },
                 onClick = onApplyInviteLink,
                 modifier = Modifier.weight(1f),
                 enabled = state.canApplyInviteLink,
                 height = 48.dp,
             )
             SecondaryButton(
-                text = "Einfügen",
+                text = stringResource(Res.string.select_paste),
                 onClick = { onPasteInviteLink(clipboardManager.getText()?.text) },
                 enabled = !state.isResolvingLink,
                 contentColor = NightColors.Lavender,
@@ -131,12 +163,22 @@ internal fun CongregationSelector(
             )
         }
         if (selected != null) {
-            SecondaryButton("Abbrechen", onCancelPicking, Modifier.fillMaxWidth(), outlined = false)
+            SecondaryButton(
+                stringResource(Res.string.cancel),
+                onCancelPicking,
+                Modifier.fillMaxWidth(),
+                outlined = false,
+            )
         }
 
         state.errorMessage?.let { message ->
-            Text(message, style = nightTextStyle(14.sp, color = NightColors.Coral))
-            SecondaryButton("Erneut laden", onRetry, Modifier.fillMaxWidth(), outlined = false)
+            Text(message.resolve(), style = nightTextStyle(14.sp, color = NightColors.Coral))
+            SecondaryButton(
+                stringResource(Res.string.select_reload),
+                onRetry,
+                Modifier.fillMaxWidth(),
+                outlined = false,
+            )
         }
     }
 }
@@ -155,28 +197,28 @@ private fun NewCongregationStep(
     onBack: () -> Unit,
 ) {
     if (draft.confirmed && isReady) {
-        SelectedCongregationCard("NEUE VERSAMMLUNG", draft.name, draft.circuitName, onEdit)
+        SelectedCongregationCard(stringResource(Res.string.select_new_label), draft.name, draft.circuitName, onEdit)
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FieldBox(
-            label = "Name der neuen Versammlung",
+            label = stringResource(Res.string.select_new_name),
             value = draft.name,
             onValueChange = onNameChange,
-            placeholder = "z. B. Grafing-Süd",
+            placeholder = stringResource(Res.string.select_new_placeholder),
         )
         Text(
-            "Du wirst Administrator dieser Versammlung. Dafür meldest du dich an und bestätigst deine E-Mail-Adresse.",
+            stringResource(Res.string.select_new_hint),
             style = nightTextStyle(13.sp, color = NightColors.OnBackgroundMuted),
         )
         PrimaryButton(
-            text = "Weiter",
+            text = stringResource(Res.string.select_next),
             onClick = onConfirm,
             modifier = Modifier.fillMaxWidth(),
             enabled = isReady,
             height = 48.dp,
         )
-        SecondaryButton("Zurück", onBack, Modifier.fillMaxWidth(), outlined = false)
+        SecondaryButton(stringResource(Res.string.select_back), onBack, Modifier.fillMaxWidth(), outlined = false)
     }
 }
 
@@ -204,12 +246,12 @@ private fun SelectedCongregationCard(label: String, name: String, circuitName: S
             Row {
                 Text(name, style = nightTextStyle(16.sp, FontWeight.Bold))
                 Text(
-                    " · Kreis $circuitName",
+                    " · " + stringResource(Res.string.select_circuit_value, circuitName),
                     style = nightTextStyle(16.sp, color = NightColors.OnBackgroundMuted),
                 )
             }
         }
-        SecondaryButton("Ändern", onChange, outlined = false)
+        SecondaryButton(stringResource(Res.string.select_change), onChange, outlined = false)
     }
 }
 
@@ -223,7 +265,7 @@ private fun OrgLevelDropdown(selection: OrgLevelSelection, onSelect: (String) ->
     }
     Box {
         OrgLevelRow(
-            label = selection.level.label,
+            label = stringResource(selection.level.labelRes),
             value = selection.selectedUnit?.displayName,
             status = status,
             onClick = { expanded = true },

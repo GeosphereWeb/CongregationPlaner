@@ -16,6 +16,13 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.update_current
+import congregationplaner.shared.generated.resources.update_download
+import congregationplaner.shared.generated.resources.update_link_manual
+import congregationplaner.shared.generated.resources.update_minimum
+import congregationplaner.shared.generated.resources.update_title
+import congregationplaner.shared.generated.resources.update_unsupported
 import de.geosphere.congregationplaner.release.domain.model.RequiredUpdate
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.NightPhonePreview
@@ -23,6 +30,7 @@ import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.theming.nightTextStyle
 import de.geosphere.congregationplaner.ui.button.PrimaryButton
 import de.geosphere.congregationplaner.ui.header.NightScreen
+import org.jetbrains.compose.resources.stringResource
 
 /** Shows [content] only while this app may be used; otherwise nothing but the way to the update. */
 @Composable
@@ -42,21 +50,21 @@ internal fun RequiredUpdateGate(update: RequiredUpdate?, content: @Composable ()
 @Composable
 private fun RequiredUpdateScreen(update: RequiredUpdate, showLink: Boolean, onDownload: () -> Unit) {
     val body = nightTextStyle(16.sp, color = NightColors.OnBackgroundBody, lineHeight = 24.sp)
-    NightScreen(stepLabel = "UPDATE", current = "Update nötig") {
+    NightScreen(stepLabel = "UPDATE", current = stringResource(Res.string.update_current)) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(
-                "Neue Version installieren",
+                stringResource(Res.string.update_title),
                 style = nightTextStyle(28.sp, FontWeight.Bold, letterSpacing = (-0.56).sp),
             )
-            Text("Diese Version (${update.currentVersion}) wird nicht mehr unterstützt.", style = body)
-            Text("Bitte installiere mindestens Version ${update.minVersion}.", style = body)
+            Text(stringResource(Res.string.update_unsupported, update.currentVersion), style = body)
+            Text(stringResource(Res.string.update_minimum, update.minVersion), style = body)
             if (showLink) {
-                Text("Der Link lässt sich hier nicht öffnen. Gib ihn im Browser ein:", style = body)
+                Text(stringResource(Res.string.update_link_manual), style = body)
                 SelectionContainer { Text(update.downloadUrl, style = body) }
             }
         }
         Spacer(Modifier.weight(1f))
-        PrimaryButton("Neue Version laden", onDownload, Modifier.fillMaxWidth())
+        PrimaryButton(stringResource(Res.string.update_download), onDownload, Modifier.fillMaxWidth())
     }
 }
 

@@ -37,4 +37,18 @@
     </string-array>
     <string name="ui_no_permission">Je hebt hiervoor geen toestemming.</string>
     <string name="ui_back_to_list">Terug naar de lijst</string>
+    <string name="ui_remove">Verwijderen</string>
+    <string name="ui_save">Opslaan</string>
+    <string name="ui_saving">Opslaan …</string>
+    <string name="ui_edit">Bewerken</string>
+    <string name="ui_delete">Verwijderen</string>
+    <string name="ui_please_choose">kies</string>
+    <string name="ui_back">Terug</string>
+    <string name="ui_today">Vandaag</string>
+    <string name="ui_rating">Waardering</string>
+    <string name="ui_star_of">Ster %1$s van %2$s</string>
+    <string name="ui_move_up">Omhoog</string>
+    <string name="ui_move_down">Omlaag</string>
+    <string name="ui_ok">OK</string>
+    <string name="ui_forward">Volgende</string>
 </resources>

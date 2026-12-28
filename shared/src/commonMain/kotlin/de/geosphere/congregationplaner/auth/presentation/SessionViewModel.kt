@@ -14,13 +14,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * The session; [user] is set while someone is signed in. [globalLogin] remembers that they signed in as global
  * admin.
  */
 data class SessionUiState(
-    val firebaseStatus: String = firebaseStatusText(ready = null, online = true),
+    val firebaseStatus: StringResource? = firebaseStatusText(ready = null, online = true),
     val user: FirebaseUser? = null,
     val emailVerified: Boolean = false,
     val globalLogin: Boolean = false,

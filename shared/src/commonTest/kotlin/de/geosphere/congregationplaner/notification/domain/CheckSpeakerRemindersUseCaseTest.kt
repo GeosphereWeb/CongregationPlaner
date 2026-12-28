@@ -1,12 +1,17 @@
 package de.geosphere.congregationplaner.notification.domain
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.reminder_not_informed
+import congregationplaner.shared.generated.resources.reminder_request_open
 import de.geosphere.congregationplaner.auth.testing.FakeAuthRepository
 import de.geosphere.congregationplaner.auth.testing.FakeAuthUser
 import de.geosphere.congregationplaner.notification.domain.usecase.CheckSpeakerRemindersUseCase
 import de.geosphere.congregationplaner.notification.domain.usecase.SpeakerReminderCheck
+import de.geosphere.congregationplaner.notification.presentation.lines
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
 import de.geosphere.congregationplaner.organization.domain.repository.CongregationSelectionStore
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
@@ -110,7 +115,10 @@ class CheckSpeakerRemindersUseCaseTest {
 
         val result = reminders(at(LocalDate(2026, 12, 28)), null).getOrThrow()
 
-        assertEquals("03.01.2027: Anfrage bei Muster, Max noch offen.", result.body)
+        assertEquals(
+            listOf(UiText(Res.string.reminder_request_open, listOf("03.01.2027", "Muster, Max"))),
+            result.lines(),
+        )
     }
 
     @Test
@@ -122,8 +130,10 @@ class CheckSpeakerRemindersUseCaseTest {
         val result = crossing(at(LocalDate(2026, 12, 28)), null).getOrThrow()
 
         assertEquals(listOf(newYearSunday), result.open)
-        assertEquals("03.01.2027: Muster, Max ist noch nicht informiert.", result.body)
-        assertEquals("Redner informieren", result.title)
+        assertEquals(
+            listOf(UiText(Res.string.reminder_not_informed, listOf("03.01.2027", "Muster, Max"))),
+            result.lines(),
+        )
     }
 
     @Test

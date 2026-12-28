@@ -7,16 +7,11 @@ import kotlin.test.assertEquals
 class AdminContactsStateTest {
     @Test
     fun `contact shows first and last name`() {
-        assertEquals("Anna Admin", AdminContact("a", "Anna", "Admin").displayName())
+        assertEquals("Anna Admin", AdminContact("a", "Anna", "Admin").displayName("unknown"))
     }
 
     @Test
     fun `contact without a name says so`() {
-        assertEquals("Name nicht hinterlegt", AdminContact("a", "", " ").displayName())
-    }
-
-    @Test
-    fun `texts match the agreed wording`() {
-        assertEquals("kein Admin vorhanden", NO_ADMIN_TEXT)
+        assertEquals("unknown", AdminContact("a", "", " ").displayName("unknown"))
     }
 }

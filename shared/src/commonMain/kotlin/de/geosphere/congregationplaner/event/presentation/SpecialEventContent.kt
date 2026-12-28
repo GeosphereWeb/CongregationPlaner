@@ -25,11 +25,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.catalog_title_field
+import congregationplaner.shared.generated.resources.close
+import congregationplaner.shared.generated.resources.event_change
+import congregationplaner.shared.generated.resources.event_create
+import congregationplaner.shared.generated.resources.event_delete_text
+import congregationplaner.shared.generated.resources.event_delete_title
+import congregationplaner.shared.generated.resources.event_end
+import congregationplaner.shared.generated.resources.event_event
+import congregationplaner.shared.generated.resources.event_kind
+import congregationplaner.shared.generated.resources.event_new
+import congregationplaner.shared.generated.resources.event_no_kind
+import congregationplaner.shared.generated.resources.event_none_yet
+import congregationplaner.shared.generated.resources.event_select
+import congregationplaner.shared.generated.resources.event_start
+import congregationplaner.shared.generated.resources.event_types_load_failed
+import congregationplaner.shared.generated.resources.event_visible_for
+import congregationplaner.shared.generated.resources.event_visible_for_value
+import congregationplaner.shared.generated.resources.planning_delete
 import de.geosphere.congregationplaner.event.di.SpecialEventGraph
 import de.geosphere.congregationplaner.event.domain.model.EventAudience
 import de.geosphere.congregationplaner.event.domain.model.EventType
 import de.geosphere.congregationplaner.event.domain.model.SpecialEvent
 import de.geosphere.congregationplaner.presentation.components.rememberScopedViewModel
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
+import de.geosphere.congregationplaner.presentation.text.resolveJoined
 import de.geosphere.congregationplaner.talk.presentation.reference.ErrorRow
 import de.geosphere.congregationplaner.talk.presentation.reference.ReferenceListDetail
 import de.geosphere.congregationplaner.talk.presentation.schedule.TalkDateInput
@@ -49,6 +71,7 @@ import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.createGraph
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SpecialEventRoute(currentUser: AppUser) {
@@ -82,7 +105,7 @@ internal fun SpecialEventContent(
             NoPermissionState()
             return@Column
         }
-        ErrorRow(state.errorMessage, actions.onDismissError)
+        ErrorRow(state.errorMessage?.resolve(), actions.onDismissError)
         if (state.isLoading) {
             LoadingState()
             return@Column
@@ -90,16 +113,19 @@ internal fun SpecialEventContent(
         ReferenceListDetail(
             state = state,
             onClose = actions.onCancel,
-            createLabel = "Ereignis anlegen",
+            createLabel = stringResource(Res.string.event_create),
             onCreate = actions.onNew,
             list = { SpecialEventList(state, actions) },
             detail = {
                 state.editor?.let { SpecialEventEditorCard(it, state.eventTypes, state.isSaving, actions) }
-                    ?: DetailPlaceholder("Wähle ein Ereignis aus oder lege ein neues an.")
+                    ?: DetailPlaceholder(stringResource(Res.string.event_select))
             },
-            detailTitle = "Ereignis",
+            detailTitle = stringResource(Res.string.event_event),
             bottomBar = state.editor?.let { editor ->
-                { EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, actions.onCancel, "Schließen") }
+                {
+                    val close = stringResource(Res.string.close)
+                    EditorBottomBar(state.isSaving, editor.isDirty, actions.onSave, actions.onCancel, close)
+                }
             },
         )
     }
@@ -110,9 +136,9 @@ private fun SpecialEventList(state: SpecialEventUiState, actions: SpecialEventAc
     var eventToDelete by remember { mutableStateOf<SpecialEvent?>(null) }
     eventToDelete?.let { event ->
         ConfirmBar(
-            title = "Ereignis löschen?",
-            message = "„${event.title}“ wird dauerhaft gelöscht.",
-            confirmText = "Löschen",
+            title = stringResource(Res.string.event_delete_title),
+            message = stringResource(Res.string.event_delete_text, event.title),
+            confirmText = stringResource(Res.string.planning_delete),
             onConfirm = {
                 actions.onDelete(event)
                 eventToDelete = null
@@ -126,8 +152,8 @@ private fun SpecialEventList(state: SpecialEventUiState, actions: SpecialEventAc
         if (state.events.isEmpty()) {
             item {
                 EmptyState(
-                    "Noch keine besonderen Ereignisse.",
-                    actionLabel = "Ereignis anlegen",
+                    stringResource(Res.string.event_none_yet),
+                    actionLabel = stringResource(Res.string.event_create),
                     onAction = actions.onNew,
                 )
             }
@@ -152,7 +178,11 @@ private fun SpecialEventList(state: SpecialEventUiState, actions: SpecialEventAc
                     Text(event.title, style = MaterialTheme.typography.titleMedium)
                 }
                 Text(event.dateRangeText())
-                Text("Sichtbar für: ${event.audienceText()}", style = MaterialTheme.typography.bodySmall)
+                val audience = event.audienceTexts().resolveJoined(", ")
+                Text(
+                    stringResource(Res.string.event_visible_for_value, audience),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }
@@ -169,7 +199,7 @@ private fun SpecialEventEditorCard(
     Card(colors = nightCardColors()) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                if (editor.isNew) "Neues Ereignis" else "Ereignis ändern",
+                if (editor.isNew) stringResource(Res.string.event_new) else stringResource(Res.string.event_change),
                 style = MaterialTheme.typography.titleMedium,
             )
             EventTypeChips(event.eventTypeId, eventTypes, enabled = !isSaving) {
@@ -178,19 +208,23 @@ private fun SpecialEventEditorCard(
             OutlinedTextField(
                 value = event.title,
                 onValueChange = { actions.onEditorChange(editor.copy(event = event.copy(title = it))) },
-                label = { Text("Titel") },
+                label = { Text(stringResource(Res.string.catalog_title_field)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
-            TalkDateInput(event.startDate, label = "Beginn") { actions.onEditorChange(editor.withStart(it)) }
-            TalkDateInput(event.endDate, label = "Ende") { actions.onEditorChange(editor.withEnd(it)) }
-            Text("Sichtbar für", style = MaterialTheme.typography.labelLarge)
+            TalkDateInput(event.startDate, label = stringResource(Res.string.event_start)) {
+                actions.onEditorChange(editor.withStart(it))
+            }
+            TalkDateInput(event.endDate, label = stringResource(Res.string.event_end)) {
+                actions.onEditorChange(editor.withEnd(it))
+            }
+            Text(stringResource(Res.string.event_visible_for), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EventAudience.entries.forEach { group ->
                     AppFilterChip(
                         selected = group in event.audience,
                         onClick = { actions.onEditorChange(editor.toggled(group)) },
-                        label = { Text(group.label) },
+                        label = { Text(stringResource(group.labelRes)) },
                         enabled = !isSaving,
                     )
                 }
@@ -207,12 +241,12 @@ private fun EventTypeChips(
     enabled: Boolean,
     onSelect: (EventType?) -> Unit,
 ) {
-    Text("Art", style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(Res.string.event_kind), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AppFilterChip(
             selected = selectedId == null,
             onClick = { onSelect(null) },
-            label = { Text("Ohne Art") },
+            label = { Text(stringResource(Res.string.event_no_kind)) },
             enabled = enabled,
         )
         eventTypes.forEach { type ->
@@ -263,7 +297,11 @@ private fun SpecialEventContentPreview() = PreviewThemeWrapper {
 @Composable
 private fun SpecialEventContentEmptyPreview() = PreviewThemeWrapper {
     SpecialEventContent(
-        state = SpecialEventUiState(isLoading = false, canManage = true, errorMessage = "Keine Verbindung."),
+        state = SpecialEventUiState(
+            isLoading = false,
+            canManage = true,
+            errorMessage = UiText(Res.string.event_types_load_failed),
+        ),
         actions = SpecialEventActions(),
     )
 }

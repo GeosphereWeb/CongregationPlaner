@@ -1,5 +1,8 @@
 package de.geosphere.congregationplaner.organization.presentation.management
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.org_error_has_children
+import congregationplaner.shared.generated.resources.org_error_name_missing
 import de.geosphere.congregationplaner.organization.domain.model.OrgLevel
 import de.geosphere.congregationplaner.organization.domain.model.OrgUnit
 import de.geosphere.congregationplaner.organization.domain.permission.OrganizationPermissionPolicy
@@ -8,6 +11,7 @@ import de.geosphere.congregationplaner.organization.domain.usecase.LimitOrgUnitI
 import de.geosphere.congregationplaner.organization.domain.usecase.ObserveOrgUnitsUseCase
 import de.geosphere.congregationplaner.organization.domain.usecase.SaveOrgUnitUseCase
 import de.geosphere.congregationplaner.organization.testing.FakeOrgUnitRepository
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -136,7 +140,7 @@ class OrganizationViewModelTest {
         viewModel.editor.edit(emea)
         viewModel.delete(emea)
 
-        assertTrue(state.errorMessage.orEmpty().contains("EMEA"))
+        assertEquals(UiText(Res.string.org_error_has_children, listOf(emea.displayName)), state.errorMessage)
         assertEquals(listOf(emea), state.units)
         assertFalse(state.isDeleting)
     }
@@ -160,7 +164,7 @@ class OrganizationViewModelTest {
         viewModel.editor.create()
         viewModel.save()
 
-        assertEquals("Bitte gib einen Namen ein.", state.errorMessage)
+        assertEquals(UiText(Res.string.org_error_name_missing), state.errorMessage)
         assertTrue(checkNotNull(state.editor).isNew)
         assertFalse(state.isSaving)
     }

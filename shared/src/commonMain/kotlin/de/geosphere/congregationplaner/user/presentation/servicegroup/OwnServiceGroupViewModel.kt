@@ -2,12 +2,16 @@ package de.geosphere.congregationplaner.user.presentation.servicegroup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.member_own_group_failed
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.FamilyOverview
 import de.geosphere.congregationplaner.user.domain.model.familyOverview
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveOwnServiceGroupUseCase
+import de.geosphere.congregationplaner.user.presentation.memberMessage
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +25,7 @@ data class OwnServiceGroupUiState(
     val name: String? = null,
     val members: FamilyOverview = FamilyOverview(emptyList(), emptyList()),
     val isLoading: Boolean = true,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
 )
 
 /** „Meine Dienstgruppe“: leaders and assistants read the members of their own service group (ADR-0055). */
@@ -48,7 +52,7 @@ class OwnServiceGroupViewModel(
         observeJob = viewModelScope.launch {
             observeOwnServiceGroup(user)
                 .catch { exception ->
-                    val message = exception.message ?: "Die Dienstgruppe konnte nicht geladen werden."
+                    val message = exception.memberMessage(Res.string.member_own_group_failed)
                     // Withdrawn access may arrive here first: nothing stays visible, the next user change loads again.
                     observed = null
                     store.update {

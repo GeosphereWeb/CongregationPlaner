@@ -13,7 +13,10 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import de.geosphere.congregationplaner.notification.di.NotificationGraph
 import de.geosphere.congregationplaner.notification.di.createNotificationGraph
+import de.geosphere.congregationplaner.notification.presentation.body
+import de.geosphere.congregationplaner.notification.presentation.title
 import de.geosphere.congregationplaner.release.di.createReleaseGraph
+import de.geosphere.congregationplaner.user.presentation.language.applyStoredAppLocale
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -27,6 +30,7 @@ import kotlin.time.Instant
  */
 class NotificationCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        applyStoredAppLocale()
         // An app that is too old must not read data it may no longer understand (ADR-0056).
         if (createReleaseGraph().getCachedRequiredUpdate() != null) return Result.success()
         val preferences = applicationContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -53,7 +57,7 @@ class NotificationCheckWorker(context: Context, params: WorkerParameters) : Coro
         when {
             check.open.isEmpty() -> NotificationPresenter.cancelSpeakerReminder(applicationContext)
             check.remindNow -> {
-                NotificationPresenter.showSpeakerReminder(applicationContext, check.title, check.body)
+                NotificationPresenter.showSpeakerReminder(applicationContext, check.title(), check.body())
                 preferences.edit().putString(KEY_REMINDED_ON, now.date.toString()).apply()
             }
         }
@@ -68,7 +72,7 @@ class NotificationCheckWorker(context: Context, params: WorkerParameters) : Coro
         when {
             check.due.isEmpty() -> NotificationPresenter.cancelRequestReminder(applicationContext)
             check.remindNow -> {
-                NotificationPresenter.showRequestReminder(applicationContext, check.title, check.body)
+                NotificationPresenter.showRequestReminder(applicationContext, check.title(), check.body())
                 preferences.edit().putString(KEY_REQUESTS_REMINDED_ON, now.date.toString()).apply()
             }
         }

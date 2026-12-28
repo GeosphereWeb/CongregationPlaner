@@ -79,7 +79,7 @@ class ObserveUserAccessUseCaseTest {
             assertEquals(UserAccessState.Authorized(approved), awaitItem())
 
             repository.user.value = null
-            assertEquals(UserAccessState.Error("Nutzerprofil wurde nicht gefunden."), awaitItem())
+            assertEquals(UserAccessState.Error(missingProfile = true), awaitItem())
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(testCongregation, repository.requestedCongregation)

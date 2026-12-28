@@ -42,9 +42,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import congregationplaner.uilib.generated.resources.Res
+import congregationplaner.uilib.generated.resources.ui_move_down
+import congregationplaner.uilib.generated.resources.ui_move_up
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.icon.dragHandleIcon
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A non-scrolling column whose [count] entries can be reordered by dragging at the handle: the dragged entry follows
@@ -116,6 +120,8 @@ fun ReorderableColumn(
                 },
             )
             val isDragging = index == from
+            val moveUp = stringResource(Res.string.ui_move_up)
+            val moveDown = stringResource(Res.string.ui_move_down)
             val handle = if (enabled) {
                 Modifier
                     .handleCoordinates(drag, index)
@@ -140,8 +146,8 @@ fun ReorderableColumn(
                     }
                     .semantics {
                         customActions = buildList {
-                            if (index > 0) add(moveAction("Nach oben") { currentOnMove(index, index - 1) })
-                            if (index < count - 1) add(moveAction("Nach unten") { currentOnMove(index, index + 1) })
+                            if (index > 0) add(moveAction(moveUp) { currentOnMove(index, index - 1) })
+                            if (index < count - 1) add(moveAction(moveDown) { currentOnMove(index, index + 1) })
                         }
                     }
             } else {

@@ -1,7 +1,14 @@
 package de.geosphere.congregationplaner.organization.presentation.selection
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cong_error_email
+import congregationplaner.shared.generated.resources.cong_error_name_taken
+import congregationplaner.shared.generated.resources.org_level_subregion
+import congregationplaner.shared.generated.resources.select_clipboard_empty
+import congregationplaner.shared.generated.resources.select_link_invalid
+import congregationplaner.shared.generated.resources.select_link_unknown
+import congregationplaner.shared.generated.resources.select_none_found
 import de.geosphere.congregationplaner.auth.domain.repository.FirebaseUser
-import de.geosphere.congregationplaner.congregation.domain.model.CongregationException
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationMetadata
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationName
 import de.geosphere.congregationplaner.congregation.domain.model.NewCongregationAdmin
@@ -15,6 +22,8 @@ import de.geosphere.congregationplaner.organization.domain.model.OrgUnit
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
 import de.geosphere.congregationplaner.organization.domain.repository.OrganizationRepository
 import de.geosphere.congregationplaner.organization.domain.usecase.LoadOrganizationUnitsUseCase
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -191,12 +200,12 @@ class CongregationSelectionViewModelTest {
                 override val emailVerified = false
             },
         )
-        assertEquals(CongregationException.EmailNotVerified().message, viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.cong_error_email), viewModel.uiState.value.errorMessage)
         assertFalse(viewModel.uiState.value.isCreating)
 
         congregations.nameOwner = "other"
         viewModel.newCongregation.create(authUser)
-        assertEquals(CongregationException.NameTaken().message, viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.cong_error_name_taken), viewModel.uiState.value.errorMessage)
         assertNull(viewModel.uiState.value.selected)
         assertEquals("Grafing Süd", viewModel.uiState.value.newCongregation?.name)
         assertNull(congregations.createdBy)
@@ -368,7 +377,7 @@ class CongregationSelectionViewModelTest {
     fun `load failures and empty levels are reported and can be retried`() {
         repository.failure = IllegalStateException("offline")
         val viewModel = createViewModel()
-        assertEquals("offline", viewModel.uiState.value.errorMessage)
+        assertEquals(rawText("offline"), viewModel.uiState.value.errorMessage)
 
         repository.failure = null
         viewModel.retry()
@@ -377,7 +386,10 @@ class CongregationSelectionViewModelTest {
 
         repository.units = emptyMap()
         viewModel.selectUnit(OrgLevel.REGION, "EMEA")
-        assertEquals("Keine Einträge für Subregion gefunden.", viewModel.uiState.value.errorMessage)
+        assertEquals(
+            UiText(Res.string.select_none_found, listOf(UiText(Res.string.org_level_subregion))),
+            viewModel.uiState.value.errorMessage,
+        )
     }
 
     @Test
@@ -449,10 +461,10 @@ class CongregationSelectionViewModelTest {
         val viewModel = createViewModel()
 
         viewModel.inviteLink.paste(null)
-        assertEquals("Die Zwischenablage enthält keinen Text.", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.select_clipboard_empty), viewModel.uiState.value.errorMessage)
 
         viewModel.inviteLink.paste("Hallo Welt")
-        assertEquals("Der Einladungslink ist ungültig.", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.select_link_invalid), viewModel.uiState.value.errorMessage)
         assertEquals("Hallo Welt", viewModel.uiState.value.inviteLinkInput)
         assertNull(viewModel.uiState.value.selected)
     }
@@ -462,18 +474,18 @@ class CongregationSelectionViewModelTest {
         val viewModel = createViewModel()
 
         viewModel.inviteLink.applyLink("https://example.com")
-        assertEquals("Der Einladungslink ist ungültig.", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.select_link_invalid), viewModel.uiState.value.errorMessage)
 
         viewModel.inviteLink.applyLink(ref.copy(congregationId = "muenchen").toInviteLink())
         assertEquals(
-            "Die Versammlung aus dem Einladungslink wurde nicht gefunden.",
+            UiText(Res.string.select_link_unknown),
             viewModel.uiState.value.errorMessage,
         )
         assertNull(viewModel.uiState.value.selected)
 
         repository.failure = IllegalStateException("offline")
         viewModel.inviteLink.applyLink(ref.toInviteLink())
-        assertEquals("offline", viewModel.uiState.value.errorMessage)
+        assertEquals(rawText("offline"), viewModel.uiState.value.errorMessage)
         assertFalse(viewModel.uiState.value.isResolvingLink)
     }
 

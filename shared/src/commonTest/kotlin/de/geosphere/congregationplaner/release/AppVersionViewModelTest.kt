@@ -1,6 +1,14 @@
 package de.geosphere.congregationplaner.release
 
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.release_error_too_new
+import congregationplaner.shared.generated.resources.release_link_failed
+import congregationplaner.shared.generated.resources.release_load_failed
+import congregationplaner.shared.generated.resources.release_lock_message
+import congregationplaner.shared.generated.resources.release_save_failed
 import de.geosphere.congregationplaner.organization.domain.permission.OrganizationPermissionPolicy
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.release.domain.model.BuildInfo
 import de.geosphere.congregationplaner.release.domain.model.ReleaseRequirement
 import de.geosphere.congregationplaner.release.domain.usecase.CheckReleaseRequirementUseCase
@@ -75,7 +83,7 @@ class AppVersionViewModelTest {
         viewModel.onMinVersionChange("0.7.0")
 
         viewModel.requestSave()
-        assertEquals("Alle Apps vor 0.7.0 werden sofort gesperrt.", viewModel.uiState.value.confirmMessage)
+        assertEquals(UiText(Res.string.release_lock_message, listOf("0.7.0")), viewModel.uiState.value.confirmMessage)
         assertEquals(0, repository.saves)
 
         viewModel.dismissConfirm()
@@ -127,7 +135,7 @@ class AppVersionViewModelTest {
         viewModel.requestSave()
         assertNull(viewModel.uiState.value.confirmMessage)
         assertEquals(
-            "Die Mindestversion darf nicht höher sein als diese App (0.7.0).",
+            UiText(Res.string.release_error_too_new, listOf("0.7.0")),
             viewModel.uiState.value.errorMessage,
         )
 
@@ -142,13 +150,16 @@ class AppVersionViewModelTest {
         viewModel.onDownloadUrlChange("https://1drv.ms/f/y")
         viewModel.requestSave()
 
-        assertEquals("Speichern fehlgeschlagen: offline", viewModel.uiState.value.errorMessage)
+        assertEquals(
+            UiText(Res.string.release_save_failed, listOf(rawText("offline"))),
+            viewModel.uiState.value.errorMessage,
+        )
         assertTrue(viewModel.uiState.value.isDirty)
         assertFalse(viewModel.uiState.value.isSaving)
 
         val broken = FakeReleaseRequirementRepository().apply { loadError = IllegalStateException("denied") }
         assertEquals(
-            "Die Mindestversion konnte nicht geladen werden: denied",
+            UiText(Res.string.release_load_failed, listOf(rawText("denied"))),
             viewModel(broken).uiState.value.errorMessage,
         )
     }
@@ -160,7 +171,7 @@ class AppVersionViewModelTest {
         assertNull(viewModel.uiState.value.errorMessage)
 
         viewModel.onLinkTested(Result.failure(IllegalArgumentException()))
-        assertEquals("Der Link lässt sich nicht öffnen.", viewModel.uiState.value.errorMessage)
+        assertEquals(UiText(Res.string.release_link_failed), viewModel.uiState.value.errorMessage)
     }
 
     private companion object {

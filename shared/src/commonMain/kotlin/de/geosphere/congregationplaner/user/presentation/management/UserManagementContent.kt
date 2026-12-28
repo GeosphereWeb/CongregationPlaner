@@ -36,7 +36,36 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.cancel
+import congregationplaner.shared.generated.resources.member_access
+import congregationplaner.shared.generated.resources.member_add
+import congregationplaner.shared.generated.resources.member_add_group
+import congregationplaner.shared.generated.resources.member_add_person
+import congregationplaner.shared.generated.resources.member_adopt_speakers
+import congregationplaner.shared.generated.resources.member_approved
+import congregationplaner.shared.generated.resources.member_copied
+import congregationplaner.shared.generated.resources.member_copy_link
+import congregationplaner.shared.generated.resources.member_demo_hint
+import congregationplaner.shared.generated.resources.member_demo_mode
+import congregationplaner.shared.generated.resources.member_empty
+import congregationplaner.shared.generated.resources.member_invite_hint
+import congregationplaner.shared.generated.resources.member_invite_link
+import congregationplaner.shared.generated.resources.member_link_person
+import congregationplaner.shared.generated.resources.member_lock_own
+import congregationplaner.shared.generated.resources.member_member
+import congregationplaner.shared.generated.resources.member_remove
+import congregationplaner.shared.generated.resources.member_remove_from_congregation
+import congregationplaner.shared.generated.resources.member_remove_text
+import congregationplaner.shared.generated.resources.member_remove_title
+import congregationplaner.shared.generated.resources.member_roles
+import congregationplaner.shared.generated.resources.member_screen_title
+import congregationplaner.shared.generated.resources.member_select
+import congregationplaner.shared.generated.resources.member_waiting
+import congregationplaner.shared.generated.resources.ok
 import de.geosphere.congregationplaner.presentation.components.rememberListDetailNavigation
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -65,7 +94,9 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
+import de.geosphere.congregationplaner.user.presentation.labelRes
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 /** Callbacks of the user management; bundled so that the composables keep manageable signatures. */
 internal data class UserManagementActions(
@@ -175,19 +206,19 @@ internal fun UserManagementContent(
         modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ListPaneHeader("Userverwaltung")
+        ListPaneHeader(stringResource(Res.string.member_screen_title))
         if (!state.canManage) {
             NoPermissionState()
             return@Column
         }
 
         state.errorMessage?.let { message ->
-            ErrorBanner(message, actions.onDismissError)
+            ErrorBanner(message.resolve(), actions.onDismissError)
         }
         state.infoMessage?.let { message ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(message, color = NightColors.Mint, modifier = Modifier.weight(1f))
-                TextButton(onClick = actions.onDismissError) { Text("OK") }
+                Text(message.resolve(), color = NightColors.Mint, modifier = Modifier.weight(1f))
+                TextButton(onClick = actions.onDismissError) { Text(stringResource(Res.string.ok)) }
             }
         }
         state.adoptDialog?.let { dialog ->
@@ -209,13 +240,19 @@ internal fun UserManagementContent(
             )
         }
         state.groupEditor?.let { group ->
-            ServiceGroupPage(group, state.groupEditorMemberCount, state.isSaving, state.errorMessage, actions.groups)
+            ServiceGroupPage(
+                group,
+                state.groupEditorMemberCount,
+                state.isSaving,
+                state.errorMessage?.resolve(),
+                actions.groups,
+            )
         }
         memberToRemove?.let { member ->
             ConfirmBar(
-                title = "Mitglied entfernen?",
-                message = "„${member.label}“ wird aus der Versammlung entfernt.",
-                confirmText = "Entfernen",
+                title = stringResource(Res.string.member_remove_title),
+                message = stringResource(Res.string.member_remove_text, member.label),
+                confirmText = stringResource(Res.string.member_remove),
                 onConfirm = {
                     actions.onRemove(member)
                     memberToRemove = null
@@ -252,18 +289,24 @@ internal fun UserManagementContent(
                             ) {
                                 item(key = "list-view") { ListViewChips(state.listView, actions.onShowList) }
                                 if (state.members.isEmpty()) {
-                                    item { EmptyState("Noch keine Mitglieder.") }
+                                    item { EmptyState(stringResource(Res.string.member_empty)) }
                                 }
                                 memberItems(state, actions.groups.onEdit, actions.onEditProfile)
                             }
                             SpeedDialFab(
                                 items = listOfNotNull(
-                                    SpeedDialItem("Person ohne Konto hinzufügen", actions.onAddMemberWithoutAccount),
-                                    SpeedDialItem("Redner als Mitglieder übernehmen", actions.transfer.onOpenAdopt)
+                                    SpeedDialItem(
+                                        stringResource(Res.string.member_add_person),
+                                        actions.onAddMemberWithoutAccount,
+                                    ),
+                                    SpeedDialItem(
+                                        stringResource(Res.string.member_adopt_speakers),
+                                        actions.transfer.onOpenAdopt,
+                                    )
                                         .takeIf { state.canTransfer },
-                                    SpeedDialItem("Dienstgruppe hinzufügen", actions.groups.onAdd),
+                                    SpeedDialItem(stringResource(Res.string.member_add_group), actions.groups.onAdd),
                                 ),
-                                contentDescription = "Mitglieder hinzufügen",
+                                contentDescription = stringResource(Res.string.member_add),
                                 enabled = !state.isSaving,
                                 modifier = Modifier.align(Alignment.BottomEnd).padding(SpeedDialFabEdgePadding),
                             )
@@ -277,7 +320,7 @@ internal fun UserManagementContent(
                                 PaneAdaptedValue.Hidden,
                             onBack = actions.onCancelEditing,
                             backEnabled = !state.isSaving,
-                            title = "Mitglied",
+                            title = stringResource(Res.string.member_member),
                             bottomBar = editor?.let {
                                 {
                                     EditorBottomBar(
@@ -285,7 +328,7 @@ internal fun UserManagementContent(
                                         saveEnabled = it.isDirty,
                                         onSave = actions.onSaveProfile,
                                         onDiscard = onCancelEditing,
-                                        discardText = "Abbrechen",
+                                        discardText = stringResource(Res.string.cancel),
                                     )
                                 }
                             },
@@ -298,7 +341,7 @@ internal fun UserManagementContent(
                                 }
                                 if (member != null && state.canLink(member)) {
                                     SecondaryButton(
-                                        text = "Mit Person ohne Konto verknüpfen",
+                                        text = stringResource(Res.string.member_link_person),
                                         onClick = { actions.transfer.onOpenLink(member) },
                                         enabled = !isBusy && !state.isSaving,
                                     )
@@ -314,13 +357,13 @@ internal fun UserManagementContent(
                                 )
                                 if (member != null && state.permissionsOf(member).canEdit) {
                                     DangerButton(
-                                        text = "Aus der Versammlung entfernen",
+                                        text = stringResource(Res.string.member_remove_from_congregation),
                                         onClick = { memberToRemove = member },
                                         enabled = !isBusy && !state.isSaving,
                                     )
                                 }
                             } else {
-                                DetailPlaceholder("Wähle ein Mitglied zum Bearbeiten aus.")
+                                DetailPlaceholder(stringResource(Res.string.member_select))
                             }
                         }
                     }
@@ -352,9 +395,13 @@ private fun DesignCard(
 private fun InviteLinkCard(link: String) {
     // Blue like an info area so that the area does not blur into the members below.
     DesignCard(containerColor = NightColors.SkyContainer, borderColor = NightColors.SkyBorder) {
-        Text("Einladungslink", style = MaterialTheme.typography.titleSmall, color = NightColors.Sky)
         Text(
-            "Neue Nutzer können diesen Link im Login einfügen, um deine Versammlung auszuwählen.",
+            stringResource(Res.string.member_invite_link),
+            style = MaterialTheme.typography.titleSmall,
+            color = NightColors.Sky,
+        )
+        Text(
+            stringResource(Res.string.member_invite_hint),
             style = MaterialTheme.typography.bodySmall,
             color = NightColors.OnBackgroundMuted,
         )
@@ -376,7 +423,7 @@ private fun CopyLinkButton(link: String) {
         }
     }
     SecondaryButton(
-        text = if (copied) "Kopiert" else "Link kopieren",
+        text = if (copied) stringResource(Res.string.member_copied) else stringResource(Res.string.member_copy_link),
         onClick = {
             clipboardManager.setText(AnnotatedString(link))
             copied = true
@@ -396,11 +443,21 @@ private fun MemberAccessCard(
     actions: UserManagementActions,
 ) {
     DesignCard {
-        Text("Zugang", style = MaterialTheme.typography.titleSmall, color = NightColors.OnBackground)
-        memberLoginEmail(member)?.let { Text(it, color = NightColors.OnBackgroundBody) }
+        Text(
+            stringResource(Res.string.member_access),
+            style = MaterialTheme.typography.titleSmall,
+            color = NightColors.OnBackground,
+        )
+        memberLoginEmail(member)?.let { Text(it.resolve(), color = NightColors.OnBackgroundBody) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (member.approved) "Freigegeben" else "Wartet auf Freigabe",
+                if (member.approved) {
+                    stringResource(
+                        Res.string.member_approved,
+                    )
+                } else {
+                    stringResource(Res.string.member_waiting)
+                },
                 modifier = Modifier.weight(1f),
                 color = NightColors.OnBackgroundBody,
             )
@@ -413,9 +470,9 @@ private fun MemberAccessCard(
         if (member.hasAccount) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Demomodus", color = NightColors.OnBackgroundBody)
+                    Text(stringResource(Res.string.member_demo_mode), color = NightColors.OnBackgroundBody)
                     Text(
-                        "Alles bedienen, nichts speichern",
+                        stringResource(Res.string.member_demo_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = NightColors.OnBackgroundMuted,
                     )
@@ -440,7 +497,7 @@ private fun AccessSettings(
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            "Rollen:",
+            stringResource(Res.string.member_roles),
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.align(Alignment.CenterVertically),
         )
@@ -448,13 +505,13 @@ private fun AccessSettings(
             AppFilterChip(
                 selected = role in member.roles,
                 onClick = { actions.onToggleRole(member, role) },
-                label = { Text(role.label) },
+                label = { Text(stringResource(role.labelRes)) },
                 enabled = role in permissions.toggleableRoles && !isBusy,
             )
         }
     }
     permissions.adminRoleLockReason?.let { reason ->
-        Text(reason, style = MaterialTheme.typography.bodySmall)
+        Text(reason.resolve(), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -502,7 +559,7 @@ private fun UserManagementPreview() = PreviewThemeWrapper {
                 "2" to MemberPermissions(
                     canEditProfile = true,
                     toggleableRoles = CongregationRole.entries.toSet() - CongregationRole.CONGREGATION_ADMIN,
-                    adminRoleLockReason = "Die eigene Admin-Rolle bleibt bestehen.",
+                    adminRoleLockReason = UiText(Res.string.member_lock_own),
                 ),
                 "3" to MemberPermissions(canEdit = true, canEditProfile = true),
                 "4" to MemberPermissions(canEdit = true, canEditProfile = true),

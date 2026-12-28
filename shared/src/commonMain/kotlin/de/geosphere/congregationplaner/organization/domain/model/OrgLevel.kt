@@ -4,13 +4,13 @@ package de.geosphere.congregationplaner.organization.domain.model
  * Levels of the organization structure in Firestore, top to bottom. [collection] is the name of the collection in
  * which the units of this level lie below their parent unit.
  */
-enum class OrgLevel(val collection: String, val label: String) {
-    REGION("region", "Region"),
-    SUBREGION("subregion", "Subregion"),
-    BRANCH("branch", "Zweig"),
-    COUNTRY("country", "Land"),
-    CIRCUIT("circuit", "Kreis"),
-    CONGREGATION("congregation", "Versammlung"),
+enum class OrgLevel(val collection: String) {
+    REGION("region"),
+    SUBREGION("subregion"),
+    BRANCH("branch"),
+    COUNTRY("country"),
+    CIRCUIT("circuit"),
+    CONGREGATION("congregation"),
     ;
 
     /** The next deeper level or `null` for [CONGREGATION]. */
@@ -52,6 +52,6 @@ sealed class OrgUnitException(message: String) : Exception(message) {
     class NameTooLong :
         OrgUnitException("Name und Kreisaufseher dürfen höchstens ${OrgUnit.MAX_NAME_LENGTH} Zeichen lang sein.")
 
-    class HasChildren(name: String) :
+    class HasChildren(val name: String) :
         OrgUnitException("„$name“ enthält noch Einträge und kann erst gelöscht werden, wenn sie leer ist.")
 }

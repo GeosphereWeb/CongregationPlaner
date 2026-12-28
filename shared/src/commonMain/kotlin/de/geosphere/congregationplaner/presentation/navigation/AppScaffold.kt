@@ -68,6 +68,7 @@ import de.geosphere.congregationplaner.user.presentation.profile.OwnProfilePart
 import de.geosphere.congregationplaner.user.presentation.profile.OwnProfileSection
 import de.geosphere.congregationplaner.user.presentation.profile.rememberOwnProfileViewModel
 import de.geosphere.congregationplaner.user.presentation.theme.ThemeSection
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -79,7 +80,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun AppScaffold(
     state: AppNavigationUiState,
-    firebaseStatus: String,
+    firebaseStatus: StringResource?,
     currentUser: AppUser,
     congregation: SelectedCongregation?,
     home: HomeUiState,
@@ -131,7 +132,7 @@ fun AppScaffold(
 @Composable
 private fun AppContent(
     state: AppNavigationUiState,
-    firebaseStatus: String,
+    firebaseStatus: StringResource?,
     currentUser: AppUser,
     congregation: SelectedCongregation?,
     home: HomeUiState,
@@ -302,7 +303,7 @@ private val previewTalkTab =
 private fun ScaffoldPreview(state: AppNavigationUiState) = AppTheme {
     AppScaffold(
         state,
-        "Firebase verfügbar",
+        null,
         previewUser,
         previewCongregation,
         HomeUiState(),

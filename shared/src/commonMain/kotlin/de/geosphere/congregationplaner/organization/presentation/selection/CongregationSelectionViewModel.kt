@@ -2,6 +2,9 @@ package de.geosphere.congregationplaner.organization.presentation.selection
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.select_load_failed
+import congregationplaner.shared.generated.resources.select_none_found
 import de.geosphere.congregationplaner.congregation.domain.model.CongregationName
 import de.geosphere.congregationplaner.congregation.domain.usecase.CreateOwnCongregationUseCase
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
@@ -10,7 +13,11 @@ import de.geosphere.congregationplaner.organization.domain.model.OrgUnit
 import de.geosphere.congregationplaner.organization.domain.model.SelectedCongregation
 import de.geosphere.congregationplaner.organization.domain.repository.CongregationSelectionStore
 import de.geosphere.congregationplaner.organization.domain.usecase.LoadOrganizationUnitsUseCase
+import de.geosphere.congregationplaner.organization.presentation.labelRes
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
+import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.knownText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +47,7 @@ data class CongregationSelectionUiState(
     val levels: List<OrgLevelSelection> = emptyList(),
     val inviteLinkInput: String = "",
     val isResolvingLink: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val newCongregation: NewCongregationDraft? = null,
     val isCreating: Boolean = false,
 ) {
@@ -178,13 +185,18 @@ internal fun CongregationSelectionUiState.withLoadedLevel(
         onSuccess = { units ->
             copy(
                 levels = levels.take(index) + entry.copy(options = units, isLoading = false),
-                errorMessage = if (units.isEmpty()) "Keine Einträge für ${level.label} gefunden." else null,
+                errorMessage = if (units.isEmpty()) {
+                    UiText(Res.string.select_none_found, listOf(UiText(level.labelRes)))
+                } else {
+                    null
+                },
             )
         },
         onFailure = { exception ->
             copy(
                 levels = levels.take(index) + entry.copy(isLoading = false),
-                errorMessage = exception.message ?: "${level.label} konnte nicht geladen werden.",
+                errorMessage = exception.knownText() ?: exception.message?.let(::rawText)
+                    ?: UiText(Res.string.select_load_failed, listOf(UiText(level.labelRes))),
             )
         },
     )

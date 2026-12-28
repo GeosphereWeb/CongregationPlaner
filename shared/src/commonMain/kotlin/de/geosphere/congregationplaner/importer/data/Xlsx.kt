@@ -3,6 +3,8 @@ package de.geosphere.congregationplaner.importer.data
 import de.geosphere.congregationplaner.importer.domain.model.ImportRow
 import de.geosphere.congregationplaner.importer.domain.model.ImportTable
 import de.geosphere.congregationplaner.importer.domain.planning.excelSerialToDate
+import de.geosphere.congregationplaner.problem.LocalProblem
+import de.geosphere.congregationplaner.problem.localProblem
 
 private const val WORKBOOK = "xl/workbook.xml"
 private const val WORKBOOK_RELS = "xl/_rels/workbook.xml.rels"
@@ -30,7 +32,7 @@ object Xlsx {
     fun readFirstSheet(files: Map<String, ByteArray>): ImportTable {
         val sheetPath = firstSheetPath(files)
         val sharedStrings = files[SHARED_STRINGS]?.let { parseSharedStrings(it.decodeToString()) }.orEmpty()
-        val sheet = files[sheetPath] ?: error("Das Tabellenblatt $sheetPath fehlt in der Datei.")
+        val sheet = files[sheetPath] ?: localProblem(LocalProblem.SHEET_MISSING, sheetPath)
         return toTable(parseSheet(sheet.decodeToString(), sharedStrings))
     }
 
@@ -78,16 +80,16 @@ object Xlsx {
 
     /** The first `<sheet>` of the workbook, resolved through its relationship id to the worksheet file. */
     private fun firstSheetPath(files: Map<String, ByteArray>): String {
-        val workbook = files[WORKBOOK] ?: error("Keine gültige .xlsx-Datei (xl/workbook.xml fehlt).")
+        val workbook = files[WORKBOOK] ?: localProblem(LocalProblem.NOT_XLSX, WORKBOOK)
         val relId = xmlEvents(workbook.decodeToString())
             .firstNotNullOfOrNull { (it as? XmlEvent.Start)?.takeIf { e -> e.name == "sheet" }?.attributes?.get("id") }
-            ?: error("Die Datei enthält kein Tabellenblatt.")
-        val rels = files[WORKBOOK_RELS] ?: error("Keine gültige .xlsx-Datei (Beziehungen fehlen).")
+            ?: localProblem(LocalProblem.NO_SHEET)
+        val rels = files[WORKBOOK_RELS] ?: localProblem(LocalProblem.NOT_XLSX, WORKBOOK_RELS)
         val target = xmlEvents(rels.decodeToString())
             .filterIsInstance<XmlEvent.Start>()
             .firstOrNull { it.name == "Relationship" && it.attributes["Id"] == relId }
             ?.attributes?.get("Target")
-            ?: error("Das Tabellenblatt der Datei ist nicht auffindbar.")
+            ?: localProblem(LocalProblem.NO_SHEET)
         return "xl/" + target.removePrefix("/xl/")
     }
 

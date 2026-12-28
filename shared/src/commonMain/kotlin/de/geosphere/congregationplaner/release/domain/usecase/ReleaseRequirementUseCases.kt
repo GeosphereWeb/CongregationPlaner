@@ -4,6 +4,7 @@ import de.geosphere.congregationplaner.organization.domain.permission.Organizati
 import de.geosphere.congregationplaner.release.domain.model.AppVersion
 import de.geosphere.congregationplaner.release.domain.model.BuildInfo
 import de.geosphere.congregationplaner.release.domain.model.ReleaseRequirement
+import de.geosphere.congregationplaner.release.domain.model.ReleaseRequirementException
 import de.geosphere.congregationplaner.release.domain.model.comparableVersion
 import de.geosphere.congregationplaner.release.domain.repository.ReleaseRequirementRepository
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -26,19 +27,13 @@ class ObserveReleaseRequirementUseCase(private val repository: ReleaseRequiremen
 class CheckReleaseRequirementUseCase(private val build: BuildInfo) {
     operator fun invoke(minVersion: String, downloadUrl: String): Result<ReleaseRequirement> = runCatching {
         val requirement = ReleaseRequirement(minVersion.trim(), downloadUrl.trim())
-        val minimum = requireNotNull(AppVersion.parse(requirement.minVersion)) {
-            "Bitte die Version als X.Y.Z angeben, zum Beispiel 0.7.0."
-        }
+        val minimum = AppVersion.parse(requirement.minVersion) ?: throw ReleaseRequirementException.InvalidVersion()
         // Otherwise the admin would lock out the very app that can lift the block.
         val own = build.comparableVersion
-        require(own != null && minimum <= own) {
-            "Die Mindestversion darf nicht höher sein als diese App (${build.version})."
-        }
+        if (own == null || minimum > own) throw ReleaseRequirementException.NewerThanApp(build.version)
         val url = requirement.downloadUrl
-        require(url.startsWith(HTTPS) && url.length > HTTPS.length) {
-            "Der Download-Link muss mit https:// beginnen."
-        }
-        require(url.length <= MAX_URL_LENGTH) { "Der Download-Link ist zu lang." }
+        if (!url.startsWith(HTTPS) || url.length <= HTTPS.length) throw ReleaseRequirementException.NotHttps()
+        if (url.length > MAX_URL_LENGTH) throw ReleaseRequirementException.UrlTooLong()
         requirement
     }
 }
@@ -52,7 +47,7 @@ class SaveReleaseRequirementUseCase(
 ) {
     suspend operator fun invoke(user: AppUser, minVersion: String, downloadUrl: String): Result<Unit> {
         if (!policy.canManage(user)) {
-            return Result.failure(IllegalStateException("Nur globale Admins dürfen die Mindestversion ändern."))
+            return Result.failure(ReleaseRequirementException.NotAllowed())
         }
         val requirement = check(minVersion, downloadUrl).getOrElse { return Result.failure(it) }
         return repository.save(requirement)

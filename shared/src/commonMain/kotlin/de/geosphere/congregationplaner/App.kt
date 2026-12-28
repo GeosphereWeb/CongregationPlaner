@@ -21,6 +21,7 @@ import de.geosphere.congregationplaner.presentation.navigation.AppNavigationGrap
 import de.geosphere.congregationplaner.presentation.navigation.AppRoute
 import de.geosphere.congregationplaner.presentation.navigation.AppScaffold
 import de.geosphere.congregationplaner.presentation.navigation.rememberGuarded
+import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.release.di.createReleaseGraph
 import de.geosphere.congregationplaner.release.presentation.RequiredUpdateGate
 import de.geosphere.congregationplaner.theming.AppTheme
@@ -136,7 +137,7 @@ private fun AppContent() = OverlayHost {
                 emailVerified = authState.emailVerified,
                 email = authUser.email,
                 isCreating = selectionState.isCreating,
-                errorMessage = selectionState.errorMessage,
+                errorMessage = selectionState.errorMessage?.resolve(),
                 onCreate = { selectionViewModel.newCongregation.create(authUser) },
                 onRefresh = sessionViewModel::refreshEmailVerification,
                 onResend = sessionViewModel::resendVerificationEmail,
