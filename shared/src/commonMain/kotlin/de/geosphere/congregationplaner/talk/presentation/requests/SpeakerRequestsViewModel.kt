@@ -13,12 +13,14 @@ import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.assignableSlots
+import de.geosphere.congregationplaner.talk.domain.model.deferredRequestFor
 import de.geosphere.congregationplaner.talk.domain.model.filterCounts
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.AcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AddContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AssignRequestToDateUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeclineSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.DeferSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
@@ -26,6 +28,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ObserveOpenRequestsUs
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ReleaseRequestDateUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.RestoreSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ResumeSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.RevertContactedUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.UndoAcceptSpeakerRequestUseCase
@@ -54,6 +57,17 @@ sealed interface RequestDialog {
 
     /** Asks before taking a done [step] of [open] back. */
     data class RevertStep(val open: OpenRequest, val step: RequestStep) : RequestDialog
+
+    /** Sets [open] aside; [openedNote] and [openedRemindOn] are the inputs the page opened with. */
+    data class Defer(
+        val open: OpenRequest,
+        val note: String,
+        val remindOn: LocalDate?,
+        val openedNote: String = note,
+        val openedRemindOn: LocalDate? = remindOn,
+    ) : RequestDialog {
+        val isDirty: Boolean get() = note != openedNote || remindOn != openedRemindOn
+    }
 
     /**
      * New request without day; speaker and talk are in the [draft] so that the selection works as in the slot. [opened]
@@ -107,9 +121,35 @@ data class SpeakerRequestsUiState(
 
     val assignableSlots: List<TalkSlot> get() = assignableSlots(allSlots, today)
 
-    val visibleItems: List<OpenRequest> get() = items.filter(filter::matches)
+    /** Requests set aside are sorted by their reminder, those without one last. */
+    val visibleItems: List<OpenRequest>
+        get() {
+            val matching = items.filter(filter::matches)
+            return if (filter == RequestFilter.DEFERRED) {
+                matching.sortedWith(compareBy(nullsLast()) { it.request.remindOn })
+            } else {
+                matching
+            }
+        }
+
+    val hasDueDeferred: Boolean get() = items.any { it.isDeferred && it.reminderDue }
+
+    /** Deferred requests have their own view behind the switch above the list. */
+    val showsDeferred: Boolean get() = filter == RequestFilter.DEFERRED
+
+    /** The chips of the open view. */
+    val filters: List<RequestFilter> get() = RequestFilter.entries - RequestFilter.DEFERRED
+
+    val showsEmptyState: Boolean get() = !isLoading && visibleItems.isEmpty()
+
+    /** Nothing open at all, as opposed to nothing under the chosen filter. */
+    val showsNoOpenRequests: Boolean get() = items.isEmpty() || filter == RequestFilter.ALL
 
     val counts: Map<RequestFilter, Int> get() = filterCounts(items)
+
+    /** The request set aside for the speaker chosen on the new-request page. */
+    val draftDeferred: SpeakerRequest?
+        get() = (dialog as? RequestDialog.New)?.let { new -> deferredRequestFor(new.draft, items.map { it.request }) }
 
     /** The request whose contact form is open, for name and congregation on the page. */
     val contactSubject: OpenRequest?
@@ -141,6 +181,10 @@ class RequestStepUseCases(
     val deleteAttempt: DeleteContactAttemptUseCase,
 )
 
+/** The use cases that set a request aside and take it back. */
+@Inject
+class RequestDeferUseCases(val defer: DeferSpeakerRequestUseCase, val resume: ResumeSpeakerRequestUseCase)
+
 /** Speakers and talks for the dialog "request without day". */
 @Inject
 class RequestReferenceUseCases(
@@ -158,6 +202,7 @@ class SpeakerRequestsViewModel(
     private val observeOpen: ObserveOpenRequestsUseCase,
     changeUseCases: SpeakerRequestChangeUseCases,
     stepUseCases: RequestStepUseCases,
+    deferUseCases: RequestDeferUseCases,
     private val reference: RequestReferenceUseCases,
     private val policy: TalkSchedulePermissionPolicy,
 ) : ViewModel() {
@@ -167,6 +212,7 @@ class SpeakerRequestsViewModel(
     val changes = RequestChangesHolder(session, changeUseCases)
     val contact = RequestContactHolder(session, changeUseCases, stepUseCases)
     val steps = RequestStepHolder(session, changeUseCases, stepUseCases)
+    val deferral = RequestDeferHolder(session, deferUseCases)
     val draft = RequestDraftHolder(session, changeUseCases.save) { loadReference() }
 
     private var observeJob: Job? = null

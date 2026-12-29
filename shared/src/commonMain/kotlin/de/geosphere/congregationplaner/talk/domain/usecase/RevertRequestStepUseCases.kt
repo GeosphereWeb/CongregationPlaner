@@ -68,15 +68,7 @@ class ReleaseRequestDateUseCase(
     suspend operator fun invoke(user: AppUser, open: OpenRequest): Result<SpeakerRequest> =
         planner(user, policy).mapCatching { congregation ->
             val slot = open.slot ?: throw TalkScheduleException.InvalidRequest()
-            val undated = open.request.copy(
-                talkNumber = slot.talkNumber,
-                talkTitle = slot.talkTitle,
-                speakerMemberId = slot.speakerMemberId,
-                speakerLastName = slot.speakerLastName,
-                speakerFirstName = slot.speakerFirstName,
-                externalSpeakerId = slot.externalSpeakerId,
-                speakerCongregation = slot.speakerCongregation,
-            )
+            val undated = open.request.withSpeakerAndTalkOf(slot)
             val write = ScheduleWrite(saveSlots = listOf(slot.withoutAssignment()), saveRequests = listOf(undated))
             repository.commit(congregation, write).getOrThrow()
             undated

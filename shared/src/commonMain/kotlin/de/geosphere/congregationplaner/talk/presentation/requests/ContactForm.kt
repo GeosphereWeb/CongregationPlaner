@@ -20,9 +20,12 @@ data class ContactForm(
     val isDirty: Boolean get() = opened != null && copy(opened = null) != opened
 
     companion object {
-        /** New form with the kind from the contact menu and [today] as date. */
-        fun opened(kind: ContactKind, today: LocalDate): ContactForm {
-            val start = ContactForm(kind, today)
+        /**
+         * New form with the kind from the contact menu and [today] as date; [remindOn] is a reminder that saving must
+         * keep.
+         */
+        fun opened(kind: ContactKind, today: LocalDate, remindOn: LocalDate? = null): ContactForm {
+            val start = ContactForm(kind, today, remindOn = remindOn)
             return start.copy(opened = start)
         }
     }

@@ -16,12 +16,14 @@ import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
+import de.geosphere.congregationplaner.talk.domain.model.hasAssignment
 import de.geosphere.congregationplaner.talk.domain.model.openStep
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.AcceptSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AddContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.AssignRequestToDateUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeclineSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.DeferSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteContactAttemptUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
@@ -32,6 +34,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkMembersUse
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkPlanningSettingsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ReleaseRequestDateUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.RestoreSpeakerRequestUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.ResumeSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.RevertContactedUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.UndoAcceptSpeakerRequestUseCase
@@ -56,6 +59,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.test.AfterTest
@@ -126,6 +130,10 @@ class SpeakerRequestsViewModelTest {
                 ReleaseRequestDateUseCase(requests, policy),
                 DeleteContactAttemptUseCase(requests, policy),
             ),
+            RequestDeferUseCases(
+                DeferSpeakerRequestUseCase(requests, policy),
+                ResumeSpeakerRequestUseCase(requests, policy),
+            ),
             RequestReferenceUseCases(
                 ObserveTalkMembersUseCase(ObserveMembersUseCase(FakeUserRepository())),
                 ObserveExternalSpeakersUseCase(ObserveExternalDirectoryUseCase(externals)),
@@ -150,6 +158,190 @@ class SpeakerRequestsViewModelTest {
         val form = (state.dialog as RequestDialog.Contact).form
         viewModel.contact.updateContactForm(form.copy(result = ContactResult.REACHED))
         viewModel.contact.saveContact()
+    }
+
+    @Test
+    fun `the defer page takes the note and drops a past reminder`() {
+        requests.requests.value = listOf(
+            dated,
+            undated.copy(note = "Sommer", remindOn = today.minus(DatePeriod(days = 1))),
+        )
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.deferral.askDefer(open("u1"))
+
+        val dialog = assertIs<RequestDialog.Defer>(state.dialog)
+        assertEquals("Sommer", dialog.note)
+        assertNull(dialog.remindOn)
+        assertFalse(dialog.isDirty)
+        viewModel.deferral.updateNote("x".repeat(SpeakerRequest.MAX_NOTE_LENGTH + 5))
+        val changed = assertIs<RequestDialog.Defer>(state.dialog)
+        assertEquals(SpeakerRequest.MAX_NOTE_LENGTH, changed.note.length)
+        assertTrue(changed.isDirty)
+    }
+
+    @Test
+    fun `deferring moves the request into the deferred filter and frees the slot`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.changes.accept(open("r1"))
+        viewModel.steps.undo()
+        requests.frozen = true
+
+        viewModel.deferral.askDefer(open("r1"))
+        viewModel.deferral.confirmDefer()
+
+        assertNull(state.dialog)
+        assertNull(state.undo)
+        assertEquals(listOf("u1"), state.visibleItems.map { it.request.id })
+        assertFalse(state.allSlots.first { it.date == requestedSlot.date }.hasAssignment)
+        viewModel.selectFilter(RequestFilter.DEFERRED)
+        assertEquals(listOf("r1"), state.visibleItems.map { it.request.id })
+    }
+
+    @Test
+    fun `deferring drops a pending undo`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.steps.askRevert(open("r1"), RequestStep.DATE_ASSIGNED)
+        viewModel.steps.confirmRevert()
+        assertNotNull(state.undo)
+
+        viewModel.deferral.askDefer(open("r1"))
+        viewModel.deferral.confirmDefer()
+
+        assertNull(state.undo)
+    }
+
+    @Test
+    fun `a failed deferral keeps the page open with the error`() {
+        viewModel.onCurrentUserChanged(planner)
+        requests.commitResult = Result.failure(IllegalStateException())
+
+        viewModel.deferral.askDefer(open("u1"))
+        viewModel.deferral.confirmDefer()
+
+        assertIs<RequestDialog.Defer>(state.dialog)
+        assertNotNull(state.errorMessage)
+    }
+
+    @Test
+    fun `a new request names the deferral of its speaker`() {
+        val deferred = undated.copy(deferredOn = today)
+        requests.requests.value = listOf(deferred)
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.draft.newRequest()
+        assertNull(state.draftDeferred)
+        viewModel.draft.selectFreeSpeaker("huber")
+
+        assertEquals(deferred, state.draftDeferred)
+    }
+
+    @Test
+    fun `logging a contact keeps the reminder of a deferred request`() {
+        val remindOn = today.plus(DatePeriod(days = 90))
+        requests.requests.value = listOf(undated.copy(deferredOn = today, remindOn = remindOn))
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.contact.openContact(open("u1"))
+        assertFalse((state.dialog as RequestDialog.Contact).form.isDirty)
+        saveReached()
+
+        assertEquals(remindOn, requests.requests.value.single().remindOn)
+    }
+
+    @Test
+    fun `resuming and assigning drop a pending undo`() {
+        val contacted = undated.copy(
+            contactAttempts = listOf(ContactAttempt(today, ContactKind.CALL, ContactResult.REACHED)),
+            deferredOn = today,
+        )
+        requests.requests.value = listOf(contacted)
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.steps.askRevert(open("u1"), RequestStep.CONTACTED)
+        viewModel.steps.confirmRevert()
+        viewModel.deferral.resume(open("u1"))
+        assertNull(state.undo)
+
+        viewModel.deferral.askDefer(open("u1"))
+        viewModel.deferral.confirmDefer()
+        viewModel.contact.openContact(open("u1"))
+        saveReached()
+        viewModel.steps.askRevert(open("u1"), RequestStep.CONTACTED)
+        viewModel.steps.confirmRevert()
+        viewModel.changes.openAssign(open("u1"))
+        viewModel.changes.assign(freeSlot)
+        assertNull(state.undo)
+    }
+
+    @Test
+    fun `a reminder that is not in the future is not taken over`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.deferral.askDefer(open("u1"))
+
+        viewModel.deferral.updateReminder(today)
+
+        assertNull((state.dialog as RequestDialog.Defer).remindOn)
+    }
+
+    @Test
+    fun `deferred requests are a view of their own instead of a filter chip`() {
+        requests.requests.value = listOf(undated.copy(deferredOn = today, remindOn = today))
+        viewModel.onCurrentUserChanged(planner)
+
+        assertEquals(RequestFilter.entries - RequestFilter.DEFERRED, state.filters)
+        assertFalse(state.showsDeferred)
+        assertTrue(state.hasDueDeferred)
+
+        viewModel.selectFilter(RequestFilter.DEFERRED)
+
+        assertTrue(state.showsDeferred)
+    }
+
+    @Test
+    fun `resuming the last deferred request leaves no blank page`() {
+        requests.requests.value = listOf(undated.copy(deferredOn = today))
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.selectFilter(RequestFilter.DEFERRED)
+
+        viewModel.deferral.resume(open("u1"))
+
+        assertTrue(state.showsEmptyState)
+    }
+
+    @Test
+    fun `resuming brings the request back`() {
+        requests.requests.value = listOf(dated, undated.copy(deferredOn = today))
+        viewModel.onCurrentUserChanged(planner)
+        requests.frozen = true
+
+        viewModel.deferral.resume(open("u1"))
+
+        assertEquals(setOf("r1", "u1"), state.visibleItems.map { it.request.id }.toSet())
+    }
+
+    @Test
+    fun `the empty state shows when only deferred requests exist`() {
+        requests.requests.value = listOf(undated.copy(deferredOn = today))
+        schedule.slots.value = listOf(freeSlot)
+        viewModel.onCurrentUserChanged(planner)
+
+        assertTrue(state.showsEmptyState)
+        viewModel.selectFilter(RequestFilter.DEFERRED)
+        assertFalse(state.showsEmptyState)
+    }
+
+    @Test
+    fun `deferred requests are sorted by reminder with none last`() {
+        val none = undated.copy(id = "a", deferredOn = today)
+        val late = undated.copy(id = "b", deferredOn = today, remindOn = today.plus(DatePeriod(days = 90)))
+        val soon = undated.copy(id = "c", deferredOn = today, remindOn = today.plus(DatePeriod(days = 30)))
+        requests.requests.value = listOf(none, late, soon)
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.selectFilter(RequestFilter.DEFERRED)
+
+        assertEquals(listOf("c", "b", "a"), state.visibleItems.map { it.request.id })
     }
 
     @Test

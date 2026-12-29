@@ -667,11 +667,13 @@ service cloud.firestore {
     // slot that points to the request, which the app checks.
     function isValidSpeakerRequest(data) {
       return data.keys().hasOnly(['createdOn', 'note', 'contactAttempts', 'speakerMemberId', 'speakerLastName',
-          'speakerFirstName', 'externalSpeakerId', 'speakerCongregation', 'talkNumber', 'talkTitle', 'remindOn']) &&
+          'speakerFirstName', 'externalSpeakerId', 'speakerCongregation', 'talkNumber', 'talkTitle', 'remindOn',
+          'deferredOn']) &&
         data.keys().hasAll(['createdOn', 'contactAttempts']) &&
         data.createdOn is string && isValidDateId(data.createdOn) &&
         isNullableString(data.get('note', null), 500) &&
         (data.get('remindOn', null) == null || (data.remindOn is string && isValidDateId(data.remindOn))) &&
+        (data.get('deferredOn', null) == null || (data.deferredOn is string && isValidDateId(data.deferredOn))) &&
         // Rules have no loops and 20 checked entries exceed the expression limit: the app checks each attempt.
         data.contactAttempts is list && data.contactAttempts.size() <= 20 &&
         isValidTalkFields(data) &&

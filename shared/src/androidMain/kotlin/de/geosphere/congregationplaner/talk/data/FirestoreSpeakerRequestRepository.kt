@@ -67,6 +67,7 @@ private fun toRequestOrNull(document: DocumentSnapshot): SpeakerRequest? = runCa
         talkNumber = document.getLong("talkNumber")?.toInt(),
         talkTitle = document.getString("talkTitle"),
         remindOn = document.getString("remindOn")?.let(LocalDate::parse),
+        deferredOn = document.getString("deferredOn")?.let(LocalDate::parse),
     )
 }.onFailure { logFirestoreFailure("parse speaker request ${document.id}", it) }.getOrNull()
 
@@ -83,5 +84,6 @@ private fun SpeakerRequest.toFirestoreFields(): Map<String, Any?> = mapOf(
     "speakerCongregation" to speakerCongregation,
     "talkNumber" to talkNumber,
     "remindOn" to remindOn?.toString(),
+    "deferredOn" to deferredOn?.toString(),
     "talkTitle" to talkTitle,
 )

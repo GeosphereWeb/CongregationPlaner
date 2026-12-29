@@ -1,9 +1,12 @@
 package de.geosphere.congregationplaner.talk.domain.usecase
 
+import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.deferredRequestsOf
 import de.geosphere.congregationplaner.talk.domain.model.newRequestId
+import de.geosphere.congregationplaner.talk.domain.model.replacesDeferredRequests
 import de.geosphere.congregationplaner.talk.domain.model.sameSpeakerAs
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.repository.ScheduleWrite
@@ -11,6 +14,7 @@ import de.geosphere.congregationplaner.talk.domain.repository.SpeakerRequestRepo
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.datetime.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 
 /** A slot from the editor: [edited] replaces [original] of day [from]; [requested] is the "requested" switch. */
 data class SlotEdit(val from: LocalDate?, val original: TalkSlot?, val edited: TalkSlot, val requested: Boolean)
@@ -37,9 +41,23 @@ class SaveEditedSlotUseCase(
         return edit.edited.checked()
             .mapCatching { planSlotEdit(edit.copy(edited = it), newRequestId(), today).getOrThrow() }
             .mapCatching { (write, saved) ->
-                repository.commit(congregation, write).getOrThrow()
+                val settled = settledDeferrals(congregation, edit.original, saved, today)
+                repository.commit(congregation, write.copy(deleteRequestIds = write.deleteRequestIds + settled))
+                    .getOrThrow()
                 saved
             }
+    }
+
+    // Read only when needed. The clean-up is optional, so an error (e.g. offline) does not block saving the slot.
+    private suspend fun settledDeferrals(
+        congregation: CongregationRef,
+        original: TalkSlot?,
+        saved: TalkSlot,
+        today: LocalDate,
+    ): List<String> {
+        if (!saved.replacesDeferredRequests(original, today)) return emptyList()
+        return runCatching { saved.deferredRequestsOf(repository.loadRequests(congregation)).map { it.id } }
+            .getOrElse { error -> if (error is CancellationException) throw error else emptyList() }
     }
 }
 

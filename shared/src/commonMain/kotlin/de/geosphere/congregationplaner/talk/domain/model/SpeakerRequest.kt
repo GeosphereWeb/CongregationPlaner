@@ -51,6 +51,8 @@ data class SpeakerRequest(
     val talkTitle: String? = null,
     /** From this day on the talk planner is reminded to follow up; `null` = no reminder. */
     val remindOn: LocalDate? = null,
+    /** Set aside for later on this day (CP-303); `null` = open. */
+    val deferredOn: LocalDate? = null,
 ) {
     /** The earliest attempt that reached the speaker. */
     val reachedAttempt: ContactAttempt?
@@ -79,6 +81,26 @@ data class SpeakerRequest(
 
     val speakerDisplayName: String? get() = asSlotFields.speakerDisplayName
 
+    /** The request as it looks once a day is assigned: speaker and talk are on the slot, the deferral ends. */
+    fun dated(): SpeakerRequest = SpeakerRequest(
+        id,
+        createdOn,
+        note,
+        contactAttempts,
+        remindOn = remindOn.takeIf { deferredOn == null },
+    )
+
+    /** The request without a day again, with speaker and talk taken from [slot]. */
+    fun withSpeakerAndTalkOf(slot: TalkSlot): SpeakerRequest = copy(
+        talkNumber = slot.talkNumber,
+        talkTitle = slot.talkTitle,
+        speakerMemberId = slot.speakerMemberId,
+        speakerLastName = slot.speakerLastName,
+        speakerFirstName = slot.speakerFirstName,
+        externalSpeakerId = slot.externalSpeakerId,
+        speakerCongregation = slot.speakerCongregation,
+    )
+
     companion object {
         const val MAX_NOTE_LENGTH = 500
         const val MAX_ATTEMPT_NOTE_LENGTH = 200
@@ -96,6 +118,8 @@ data class OpenRequest(
     /** "Erinnern am" is today or past. */
     val reminderDue: Boolean = false,
 ) {
+    val isDeferred: Boolean get() = slot == null && request.deferredOn != null
+
     val speakerDisplayName: String? get() = slot?.speakerDisplayName ?: request.speakerDisplayName
 
     val talkLabel: String? get() = (slot ?: request.asSlotFields).talkLabel()
@@ -116,7 +140,7 @@ fun openRequestsOf(requests: List<SpeakerRequest>, slots: List<TalkSlot>, today:
             OpenRequest(
                 request = request,
                 slot = slot,
-                needsFollowUp = request.lastContact < followUpBefore,
+                needsFollowUp = request.deferredOn == null && request.lastContact < followUpBefore,
                 datePassed = slot != null && slot.date < today,
                 reminderDue = request.reminderDue(today),
             )

@@ -33,6 +33,7 @@ class FirestoreRestSpeakerRequestRepositoryTest {
                     "speakerLastName":{"stringValue":"Huber"},
                     "talkNumber":{"integerValue":"12"},
                     "remindOn":{"stringValue":"2026-11-27"},
+                    "deferredOn":{"stringValue":"2026-11-25"},
                     "contactAttempts":{"arrayValue":{"values":[
                         {"mapValue":{"fields":{"date":{"stringValue":"2026-11-12"},
                             "kind":{"stringValue":"CALL"},"result":{"stringValue":"REACHED"},
@@ -68,6 +69,7 @@ class FirestoreRestSpeakerRequestRepositoryTest {
                     speakerLastName = "Huber",
                     talkNumber = 12,
                     remindOn = LocalDate(2026, 11, 27),
+                    deferredOn = LocalDate(2026, 11, 25),
                 ),
             ),
             read,
@@ -110,6 +112,17 @@ class FirestoreRestSpeakerRequestRepositoryTest {
         assertTrue(body.contains(""""kind":{"stringValue":"EMAIL"}"""))
         assertTrue(body.contains(""""result":{"stringValue":"MESSAGE_SENT"}"""))
         assertTrue(body.contains(""""remindOn":{"stringValue":"2026-11-27"}"""))
+        assertTrue(body.contains(""""deferredOn":{"nullValue":null}"""))
+    }
+
+    @Test
+    fun `commit writes the deferral date`() = runWithServer({ FakeResponse(200, "{}") }) { server ->
+        val deferred = SpeakerRequest("r1", LocalDate(2026, 11, 10), deferredOn = LocalDate(2026, 12, 28))
+
+        FirestoreRestSpeakerRequestRepository(idTokenProvider = { "token-123" })
+            .commit(congregation, ScheduleWrite(saveRequests = listOf(deferred)))
+
+        assertTrue(server.requests.single().body.contains(""""deferredOn":{"stringValue":"2026-12-28"}"""))
     }
 
     private fun runWithServer(

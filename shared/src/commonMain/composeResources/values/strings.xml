@@ -456,6 +456,14 @@
     <string name="request_filter_contact">Kontakt</string>
     <string name="request_filter_date">Termin</string>
     <string name="request_filter_confirm">Zusage</string>
+    <string name="request_view_open">Offen</string>
+    <string name="request_filter_deferred">Zurückgestellt</string>
+    <string name="request_defer">Zurückstellen</string>
+    <string name="request_resume">Wieder aufnehmen</string>
+    <string name="request_deferred_since">Zurückgestellt seit %1$s</string>
+    <string name="request_defer_frees_day">Der %1$s wird wieder frei.</string>
+    <string name="request_none_in_filter">Keine Anfragen in diesem Filter.</string>
+    <string name="planning_deferred_deleted">Beim Speichern wird die zurückgestellte Anfrage gelöscht.</string>
     <string name="contact_kind_call">Anruf</string>
     <string name="contact_kind_email">E-Mail</string>
     <string name="contact_kind_whatsapp">WhatsApp</string>

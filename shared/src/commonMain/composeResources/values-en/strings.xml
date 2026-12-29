@@ -456,6 +456,14 @@
     <string name="request_filter_contact">Contact</string>
     <string name="request_filter_date">Date</string>
     <string name="request_filter_confirm">Confirmation</string>
+    <string name="request_view_open">Open</string>
+    <string name="request_filter_deferred">Deferred</string>
+    <string name="request_defer">Defer</string>
+    <string name="request_resume">Resume</string>
+    <string name="request_deferred_since">Deferred since %1$s</string>
+    <string name="request_defer_frees_day">%1$s becomes free again.</string>
+    <string name="request_none_in_filter">No requests in this filter.</string>
+    <string name="planning_deferred_deleted">Saving deletes the deferred request.</string>
     <string name="contact_kind_call">Call</string>
     <string name="contact_kind_email">Email</string>
     <string name="contact_kind_whatsapp">WhatsApp</string>

@@ -125,6 +125,13 @@ class CheckRequestRemindersUseCaseTest {
     }
 
     @Test
+    fun `a deferred request is reminded when due`() = runTest {
+        requests.requests.value = listOf(burger.copy(deferredOn = LocalDate(2026, 12, 1)))
+
+        assertEquals(listOf("r1"), check(at(today), null).getOrThrow().due.map { it.request.id })
+    }
+
+    @Test
     fun `no due requests cancels`() = runTest {
         // Accepted, declined or deleted: the request is gone, so nothing is due.
         requests.requests.value = emptyList()

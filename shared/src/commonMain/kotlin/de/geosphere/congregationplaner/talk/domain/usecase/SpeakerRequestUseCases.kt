@@ -190,14 +190,8 @@ class AssignRequestToDateUseCase(
                 confirmed = false,
                 requestId = request.id,
             )
-            val dated = SpeakerRequest(
-                request.id,
-                request.createdOn,
-                request.note,
-                request.contactAttempts,
-                remindOn = request.remindOn,
-            )
-            repository.commit(congregation, ScheduleWrite(saveSlots = listOf(slot), saveRequests = listOf(dated)))
+            val write = ScheduleWrite(saveSlots = listOf(slot), saveRequests = listOf(request.dated()))
+            repository.commit(congregation, write)
                 .getOrThrow()
             slot
         }

@@ -47,6 +47,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ConfirmSpeakerUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.CreateYearSlotsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.DeleteTalkSlotUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.IsSlotDateTakenUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.LoadDeferredRequestsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalDirectoryUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
@@ -226,6 +227,7 @@ class TalkScheduleViewModelTest {
                 BuildWhatsAppMessagesUseCase(BuildTalkCalendarFileUseCase()),
                 ObserveOwnCongregationUseCase(congregations),
                 CheckSlotTalkUseCase(),
+                LoadDeferredRequestsUseCase(requests, policy),
             ),
             policy,
             UserPermissionPolicy(),
@@ -239,6 +241,43 @@ class TalkScheduleViewModelTest {
     }
 
     private val state get() = viewModel.uiState.value
+
+    @Test
+    fun `the editor names the deferral of the chosen speaker`() {
+        val deferred = SpeakerRequest(
+            "d1",
+            LocalDate(2026, 1, 1),
+            speakerMemberId = "m1",
+            speakerLastName = "Muster",
+            deferredOn = LocalDate(2026, 1, 2),
+        )
+        requests.requests.value = listOf(deferred)
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.selectSlot(november1)
+        assertNull(state.editor!!.deferred)
+        viewModel.picker.selectSpeaker(maxMuster)
+
+        assertEquals(deferred, state.editor!!.deferred)
+        assertFalse(state.editor!!.deletesDeferred)
+
+        viewModel.selectSlot(TalkSlot(LocalDate(2099, 1, 4), LocalTime(17, 30)))
+        viewModel.picker.selectSpeaker(maxMuster)
+
+        assertTrue(state.editor!!.deletesDeferred)
+    }
+
+    @Test
+    fun `the editor works without the deferred requests when loading fails`() {
+        requests.loadError = IllegalStateException("offline")
+        viewModel.onCurrentUserChanged(planner)
+
+        viewModel.selectSlot(november1)
+        viewModel.picker.selectSpeaker(maxMuster)
+
+        assertNull(state.editor!!.deferred)
+        assertNull(state.errorMessage)
+    }
 
     @Test
     fun `the open slot carries the check of its talk against the talk list`() {

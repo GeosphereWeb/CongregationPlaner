@@ -39,6 +39,7 @@ import de.geosphere.congregationplaner.talk.presentation.picker.SpeakerPickerDia
 import de.geosphere.congregationplaner.talk.presentation.picker.TalkPickerDialog
 import de.geosphere.congregationplaner.talk.presentation.schedule.slotSpeakerText
 import de.geosphere.congregationplaner.talk.presentation.schedule.slotTalkText
+import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
@@ -82,6 +83,7 @@ internal fun RequestDialogs(state: SpeakerRequestsUiState, actions: SpeakerReque
             onConfirm = actions.onConfirmRevert,
             onDismiss = actions.onDismissDialog,
         )
+        is RequestDialog.Defer -> DeferRequestPage(dialog, state.isSaving, error, actions)
         is RequestDialog.New -> NewRequestDialog(dialog, state, actions)
         null -> Unit
     }
@@ -121,6 +123,7 @@ private fun NewRequestDialog(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(slotSpeakerText(dialog.draft) ?: stringResource(Res.string.request_no_speaker_chosen))
+            state.draftDeferred?.let { Text(deferredHint(it).resolve(), color = NightColors.Gold) }
             TextButton(onClick = {
                 showSpeakerPicker = true
             }) { Text(stringResource(Res.string.planning_choose_speaker)) }
@@ -156,6 +159,26 @@ private fun NewRequestDialog(
             onFreeEntry = { actions.onFreeTalk(it).also { showTalkPicker = false } },
         )
     }
+}
+
+@ThemePreviews
+@Composable
+private fun NewRequestDeferredSpeakerPreview() = PreviewThemeWrapper {
+    val draft = TalkSlot(previewState.today, LocalTime(0, 0), speakerLastName = "Huber", speakerFirstName = "")
+    val deferred = SpeakerRequest(
+        "d1",
+        previewState.today,
+        speakerLastName = "Huber",
+        deferredOn = previewState.today,
+        note = "Ab Sommer",
+    )
+    RequestDialogs(
+        previewState.copy(
+            items = listOf(OpenRequest(deferred, slot = null, needsFollowUp = false, datePassed = false)),
+            dialog = RequestDialog.New(draft),
+        ),
+        SpeakerRequestsActions(),
+    )
 }
 
 private val previewState = SpeakerRequestsUiState(
