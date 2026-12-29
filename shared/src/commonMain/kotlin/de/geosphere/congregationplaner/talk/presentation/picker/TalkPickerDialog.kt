@@ -49,8 +49,9 @@ internal fun TalkPickerDialog(
     onFreeEntry: (String) -> Unit = {},
     usage: PlanningUsage = PlanningUsage(),
     today: LocalDate? = null,
+    initialQuery: String = "",
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(initialQuery) }
     var showBlocked by remember { mutableStateOf(false) }
     val matches = remember(talks, query, date) { talks.matching(query, date) }
     val suggestions = remember(matches, usage, showBlocked) { matches.suggested(usage, showBlocked) }

@@ -74,8 +74,9 @@ internal fun SpeakerPickerDialog(
     usage: PlanningUsage = PlanningUsage(),
     today: LocalDate? = null,
     absentIds: Set<String> = emptySet(),
+    initialQuery: String = "",
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(initialQuery) }
     var showBlocked by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(DirectoryFilter()) }
     val directory = rememberPickerDirectory(externalSpeakers)

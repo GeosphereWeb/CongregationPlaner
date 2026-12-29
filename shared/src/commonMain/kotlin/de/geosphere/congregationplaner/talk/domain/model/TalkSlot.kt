@@ -81,6 +81,9 @@ data class TalkSlot(
     /** `true` for a freely entered talk: title without number. */
     val isFreeTalk: Boolean get() = talkNumber == null && talkTitle != null
 
+    /** The title entered by hand, so that it can be edited; empty for a talk from the list. */
+    val freeTalkTitle: String get() = talkTitle.takeIf { isFreeTalk }.orEmpty()
+
     companion object {
         const val MAX_WEEK_EVENT_NAME_LENGTH = 100
         const val MAX_TALK_TITLE_LENGTH = 200
