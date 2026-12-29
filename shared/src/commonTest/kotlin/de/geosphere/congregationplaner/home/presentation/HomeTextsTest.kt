@@ -17,6 +17,7 @@ import de.geosphere.congregationplaner.home.domain.model.TalkYearSummary
 import de.geosphere.congregationplaner.presentation.navigation.CongregationSection
 import de.geosphere.congregationplaner.presentation.text.UiText
 import de.geosphere.congregationplaner.presentation.text.germanDates
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -86,6 +87,13 @@ class HomeTextsTest {
             number to "Ein weises Herz",
             nextTalkText(slot.copy(talkNumber = 73, talkTitle = "Ein weises Herz")),
         )
+    }
+
+    @Test
+    fun `a talk entered by hand shows its title although it has no number`() {
+        val slot = TalkSlot(LocalDate(2026, 11, 22), LocalTime(17, 30), talkTitle = "Ein weises Herz")
+
+        assertEquals(rawText("Ein weises Herz") to null, nextTalkText(slot))
     }
 
     @Test
