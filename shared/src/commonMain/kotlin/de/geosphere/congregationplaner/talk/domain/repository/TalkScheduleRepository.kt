@@ -22,6 +22,12 @@ interface TalkScheduleRepository {
     suspend fun loadAll(congregation: CongregationRef): List<TalkSlot>
 
     /**
+     * The slots in which the member is speaker or chairman, ascending by date, read once from the server: a cache could
+     * miss some of them.
+     */
+    suspend fun loadAssignmentsOf(congregation: CongregationRef, memberId: String): List<TalkSlot>
+
+    /**
      * The slots with a week event across all years, ascending by date. Approved members without planner role may read
      * them too (home page, ADR-0037).
      */

@@ -20,6 +20,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -159,6 +160,33 @@ class FirestoreRestTalkRepositoriesTest {
         val query = request.body
         assertTrue(query.contains(""""collectionId":"talkSchedule""""))
         assertTrue(query.contains(""""unaryFilter":{"field":{"fieldPath":"weekEventId"},"op":"IS_NOT_NULL"}"""))
+    }
+
+    @Test
+    fun `loadAssignmentsOf fails on an unreadable slot instead of dropping it`() = runWithServer(
+        responder = { FakeResponse(200, """[{"document":${document("kaputt")}}]""") },
+    ) { _ ->
+        val repository = FirestoreRestTalkScheduleRepository(idTokenProvider = { "token-123" })
+
+        assertFails { repository.loadAssignmentsOf(congregation, "m1") }
+    }
+
+    @Test
+    fun `loadAssignmentsOf queries speaker and chairman and returns each slot once`() = runWithServer(
+        responder = { request ->
+            val dates = if (request.body.contains("speakerMemberId")) {
+                listOf("2026-10-25")
+            } else {
+                listOf("2026-10-25", "2026-01-04")
+            }
+            FakeResponse(200, dates.joinToString(",", "[", "]") { """{"document":${document(it)}}""" })
+        },
+    ) { server ->
+        val slots = FirestoreRestTalkScheduleRepository(idTokenProvider = { "token-123" })
+            .loadAssignmentsOf(congregation, "m1")
+
+        assertEquals(listOf(LocalDate(2026, 1, 4), LocalDate(2026, 10, 25)), slots.map { it.date })
+        assertEquals(2, server.requests.size)
     }
 
     @Test

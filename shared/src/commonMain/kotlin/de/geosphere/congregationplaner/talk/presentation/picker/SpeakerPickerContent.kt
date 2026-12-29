@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.absence_picker_note
 import congregationplaner.shared.generated.resources.filter_no_circuit
 import congregationplaner.shared.generated.resources.picker_external_speakers
 import congregationplaner.shared.generated.resources.picker_free_entry
@@ -72,6 +73,7 @@ internal fun SpeakerPickerDialog(
     onDismiss: () -> Unit,
     usage: PlanningUsage = PlanningUsage(),
     today: LocalDate? = null,
+    absentIds: Set<String> = emptySet(),
 ) {
     var query by remember { mutableStateOf("") }
     var showBlocked by remember { mutableStateOf(false) }
@@ -118,15 +120,7 @@ internal fun SpeakerPickerDialog(
             PlaceFilter(directory, activeFilter) { filter = it }
             if (blockedCount > 0) ShowBlockedToggle(blockedCount, showBlocked) { showBlocked = it }
             LazyColumn(modifier = Modifier.weight(1f)) {
-                if (activeFilter.showsMembers(canViewMembers)) {
-                    item { SectionTitle(stringResource(Res.string.picker_own_speakers)) }
-                    if (memberSuggestions.isEmpty()) item { Text(stringResource(Res.string.picker_no_free_member)) }
-                    items(memberSuggestions, key = { "member-${it.item.memberId}" }) { suggestion ->
-                        SuggestionRow(suggestion.item.displayName, suggestion.note.resolve(), suggestion.blocked) {
-                            actions.onSelectMember(suggestion.item)
-                        }
-                    }
-                }
+                if (activeFilter.showsMembers(canViewMembers)) memberRows(memberSuggestions, absentIds, actions)
                 externalRows(externalSuggestions, usage, today, actions)
             }
         }
@@ -156,6 +150,27 @@ private fun PlaceFilter(directory: ExternalDirectory, filter: DirectoryFilter, o
             onSearchCongregations = { congregationQuery = it },
         ),
     )
+}
+
+/** The own speakers of the selection; absent ones are shown, but cannot be chosen. */
+private fun LazyListScope.memberRows(
+    suggestions: List<Suggestion<MemberRef>>,
+    absentIds: Set<String>,
+    actions: SpeakerActions,
+) {
+    item { SectionTitle(stringResource(Res.string.picker_own_speakers)) }
+    if (suggestions.isEmpty()) item { Text(stringResource(Res.string.picker_no_free_member)) }
+    items(suggestions, key = { "member-${it.item.memberId}" }) { suggestion ->
+        val absent = suggestion.item.memberId in absentIds
+        SuggestionRow(
+            label = suggestion.item.displayName,
+            note = if (absent) stringResource(Res.string.absence_picker_note) else suggestion.note.resolve(),
+            blocked = suggestion.blocked,
+            enabled = !absent,
+        ) {
+            actions.onSelectMember(suggestion.item)
+        }
+    }
 }
 
 /** The external speakers of the selection, with chip "how long not here" as soon as [today] is known. */

@@ -43,9 +43,12 @@ import de.geosphere.congregationplaner.talk.testing.FakeSpeakerRequestRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkPlanningSettingsRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
+import de.geosphere.congregationplaner.user.domain.model.Absence
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
+import de.geosphere.congregationplaner.user.domain.usecase.ObserveCongregationAbsencesUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveMembersUseCase
+import de.geosphere.congregationplaner.user.testing.FakeAbsenceRepository
 import de.geosphere.congregationplaner.user.testing.FakeUserRepository
 import de.geosphere.congregationplaner.user.testing.testCongregation
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +60,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
@@ -99,6 +103,7 @@ class SpeakerRequestsViewModelTest {
     private lateinit var requests: FakeSpeakerRequestRepository
     private lateinit var catalog: FakeTalkCatalogRepository
     private lateinit var viewModel: SpeakerRequestsViewModel
+    private val absence = Absence("a", "m1", LocalDate(2027, 1, 17), LocalDate(2027, 1, 17))
 
     private val state get() = viewModel.uiState.value
 
@@ -141,6 +146,7 @@ class SpeakerRequestsViewModelTest {
                     ObserveTalkCatalogUseCase(catalog),
                     ObserveTalkPlanningSettingsUseCase(FakeTalkPlanningSettingsRepository(), policy),
                 ),
+                ObserveCongregationAbsencesUseCase(FakeAbsenceRepository(listOf(absence))),
             ),
             policy,
         )
@@ -158,6 +164,13 @@ class SpeakerRequestsViewModelTest {
         val form = (state.dialog as RequestDialog.Contact).form
         viewModel.contact.updateContactForm(form.copy(result = ContactResult.REACHED))
         viewModel.contact.saveContact()
+    }
+
+    @Test
+    fun `planners get the absences for assigning a day`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        assertEquals(listOf(absence), state.absences)
     }
 
     @Test

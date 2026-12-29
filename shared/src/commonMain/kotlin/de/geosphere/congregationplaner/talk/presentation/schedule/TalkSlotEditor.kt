@@ -40,6 +40,7 @@ import de.geosphere.congregationplaner.talk.domain.model.Speaker
 import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.absentNames
 import de.geosphere.congregationplaner.talk.domain.usecase.SlotTalkCheck
 import de.geosphere.congregationplaner.talk.presentation.common.rememberToday
 import de.geosphere.congregationplaner.talk.presentation.picker.MemberPickerDialog
@@ -60,6 +61,8 @@ import de.geosphere.congregationplaner.ui.chip.StatusTone
 import de.geosphere.congregationplaner.ui.form.DeleteEntryButton
 import de.geosphere.congregationplaner.ui.form.SwitchRow
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
+import de.geosphere.congregationplaner.user.domain.model.Absence
+import de.geosphere.congregationplaner.user.domain.model.absentOn
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
@@ -84,6 +87,7 @@ internal fun TalkSlotEditor(
     onOpenSpeaker: (String) -> Unit,
     onDelete: () -> Unit,
     onOpenRequest: (String) -> Unit = {},
+    absences: List<Absence>,
 ) {
     val slot = editor.slot
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -101,6 +105,7 @@ internal fun TalkSlotEditor(
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TalkDateInput(slot.date, onDateChange = { onChange(slot.copy(date = it)) })
+        AbsenceMarker(slot.absentNames(absences))
         MeetingTimeInput(stringResource(Res.string.planning_time), slot.time, onTimeChange = {
             onChange(slot.copy(time = it))
         })
@@ -213,6 +218,7 @@ internal fun TalkSlotEditor(
             onDismiss = { showSpeakerPicker = false },
             usage = editor.usage,
             today = rememberToday(),
+            absentIds = absences.absentOn(slot.date),
         )
     }
 
@@ -225,6 +231,7 @@ internal fun TalkSlotEditor(
                 showChairmanPicker = false
             },
             onDismiss = { showChairmanPicker = false },
+            absentIds = absences.absentOn(slot.date),
         )
     }
 
@@ -327,6 +334,7 @@ private fun EditorPreview(slot: TalkSlot, original: TalkSlot?, chip: SlotChip, d
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SlotHeader(slot, chip)
             TalkSlotEditor(
+                absences = emptyList(),
                 editor = TalkSlotEditorState(
                     slot,
                     original,

@@ -2,6 +2,7 @@ package de.geosphere.congregationplaner.talk.presentation.schedule
 
 import congregationplaner.shared.generated.resources.Res
 import congregationplaner.shared.generated.resources.planning_load_failed
+import congregationplaner.shared.generated.resources.planning_source_absences
 import congregationplaner.shared.generated.resources.planning_source_congregation
 import congregationplaner.shared.generated.resources.planning_source_cutoffs
 import congregationplaner.shared.generated.resources.planning_source_event_types
@@ -27,6 +28,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkPlanningSe
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveTalkPlanningSettingsUseCase
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
+import de.geosphere.congregationplaner.user.domain.usecase.ObserveCongregationAbsencesUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveMessageTemplatesUseCase
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
@@ -53,6 +55,7 @@ class ScheduleReferenceUseCases(
     val observeOwnCongregation: ObserveOwnCongregationUseCase,
     val checkSlotTalk: CheckSlotTalkUseCase,
     val loadDeferredRequests: LoadDeferredRequestsUseCase,
+    val observeAbsences: ObserveCongregationAbsencesUseCase,
 )
 
 /**
@@ -74,6 +77,7 @@ class ScheduleReferenceDataLoader(
         PLANNING_SLOTS(Res.string.planning_source_suggestions),
         MESSAGE_TEMPLATES(Res.string.planning_source_templates),
         CONGREGATION(Res.string.planning_source_congregation),
+        ABSENCES(Res.string.planning_source_absences),
     }
 
     fun observe(user: AppUser) {
@@ -98,6 +102,10 @@ class ScheduleReferenceDataLoader(
         keep(Source.MEMBERS, canViewMembers, { useCases.observeTalkMembers(user) }) { state, members ->
             state.copy(speakers = members.speakers, chairmen = members.chairmen)
         }
+        // Who is away; the rules show this to the same users as the members.
+        keep(Source.ABSENCES, canViewMembers, { useCases.observeAbsences(user) }) { state, absences ->
+            state.copy(absences = absences)
+        }
         keep(Source.MESSAGE_TEMPLATES, canView, { useCases.observeMessageTemplates(user) }) { state, templates ->
             state.copy(messageTemplates = templates)
         }
@@ -111,6 +119,7 @@ class ScheduleReferenceDataLoader(
         Source.EXTERNAL_SPEAKERS -> copy(externalSpeakers = emptyList())
         Source.MEMBERS -> copy(speakers = emptyList(), chairmen = emptyList())
         Source.PLANNING_SLOTS -> copy(planningSlots = emptyList())
+        Source.ABSENCES -> copy(absences = emptyList())
         else -> this
     }
 

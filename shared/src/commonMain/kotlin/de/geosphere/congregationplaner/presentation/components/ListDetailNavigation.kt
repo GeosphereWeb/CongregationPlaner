@@ -39,6 +39,8 @@ interface ListDetailState {
 internal fun rememberListDetailNavigation(
     state: ListDetailState,
     onClose: () -> Unit,
+    /** Leaves after a successful save; a screen with a second form asks before closing. */
+    onSaved: () -> Unit = onClose,
 ): ThreePaneScaffoldNavigator<Nothing> {
     val hasDetail = state.hasDetail
     val isSaving = state.isSaving
@@ -72,7 +74,7 @@ internal fun rememberListDetailNavigation(
     var wasSaving by remember { mutableStateOf(false) }
     LaunchedEffect(isSaving) {
         val saveFinished = wasSaving && !isSaving
-        if (saveFinished && !hasError && singlePane) onClose()
+        if (saveFinished && !hasError && singlePane) onSaved()
         wasSaving = isSaving
     }
     return navigator

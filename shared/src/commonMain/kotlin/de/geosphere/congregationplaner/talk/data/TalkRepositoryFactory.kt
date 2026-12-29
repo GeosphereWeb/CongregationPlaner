@@ -102,6 +102,9 @@ fun unavailableTalkScheduleRepository(platform: String): TalkScheduleRepository 
     override suspend fun loadAll(congregation: CongregationRef): List<TalkSlot> =
         throw UnsupportedOperationException("Firestore is not configured for $platform.")
 
+    override suspend fun loadAssignmentsOf(congregation: CongregationRef, memberId: String): List<TalkSlot> =
+        throw UnsupportedOperationException("Firestore is not configured for $platform.")
+
     override fun observeWeekEventSlots(congregation: CongregationRef): Flow<List<TalkSlot>> = flow {
         throw UnsupportedOperationException("Firestore is not configured for $platform.")
     }

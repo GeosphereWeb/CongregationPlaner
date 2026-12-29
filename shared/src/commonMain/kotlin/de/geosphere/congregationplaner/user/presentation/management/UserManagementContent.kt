@@ -85,6 +85,7 @@ import de.geosphere.congregationplaner.ui.form.EditorBottomBar
 import de.geosphere.congregationplaner.ui.list.CollapsingHeaderColumn
 import de.geosphere.congregationplaner.ui.overlay.ConfirmBar
 import de.geosphere.congregationplaner.ui.overlay.rememberFormLeave
+import de.geosphere.congregationplaner.ui.overlay.rememberLeave
 import de.geosphere.congregationplaner.ui.pane.DetailPane
 import de.geosphere.congregationplaner.ui.pane.DetailPlaceholder
 import de.geosphere.congregationplaner.ui.pane.ListPaneHeader
@@ -94,6 +95,7 @@ import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.ServiceGroup
+import de.geosphere.congregationplaner.user.presentation.absence.AbsenceSection
 import de.geosphere.congregationplaner.user.presentation.labelRes
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -142,13 +144,14 @@ internal data class ServiceGroupActions(
 )
 
 @Composable
-fun UserManagementScreen(viewModel: UserManagementViewModel, modifier: Modifier = Modifier) {
+fun UserManagementScreen(viewModel: UserManagementViewModel, currentUser: AppUser, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsState()
     val editor = state.editor
     val leave = rememberFormLeave(editor?.isDirty == true)
     UserManagementContent(
         state = state,
         modifier = modifier,
+        absences = { memberId -> AbsenceSection(currentUser, memberId, withPersons = false) },
         actions = UserManagementActions(
             onShowList = viewModel::showList,
             onApprovedChange = viewModel.access::setApproved,
@@ -194,9 +197,17 @@ internal fun UserManagementContent(
     state: UserManagementUiState,
     actions: UserManagementActions,
     modifier: Modifier = Modifier,
+    /** The absences of the selected member; a slot because they have their own ViewModel. */
+    absences: @Composable (memberId: String) -> Unit = {},
 ) {
     val editor = state.editor
-    val navigator = rememberListDetailNavigation(state, onClose = actions.onCancelEditing)
+    val leaveDetail = rememberLeave()
+    // Saving the profile must not drop absence dates that are entered but not saved (ADR-0050).
+    val navigator = rememberListDetailNavigation(
+        state,
+        onClose = actions.onCancelEditing,
+        onSaved = { leaveDetail(actions.onCancelEditing) },
+    )
     val singlePane = navigator.scaffoldDirective.maxHorizontalPartitions == 1
     val onCancelEditing = if (singlePane) actions.onCancelEditing else actions.onDiscardChanges
     val listState = rememberLazyListState()
@@ -355,6 +366,7 @@ internal fun UserManagementContent(
                                     talks = state.talks,
                                     serviceGroups = state.serviceGroups,
                                 )
+                                if (member != null && state.canManage) absences(member.uid)
                                 if (member != null && state.permissionsOf(member).canEdit) {
                                     DangerButton(
                                         text = stringResource(Res.string.member_remove_from_congregation),

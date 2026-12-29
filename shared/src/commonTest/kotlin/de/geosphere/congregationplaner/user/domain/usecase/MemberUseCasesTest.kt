@@ -1,5 +1,6 @@
 package de.geosphere.congregationplaner.user.domain.usecase
 
+import de.geosphere.congregationplaner.user.domain.model.Absence
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.Appointment
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -9,12 +10,16 @@ import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.MemberProfileException
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
+import de.geosphere.congregationplaner.user.testing.FakeAbsenceRepository
 import de.geosphere.congregationplaner.user.testing.FakeUserRepository
 import de.geosphere.congregationplaner.user.testing.testCongregation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -121,7 +126,7 @@ class MemberUseCasesTest {
                 ).exceptionOrNull(),
                 UpdateMemberProfileUseCase(repository, policy)(user, member).exceptionOrNull(),
                 CreateMemberWithoutAccountUseCase(repository, policy)(user, named()).exceptionOrNull(),
-                RemoveMemberUseCase(repository, policy)(user, member).exceptionOrNull(),
+                RemoveMemberUseCase(repository, FakeAbsenceRepository(), policy)(user, member).exceptionOrNull(),
             ).forEach { assertIs<MemberProfileException.NotAllowed>(it) }
         }
         assertTrue(repository.updatedMembers.isEmpty())
@@ -253,7 +258,7 @@ class MemberUseCasesTest {
             profile = MemberProfile(familyHeadId = "head", relationToHead = FamilyRelation.SPOUSE),
         )
         val repository = FakeUserRepository(members = listOf(head, spouse))
-        val remove = RemoveMemberUseCase(repository, policy)
+        val remove = RemoveMemberUseCase(repository, FakeAbsenceRepository(), policy)
 
         remove(admin, head).getOrThrow()
         assertEquals(MemberProfile(), repository.updatedProfiles.single().profile)
@@ -272,14 +277,62 @@ class MemberUseCasesTest {
         val repository = FakeUserRepository(members = listOf(AppUser(uid = "head"), spouse))
         repository.updateProfileResult = Result.failure(IllegalStateException("offline"))
 
-        assertTrue(RemoveMemberUseCase(repository, policy)(admin, AppUser(uid = "head")).isFailure)
+        assertTrue(
+            RemoveMemberUseCase(repository, FakeAbsenceRepository(), policy)(admin, AppUser(uid = "head")).isFailure,
+        )
         assertTrue(repository.removedUids.isEmpty())
+    }
+
+    @Test
+    fun `removing a member deletes their absences`() = runBlocking {
+        val repository = FakeUserRepository(members = listOf(AppUser(uid = "gone")))
+        val own = Absence("a1", "gone", LocalDate(2027, 1, 3), LocalDate(2027, 1, 3))
+        val other = own.copy(id = "a2", memberId = "stays")
+        val absences = FakeAbsenceRepository(listOf(own, other))
+
+        RemoveMemberUseCase(repository, absences, policy)(admin, AppUser(uid = "gone")).getOrThrow()
+
+        assertEquals(listOf(other), absences.absences.value)
+    }
+
+    @Test
+    fun `a failed removal keeps the absences`() = runBlocking {
+        val repository = FakeUserRepository()
+        repository.removeResult = Result.failure(IllegalStateException("offline"))
+        val absence = Absence("a1", "1", LocalDate(2027, 1, 3), LocalDate(2027, 1, 3))
+        val absences = FakeAbsenceRepository(listOf(absence))
+
+        assertTrue(RemoveMemberUseCase(repository, absences, policy)(admin, AppUser(uid = "1")).isFailure)
+
+        assertEquals(listOf(absence), absences.absences.value)
+    }
+
+    @Test
+    fun `a removed member stays removed when the absences cannot be deleted`() = runBlocking {
+        val repository = FakeUserRepository()
+        val absences = FakeAbsenceRepository(
+            listOf(Absence("a1", "1", LocalDate(2027, 1, 3), LocalDate(2027, 1, 3))),
+        )
+        absences.deleteResult = Result.failure(IllegalStateException("offline"))
+
+        RemoveMemberUseCase(repository, absences, policy)(admin, AppUser(uid = "1")).getOrThrow()
+
+        assertEquals(listOf("1"), repository.removedUids)
+    }
+
+    @Test
+    fun `a cancelled removal is not reported as an error`(): Unit = runBlocking {
+        val absences = FakeAbsenceRepository()
+        absences.loadError = CancellationException()
+        val remove = RemoveMemberUseCase(FakeUserRepository(), absences, policy)
+
+        assertFailsWith<CancellationException> { remove(admin, AppUser(uid = "1")) }
     }
 
     @Test
     fun `remove rejects blank ids`() = runBlocking {
         val repository = FakeUserRepository()
-        val useCase = RemoveMemberUseCase(repository, policy)
+        val useCase = RemoveMemberUseCase(repository, FakeAbsenceRepository(), policy)
 
         assertIs<IllegalArgumentException>(useCase(admin, AppUser(uid = "")).exceptionOrNull())
         useCase(admin, AppUser(uid = "1")).getOrThrow()

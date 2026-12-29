@@ -73,7 +73,12 @@ class SlotChangesHolder(
         store.update { it.copy(isSaving = true, errorMessage = null) }
         session.scope.launch {
             val from = editor.original?.date ?: slot.date
-            useCases.saveEditedSlot(user, SlotEdit(from, editor.original, slot, slot.isRequested), today)
+            useCases.saveEditedSlot(
+                user,
+                SlotEdit(from, editor.original, slot, slot.isRequested),
+                today,
+                store.value.absences,
+            )
                 .onSuccess { saved ->
                     store.update { it.copy(editor = TalkSlotEditorState(saved, saved), isSaving = false) }
                     // A slot in another year would otherwise not be visible in the list.

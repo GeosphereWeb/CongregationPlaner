@@ -6,11 +6,13 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.deferredRequestsOf
 import de.geosphere.congregationplaner.talk.domain.model.newRequestId
+import de.geosphere.congregationplaner.talk.domain.model.newlyAbsent
 import de.geosphere.congregationplaner.talk.domain.model.replacesDeferredRequests
 import de.geosphere.congregationplaner.talk.domain.model.sameSpeakerAs
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.repository.ScheduleWrite
 import de.geosphere.congregationplaner.talk.domain.repository.SpeakerRequestRepository
+import de.geosphere.congregationplaner.user.domain.model.Absence
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.datetime.LocalDate
@@ -33,19 +35,29 @@ class SaveEditedSlotUseCase(
     private val repository: SpeakerRequestRepository,
     private val policy: TalkSchedulePermissionPolicy,
 ) {
-    suspend operator fun invoke(user: AppUser, edit: SlotEdit, today: LocalDate): Result<TalkSlot> {
+    suspend operator fun invoke(
+        user: AppUser,
+        edit: SlotEdit,
+        today: LocalDate,
+        absences: List<Absence>,
+    ): Result<TalkSlot> {
         val congregation = user.congregation
         if (congregation == null || !policy.canPlanTalks(user)) {
             return Result.failure(TalkScheduleException.NotAllowed())
         }
-        return edit.edited.checked()
-            .mapCatching { planSlotEdit(edit.copy(edited = it), newRequestId(), today).getOrThrow() }
-            .mapCatching { (write, saved) ->
-                val settled = settledDeferrals(congregation, edit.original, saved, today)
-                repository.commit(congregation, write.copy(deleteRequestIds = write.deleteRequestIds + settled))
-                    .getOrThrow()
-                saved
-            }
+        val absent = newlyAbsent(edit.original, edit.edited, absences)
+        return if (absent != null) {
+            Result.failure(TalkScheduleException.PersonAbsent(absent))
+        } else {
+            edit.edited.checked()
+                .mapCatching { planSlotEdit(edit.copy(edited = it), newRequestId(), today).getOrThrow() }
+                .mapCatching { (write, saved) ->
+                    val settled = settledDeferrals(congregation, edit.original, saved, today)
+                    repository.commit(congregation, write.copy(deleteRequestIds = write.deleteRequestIds + settled))
+                        .getOrThrow()
+                    saved
+                }
+        }
     }
 
     // Read only when needed. The clean-up is optional, so an error (e.g. offline) does not block saving the slot.

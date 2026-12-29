@@ -1,6 +1,7 @@
 package de.geosphere.congregationplaner.talk.presentation.schedule
 
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.planning_error_absent
 import congregationplaner.shared.generated.resources.planning_error_chairman
 import congregationplaner.shared.generated.resources.planning_error_congregation
 import congregationplaner.shared.generated.resources.planning_error_contact
@@ -28,6 +29,7 @@ import org.jetbrains.compose.resources.StringResource
 @Suppress("CyclomaticComplexMethod") // one branch per failure, nothing to split
 internal fun TalkScheduleException.uiText(): UiText = when (this) {
     is TalkScheduleException.NotAllowed -> UiText(Res.string.planning_error_not_allowed)
+    is TalkScheduleException.PersonAbsent -> UiText(Res.string.planning_error_absent, listOf(name))
     is TalkScheduleException.InvalidWeekEvent ->
         UiText(Res.string.planning_error_week_event, listOf(TalkSlot.MAX_WEEK_EVENT_NAME_LENGTH))
     is TalkScheduleException.InvalidSpeaker -> UiText(

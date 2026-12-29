@@ -97,7 +97,10 @@ class RevertRequestStepUseCasesTest {
         val released = ReleaseRequestDateUseCase(requests, policy)(planner, OpenRequest(dated, slot, false, false))
             .getOrThrow()
 
-        AssignRequestToDateUseCase(requests, policy)(planner, released, schedule.slots.value.single()).getOrThrow()
+        AssignRequestToDateUseCase(
+            requests,
+            policy,
+        )(planner, released, schedule.slots.value.single(), emptyList()).getOrThrow()
 
         assertEquals("r1", schedule.slots.value.single().requestId)
         assertEquals("Huber", schedule.slots.value.single().speakerLastName)

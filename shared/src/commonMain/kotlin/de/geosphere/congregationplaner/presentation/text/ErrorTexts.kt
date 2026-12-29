@@ -1,6 +1,9 @@
 package de.geosphere.congregationplaner.presentation.text
 
 import congregationplaner.shared.generated.resources.Res
+import congregationplaner.shared.generated.resources.absence_error_assigned
+import congregationplaner.shared.generated.resources.absence_error_not_allowed
+import congregationplaner.shared.generated.resources.absence_error_range
 import congregationplaner.shared.generated.resources.announce_invalid
 import congregationplaner.shared.generated.resources.announce_not_allowed
 import congregationplaner.shared.generated.resources.demo_mode_refused
@@ -51,6 +54,7 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
 import de.geosphere.congregationplaner.talk.domain.model.VisitingSpeaker
 import de.geosphere.congregationplaner.talk.presentation.reference.uiText
 import de.geosphere.congregationplaner.talk.presentation.schedule.uiText
+import de.geosphere.congregationplaner.user.domain.model.AbsenceException
 import de.geosphere.congregationplaner.user.domain.model.MemberProfileException
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplateException
@@ -66,6 +70,7 @@ internal fun Throwable.knownText(): UiText? = domainText() ?: when (this) {
     is LocalProblemException -> text()
     is MemberProfileException -> memberMessage(Res.string.save_failed)
     is MessageTemplateException -> text()
+    is AbsenceException -> text()
     is ExternalDirectoryException -> text()
     is NotificationException -> text()
     is ReleaseRequirementException -> text()
@@ -100,6 +105,12 @@ private fun MessageTemplateException.text(): UiText = when (this) {
         Res.string.template_error_invalid,
         listOf(MessageTemplate.MAX_TEMPLATES, MessageTemplate.MAX_NAME_LENGTH, MessageTemplate.MAX_TEXT_LENGTH),
     )
+}
+
+private fun AbsenceException.text(): UiText = when (this) {
+    is AbsenceException.NotAllowed -> UiText(Res.string.absence_error_not_allowed)
+    is AbsenceException.InvalidRange -> UiText(Res.string.absence_error_range)
+    is AbsenceException.Assigned -> UiText(Res.string.absence_error_assigned)
 }
 
 private fun ExternalDirectoryException.text(): UiText = when (this) {

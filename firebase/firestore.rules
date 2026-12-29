@@ -366,6 +366,31 @@ service cloud.firestore {
         hasRole(get(memberPath).data, 'TALK_PLANNER');
     }
 
+    // Admins and planners maintain the absences of every member (ADR-0060); one lookup for all roles.
+    function managesAbsences(regionId, subregionId, branchId, countryId, circuitId, congId) {
+      let memberPath = /databases/$(database)/documents/region/$(regionId)/subregion/$(subregionId)/branch/$(branchId)/country/$(countryId)/circuit/$(circuitId)/congregation/$(congId)/members/$(request.auth.uid);
+      return isAuthenticated() &&
+        exists(memberPath) &&
+        get(memberPath).data.approved == true &&
+        get(memberPath).data.get('roles', []).hasAny(['CONGREGATION_ADMIN', 'TALK_PLANNER', 'TASK_PLANNER']);
+    }
+
+    function isValidAbsence(data) {
+      return data.keys().hasOnly(['memberId', 'from', 'to']) &&
+        data.keys().hasAll(['memberId', 'from', 'to']) &&
+        data.memberId is string && data.memberId.size() > 0 &&
+        data.from is string && data.from.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') &&
+        data.to is string && data.to.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') &&
+        data.from <= data.to;
+    }
+
+    // Own absence of an approved member, or any absence for admins and planners.
+    function mayEditAbsence(regionId, subregionId, branchId, countryId, circuitId, congId, memberId) {
+      return (isAuthenticated() && memberId == request.auth.uid &&
+          isApprovedMember(regionId, subregionId, branchId, countryId, circuitId, congId)) ||
+        managesAbsences(regionId, subregionId, branchId, countryId, circuitId, congId);
+    }
+
     // May see the talk planning of exactly this congregation (talk schedule, from which the app derives the talk
     // history, and the directory of external speakers): approved planners and talk helpers (ADR-0023). Writing stays
     // with the planners, except that a helper may set `confirmed` of a slot.
@@ -1154,7 +1179,15 @@ service cloud.firestore {
                 match /talkSchedule/{date} {
                   allow read: if canViewTalkPlanning(regionId, subregionId, branchId, countryId, circuitId, congId) ||
                     (isApprovedMember(regionId, subregionId, branchId, countryId, circuitId, congId) &&
-                      resource.data.get('weekEventId', null) != null);
+                      resource.data.get('weekEventId', null) != null) ||
+                    // Own assignments: recording an absence checks them (ADR-0060).
+                    (isApprovedMember(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                      (resource.data.get('speakerMemberId', null) == request.auth.uid ||
+                        resource.data.get('chairmanMemberId', null) == request.auth.uid)) ||
+                    // Admins and task planners check the assignments of the member they record an absence for.
+                    ((resource.data.get('speakerMemberId', null) != null ||
+                        resource.data.get('chairmanMemberId', null) != null) &&
+                      managesAbsences(regionId, subregionId, branchId, countryId, circuitId, congId));
                   allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId));
 
                   allow create: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (canPlanTalks(regionId, subregionId, branchId, countryId, circuitId, congId) &&
@@ -1207,6 +1240,17 @@ service cloud.firestore {
                   allow update: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId) &&
                     isValidEventType(request.resource.data));
                   allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) && (isCongregationAdmin(regionId, subregionId, branchId, countryId, circuitId, congId));
+                }
+
+                // Days on which a member is not available (ADR-0060): {memberId, from, to}, never changed.
+                match /absences/{absenceId} {
+                  allow read: if (isAuthenticated() && resource.data.memberId == request.auth.uid) ||
+                    canViewMembers(regionId, subregionId, branchId, countryId, circuitId, congId);
+                  allow create: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                    isValidAbsence(request.resource.data) &&
+                    mayEditAbsence(regionId, subregionId, branchId, countryId, circuitId, congId, request.resource.data.memberId);
+                  allow delete: if !isDemoMember(regionId, subregionId, branchId, countryId, circuitId, congId) &&
+                    mayEditAbsence(regionId, subregionId, branchId, countryId, circuitId, congId, resource.data.memberId);
                 }
 
                 // ---------------------------------------------------------

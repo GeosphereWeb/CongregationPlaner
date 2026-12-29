@@ -20,6 +20,7 @@ import de.geosphere.congregationplaner.firestore.observe
 import de.geosphere.congregationplaner.firestore.optionalIntField
 import de.geosphere.congregationplaner.firestore.optionalStringField
 import de.geosphere.congregationplaner.firestore.parseDocument
+import de.geosphere.congregationplaner.firestore.queryEquals
 import de.geosphere.congregationplaner.firestore.runCatchingIo
 import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -32,6 +33,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import java.net.http.HttpClient
 
+@Suppress("TooManyFunctions") // one function per repository method
 internal class FirestoreRestTalkScheduleRepository(
     httpClient: HttpClient = FirestoreRestClient.defaultHttpClient(),
     idTokenProvider: () -> String? = FirebaseAuthManager::currentUserIdToken,
@@ -65,6 +67,19 @@ internal class FirestoreRestTalkScheduleRepository(
             .mapNotNull { runCatching { it.toSlot() }.getOrNull() }
             .sortedBy { it.date }
     }
+
+    // Two queries because the rules allow a member only queries that filter on their own id.
+    override suspend fun loadAssignmentsOf(congregation: CongregationRef, memberId: String): List<TalkSlot> =
+        withContext(Dispatchers.IO) {
+            listOf("speakerMemberId", "chairmanMemberId")
+                .flatMap { field ->
+                    client.queryEquals(congregation.documentPath, TALK_SCHEDULE_SUBCOLLECTION, field, memberId)
+                }
+                .distinctBy { it.id }
+                // Dropping an unreadable slot would let a scheduled member record an absence.
+                .map { it.toSlot() }
+                .sortedBy { it.date }
+        }
 
     // Year and full stock read the same collection; the cache reads it only once (CP-214).
     private fun scheduleDocuments(congregation: CongregationRef): Flow<List<FirestoreRestDocument>> =

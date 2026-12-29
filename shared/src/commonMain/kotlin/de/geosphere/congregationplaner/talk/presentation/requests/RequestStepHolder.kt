@@ -45,7 +45,7 @@ class RequestStepHolder(
             is RequestUndo.DateReleased -> {
                 val current = session.state.value.allSlots.firstOrNull { it.date == undo.open.slot?.date } ?: return
                 session.run(
-                    { user -> changes.assign(user, undo.released, current) },
+                    { user -> changes.assign(user, undo.released, current, emptyList()) },
                     SpeakerRequestsUiState::withAssigned,
                 )
             }

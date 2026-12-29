@@ -45,7 +45,7 @@ class ReassignHolder(private val session: TalkScheduleSession, private val reass
         val user = session.allowedUser() ?: return
         store.update { it.copy(isSaving = true, errorMessage = null) }
         session.scope.launch {
-            reassignTalk(user, from, to)
+            reassignTalk(user, from, to, store.value.absences)
                 .onSuccess { (newFrom, newTo) ->
                     store.update {
                         it.copy(isSaving = false, reassign = null, infoMessage = reassignedMessage(newFrom, newTo))

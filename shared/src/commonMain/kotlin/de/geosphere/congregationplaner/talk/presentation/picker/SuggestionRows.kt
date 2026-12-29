@@ -39,14 +39,15 @@ internal fun SuggestionRow(
     note: String,
     blocked: Boolean,
     badge: RecencyBadge? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .clickable(onClick = onClick)
-            .alpha(if (blocked) BLOCKED_ALPHA else 1f)
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (blocked || !enabled) BLOCKED_ALPHA else 1f)
             .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
