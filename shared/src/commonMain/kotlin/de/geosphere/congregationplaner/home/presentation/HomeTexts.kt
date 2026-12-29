@@ -16,15 +16,18 @@ import de.geosphere.congregationplaner.home.domain.model.HomeEvent
 import de.geosphere.congregationplaner.home.domain.model.TalkYearSummary
 import de.geosphere.congregationplaner.presentation.text.DateTexts
 import de.geosphere.congregationplaner.presentation.text.UiText
+import de.geosphere.congregationplaner.presentation.text.rawText
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 
 internal fun nextTalkTitle(slot: TalkSlot, dates: DateTexts): String = dates.weekdayDayMonth(slot.date)
 
-/** Talk number (or "not planned") and the title that goes below it; the speaker is below that. */
+/** Talk number (or the free title, or "not planned") and the title that goes below it; the speaker is below that. */
 internal fun nextTalkText(slot: TalkSlot): Pair<UiText, String?> {
-    val number = slot.talkNumber ?: return UiText(Res.string.home_not_planned) to null
+    // A talk entered by hand has a title but no number.
+    val number = slot.talkNumber
+        ?: return (slot.talkTitle?.let(::rawText) ?: UiText(Res.string.home_not_planned)) to null
     return UiText(Res.string.home_talk_number, listOf(number)) to slot.talkTitle
 }
 
