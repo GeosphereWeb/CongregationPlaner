@@ -62,6 +62,7 @@ private fun FirestoreRestDocument.toRequest(): SpeakerRequest = SpeakerRequest(
     talkNumber = fields.optionalIntField("talkNumber"),
     talkTitle = fields.optionalStringField("talkTitle"),
     remindOn = fields.optionalStringField("remindOn")?.let(LocalDate::parse),
+    deferredOn = fields.optionalStringField("deferredOn")?.let(LocalDate::parse),
 )
 
 private fun JsonObject.contactAttempts(): List<ContactAttempt> = get("contactAttempts")?.takeIf { it.isJsonObject }
@@ -102,5 +103,6 @@ private fun SpeakerRequest.toFields(): JsonObject = JsonObject().apply {
     add("speakerCongregation", firestoreNullableString(speakerCongregation))
     add("talkNumber", firestoreNullableInteger(talkNumber))
     add("remindOn", firestoreNullableString(remindOn?.toString()))
+    add("deferredOn", firestoreNullableString(deferredOn?.toString()))
     add("talkTitle", firestoreNullableString(talkTitle))
 }

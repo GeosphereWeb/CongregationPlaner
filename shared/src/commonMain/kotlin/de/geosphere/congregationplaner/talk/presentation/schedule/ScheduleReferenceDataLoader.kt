@@ -18,6 +18,7 @@ import de.geosphere.congregationplaner.presentation.text.knownText
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.BuildWhatsAppMessagesUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.CheckSlotTalkUseCase
+import de.geosphere.congregationplaner.talk.domain.usecase.LoadDeferredRequestsUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveCongregationTalksUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveExternalSpeakersUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.ObservePlanningSlotsUseCase
@@ -51,6 +52,7 @@ class ScheduleReferenceUseCases(
     val buildWhatsAppMessages: BuildWhatsAppMessagesUseCase,
     val observeOwnCongregation: ObserveOwnCongregationUseCase,
     val checkSlotTalk: CheckSlotTalkUseCase,
+    val loadDeferredRequests: LoadDeferredRequestsUseCase,
 )
 
 /**

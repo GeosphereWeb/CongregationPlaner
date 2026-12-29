@@ -8,6 +8,8 @@ import de.geosphere.congregationplaner.organization.domain.model.CongregationRef
 import de.geosphere.congregationplaner.presentation.state.UiStateStore
 import de.geosphere.congregationplaner.talk.domain.model.MessageSender
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.deferredRequestFor
+import de.geosphere.congregationplaner.talk.domain.model.replacesDeferredRequests
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.usecase.ObserveTalkYearUseCase
 import de.geosphere.congregationplaner.user.domain.model.AppUser
@@ -16,6 +18,9 @@ import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -43,7 +48,11 @@ class TalkScheduleViewModel(
         UiStateStore(TalkScheduleUiState(year = currentWeekYear(today))) { state ->
             state.copy(
                 editor = state.editor?.let { editor ->
-                    editor.copy(talkCheck = referenceUseCases.checkSlotTalk(editor.slot, state.talks))
+                    editor.copy(
+                        talkCheck = referenceUseCases.checkSlotTalk(editor.slot, state.talks),
+                        deferred = deferredRequestFor(editor.slot, state.deferredRequests),
+                        deletesDeferred = editor.slot.replacesDeferredRequests(editor.original, today),
+                    )
                 },
                 whatsAppMessages = state.slots.associate { slot ->
                     slot.id to referenceUseCases.buildWhatsAppMessages(
@@ -70,6 +79,21 @@ class TalkScheduleViewModel(
     val planningSettings = PlanningSettingsHolder(session, referenceUseCases)
     val reassign = ReassignHolder(session, slotChangeUseCases.reassignTalk)
     private val referenceData = ScheduleReferenceDataLoader(session, referenceUseCases)
+
+    init {
+        // Read once per opened editor instead of observed, to spare the Firestore quota.
+        viewModelScope.launch {
+            uiState.map { state -> state.editor?.takeIf { state.canPlan }?.let { it.original?.id ?: "new" } }
+                .distinctUntilChanged()
+                .collectLatest { opened ->
+                    val user = session.user
+                    if (opened != null && user != null) {
+                        val requests = referenceUseCases.loadDeferredRequests(user)
+                        store.update { it.copy(deferredRequests = requests) }
+                    }
+                }
+        }
+    }
 
     private var slotsJob: Job? = null
     private var observedCongregation: CongregationRef? = null

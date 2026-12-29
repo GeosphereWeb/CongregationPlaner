@@ -29,8 +29,13 @@ internal class FakeSpeakerRequestRepository(
     /** What the server holds when it differs from the local cache [requests]; `null` = same as [requests]. */
     var serverRequests: List<SpeakerRequest>? = null
 
-    override suspend fun loadRequests(congregation: CongregationRef): List<SpeakerRequest> =
-        serverRequests ?: requests.value
+    /** Lets [loadRequests] fail, e.g. offline. */
+    var loadError: Throwable? = null
+
+    override suspend fun loadRequests(congregation: CongregationRef): List<SpeakerRequest> {
+        loadError?.let { throw it }
+        return serverRequests ?: requests.value
+    }
 
     // Writing slots follows the settings of [schedule] (saveResult, saveGate) and records there as well, so that
     // existing

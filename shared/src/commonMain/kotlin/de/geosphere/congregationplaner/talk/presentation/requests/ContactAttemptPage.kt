@@ -210,7 +210,7 @@ private fun History(history: List<ContactAttempt>, enabled: Boolean, onDelete: (
 /** Optional date: a chip opens the date picker, which can also remove the reminder. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReminderInput(date: LocalDate?, onChange: (LocalDate?) -> Unit) {
+internal fun ReminderInput(date: LocalDate?, onChange: (LocalDate?) -> Unit) {
     var showPicker by remember { mutableStateOf(false) }
     val weekdays = stringArrayResource(Res.array.weekdays_short)
     AssistChip(

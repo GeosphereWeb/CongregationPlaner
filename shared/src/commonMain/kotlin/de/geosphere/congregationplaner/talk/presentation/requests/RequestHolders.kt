@@ -94,11 +94,16 @@ class RequestContactHolder(
         }
     }
 
-    fun openContact(open: OpenRequest) = contactLaunched(open, ContactKind.CALL)
+    fun openContact(open: OpenRequest) {
+        contactLaunched(open, ContactKind.CALL)
+    }
 
     /** After a call, WhatsApp or e-mail from the contact menu: open the form with that kind. */
-    fun contactLaunched(open: OpenRequest, kind: ContactKind) =
-        session.openDialog(RequestDialog.Contact(open.request, ContactForm.opened(kind, session.today)))
+    fun contactLaunched(open: OpenRequest, kind: ContactKind) {
+        // A request set aside has no follow-up highlight: losing its reminder would lose the speaker.
+        val remindOn = open.request.remindOn?.takeIf { open.isDeferred && it > session.today }
+        session.openDialog(RequestDialog.Contact(open.request, ContactForm.opened(kind, session.today, remindOn)))
+    }
 
     fun updateContactForm(form: ContactForm) = session.state.update { state ->
         val dialog = state.dialog as? RequestDialog.Contact ?: return@update state
@@ -140,7 +145,10 @@ class RequestChangesHolder(
 
     fun assign(slot: TalkSlot) {
         val dialog = session.state.value.dialog as? RequestDialog.Assign ?: return
-        session.run({ user -> useCases.assign(user, dialog.request, slot) }, SpeakerRequestsUiState::withAssigned)
+        session.run({ user -> useCases.assign(user, dialog.request, slot) }) { state, assigned ->
+            // Undo writes the old request back and would set it aside again.
+            state.withAssigned(assigned).copy(undo = null)
+        }
     }
 }
 
@@ -209,15 +217,7 @@ internal fun SpeakerRequestsUiState.withAssigned(slot: TalkSlot): SpeakerRequest
         if (open.request.id != slot.requestId) {
             open
         } else {
-            val request = open.request
-            val dated = SpeakerRequest(
-                request.id,
-                request.createdOn,
-                request.note,
-                request.contactAttempts,
-                remindOn = request.remindOn,
-            )
-            open.copy(request = dated, slot = slot)
+            open.copy(request = open.request.dated(), slot = slot)
         }
     },
     allSlots = allSlots.filterNot { it.date == slot.date } + slot,

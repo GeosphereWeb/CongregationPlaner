@@ -42,6 +42,11 @@ internal data class SpeakerRequestsActions(
     val onFreeTalk: (String) -> Unit = {},
     val onNoteChange: (String) -> Unit = {},
     val onSaveNew: () -> Unit = {},
+    val onAskDefer: (OpenRequest) -> Unit = {},
+    val onDeferNoteChange: (String) -> Unit = {},
+    val onDeferReminderChange: (LocalDate?) -> Unit = {},
+    val onConfirmDefer: () -> Unit = {},
+    val onResume: (OpenRequest) -> Unit = {},
     val onDismissDialog: () -> Unit = {},
     val onDismissError: () -> Unit = {},
 )

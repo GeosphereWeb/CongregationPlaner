@@ -937,6 +937,9 @@ await expect('Anfrage mit 20 Kontaktversuchen', putRequest('r3', requestDoc({ co
 await expect('Anfrage mit Erinnerung', putRequest('r3', requestDoc({ remindOn: '2026-12-20' })), true);
 await expect('Erinnerung kein Datum', putRequest('r3', requestDoc({ remindOn: 'morgen' })), false);
 await expect('Erinnerung als Zahl', putRequest('r3', requestDoc({ remindOn: 5 })), false);
+await expect('Zurückgestellte Anfrage', putRequest('r3', requestDoc({ deferredOn: '2026-12-28' })), true);
+await expect('Zurückgestellt kein Datum', putRequest('r3', requestDoc({ deferredOn: 'morgen' })), false);
+await expect('Zurückgestellt als Zahl', putRequest('r3', requestDoc({ deferredOn: 5 })), false);
 await expect('Kontaktversuche kein Array', putRequest('r3', requestDoc({ contactAttempts: 'x' })), false);
 await expect('Anfrage mit 21 Kontaktversuchen', putRequest('r3', requestDoc({ contactAttempts: Array(21).fill(attempt()) })), false);
 await expect('Kontaktversuch-Notiz 200 Zeichen', putRequest('r3', requestDoc({ contactAttempts: [attempt({ note: 'x'.repeat(200) })] })), true);

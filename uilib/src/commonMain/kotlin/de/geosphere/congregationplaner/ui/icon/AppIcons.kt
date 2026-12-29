@@ -42,6 +42,8 @@ val editIcon = vectorIcon(
 )
 
 /** Calendar with marked day: jumps to today. */
+val pauseIcon = vectorIcon("pause", "M6,19h4V5H6v14zM14,5v14h4V5h-4z")
+
 val todayIcon = vectorIcon(
     "today",
     "M19,3h-1V1h-2v2H8V1H6v2H5C3.89,3 3.01,3.9 3.01,5L3,19c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V5C21,3.9 20.1,3 19,3z" +

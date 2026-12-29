@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import congregationplaner.shared.generated.resources.Res
 import congregationplaner.shared.generated.resources.planning_choose_chairman
+import congregationplaner.shared.generated.resources.planning_deferred_deleted
 import congregationplaner.shared.generated.resources.planning_delete
 import congregationplaner.shared.generated.resources.planning_delete_slot
 import congregationplaner.shared.generated.resources.planning_delete_slot_question
@@ -36,6 +37,7 @@ import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.Chairman
 import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
+import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.usecase.SlotTalkCheck
@@ -48,6 +50,7 @@ import de.geosphere.congregationplaner.talk.presentation.picker.offeredBy
 import de.geosphere.congregationplaner.talk.presentation.picker.offering
 import de.geosphere.congregationplaner.talk.presentation.picker.offeringMembers
 import de.geosphere.congregationplaner.talk.presentation.picker.selectedSpeakerTalks
+import de.geosphere.congregationplaner.talk.presentation.requests.deferredHint
 import de.geosphere.congregationplaner.theming.NightColors
 import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
@@ -141,6 +144,16 @@ internal fun TalkSlotEditor(
                 onOpen = { directorySpeaker?.let(onOpenSpeaker) },
             ),
         )
+
+        editor.deferred?.let {
+            Text(deferredHint(it).resolve(), color = NightColors.Gold)
+            if (editor.deletesDeferred) {
+                Text(
+                    stringResource(Res.string.planning_deferred_deleted),
+                    color = NightColors.Gold,
+                )
+            }
+        }
 
         ChairmanCard(
             slot = slot,
@@ -309,35 +322,38 @@ private val previewEventTypes = listOf(
 )
 
 @Composable
-private fun EditorPreview(slot: TalkSlot, original: TalkSlot?, chip: SlotChip) = PreviewThemeWrapper {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SlotHeader(slot, chip)
-        TalkSlotEditor(
-            editor = TalkSlotEditorState(
-                slot,
-                original,
-                talkCheck = SlotTalkCheck(
-                    talksOnDate = listOf(Talk(1, "Beispielvortrag"), Talk(2, "Weiterer Vortrag")),
+private fun EditorPreview(slot: TalkSlot, original: TalkSlot?, chip: SlotChip, deferred: SpeakerRequest? = null) =
+    PreviewThemeWrapper {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SlotHeader(slot, chip)
+            TalkSlotEditor(
+                editor = TalkSlotEditorState(
+                    slot,
+                    original,
+                    deferred = deferred,
+                    deletesDeferred = deferred != null,
+                    talkCheck = SlotTalkCheck(
+                        talksOnDate = listOf(Talk(1, "Beispielvortrag"), Talk(2, "Weiterer Vortrag")),
+                    ),
                 ),
-            ),
-            eventTypes = previewEventTypes,
-            speakers = listOf(Speaker("1", "Muster", "Max")),
-            chairmen = listOf(Chairman("2", "Beispiel", "Tim")),
-            externalSpeakers = listOf(ExternalSpeaker("e1", "Extern", "Eva", "Nord")),
-            canViewMembers = true,
-            isSaving = false,
-            onChange = {},
-            onRequestedChange = {},
-            onSelectWeekEvent = {},
-            onSelectTalk = {},
-            speakerActions = SpeakerActions(),
-            onSelectChairman = {},
-            onOpenHistory = {},
-            onOpenSpeaker = {},
-            onDelete = {},
-        )
+                eventTypes = previewEventTypes,
+                speakers = listOf(Speaker("1", "Muster", "Max")),
+                chairmen = listOf(Chairman("2", "Beispiel", "Tim")),
+                externalSpeakers = listOf(ExternalSpeaker("e1", "Extern", "Eva", "Nord")),
+                canViewMembers = true,
+                isSaving = false,
+                onChange = {},
+                onRequestedChange = {},
+                onSelectWeekEvent = {},
+                onSelectTalk = {},
+                speakerActions = SpeakerActions(),
+                onSelectChairman = {},
+                onOpenHistory = {},
+                onOpenSpeaker = {},
+                onDelete = {},
+            )
+        }
     }
-}
 
 @ThemePreviews
 @Composable
@@ -417,5 +433,7 @@ private fun TalkSlotEditorFreeEntriesPreview() {
     val slot = TalkSlot(LocalDate(2026, 11, 15), LocalTime(17, 30))
         .withFreeTalk("Sondervortrag zum Bezirkskongress")
         .withFreeSpeaker("Gast, Paul (Hamburg)")
-    EditorPreview(slot, slot, SlotChip(Res.string.status_planned, StatusTone.Gold))
+    // The speaker was set aside earlier: the hint shows under the speaker.
+    val deferred = SpeakerRequest("d1", LocalDate(2026, 10, 1), deferredOn = LocalDate(2026, 10, 2), note = "Sommer")
+    EditorPreview(slot, slot, SlotChip(Res.string.status_planned, StatusTone.Gold), deferred)
 }

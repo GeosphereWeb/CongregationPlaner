@@ -70,6 +70,7 @@ class RequestProgressTest {
                 RequestFilter.CONTACT to 1,
                 RequestFilter.DATE to 1,
                 RequestFilter.CONFIRM to 1,
+                RequestFilter.DEFERRED to 0,
             ),
             filterCounts(items),
         )

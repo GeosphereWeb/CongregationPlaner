@@ -4,7 +4,9 @@ import congregationplaner.shared.generated.resources.Res
 import congregationplaner.shared.generated.resources.raw_text
 import congregationplaner.shared.generated.resources.request_decline_question
 import congregationplaner.shared.generated.resources.request_decline_question_day
+import congregationplaner.shared.generated.resources.request_deferred_since
 import congregationplaner.shared.generated.resources.request_no_speaker
+import congregationplaner.shared.generated.resources.request_remind_on_date
 import congregationplaner.shared.generated.resources.request_since
 import congregationplaner.shared.generated.resources.request_the_speaker_object
 import congregationplaner.shared.generated.resources.request_three_parts
@@ -22,7 +24,12 @@ import kotlinx.datetime.number
 
 /** Congregation and start, e.g. „Bad Wiessee · seit 29.11.“. */
 internal fun requestSubtitle(open: OpenRequest): UiText {
-    val since = UiText(Res.string.request_since, listOf(open.request.createdOn.shortText()))
+    // A request set aside shows why and until when.
+    val since = if (open.isDeferred) {
+        deferredHint(open.request)
+    } else {
+        UiText(Res.string.request_since, listOf(open.request.createdOn.shortText()))
+    }
     val congregation = open.slot?.speakerCongregation ?: open.request.speakerCongregation
     return if (congregation.isNullOrBlank()) {
         since
@@ -84,6 +91,20 @@ internal fun declineQuestion(open: OpenRequest): UiText {
     val name: Any = open.speakerDisplayName ?: UiText(Res.string.request_the_speaker_object)
     val slot = open.slot ?: return UiText(Res.string.request_decline_question, listOf(name))
     return UiText(Res.string.request_decline_question_day, listOf(name, slot.date))
+}
+
+/** Hint on a chosen speaker who was set aside: since when, reminder and note, missing parts left out. */
+internal fun deferredHint(request: SpeakerRequest): UiText {
+    val parts = listOfNotNull(
+        UiText(Res.string.request_deferred_since, listOf(requireNotNull(request.deferredOn))),
+        request.remindOn?.let { UiText(Res.string.request_remind_on_date, listOf(it)) },
+        request.note,
+    )
+    return when (parts.size) {
+        1 -> parts.first() as UiText
+        2 -> UiText(Res.string.request_two_parts, parts)
+        else -> UiText(Res.string.request_three_parts, parts)
+    }
 }
 
 /** The note of a contact attempt, cut to [SpeakerRequest.MAX_ATTEMPT_NOTE_LENGTH] characters. */

@@ -48,13 +48,17 @@ internal fun stepDetail(open: OpenRequest, state: StepState): UiText? = when (st
 }
 
 /** The card actions that move a request forward. */
-internal enum class RequestAction { CONTACT, ASSIGN, ACCEPT }
+internal enum class RequestAction { CONTACT, ASSIGN, ACCEPT, RESUME }
 
 /** The action of the open step, shown as the filled button. */
-internal fun primaryAction(open: OpenRequest): RequestAction = when (open.openStep) {
-    RequestStep.CONTACTED -> RequestAction.CONTACT
-    RequestStep.DATE_ASSIGNED -> RequestAction.ASSIGN
-    RequestStep.CONFIRMED -> RequestAction.ACCEPT
+internal fun primaryAction(open: OpenRequest): RequestAction = if (open.isDeferred) {
+    RequestAction.RESUME
+} else {
+    when (open.openStep) {
+        RequestStep.CONTACTED -> RequestAction.CONTACT
+        RequestStep.DATE_ASSIGNED -> RequestAction.ASSIGN
+        RequestStep.CONFIRMED -> RequestAction.ACCEPT
+    }
 }
 
 private val OPEN = UiText(Res.string.request_step_open)

@@ -13,6 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -27,8 +30,10 @@ import androidx.compose.ui.unit.dp
 import congregationplaner.shared.generated.resources.Res
 import congregationplaner.shared.generated.resources.request_create
 import congregationplaner.shared.generated.resources.request_error_save
+import congregationplaner.shared.generated.resources.request_none_in_filter
 import congregationplaner.shared.generated.resources.request_none_open
 import congregationplaner.shared.generated.resources.request_undo
+import congregationplaner.shared.generated.resources.request_view_open
 import congregationplaner.shared.generated.resources.request_without_day
 import de.geosphere.congregationplaner.HostPlatform
 import de.geosphere.congregationplaner.presentation.text.UiText
@@ -78,7 +83,10 @@ internal fun SpeakerRequestsContent(
     }
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            if (state.items.isNotEmpty()) FilterRow(state.filter, state.counts, actions.onFilter)
+            if (state.items.isNotEmpty()) {
+                ViewSwitch(state, actions.onFilter)
+                if (!state.showsDeferred) FilterRow(state, actions.onFilter)
+            }
             RequestList(state, actions)
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
@@ -95,18 +103,39 @@ internal fun SpeakerRequestsContent(
 }
 
 @Composable
-private fun FilterRow(selected: RequestFilter, counts: Map<RequestFilter, Int>, onSelect: (RequestFilter) -> Unit) {
+private fun ViewSwitch(state: SpeakerRequestsUiState, onSelect: (RequestFilter) -> Unit) {
+    val open = "${stringResource(Res.string.request_view_open)} ${state.counts[RequestFilter.ALL] ?: 0}"
+    val mark = if (state.hasDueDeferred) " ⏰" else ""
+    val deferred = stringResource(RequestFilter.DEFERRED.textRes)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp)) {
+        SegmentedButton(
+            selected = !state.showsDeferred,
+            onClick = { onSelect(RequestFilter.ALL) },
+            shape = SegmentedButtonDefaults.itemShape(0, 2),
+            label = { Text(open) },
+        )
+        SegmentedButton(
+            selected = state.showsDeferred,
+            onClick = { onSelect(RequestFilter.DEFERRED) },
+            shape = SegmentedButtonDefaults.itemShape(1, 2),
+            label = { Text("$deferred ${state.counts[RequestFilter.DEFERRED] ?: 0}$mark") },
+        )
+    }
+}
+
+@Composable
+private fun FilterRow(state: SpeakerRequestsUiState, onSelect: (RequestFilter) -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(
             rememberScrollState(),
         ).padding(start = 16.dp, top = 12.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        RequestFilter.entries.forEach { filter ->
+        state.filters.forEach { filter ->
             AppFilterChip(
-                selected = filter == selected,
+                selected = filter == state.filter,
                 onClick = { onSelect(filter) },
-                label = { Text("${stringResource(filter.textRes)} ${counts[filter] ?: 0}") },
+                label = { Text("${stringResource(filter.textRes)} ${state.counts[filter] ?: 0}") },
             )
         }
     }
@@ -128,10 +157,12 @@ private fun RequestList(state: SpeakerRequestsUiState, actions: SpeakerRequestsA
                 ErrorBanner(message.resolve(), actions.onDismissError)
             }
         }
-        if (!state.isLoading && state.items.isEmpty()) {
+        if (state.showsEmptyState) {
+            val emptyText =
+                if (state.showsNoOpenRequests) Res.string.request_none_open else Res.string.request_none_in_filter
             item {
                 EmptyState(
-                    stringResource(Res.string.request_none_open),
+                    stringResource(emptyText),
                     actionLabel = stringResource(Res.string.request_create).takeIf { state.canEdit },
                     onAction = actions.onNew,
                 )
@@ -246,6 +277,40 @@ private fun SpeakerRequestsEmptyPreview() = PreviewThemeWrapper {
             canEdit = true,
             isLoading = false,
             errorMessage = UiText(Res.string.request_error_save),
+        ),
+        SpeakerRequestsActions(),
+    )
+}
+
+@ThemePreviews
+@Composable
+private fun SpeakerRequestsDueDeferredPreview() = PreviewThemeWrapper {
+    val request = SpeakerRequest(
+        "d1",
+        previewToday,
+        speakerLastName = "Huber",
+        deferredOn = previewToday,
+        remindOn = previewToday,
+    )
+    val due = OpenRequest(request, slot = null, needsFollowUp = false, datePassed = false, reminderDue = true)
+    SpeakerRequestsContent(
+        SpeakerRequestsUiState(previewToday, previewItems + due, canEdit = true, isLoading = false),
+        SpeakerRequestsActions(),
+    )
+}
+
+@ThemePreviews
+@Composable
+private fun SpeakerRequestsDeferredViewPreview() = PreviewThemeWrapper {
+    val request = SpeakerRequest("d1", previewToday, speakerLastName = "Huber", deferredOn = previewToday)
+    val deferred = OpenRequest(request, slot = null, needsFollowUp = false, datePassed = false)
+    SpeakerRequestsContent(
+        SpeakerRequestsUiState(
+            previewToday,
+            previewItems + deferred,
+            canEdit = true,
+            isLoading = false,
+            filter = RequestFilter.DEFERRED,
         ),
         SpeakerRequestsActions(),
     )

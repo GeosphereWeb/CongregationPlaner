@@ -53,6 +53,7 @@ class FirestoreSpeakerRequestRepositoryTest {
         talkNumber = 12,
         talkTitle = "Der Weg zum Glück",
         remindOn = LocalDate(2026, 11, 27),
+        deferredOn = LocalDate(2026, 11, 25),
     )
 
     init {
@@ -153,6 +154,7 @@ class FirestoreSpeakerRequestRepositoryTest {
             written["contactAttempts"],
         )
         assertEquals("2026-11-27", written["remindOn"])
+        assertEquals("2026-11-25", written["deferredOn"])
         assertEquals(12, written["talkNumber"])
     }
 
@@ -168,6 +170,7 @@ class FirestoreSpeakerRequestRepositoryTest {
             mapOf("date" to "2026-11-22", "kind" to "VOICEMAIL", "result" to "NOT_REACHED", "note" to null),
         )
         every { getString("remindOn") } returns "2026-11-27"
+        every { getString("deferredOn") } returns "2026-11-25"
         every { getString("speakerMemberId") } returns null
         every { getString("speakerLastName") } returns "Extern"
         every { getString("speakerFirstName") } returns "Eva"

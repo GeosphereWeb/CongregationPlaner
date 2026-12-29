@@ -35,13 +35,21 @@ enum class RequestFilter {
     CONTACT,
     DATE,
     CONFIRM,
+
+    /** Set aside for later; these requests are in no other filter. */
+    DEFERRED,
     ;
 
-    fun matches(open: OpenRequest): Boolean = when (this) {
-        ALL -> true
-        CONTACT -> open.openStep == RequestStep.CONTACTED
-        DATE -> open.openStep == RequestStep.DATE_ASSIGNED
-        CONFIRM -> open.openStep == RequestStep.CONFIRMED
+    fun matches(open: OpenRequest): Boolean = if (open.isDeferred) {
+        this == DEFERRED
+    } else {
+        when (this) {
+            ALL -> true
+            CONTACT -> open.openStep == RequestStep.CONTACTED
+            DATE -> open.openStep == RequestStep.DATE_ASSIGNED
+            CONFIRM -> open.openStep == RequestStep.CONFIRMED
+            DEFERRED -> false
+        }
     }
 }
 

@@ -34,9 +34,11 @@ import congregationplaner.shared.generated.resources.contact_kind_email
 import congregationplaner.shared.generated.resources.request_accept
 import congregationplaner.shared.generated.resources.request_add_contact
 import congregationplaner.shared.generated.resources.request_assign_day
+import congregationplaner.shared.generated.resources.request_defer
 import congregationplaner.shared.generated.resources.request_delete
 import congregationplaner.shared.generated.resources.request_edit_speaker
 import congregationplaner.shared.generated.resources.request_no_speaker
+import congregationplaner.shared.generated.resources.request_resume
 import congregationplaner.shared.generated.resources.request_to_slot
 import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.ContactAttempt
@@ -52,6 +54,7 @@ import de.geosphere.congregationplaner.theming.PreviewThemeWrapper
 import de.geosphere.congregationplaner.theming.ThemePreviews
 import de.geosphere.congregationplaner.ui.icon.checkIcon
 import de.geosphere.congregationplaner.ui.icon.deleteOutlineIcon
+import de.geosphere.congregationplaner.ui.icon.pauseIcon
 import de.geosphere.congregationplaner.ui.icon.todayIcon
 import de.geosphere.congregationplaner.user.presentation.contact.speakerProfileIcon
 import de.geosphere.congregationplaner.user.presentation.contact.summarizeIcon
@@ -194,6 +197,18 @@ private fun RequestCardActions(open: OpenRequest, isSaving: Boolean, actions: Sp
                 primary == RequestAction.ASSIGN,
             ) { actions.onAssign(open) }
         }
+        if (open.isDeferred) {
+            CardAction(
+                stringResource(Res.string.request_resume),
+                checkIcon,
+                !isSaving,
+                primary == RequestAction.RESUME,
+            ) { actions.onResume(open) }
+        } else {
+            CardAction(stringResource(Res.string.request_defer), pauseIcon, !isSaving, isPrimary = false) {
+                actions.onAskDefer(open)
+            }
+        }
     }
 }
 
@@ -209,6 +224,25 @@ private fun CardAction(label: String, icon: ImageVector, enabled: Boolean, isPri
     } else {
         TextButton(onClick = onClick, enabled = enabled, content = content)
     }
+}
+
+@ThemePreviews
+@Composable
+private fun RequestCardDeferredPreview() = PreviewThemeWrapper {
+    RequestCard(
+        previewCardRequest.copy(
+            request = previewCardRequest.request.copy(
+                deferredOn = LocalDate(2026, 12, 28),
+                remindOn = LocalDate(2027, 6, 1),
+                note = "Ab Sommer wieder",
+            ),
+        ),
+        emptyList(),
+        directorySpeakerId = null,
+        canEdit = true,
+        isSaving = false,
+        actions = SpeakerRequestsActions(),
+    )
 }
 
 private val previewCardRequest = OpenRequest(

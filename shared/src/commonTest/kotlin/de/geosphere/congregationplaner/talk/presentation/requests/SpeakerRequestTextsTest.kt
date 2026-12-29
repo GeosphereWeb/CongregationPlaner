@@ -8,6 +8,8 @@ import congregationplaner.shared.generated.resources.request_accepted_for
 import congregationplaner.shared.generated.resources.request_day_short
 import congregationplaner.shared.generated.resources.request_decline_question
 import congregationplaner.shared.generated.resources.request_decline_question_day
+import congregationplaner.shared.generated.resources.request_deferred_since
+import congregationplaner.shared.generated.resources.request_remind_on_date
 import congregationplaner.shared.generated.resources.request_revert_contacted
 import congregationplaner.shared.generated.resources.request_revert_date
 import congregationplaner.shared.generated.resources.request_revert_title
@@ -312,6 +314,56 @@ class SpeakerRequestTextsTest {
         assertEquals(
             UiText(Res.string.request_undo_date, listOf("Huber, Stefan", day(LocalDate(2027, 1, 17), "17.01."))),
             undoText(RequestUndo.DateReleased(open, request)),
+        )
+    }
+
+    @Test
+    fun `a deferred request offers resume and says since when`() {
+        val day = LocalDate(2026, 12, 28)
+        val open = OpenRequest(
+            SpeakerRequest("d1", LocalDate(2026, 11, 29), speakerLastName = "Huber", deferredOn = day),
+            slot = null,
+            needsFollowUp = false,
+            datePassed = false,
+        )
+
+        assertEquals(RequestAction.RESUME, primaryAction(open))
+        assertEquals(UiText(Res.string.request_deferred_since, listOf(day)), requestSubtitle(open))
+    }
+
+    @Test
+    fun `the deferral hint lists date reminder and note`() {
+        val since = LocalDate(2026, 12, 28)
+        val remind = LocalDate(2027, 6, 1)
+        val plain = SpeakerRequest("d1", since, deferredOn = since)
+        val sinceText = UiText(Res.string.request_deferred_since, listOf(since))
+
+        assertEquals(sinceText, deferredHint(plain))
+        assertEquals(
+            UiText(
+                Res.string.request_three_parts,
+                listOf(sinceText, UiText(Res.string.request_remind_on_date, listOf(remind)), "Sommer"),
+            ),
+            deferredHint(plain.copy(remindOn = remind, note = "Sommer")),
+        )
+    }
+
+    @Test
+    fun `the card of a deferred request shows reminder and note`() {
+        val request = SpeakerRequest(
+            "d1",
+            LocalDate(2026, 11, 29),
+            note = "Sommer",
+            speakerLastName = "Huber",
+            speakerCongregation = "Nord",
+            remindOn = LocalDate(2027, 6, 1),
+            deferredOn = LocalDate(2026, 12, 28),
+        )
+        val open = OpenRequest(request, slot = null, needsFollowUp = false, datePassed = false)
+
+        assertEquals(
+            UiText(Res.string.request_two_parts, listOf("Nord", deferredHint(request))),
+            requestSubtitle(open),
         )
     }
 }

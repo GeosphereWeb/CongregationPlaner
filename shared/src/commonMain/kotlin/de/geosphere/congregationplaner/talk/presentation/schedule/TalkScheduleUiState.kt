@@ -9,6 +9,7 @@ import de.geosphere.congregationplaner.talk.domain.model.ExternalSpeaker
 import de.geosphere.congregationplaner.talk.domain.model.MessageSender
 import de.geosphere.congregationplaner.talk.domain.model.PlanningUsage
 import de.geosphere.congregationplaner.talk.domain.model.Speaker
+import de.geosphere.congregationplaner.talk.domain.model.SpeakerRequest
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkPlanningSettings
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
@@ -31,6 +32,10 @@ data class TalkSlotEditorState(
     val usage: PlanningUsage = PlanningUsage(),
     /** How the talk fits the talk list (derived by the ViewModel via the use case). */
     val talkCheck: SlotTalkCheck = SlotTalkCheck(),
+    /** The request set aside for the chosen speaker (derived like [talkCheck]). */
+    val deferred: SpeakerRequest? = null,
+    /** Saving deletes [deferred]: the speaker is booked directly. */
+    val deletesDeferred: Boolean = false,
 ) {
     val isNew: Boolean get() = original == null
     val isDirty: Boolean get() = slot != original
@@ -53,6 +58,8 @@ data class TalkScheduleUiState(
     val externalSpeakers: List<ExternalSpeaker> = emptyList(),
     /** The slots from the cut-off date across all years (only for planners), basis of the suggestions. */
     val planningSlots: List<TalkSlot> = emptyList(),
+    /** The requests set aside, loaded when the editor opens (CP-303). */
+    val deferredRequests: List<SpeakerRequest> = emptyList(),
     /** The cut-off dates of the planning assistant of the congregation. */
     val planningSettings: TalkPlanningSettings = TalkPlanningSettings(),
     /** While rescheduling to another day is running, the list waits for the target day. */
