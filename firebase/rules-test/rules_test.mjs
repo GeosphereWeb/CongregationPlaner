@@ -1278,6 +1278,51 @@ await expect('Gruppenleiter listet die Dienstgruppen', api('GET', GROUPS, undefi
 await expect('Mitglied ohne Aufgabe liest seine Dienstgruppe', api('GET', `${GROUPS}/g1`, undefined, inGroup1.token), false);
 await expect('Admin löscht eine Dienstgruppe', api('DELETE', `${GROUPS}/g2`, undefined, congAdmin.token), true);
 
+// ---------- Absences (CP-304, ADR-0060) ----------
+const ABSENCES = `${CONG}/absences`;
+const absence = (memberId, extra = {}) => ({ memberId, from: '2027-01-03', to: '2027-01-05', ...extra });
+const putAbsence = (id, data, token) => api('PATCH', `${ABSENCES}/${id}`, fields(data), token);
+const queryBy = (collectionId, field, value, token) => call('POST', `${FS}/${CONG}:runQuery`, {
+  structuredQuery: {
+    from: [{ collectionId }],
+    where: { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: enc(value) } },
+  },
+}, token);
+
+await expect('Mitglied trägt die eigene Abwesenheit ein', putAbsence('own', absence(plain.uid), plain.token), true);
+await expect('Mitglied trägt keine fremde Abwesenheit ein', putAbsence('bad', absence(planner.uid), plain.token), false);
+await expect('Helfer trägt keine fremde Abwesenheit ein', putAbsence('bad', absence(plain.uid), helper.token), false);
+await expect('Nicht freigegebenes Mitglied trägt nichts ein', putAbsence('bad', absence(pendingHelper.uid), pendingHelper.token), false);
+await expect('Versammlungsadmin trägt für andere ein', putAbsence('byAdmin', absence(plain.uid), congAdmin.token), true);
+await expect('Vortragsplaner trägt für andere ein', putAbsence('byPlanner', absence('person'), planner.token), true);
+await expect('Aufgabenplaner trägt für andere ein', putAbsence('byTaskPlanner', absence('person'), taskPlanner.token), true);
+await expect('Demo-Admin trägt nichts ein', putAbsence('bad', absence(plain.uid), demo.token), false);
+await expect('Abwesenheit mit Ende vor Anfang', putAbsence('bad', absence(plain.uid, { to: '2027-01-02' }), plain.token), false);
+await expect('Abwesenheit mit ungültigem Datum', putAbsence('bad', absence(plain.uid, { from: '3.1.2027' }), plain.token), false);
+await expect('Abwesenheit mit Zusatzfeld', putAbsence('bad', absence(plain.uid, { reason: 'x' }), plain.token), false);
+await expect('Abwesenheit ohne Mitglied', putAbsence('bad', { from: '2027-01-03', to: '2027-01-05' }, congAdmin.token), false);
+await expect('Abwesenheit wird nie geändert', putAbsence('own', absence(plain.uid, { to: '2027-01-09' }), plain.token), false);
+await expect('Mitglied fragt die eigenen Abwesenheiten ab', queryBy('absences', 'memberId', plain.uid, plain.token), true);
+await expect('Mitglied listet nicht alle Abwesenheiten', api('GET', ABSENCES, undefined, plain.token), false);
+await expect('Helfer listet die Abwesenheiten', api('GET', ABSENCES, undefined, helper.token), true);
+await expect('Fremder liest keine Abwesenheiten', api('GET', ABSENCES, undefined, outsider.token), false);
+await expect('Mitglied löscht keine fremde Abwesenheit', api('DELETE', `${ABSENCES}/byPlanner`, undefined, plain.token), false);
+await expect('Mitglied löscht die eigene Abwesenheit', api('DELETE', `${ABSENCES}/own`, undefined, plain.token), true);
+await expect('Admin löscht eine fremde Abwesenheit', api('DELETE', `${ABSENCES}/byPlanner`, undefined, congAdmin.token), true);
+
+await api('PATCH', `${SLOT}/2027-01-03`, fields({ ...base, speakerMemberId: plain.uid, speakerLastName: 'P', speakerFirstName: '' }), owner);
+await api('PATCH', `${SLOT}/2027-01-10`, fields({ ...base, chairmanMemberId: plain.uid, chairmanLastName: 'P', chairmanFirstName: '' }), owner);
+for (const field of ['speakerMemberId', 'chairmanMemberId']) {
+  const query = (value, token) => queryBy('talkSchedule', field, value, token);
+  await expect(`Mitglied fragt eigene Einteilungen ab (${field})`, query(plain.uid, plain.token), true);
+  await expect(`Admin fragt Einteilungen eines Mitglieds ab (${field})`, query(plain.uid, congAdmin.token), true);
+  await expect(`Aufgabenplaner fragt Einteilungen eines Mitglieds ab (${field})`, query(plain.uid, taskPlanner.token), true);
+  await expect(`Mitglied fragt keine fremden Einteilungen ab (${field})`, query(planner.uid, plain.token), false);
+  await expect(`Fremder fragt keine Einteilungen ab (${field})`, query(plain.uid, outsider.token), false);
+}
+await expect('Mitglied listet nicht den ganzen Plan', api('GET', SLOT, undefined, plain.token), false);
+await expect('Aufgabenplaner listet nicht den ganzen Plan', api('GET', SLOT, undefined, taskPlanner.token), false);
+
 console.log(`${count} checks, ${failures.length} failures`);
 failures.forEach((failure) => console.log(`FAILURE: ${failure}`));
 process.exitCode = failures.length === 0 ? 0 : 1;
