@@ -219,6 +219,7 @@ internal fun TalkSlotEditor(
             usage = editor.usage,
             today = rememberToday(),
             absentIds = absences.absentOn(slot.date),
+            initialQuery = slot.freeSpeakerName.orEmpty(),
         )
     }
 
@@ -251,6 +252,7 @@ internal fun TalkSlotEditor(
             },
             usage = editor.usage,
             today = rememberToday(),
+            initialQuery = slot.freeTalkTitle,
         )
     }
 }

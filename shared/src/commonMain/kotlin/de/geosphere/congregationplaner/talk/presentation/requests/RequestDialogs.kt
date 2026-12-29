@@ -148,6 +148,7 @@ private fun NewRequestDialog(
                 onFreeSpeaker = { actions.onFreeSpeaker(it).also { showSpeakerPicker = false } },
             ),
             onDismiss = { showSpeakerPicker = false },
+            initialQuery = dialog.draft.freeSpeakerName.orEmpty(),
         )
     }
     if (showTalkPicker) {
@@ -156,6 +157,7 @@ private fun NewRequestDialog(
             date = state.today,
             onSelect = { actions.onSelectTalk(it).also { showTalkPicker = false } },
             onDismiss = { showTalkPicker = false },
+            initialQuery = dialog.draft.freeTalkTitle,
             onFreeEntry = { actions.onFreeTalk(it).also { showTalkPicker = false } },
         )
     }
