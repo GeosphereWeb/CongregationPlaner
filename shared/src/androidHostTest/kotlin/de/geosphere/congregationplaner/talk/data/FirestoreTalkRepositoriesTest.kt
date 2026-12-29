@@ -36,6 +36,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -129,6 +130,30 @@ class FirestoreTalkRepositoriesTest {
         val slots = runBlocking { FirestoreTalkScheduleRepository(firestore).loadAll(congregation) }
 
         assertEquals(listOf(slot, TalkSlot(LocalDate(2027, 1, 3), LocalTime(10, 0))), slots)
+    }
+
+    @Test
+    fun `loadAssignmentsOf fails on an unreadable slot instead of dropping it`(): Unit = runBlocking {
+        val query = mockk<Query>()
+        every { collection.whereEqualTo(any<String>(), "m1") } returns query
+        every { query.get(Source.SERVER) } returns successTask(querySnapshot(plainDocument("kaputt")))
+
+        assertFails { FirestoreTalkScheduleRepository(firestore).loadAssignmentsOf(congregation, "m1") }
+    }
+
+    @Test
+    fun `loadAssignmentsOf reads speaker and chairman slots once each from the server`() = runBlocking {
+        val speaking = mockk<Query>()
+        val presiding = mockk<Query>()
+        every { collection.whereEqualTo("speakerMemberId", "m1") } returns speaking
+        every { collection.whereEqualTo("chairmanMemberId", "m1") } returns presiding
+        every { speaking.get(Source.SERVER) } returns successTask(querySnapshot(slotDocument("2026-10-25")))
+        every { presiding.get(Source.SERVER) } returns
+            successTask(querySnapshot(slotDocument("2026-10-25"), plainDocument("2026-01-03")))
+
+        val slots = FirestoreTalkScheduleRepository(firestore).loadAssignmentsOf(congregation, "m1")
+
+        assertEquals(listOf(LocalDate(2026, 1, 3), LocalDate(2026, 10, 25)), slots.map { it.date })
     }
 
     @Test

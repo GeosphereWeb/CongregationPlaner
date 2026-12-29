@@ -32,7 +32,9 @@ import de.geosphere.congregationplaner.talk.domain.usecase.ResumeSpeakerRequestU
 import de.geosphere.congregationplaner.talk.domain.usecase.RevertContactedUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.SaveSpeakerRequestUseCase
 import de.geosphere.congregationplaner.talk.domain.usecase.UndoAcceptSpeakerRequestUseCase
+import de.geosphere.congregationplaner.user.domain.model.Absence
 import de.geosphere.congregationplaner.user.domain.model.AppUser
+import de.geosphere.congregationplaner.user.domain.usecase.ObserveCongregationAbsencesUseCase
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -99,6 +101,8 @@ data class SpeakerRequestsUiState(
     val speakers: List<Speaker> = emptyList(),
     val externalSpeakers: List<ExternalSpeaker> = emptyList(),
     val talks: List<Talk> = emptyList(),
+    /** Absences of the members (CP-304). */
+    val absences: List<Absence> = emptyList(),
     val dialog: RequestDialog? = null,
     val errorMessage: UiText? = null,
     val isSaving: Boolean = false,
@@ -191,6 +195,7 @@ class RequestReferenceUseCases(
     val members: ObserveTalkMembersUseCase,
     val externals: ObserveExternalSpeakersUseCase,
     val catalog: ObserveCongregationTalksUseCase,
+    val absences: ObserveCongregationAbsencesUseCase,
 )
 
 /**
@@ -218,7 +223,19 @@ class SpeakerRequestsViewModel(
     private var observeJob: Job? = null
     private var focusJob: Job? = null
     private var referenceJob: Job? = null
+    private var absencesJob: Job? = null
     private var referenceLoaded = false
+
+    // Observed, not read once: assigning a day must not rely on a partial first snapshot.
+    private fun observeAbsences(user: AppUser) {
+        absencesJob?.cancel()
+        if (!session.state.value.canEdit) return
+        absencesJob = viewModelScope.launch {
+            reference.absences(user)
+                .catch { error -> session.state.update { it.copy(errorMessage = messageOf(error)) } }
+                .collect { absences -> session.state.update { it.copy(absences = absences) } }
+        }
+    }
 
     /** Speaker and talk from the talk history; the dialog opens as soon as speakers and talks are loaded. */
     private var pendingTarget: RequestTarget? = null
@@ -234,6 +251,7 @@ class SpeakerRequestsViewModel(
         observeJob?.cancel()
         referenceJob?.cancel()
         referenceLoaded = false
+        observeAbsences(user)
         observeJob = viewModelScope.launch {
             observeOpen(user, today)
                 .map { overview ->

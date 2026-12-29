@@ -17,8 +17,10 @@ import de.geosphere.congregationplaner.talk.domain.model.WhatsAppMessage
 import de.geosphere.congregationplaner.talk.domain.model.hasAssignment
 import de.geosphere.congregationplaner.talk.domain.model.planningUsageOf
 import de.geosphere.congregationplaner.talk.domain.usecase.SlotTalkCheck
+import de.geosphere.congregationplaner.user.domain.model.Absence
 import de.geosphere.congregationplaner.user.domain.model.DEFAULT_MESSAGE_TEMPLATES
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
+import de.geosphere.congregationplaner.user.domain.model.absentOn
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -76,6 +78,8 @@ data class TalkScheduleUiState(
     val canPlan: Boolean = false,
     /** Without this permission the speakers cannot be loaded. */
     val canViewMembers: Boolean = false,
+    /** Absences of the members (CP-304); absent people cannot be put on such a day. */
+    val absences: List<Absence> = emptyList(),
     val editor: TalkSlotEditorState? = null,
     /** Question before saving if it would delete an open request (ADR-0039); `null` = none. */
     val requestWarning: UiText? = null,
@@ -87,6 +91,9 @@ data class TalkScheduleUiState(
     val errorMessage: UiText? = null,
     val isSaving: Boolean = false,
 ) {
+    /** The members who are absent on [date]. */
+    fun absentOn(date: LocalDate): Set<String> = absences.absentOn(date)
+
     val hasDetail: Boolean get() = editor != null
 
     /** A saved, unchanged slot with talk or speaker can be rescheduled to another day. */

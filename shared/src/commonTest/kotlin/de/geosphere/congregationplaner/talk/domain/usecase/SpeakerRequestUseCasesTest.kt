@@ -10,6 +10,7 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.testing.FakeSpeakerRequestRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
+import de.geosphere.congregationplaner.user.domain.model.Absence
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.testing.testCongregation
@@ -41,9 +42,36 @@ class SpeakerRequestUseCasesTest {
     private val requests = FakeSpeakerRequestRepository(schedule = schedule)
     private val saveEdited = SaveEditedSlotUseCase(requests, policy)
 
+    private val absent = listOf(Absence("a", "m1", day, day))
+
+    @Test
+    fun `saving a newly absent speaker is rejected and nothing is written`() = runBlocking {
+        val result = saveEdited(planner, SlotEdit(day, free, muster, requested = false), today, absent)
+
+        assertIs<TalkScheduleException.PersonAbsent>(result.exceptionOrNull())
+        assertTrue(requests.writes.isEmpty())
+    }
+
+    @Test
+    fun `moving a slot onto an absence is rejected`() = runBlocking {
+        val before = muster.copy(date = LocalDate(2026, 11, 29))
+
+        val result = saveEdited(planner, SlotEdit(before.date, before, muster, requested = false), today, absent)
+
+        assertIs<TalkScheduleException.PersonAbsent>(result.exceptionOrNull())
+        assertTrue(requests.writes.isEmpty())
+    }
+
+    @Test
+    fun `a note can be changed although the speaker is absent by now`(): Unit = runBlocking {
+        val edited = muster.copy(note = "Beamer")
+
+        saveEdited(planner, SlotEdit(day, muster, edited, requested = false), today, absent).getOrThrow()
+    }
+
     @Test
     fun `saving an edited slot with request needs a planner`() = runBlocking {
-        val result = saveEdited(helper, SlotEdit(day, free, muster, requested = true), today)
+        val result = saveEdited(helper, SlotEdit(day, free, muster, requested = true), today, emptyList())
 
         assertIs<TalkScheduleException.NotAllowed>(result.exceptionOrNull())
         assertTrue(requests.writes.isEmpty())
@@ -51,7 +79,7 @@ class SpeakerRequestUseCasesTest {
 
     @Test
     fun `saving an edited slot as request writes slot and request in one batch`() = runBlocking {
-        val saved = saveEdited(planner, SlotEdit(day, free, muster, requested = true), today)
+        val saved = saveEdited(planner, SlotEdit(day, free, muster, requested = true), today, emptyList())
             .getOrThrow()
 
         assertEquals(1, requests.writes.size)
@@ -64,7 +92,7 @@ class SpeakerRequestUseCasesTest {
     fun `saving checks the slot like before`() = runBlocking {
         val invalid = muster.copy(note = "x".repeat(TalkSlot.MAX_NOTE_LENGTH + 1))
 
-        val result = saveEdited(planner, SlotEdit(day, free, invalid, requested = false), today)
+        val result = saveEdited(planner, SlotEdit(day, free, invalid, requested = false), today, emptyList())
 
         assertIs<TalkScheduleException.InvalidNote>(result.exceptionOrNull())
         assertTrue(requests.writes.isEmpty())
@@ -267,7 +295,7 @@ class SpeakerRequestUseCasesTest {
         val withTalk = undated.copy(talkNumber = 12, talkTitle = "Zwölf", note = "Frühjahr")
         requests.requests.value = listOf(withTalk)
 
-        AssignRequestToDateUseCase(requests, policy)(planner, withTalk, free).getOrThrow()
+        AssignRequestToDateUseCase(requests, policy)(planner, withTalk, free, emptyList()).getOrThrow()
 
         val slot = schedule.slots.value.single()
         assertEquals("u1", slot.requestId)
@@ -277,12 +305,27 @@ class SpeakerRequestUseCasesTest {
     }
 
     @Test
+    fun `assigning a request to an absence day is rejected`() = runBlocking {
+        val request = undated.copy(
+            speakerMemberId = "m1",
+            externalSpeakerId = null,
+            speakerCongregation = null,
+        )
+        val absences = listOf(Absence("a", "m1", free.date, free.date))
+
+        val result = AssignRequestToDateUseCase(requests, policy)(planner, request, free, absences)
+
+        assertIs<TalkScheduleException.PersonAbsent>(result.exceptionOrNull())
+        assertTrue(requests.writes.isEmpty())
+    }
+
+    @Test
     fun `assigning a taken or cancelled day fails`() = runBlocking {
         val assign = AssignRequestToDateUseCase(requests, policy)
 
-        assertIs<TalkScheduleException.TargetTaken>(assign(planner, undated, muster).exceptionOrNull())
+        assertIs<TalkScheduleException.TargetTaken>(assign(planner, undated, muster, emptyList()).exceptionOrNull())
         assertIs<TalkScheduleException.TargetCancelled>(
-            assign(planner, undated, free.copy(talkCancelled = true)).exceptionOrNull(),
+            assign(planner, undated, free.copy(talkCancelled = true), emptyList()).exceptionOrNull(),
         )
         assertTrue(requests.writes.isEmpty())
     }
@@ -305,7 +348,7 @@ class SpeakerRequestUseCasesTest {
         val reminded = undated.copy(remindOn = LocalDate(2026, 11, 27))
         requests.requests.value = listOf(reminded)
 
-        AssignRequestToDateUseCase(requests, policy)(planner, reminded, free).getOrThrow()
+        AssignRequestToDateUseCase(requests, policy)(planner, reminded, free, emptyList()).getOrThrow()
 
         assertEquals(LocalDate(2026, 11, 27), requests.requests.value.single().remindOn)
     }

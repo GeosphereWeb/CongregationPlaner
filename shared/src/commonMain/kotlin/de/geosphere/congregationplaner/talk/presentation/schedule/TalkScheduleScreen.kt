@@ -81,6 +81,7 @@ import de.geosphere.congregationplaner.presentation.text.resolve
 import de.geosphere.congregationplaner.talk.domain.model.Chairman
 import de.geosphere.congregationplaner.talk.domain.model.Talk
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
+import de.geosphere.congregationplaner.talk.domain.model.absentNames
 import de.geosphere.congregationplaner.talk.presentation.common.weekdayShortName
 import de.geosphere.congregationplaner.talk.presentation.picker.SpeakerActions
 import de.geosphere.congregationplaner.theming.NightColors
@@ -371,6 +372,7 @@ internal fun TalkScheduleContent(
                                                     slot,
                                                     listSlotChips(slot, slotStatus(slot, nextDate)),
                                                     slotEventIcon(slot, state.eventTypes),
+                                                    slot.absentNames(state.absences),
                                                 )
                                             }
                                         }
@@ -540,7 +542,7 @@ private fun Modifier.monthHeader(): Modifier =
  * right the vertical status badge.
  */
 @Composable
-private fun SlotSummary(slot: TalkSlot, chips: List<SlotChip>, eventIcon: String?) {
+private fun SlotSummary(slot: TalkSlot, chips: List<SlotChip>, eventIcon: String?, absentNames: List<String>) {
     Row(
         modifier = Modifier.heightIn(min = SLOT_MIN_HEIGHT).height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
@@ -580,23 +582,29 @@ private fun SlotSummary(slot: TalkSlot, chips: List<SlotChip>, eventIcon: String
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            slotListSpeakerLine(
-                slot,
-                stringResource(Res.string.planning_own_congregation),
-                stringResource(Res.string.planning_speaker_open),
-            )?.let { speaker ->
-                Text(
-                    speaker,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NightColors.OnBackgroundMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            SlotSpeakerLine(slot)
+            AbsenceMarker(absentNames)
         }
         chips.forEach {
             VerticalStatusTag(stringResource(it.text), it.tone, Modifier.fillMaxHeight().padding(start = 4.dp))
         }
+    }
+}
+
+@Composable
+private fun SlotSpeakerLine(slot: TalkSlot) {
+    slotListSpeakerLine(
+        slot,
+        stringResource(Res.string.planning_own_congregation),
+        stringResource(Res.string.planning_speaker_open),
+    )?.let { speaker ->
+        Text(
+            speaker,
+            style = MaterialTheme.typography.bodySmall,
+            color = NightColors.OnBackgroundMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

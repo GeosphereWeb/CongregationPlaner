@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -40,7 +41,14 @@ import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A month as a grid from Monday; only [highlighted] days are filled and clickable, [today] gets a ring.
+ * What the screen reader says about a filled or marked day and about clicking it; `%1$s` is the date. The defaults
+ * fit free days that are assigned.
+ */
+data class CalendarDayTexts(val highlighted: String, val marked: String, val click: String)
+
+/**
+ * A month as a grid from Monday; [highlighted] days are filled, [marked] ones softly filled, only [clickable] days
+ * react, [today] gets a ring.
  * A `null` [onPrevious] or [onNext] disables that arrow.
  */
 @Composable
@@ -52,7 +60,15 @@ fun MonthCalendar(
     onPrevious: (() -> Unit)?,
     onNext: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    clickable: Set<LocalDate> = highlighted,
+    marked: Set<LocalDate> = emptySet(),
+    texts: CalendarDayTexts? = null,
 ) {
+    val dayTexts = texts ?: CalendarDayTexts(
+        highlighted = stringResource(Res.string.ui_calendar_free),
+        marked = stringResource(Res.string.ui_calendar_free),
+        click = stringResource(Res.string.ui_calendar_assign),
+    )
     val previousLabel = stringResource(Res.string.ui_calendar_previous)
     val nextLabel = stringResource(Res.string.ui_calendar_next)
     val weekdays = stringArrayResource(Res.array.ui_weekdays_short)
@@ -87,7 +103,10 @@ fun MonthCalendar(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 week.forEach { date ->
                     Box(Modifier.weight(1f).aspectRatio(1f).padding(2.dp), contentAlignment = Alignment.Center) {
-                        date?.let { DayCell(it, it in highlighted, it == today, onPick) }
+                        date?.let {
+                            val look = DayLook(it in highlighted, it in marked, it in clickable, it == today)
+                            DayCell(it, look, dayTexts, onPick)
+                        }
                     }
                 }
             }
@@ -95,29 +114,38 @@ fun MonthCalendar(
     }
 }
 
+private data class DayLook(val highlighted: Boolean, val marked: Boolean, val clickable: Boolean, val today: Boolean)
+
 @Composable
-private fun DayCell(date: LocalDate, isHighlighted: Boolean, isToday: Boolean, onPick: (LocalDate) -> Unit) {
+private fun DayCell(date: LocalDate, look: DayLook, texts: CalendarDayTexts, onPick: (LocalDate) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val suffix = when {
+        look.highlighted -> texts.highlighted
+        look.marked -> texts.marked
+        else -> null
+    }
     val description = date.dayDescription(
         stringArrayResource(Res.array.ui_months),
         stringResource(Res.string.ui_calendar_date),
-        stringResource(Res.string.ui_calendar_free).takeIf { isHighlighted },
+        suffix,
     )
-    val assignLabel = stringResource(Res.string.ui_calendar_assign)
+    val (fill, content) = when {
+        look.highlighted -> colors.primary to colors.onPrimary
+        look.marked -> colors.secondaryContainer to colors.onSecondaryContainer
+        else -> Color.Transparent to colors.onSurface
+    }
     // The ring sits outside the fill with a gap, so it stays visible on a highlighted day.
     var cell = Modifier.fillMaxWidth().aspectRatio(1f)
-    if (isToday) cell = cell.border(2.dp, colors.tertiary, CircleShape)
-    cell = cell.padding(3.dp).clip(CircleShape).semantics { contentDescription = description }
-    cell = if (isHighlighted) {
-        cell.background(colors.primary).clickable(onClickLabel = assignLabel, role = Role.Button) { onPick(date) }
-    } else {
-        cell
+    if (look.today) cell = cell.border(2.dp, colors.tertiary, CircleShape)
+    cell = cell.padding(3.dp).clip(CircleShape).background(fill).semantics { contentDescription = description }
+    if (look.clickable) {
+        cell = cell.clickable(onClickLabel = texts.click, role = Role.Button) { onPick(date) }
     }
     Box(cell, contentAlignment = Alignment.Center) {
         Text(
             date.day.toString(),
             Modifier.clearAndSetSemantics {},
-            color = if (isHighlighted) colors.onPrimary else colors.onSurface,
+            color = content,
             style = MaterialTheme.typography.bodyMedium,
         )
     }
@@ -146,5 +174,20 @@ private fun MonthCalendarWithoutPagingPreview() = PreviewThemeWrapper {
         onPick = {},
         onPrevious = null,
         onNext = null,
+    )
+}
+
+@ThemePreviews
+@Composable
+private fun MonthCalendarRangePreview() = PreviewThemeWrapper {
+    MonthCalendar(
+        month = YearMonth(2027, 1),
+        highlighted = (12..15).map { LocalDate(2027, 1, it) }.toSet(),
+        today = LocalDate(2027, 1, 10),
+        onPick = {},
+        onPrevious = null,
+        onNext = {},
+        clickable = (10..31).map { LocalDate(2027, 1, it) }.toSet(),
+        marked = setOf(LocalDate(2027, 1, 24), LocalDate(2027, 1, 25)),
     )
 }

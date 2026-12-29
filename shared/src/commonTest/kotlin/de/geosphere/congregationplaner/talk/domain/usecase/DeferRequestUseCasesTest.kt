@@ -135,7 +135,7 @@ class DeferRequestUseCasesTest {
         val deferred = undated.copy(deferredOn = today, remindOn = later)
         val assign = AssignRequestToDateUseCase(requests, policy)
 
-        assign(planner, deferred, free).getOrThrow()
+        assign(planner, deferred, free, emptyList()).getOrThrow()
         val dated = requests.requests.value.single()
 
         assertNull(dated.deferredOn)
@@ -144,7 +144,10 @@ class DeferRequestUseCasesTest {
 
     @Test
     fun `assigning a day keeps the reminder of a request that was not deferred`() = runBlocking {
-        AssignRequestToDateUseCase(requests, policy)(planner, undated.copy(remindOn = later), free).getOrThrow()
+        AssignRequestToDateUseCase(
+            requests,
+            policy,
+        )(planner, undated.copy(remindOn = later), free, emptyList()).getOrThrow()
 
         assertEquals(later, requests.requests.value.single().remindOn)
     }
@@ -154,7 +157,10 @@ class DeferRequestUseCasesTest {
         schedule.slots.value = listOf(free)
         requests.requests.value = listOf(undated.copy(deferredOn = today), request.copy(id = "other"))
 
-        SaveEditedSlotUseCase(requests, policy)(planner, SlotEdit(free.date, free, direct, false), today).getOrThrow()
+        SaveEditedSlotUseCase(
+            requests,
+            policy,
+        )(planner, SlotEdit(free.date, free, direct, false), today, emptyList()).getOrThrow()
 
         assertEquals(listOf("other"), requests.requests.value.map { it.id })
     }
@@ -166,8 +172,8 @@ class DeferRequestUseCasesTest {
         val save = SaveEditedSlotUseCase(requests, policy)
         val past = free.copy(date = yesterday)
 
-        save(planner, SlotEdit(free.date, direct, direct.copy(note = "n"), false), today).getOrThrow()
-        save(planner, SlotEdit(past.date, past, direct.copy(date = past.date), false), today).getOrThrow()
+        save(planner, SlotEdit(free.date, direct, direct.copy(note = "n"), false), today, emptyList()).getOrThrow()
+        save(planner, SlotEdit(past.date, past, direct.copy(date = past.date), false), today, emptyList()).getOrThrow()
 
         assertEquals(listOf(deferred), requests.requests.value)
     }
@@ -177,7 +183,11 @@ class DeferRequestUseCasesTest {
         requests.requests.value = listOf(undated.copy(deferredOn = today))
         requests.loadError = IllegalStateException("offline")
 
-        val result = SaveEditedSlotUseCase(requests, policy)(planner, SlotEdit(free.date, free, direct, false), today)
+        val result =
+            SaveEditedSlotUseCase(
+                requests,
+                policy,
+            )(planner, SlotEdit(free.date, free, direct, false), today, emptyList())
 
         assertTrue(result.isSuccess)
         assertEquals(1, requests.requests.value.size)

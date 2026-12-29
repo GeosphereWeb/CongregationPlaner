@@ -10,6 +10,7 @@ import de.geosphere.congregationplaner.talk.domain.usecase.DeleteVisitingSpeaker
 import de.geosphere.congregationplaner.talk.domain.usecase.MoveSlotsToMemberUseCase
 import de.geosphere.congregationplaner.talk.testing.FakeExternalSpeakerDirectoryRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
+import de.geosphere.congregationplaner.user.domain.model.Absence
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.Appointment
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -19,13 +20,16 @@ import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.MemberProfileException
 import de.geosphere.congregationplaner.user.domain.model.ServiceGroupRole
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
+import de.geosphere.congregationplaner.user.testing.FakeAbsenceRepository
 import de.geosphere.congregationplaner.user.testing.FakeUserRepository
 import de.geosphere.congregationplaner.user.testing.testCongregation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -57,6 +61,7 @@ class MemberTransferUseCasesTest {
     private val otherSlot = TalkSlot(LocalDate(2026, 11, 22), LocalTime(10, 0))
 
     private val users = FakeUserRepository()
+    private val absences = FakeAbsenceRepository()
     private val schedule = FakeTalkScheduleRepository(listOf(bergSlot, otherSlot))
     private val directory = FakeExternalSpeakerDirectoryRepository(speakers = listOf(berg))
     private val userPolicy = UserPermissionPolicy()
@@ -73,7 +78,8 @@ class MemberTransferUseCasesTest {
     private val link = LinkMemberAccountUseCase(
         UpdateMemberProfileUseCase(users, userPolicy),
         moveSlots,
-        RemoveMemberUseCase(users, userPolicy),
+        RemoveMemberUseCase(users, absences, userPolicy),
+        MoveAbsencesUseCase(absences),
         transferPolicy,
     )
 
@@ -120,6 +126,20 @@ class MemberTransferUseCasesTest {
         assertEquals("Berg, Lea", failure.speaker)
         assertEquals("offline", failure.cause.message)
         assertTrue(directory.deletedIds.isEmpty())
+    }
+
+    @Test
+    fun `linking moves the absences to the account`() = runBlocking {
+        val day = LocalDate(2027, 1, 3)
+        absences.absences.value = listOf(Absence("a1", "person", day, day))
+        val account = AppUser(uid = "account", approved = true, congregation = adminPlanner.congregation)
+        val person = AppUser(uid = "person", congregation = adminPlanner.congregation, hasAccount = false)
+            .let { it.copy(profile = it.profile.copy(firstName = "Max", lastName = "Muster")) }
+
+        link(adminPlanner, account, person).getOrThrow()
+
+        assertEquals(listOf("account"), absences.absences.value.map { it.memberId })
+        assertEquals(day, absences.absences.value.single().from)
     }
 
     @Test
@@ -242,5 +262,15 @@ class MemberTransferUseCasesTest {
     fun `nothing is written when no slot names the person`() = runBlocking {
         assertEquals(0, moveSlots(adminPlanner, slotPerson, ref).getOrThrow())
         assertTrue(schedule.savedSlots.isEmpty())
+    }
+
+    @Test
+    fun `cancelling the move of absences is not reported as an error`(): Unit = runBlocking {
+        val absences = FakeAbsenceRepository()
+        absences.loadError = CancellationException()
+        val admin =
+            AppUser(uid = "a", roles = setOf(CongregationRole.CONGREGATION_ADMIN), congregation = testCongregation)
+
+        assertFailsWith<CancellationException> { MoveAbsencesUseCase(absences)(admin, "from", "to") }
     }
 }

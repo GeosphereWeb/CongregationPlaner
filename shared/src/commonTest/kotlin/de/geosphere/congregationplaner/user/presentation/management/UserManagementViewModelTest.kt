@@ -42,6 +42,7 @@ import de.geosphere.congregationplaner.user.domain.usecase.DeleteServiceGroupUse
 import de.geosphere.congregationplaner.user.domain.usecase.FindLinkCandidatesUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.LinkMemberAccountUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.MemberTransferPolicy
+import de.geosphere.congregationplaner.user.domain.usecase.MoveAbsencesUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveMembersUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveServiceGroupsUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.RemoveMemberUseCase
@@ -50,6 +51,7 @@ import de.geosphere.congregationplaner.user.domain.usecase.SetMemberApprovalUseC
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberDemoUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.SetMemberRoleUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.UpdateMemberProfileUseCase
+import de.geosphere.congregationplaner.user.testing.FakeAbsenceRepository
 import de.geosphere.congregationplaner.user.testing.FakeServiceGroupRepository
 import de.geosphere.congregationplaner.user.testing.FakeUserRepository
 import de.geosphere.congregationplaner.user.testing.testCongregation
@@ -102,7 +104,7 @@ class UserManagementViewModelTest {
         MemberAccessUseCases(
             SetMemberApprovalUseCase(repository, policy),
             SetMemberRoleUseCase(repository, policy),
-            RemoveMemberUseCase(repository, policy),
+            RemoveMemberUseCase(repository, FakeAbsenceRepository(), policy),
             SetMemberDemoUseCase(repository, policy),
         ),
         MemberEditorUseCases(
@@ -148,7 +150,8 @@ class UserManagementViewModelTest {
             LinkMemberAccountUseCase(
                 UpdateMemberProfileUseCase(repository, policy),
                 moveSlots,
-                RemoveMemberUseCase(repository, policy),
+                RemoveMemberUseCase(repository, FakeAbsenceRepository(), policy),
+                MoveAbsencesUseCase(FakeAbsenceRepository()),
                 transferPolicy,
             ),
             transferPolicy,
@@ -269,7 +272,7 @@ class UserManagementViewModelTest {
             MemberAccessUseCases(
                 SetMemberApprovalUseCase(repository, policy),
                 SetMemberRoleUseCase(repository, policy),
-                RemoveMemberUseCase(repository, policy),
+                RemoveMemberUseCase(repository, FakeAbsenceRepository(), policy),
                 SetMemberDemoUseCase(repository, policy),
             ),
             MemberEditorUseCases(

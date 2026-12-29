@@ -213,6 +213,9 @@ data class WeekEvent(val id: String, val name: String, val cancelsTalk: Boolean 
 sealed class TalkScheduleException(message: String) : Exception(message) {
     class NotAllowed : TalkScheduleException("Du darfst die Vortragsplanung nicht bearbeiten.")
 
+    /** A member would be put on a day of their absence (CP-304). */
+    class PersonAbsent(val name: String) : TalkScheduleException("$name ist an diesem Tag abwesend.")
+
     class InvalidWeekEvent :
         TalkScheduleException(
             "Das Wochenereignis ist ungültig (höchstens ${TalkSlot.MAX_WEEK_EVENT_NAME_LENGTH} Zeichen).",

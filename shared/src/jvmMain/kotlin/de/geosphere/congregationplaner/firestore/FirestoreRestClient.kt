@@ -200,6 +200,30 @@ internal fun FirestoreRestClient.listAllDocuments(collectionPath: String): List<
     return documents
 }
 
+/** The documents of the subcollection [collectionId] below [parentPath] whose [field] equals [value]. */
+internal fun FirestoreRestClient.queryEquals(
+    parentPath: String,
+    collectionId: String,
+    field: String,
+    value: String,
+): List<FirestoreRestDocument> {
+    val filter = JsonObject().apply {
+        add("field", JsonObject().apply { addProperty("fieldPath", field) })
+        addProperty("op", "EQUAL")
+        add("value", firestoreString(value))
+    }
+    val query = JsonObject().apply {
+        add("from", JsonArray().apply { add(JsonObject().apply { addProperty("collectionId", collectionId) }) })
+        add("where", JsonObject().apply { add("fieldFilter", filter) })
+    }
+    val body = JsonObject().apply { add("structuredQuery", query) }.toString()
+    // Each result row holds a document, except the row that only reports the read time.
+    return JsonParser.parseString(request("POST", "${collectionUrl(parentPath)}:runQuery", body))
+        .asJsonArray
+        .mapNotNull { row -> row.asJsonObject.getAsJsonObject("document") }
+        .map { parseDocument(it) }
+}
+
 internal fun firestoreString(value: String): JsonObject = JsonObject().apply { addProperty("stringValue", value) }
 
 internal fun firestoreNullableString(value: String?): JsonObject =

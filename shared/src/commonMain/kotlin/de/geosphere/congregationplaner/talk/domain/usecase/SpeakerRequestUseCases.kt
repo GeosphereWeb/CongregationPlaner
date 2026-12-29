@@ -8,12 +8,14 @@ import de.geosphere.congregationplaner.talk.domain.model.TalkScheduleException
 import de.geosphere.congregationplaner.talk.domain.model.TalkSlot
 import de.geosphere.congregationplaner.talk.domain.model.hasAssignment
 import de.geosphere.congregationplaner.talk.domain.model.newRequestId
+import de.geosphere.congregationplaner.talk.domain.model.newlyAbsent
 import de.geosphere.congregationplaner.talk.domain.model.openRequestsOf
 import de.geosphere.congregationplaner.talk.domain.model.orphanRequestIds
 import de.geosphere.congregationplaner.talk.domain.permission.TalkSchedulePermissionPolicy
 import de.geosphere.congregationplaner.talk.domain.repository.ScheduleWrite
 import de.geosphere.congregationplaner.talk.domain.repository.SpeakerRequestRepository
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
+import de.geosphere.congregationplaner.user.domain.model.Absence
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
@@ -173,28 +175,33 @@ class AssignRequestToDateUseCase(
     private val repository: SpeakerRequestRepository,
     private val policy: TalkSchedulePermissionPolicy,
 ) {
-    suspend operator fun invoke(user: AppUser, request: SpeakerRequest, target: TalkSlot): Result<TalkSlot> =
-        planner(user, policy).mapCatching { congregation ->
-            when {
-                target.hasAssignment -> throw TalkScheduleException.TargetTaken()
-                target.talkCancelled -> throw TalkScheduleException.TargetCancelled()
-            }
-            val slot = target.copy(
-                talkNumber = request.talkNumber,
-                talkTitle = request.talkTitle,
-                speakerMemberId = request.speakerMemberId,
-                speakerLastName = request.speakerLastName,
-                speakerFirstName = request.speakerFirstName,
-                externalSpeakerId = request.externalSpeakerId,
-                speakerCongregation = request.speakerCongregation,
-                confirmed = false,
-                requestId = request.id,
-            )
-            val write = ScheduleWrite(saveSlots = listOf(slot), saveRequests = listOf(request.dated()))
-            repository.commit(congregation, write)
-                .getOrThrow()
-            slot
+    suspend operator fun invoke(
+        user: AppUser,
+        request: SpeakerRequest,
+        target: TalkSlot,
+        absences: List<Absence>,
+    ): Result<TalkSlot> = planner(user, policy).mapCatching { congregation ->
+        when {
+            target.hasAssignment -> throw TalkScheduleException.TargetTaken()
+            target.talkCancelled -> throw TalkScheduleException.TargetCancelled()
         }
+        val slot = target.copy(
+            talkNumber = request.talkNumber,
+            talkTitle = request.talkTitle,
+            speakerMemberId = request.speakerMemberId,
+            speakerLastName = request.speakerLastName,
+            speakerFirstName = request.speakerFirstName,
+            externalSpeakerId = request.externalSpeakerId,
+            speakerCongregation = request.speakerCongregation,
+            confirmed = false,
+            requestId = request.id,
+        )
+        newlyAbsent(target, slot, absences)?.let { throw TalkScheduleException.PersonAbsent(it) }
+        val write = ScheduleWrite(saveSlots = listOf(slot), saveRequests = listOf(request.dated()))
+        repository.commit(congregation, write)
+            .getOrThrow()
+        slot
+    }
 }
 
 internal fun planner(user: AppUser, policy: TalkSchedulePermissionPolicy): Result<CongregationRef> {

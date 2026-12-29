@@ -41,6 +41,21 @@ internal class FirestoreTalkScheduleRepository(private val firestore: FirebaseFi
             .mapNotNull(::toSlotOrNull)
             .sortedBy { it.date }
 
+    // Two queries because the rules allow a member only queries that filter on their own id.
+    override suspend fun loadAssignmentsOf(congregation: CongregationRef, memberId: String): List<TalkSlot> =
+        listOf("speakerMemberId", "chairmanMemberId")
+            .flatMap { field ->
+                firestore.collection(congregation.talkSchedulePath)
+                    .whereEqualTo(field, memberId)
+                    .get(Source.SERVER)
+                    .awaitResult()
+                    .documents
+            }
+            .distinctBy { it.id }
+            // Dropping an unreadable slot would let a scheduled member record an absence.
+            .map { checkNotNull(toSlotOrNull(it)) { "Unreadable talk slot ${it.id}." } }
+            .sortedBy { it.date }
+
     // Only this filter matches the rule that lets members without a planner role read the slots (ADR-0037).
     override fun observeWeekEventSlots(congregation: CongregationRef): Flow<List<TalkSlot>> = observeDocuments(
         firestore.collection(congregation.talkSchedulePath).whereNotEqualTo(WEEK_EVENT_ID_FIELD, null),

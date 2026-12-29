@@ -48,6 +48,7 @@ internal fun SlotDetailContent(
             chairmen = state.chairmen,
             externalSpeakers = state.externalSpeakers,
             canViewMembers = state.canViewMembers,
+            absences = state.absences,
             isSaving = state.isSaving,
             onChange = actions.onEditorChange,
             onRequestedChange = actions.onRequestedChange,

@@ -11,7 +11,9 @@ import de.geosphere.congregationplaner.talk.domain.repository.TalkCatalogReposit
 import de.geosphere.congregationplaner.talk.domain.repository.TalkPlanningSettingsRepository
 import de.geosphere.congregationplaner.talk.domain.repository.TalkScheduleRepository
 import de.geosphere.congregationplaner.talk.presentation.requests.SpeakerRequestsViewModel
+import de.geosphere.congregationplaner.user.data.createAbsenceRepository
 import de.geosphere.congregationplaner.user.data.createUserRepository
+import de.geosphere.congregationplaner.user.domain.repository.AbsenceRepository
 import de.geosphere.congregationplaner.user.domain.repository.UserRepository
 import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.Provides
@@ -41,4 +43,7 @@ interface SpeakerRequestsGraph {
     // Talks the congregation has disabled.
     @Provides
     fun provideTalkPlanningSettingsRepository(): TalkPlanningSettingsRepository = createTalkPlanningSettingsRepository()
+
+    @Provides
+    fun provideAbsenceRepository(): AbsenceRepository = createAbsenceRepository()
 }

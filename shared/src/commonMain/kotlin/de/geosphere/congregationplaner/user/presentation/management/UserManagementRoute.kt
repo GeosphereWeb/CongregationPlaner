@@ -11,5 +11,5 @@ import dev.zacsweers.metro.createGraph
 internal fun UserManagementRoute(currentUser: AppUser) {
     val viewModel = rememberScopedViewModel { createGraph<UserManagementGraph>().userManagementViewModel }
     LaunchedEffect(viewModel, currentUser) { viewModel.onCurrentUserChanged(currentUser) }
-    UserManagementScreen(viewModel)
+    UserManagementScreen(viewModel, currentUser)
 }

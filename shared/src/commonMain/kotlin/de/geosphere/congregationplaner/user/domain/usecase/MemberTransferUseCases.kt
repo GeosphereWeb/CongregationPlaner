@@ -12,7 +12,9 @@ import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.MemberProfileException
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
+import de.geosphere.congregationplaner.user.domain.repository.AbsenceRepository
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 
 /**
  * Taking over and linking write members (congregation admin) and slots (talk planner); so both roles are needed.
@@ -72,6 +74,20 @@ class AdoptVisitingSpeakersUseCase(
         }
 }
 
+/** Gives the absences of the person [fromId] to the account [toId]; a repeated run adds nothing twice. */
+@Inject
+class MoveAbsencesUseCase(private val absences: AbsenceRepository) {
+    suspend operator fun invoke(user: AppUser, fromId: String, toId: String): Result<Unit> = runCatching {
+        val congregation = user.congregation ?: throw MemberProfileException.NotAllowed()
+        val existing = absences.loadOf(congregation, toId).map { it.from to it.to }.toSet()
+        absences.loadOf(congregation, fromId).forEach { absence ->
+            if (absence.from to absence.to !in existing) {
+                absences.add(congregation, absence.copy(id = "", memberId = toId)).getOrThrow()
+            }
+        }
+    }.onFailure { if (it is CancellationException) throw it }
+}
+
 /**
  * Links [account] (a member with account) with [person] (without account): the data of the person moves to the account,
  * their slots then point to the account, and the person without account is removed. On an error the person remains so
@@ -82,6 +98,7 @@ class LinkMemberAccountUseCase(
     private val updateProfile: UpdateMemberProfileUseCase,
     private val moveSlots: MoveSlotsToMemberUseCase,
     private val removeMember: RemoveMemberUseCase,
+    private val moveAbsences: MoveAbsencesUseCase,
     private val policy: MemberTransferPolicy,
 ) {
     suspend operator fun invoke(user: AppUser, account: AppUser, person: AppUser): Result<AppUser> = when {
@@ -90,6 +107,8 @@ class LinkMemberAccountUseCase(
             Result.failure(IllegalArgumentException("Bitte ein Mitglied mit Konto und eine Person ohne Konto wählen."))
         else -> updateProfile(user, account.copy(profile = person.profile), person.uid).mapCatching { linked ->
             moveSlots(user, SlotPerson.Member(person.uid), linked.toMemberRef()).getOrThrow()
+            // Before the removal, which deletes the absences of the person.
+            moveAbsences(user, person.uid, linked.uid).getOrThrow()
             // The family of the person moves to the account like the rest of the profile.
             removeMember(user, person, newFamilyHead = linked.uid).getOrThrow()
             linked

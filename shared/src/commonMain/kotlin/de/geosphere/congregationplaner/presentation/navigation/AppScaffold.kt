@@ -62,6 +62,7 @@ import de.geosphere.congregationplaner.ui.overlay.rememberLeave
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
 import de.geosphere.congregationplaner.user.domain.model.GERMAN_AREA_CODES_STAND
+import de.geosphere.congregationplaner.user.presentation.absence.AbsenceSection
 import de.geosphere.congregationplaner.user.presentation.language.LanguageSection
 import de.geosphere.congregationplaner.user.presentation.profile.MessageTemplatesSection
 import de.geosphere.congregationplaner.user.presentation.profile.OwnProfilePart
@@ -233,6 +234,8 @@ private fun SettingsContent(currentUser: AppUser, onSignOut: () -> Unit) {
                     OwnProfileSection(currentUser, OwnProfilePart.CONTACT, profileViewModel, modifier)
                 SettingsTab.EMERGENCY_CONTACTS ->
                     OwnProfileSection(currentUser, OwnProfilePart.EMERGENCY_CONTACTS, profileViewModel, modifier)
+                SettingsTab.ABSENCES ->
+                    AbsenceSection(currentUser, currentUser.uid, withPersons = true, modifier)
                 SettingsTab.MESSAGE_TEMPLATES -> MessageTemplatesSection(currentUser, modifier, scrollState)
                 SettingsTab.SIGN_IN -> SignInMethodsSection(modifier)
                 SettingsTab.GENERAL -> {

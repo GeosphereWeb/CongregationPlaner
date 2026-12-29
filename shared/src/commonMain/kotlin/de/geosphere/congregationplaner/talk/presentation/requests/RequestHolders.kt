@@ -145,7 +145,9 @@ class RequestChangesHolder(
 
     fun assign(slot: TalkSlot) {
         val dialog = session.state.value.dialog as? RequestDialog.Assign ?: return
-        session.run({ user -> useCases.assign(user, dialog.request, slot) }) { state, assigned ->
+        session.run({ user ->
+            useCases.assign(user, dialog.request, slot, session.state.value.absences)
+        }) { state, assigned ->
             // Undo writes the old request back and would set it aside again.
             state.withAssigned(assigned).copy(undo = null)
         }

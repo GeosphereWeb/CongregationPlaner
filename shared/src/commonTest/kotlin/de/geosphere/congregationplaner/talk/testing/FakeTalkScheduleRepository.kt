@@ -71,6 +71,18 @@ internal class FakeTalkScheduleRepository(slots: List<TalkSlot> = emptyList()) :
         return (serverSlots ?: slots.value).sortedBy { it.date }
     }
 
+    /** Holds [loadAssignmentsOf] back until completed. */
+    var assignmentsGate: CompletableDeferred<Unit>? = null
+
+    /** Lets [loadAssignmentsOf] fail with this error. */
+    var assignmentsError: Throwable? = null
+
+    override suspend fun loadAssignmentsOf(congregation: CongregationRef, memberId: String): List<TalkSlot> {
+        assignmentsGate?.await()
+        assignmentsError?.let { throw it }
+        return loadAll(congregation).filter { it.speakerMemberId == memberId || it.chairmanMemberId == memberId }
+    }
+
     override fun observeWeekEventSlots(congregation: CongregationRef): Flow<List<TalkSlot>> {
         requestedCongregation = congregation
         return observeError?.let { error -> flow { throw error } }

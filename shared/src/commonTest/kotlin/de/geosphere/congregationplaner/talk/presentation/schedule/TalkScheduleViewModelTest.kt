@@ -64,6 +64,7 @@ import de.geosphere.congregationplaner.talk.testing.FakeSpeakerRequestRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkCatalogRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkPlanningSettingsRepository
 import de.geosphere.congregationplaner.talk.testing.FakeTalkScheduleRepository
+import de.geosphere.congregationplaner.user.domain.model.Absence
 import de.geosphere.congregationplaner.user.domain.model.AppUser
 import de.geosphere.congregationplaner.user.domain.model.Appointment
 import de.geosphere.congregationplaner.user.domain.model.CongregationRole
@@ -72,8 +73,10 @@ import de.geosphere.congregationplaner.user.domain.model.Gender
 import de.geosphere.congregationplaner.user.domain.model.MemberProfile
 import de.geosphere.congregationplaner.user.domain.model.MessageTemplate
 import de.geosphere.congregationplaner.user.domain.permission.UserPermissionPolicy
+import de.geosphere.congregationplaner.user.domain.usecase.ObserveCongregationAbsencesUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveMembersUseCase
 import de.geosphere.congregationplaner.user.domain.usecase.ObserveMessageTemplatesUseCase
+import de.geosphere.congregationplaner.user.testing.FakeAbsenceRepository
 import de.geosphere.congregationplaner.user.testing.FakeMessageTemplateRepository
 import de.geosphere.congregationplaner.user.testing.FakeUserRepository
 import de.geosphere.congregationplaner.user.testing.testCongregation
@@ -172,6 +175,8 @@ class TalkScheduleViewModelTest {
     private lateinit var templates: FakeMessageTemplateRepository
     private lateinit var notifications: FakeNotificationRepository
     private lateinit var viewModel: TalkScheduleViewModel
+    private val absences =
+        FakeAbsenceRepository(listOf(Absence("a", "m1", LocalDate(2027, 3, 7), LocalDate(2027, 3, 7))))
 
     @BeforeTest
     fun setUp() {
@@ -228,6 +233,7 @@ class TalkScheduleViewModelTest {
                 ObserveOwnCongregationUseCase(congregations),
                 CheckSlotTalkUseCase(),
                 LoadDeferredRequestsUseCase(requests, policy),
+                ObserveCongregationAbsencesUseCase(absences),
             ),
             policy,
             UserPermissionPolicy(),
@@ -241,6 +247,21 @@ class TalkScheduleViewModelTest {
     }
 
     private val state get() = viewModel.uiState.value
+
+    @Test
+    fun `planners see who is absent on a day`() {
+        viewModel.onCurrentUserChanged(planner)
+
+        assertEquals(setOf("m1"), state.absentOn(LocalDate(2027, 3, 7)))
+        assertEquals(emptySet(), state.absentOn(LocalDate(2026, 10, 25)))
+    }
+
+    @Test
+    fun `absences are not loaded without the right to see the members`() {
+        viewModel.onCurrentUserChanged(member)
+
+        assertEquals(emptyList(), state.absences)
+    }
 
     @Test
     fun `the editor names the deferral of the chosen speaker`() {
@@ -885,6 +906,20 @@ class TalkScheduleViewModelTest {
         assertEquals(listOf(slot), repository.savedSlots)
         assertEquals(slot, state.editor?.original)
         assertFalse(state.isSaving)
+    }
+
+    @Test
+    fun `saving an absent speaker is refused`() {
+        viewModel.onCurrentUserChanged(planner)
+        viewModel.editor.newSlot()
+        viewModel.editor.update(
+            TalkSlot(LocalDate(2027, 3, 7), LocalTime(10, 0), speakerMemberId = "m1", speakerLastName = "Muster"),
+        )
+
+        viewModel.changes.save()
+
+        assertTrue(repository.savedSlots.isEmpty())
+        assertNotNull(state.errorMessage)
     }
 
     @Test
